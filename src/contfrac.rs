@@ -1,0 +1,217 @@
+//! Simple continued fractions: the terms of the exact value of a binary float, the
+//! convergents of a list of terms, and the value of a list of terms.
+//!
+//! Status: implemented in the seed (design point E5 of `PLAN.md`).
+//!
+//! A finite simple continued fraction is `a0 + 1 / (a1 + 1 / (a2 + ...))` with integer terms,
+//! `a_k >= 1` for `k >= 1`. Every finite binary float is a rational number, so its expansion is
+//! finite; [`cf_terms`] gives it exactly (integer arithmetic on the exact value `m / 2^s`), and
+//! the last term is at least 2 unless the expansion has one term.
+
+use crate::error::{Error, check_finite, invalid, mul_add_i64, no_value};
+use crate::float::Float;
+
+/// `2^62` as `f64` (exact).
+const TWO_62: f64 = 4.611_686_018_427_388e18;
+
+/// The exact value of a finite `f64` as `(p, s)` with `v = p / 2^s`, `p` odd or `s = 0`.
+///
+/// `None` when the numerator does not fit `i128` or `s > 126`. Crate-internal: the rows of
+/// the rational module use it for exact arithmetic on the input.
+pub(crate) fn binary_fraction(v: f64) -> Option<(i128, u32)> {
+    let bits = v.to_bits();
+    let biased = i32::from(u16::try_from((bits >> 52) & 0x7ff).ok()?);
+    let frac = bits & ((1_u64 << 52) - 1);
+    let (mut m, mut e) = if biased == 0 {
+        (frac, -1074_i32)
+    } else {
+        (frac | (1_u64 << 52), biased - 1075)
+    };
+    if m == 0 {
+        return Some((0, 0));
+    }
+    let tz = m.trailing_zeros();
+    m >>= tz;
+    e += i32::try_from(tz).ok()?;
+    let signed = if v < 0.0 {
+        -i128::from(m)
+    } else {
+        i128::from(m)
+    };
+    if e >= 0 {
+        let shift = u32::try_from(e).ok()?;
+        if shift > 126 {
+            return None;
+        }
+        Some((signed.checked_mul(1_i128 << shift)?, 0))
+    } else {
+        let s = u32::try_from(-e).ok()?;
+        if s > 126 { None } else { Some((signed, s)) }
+    }
+}
+
+/// The terms of the simple continued fraction of the exact value of `x`.
+///
+/// Writes the terms `a0, a1, ...` into `terms` (from the start) and returns `(n, complete)`:
+/// `n` terms were written, and `complete` is `true` when the expansion ends with the term
+/// `n - 1` (then `x = [a0; a1, ..., a_(n-1)]` exactly). When the expansion is longer than
+/// `terms`, all of `terms` is written and `complete` is `false`. `a0 = floor(x)` (so it is
+/// negative for a negative `x`); every later term is at least 1, and the last term of a
+/// complete expansion with more than one term is at least 2.
+///
+/// Method: `x = p / q` exactly with `q = 2^s` (the exact binary fraction of `x` as `f64`), then the
+/// Euclid algorithm in `i128`: `a = floor(p / q)`, `(p, q) = (q, p - a q)`, until `q = 0`.
+///
+/// # Errors
+///
+/// Checked in this order: `x` not finite (`InvalidInput` `"x"`); `terms` empty
+/// (`InvalidInput` `"terms"`); `x` not 0 and outside `2^-62 <= |x| < 2^62` (`NoValue`); a term
+/// to be written outside `i64` (`NoValue`; the terms before it are written).
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::contfrac::cf_terms;
+/// let mut t = [0_i64; 8];
+/// assert_eq!(cf_terms(-2.75_f64, &mut t), Ok((2, true)));
+/// assert_eq!(t[..2], [-3, 4]); // -2.75 = -3 + 1/4
+/// ```
+pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Error> {
+    check_finite("x", x)?;
+    if terms.is_empty() {
+        return Err(invalid("terms", "must hold at least one term"));
+    }
+    let v = x.to_f64();
+    let a = v.abs();
+    if a > 0.0 && !(1.0 / TWO_62..TWO_62).contains(&a) {
+        return Err(no_value("x is outside the range 2^-62 <= |x| < 2^62"));
+    }
+    let (mut p, s) = binary_fraction(v).ok_or(no_value("x has no exact i128 fraction"))?;
+    let mut q: i128 = 1_i128 << s;
+    let mut n = 0;
+    for slot in terms.iter_mut() {
+        let t = p.div_euclid(q);
+        *slot = i64::try_from(t).map_err(|_| no_value("a term is outside i64"))?;
+        n += 1;
+        let r = p - t * q;
+        p = q;
+        q = r;
+        if q == 0 {
+            return Ok((n, true));
+        }
+    }
+    Ok((n, false))
+}
+
+/// The convergents `p_k / q_k` of the continued fraction `[a0; a1, ..., a_n]`.
+///
+/// `p_k = a_k p_(k-1) + p_(k-2)`, `q_k = a_k q_(k-1) + q_(k-2)` with `p_(-1) = 1`,
+/// `q_(-1) = 0`, `p_(-2) = 0`, `q_(-2) = 1`. Writes `p_k` into `p[k]` and `q_k` into `q[k]`.
+/// Each convergent is in lowest terms and `q_k >= 1`.
+///
+/// # Errors
+///
+/// Checked in this order: `terms` empty, or a term after the first below 1 (`InvalidInput`
+/// `"terms"`); `p.len() != terms.len()` (`InvalidInput` `"p"`); `q.len() != terms.len()`
+/// (`InvalidInput` `"q"`); a `p_k` or `q_k` outside `i64` (`NoValue`; the convergents before
+/// it are written).
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::contfrac::convergents;
+/// let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
+/// convergents(&[3, 7, 15, 1], &mut p, &mut q).unwrap();
+/// assert_eq!((p, q), ([3, 22, 333, 355], [1, 7, 106, 113]));
+/// ```
+pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Error> {
+    check_terms(terms)?;
+    if p.len() != terms.len() {
+        return Err(invalid("p", "must have one entry for each term"));
+    }
+    if q.len() != terms.len() {
+        return Err(invalid("q", "must have one entry for each term"));
+    }
+    let (mut p2, mut q2, mut p1, mut q1) = (0_i64, 1_i64, 1_i64, 0_i64);
+    for ((&a, pk), qk) in terms.iter().zip(p.iter_mut()).zip(q.iter_mut()) {
+        let pn = mul_add_i64(a, p1, p2)?;
+        let qn = mul_add_i64(a, q1, q2)?;
+        *pk = pn;
+        *qk = qn;
+        (p2, q2, p1, q1) = (p1, q1, pn, qn);
+    }
+    Ok(())
+}
+
+/// The value of the continued fraction `[a0; a1, ..., a_n]` in the type `T`.
+///
+/// Method (the fixtures were measured with this operation order): `v = a_n`, then
+/// `v = a_k + 1 / v` for `k = n - 1` down to 0, each term converted once by
+/// [`Float::from_i64`].
+///
+/// # Errors
+///
+/// `terms` empty, or a term after the first below 1 (`InvalidInput` `"terms"`); a value that
+/// is not finite (`NoValue`).
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::contfrac::cf_value;
+/// assert_eq!(cf_value::<f64>(&[-3, 4]), Ok(-2.75));
+/// ```
+pub fn cf_value<T: Float>(terms: &[i64]) -> Result<T, Error> {
+    check_terms(terms)?;
+    let Some((&last, rest)) = terms.split_last() else {
+        return Err(invalid("terms", "must hold at least one term"));
+    };
+    let mut v = T::from_i64(last);
+    for &a in rest.iter().rev() {
+        v = T::from_i64(a) + T::ONE / v;
+    }
+    if v.is_finite() {
+        Ok(v)
+    } else {
+        Err(no_value("the value is not finite"))
+    }
+}
+
+/// Checks a list of terms: not empty, every term after the first at least 1 (name `"terms"`).
+fn check_terms(terms: &[i64]) -> Result<(), Error> {
+    if terms.is_empty() {
+        return Err(invalid("terms", "must hold at least one term"));
+    }
+    if terms.iter().skip(1).any(|&a| a < 1) {
+        return Err(invalid(
+            "terms",
+            "each term after the first must be at least 1",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{TWO_62, binary_fraction, cf_terms};
+
+    #[test]
+    fn binary_fractions() {
+        assert_eq!(binary_fraction(0.0), Some((0, 0)));
+        assert_eq!(binary_fraction(-0.0), Some((0, 0)));
+        assert_eq!(binary_fraction(0.375), Some((3, 3)));
+        assert_eq!(binary_fraction(-6.0), Some((-6, 0)));
+        assert_eq!(binary_fraction(TWO_62), Some((1_i128 << 62, 0)));
+        assert_eq!(binary_fraction(1.0 / TWO_62), Some((1, 62)));
+        assert_eq!(binary_fraction(f64::MIN_POSITIVE), None);
+        assert_eq!(binary_fraction(f64::MAX), None);
+    }
+
+    #[test]
+    fn edges_of_the_range() {
+        let mut t = [0_i64; 3];
+        assert_eq!(cf_terms(1.0 / TWO_62, &mut t), Ok((2, true)));
+        assert_eq!(t[..2], [0, 1_i64 << 62]);
+        assert!(cf_terms(TWO_62, &mut t).is_err());
+        assert_eq!(cf_terms(-0.0_f32, &mut t), Ok((1, true)));
+    }
+}

@@ -1,0 +1,27 @@
+ricemath-expmath
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. No third-party code is in this
+repository: the Rust code is written new from the mathematics.
+
+1. The methods are the Euclid algorithm and the theory of simple continued fractions, the
+   defining linear system of Pade approximants, the PSLQ algorithm of Ferguson, Bailey and Arno,
+   the LLL algorithm of Lenstra, Lenstra and Lovasz, and the definitions of the constants. No
+   text source was read for the seed; the specs cite the papers and books as not read.
+   No code of mpmath, PARI/GP, fplll or another package was read or copied.
+
+2. mpmath (Python package), version 1.4.1, BSD-3-Clause
+   Used only to compute the oracle values of the fixtures (routes O and S, among them
+   mpmath.pslq and mpmath.pade). No code of it is in this repository; its source was not read.
+
+3. numpy (Python package), version 2.5.5, BSD-3-Clause
+   Used only by the generator, for route X values and the float model of the stated
+   operations. No code of it is in this repository.
+
+4. scipy (Python package), version 1.18.1, BSD-3-Clause
+   Used only for route X values (scipy.interpolate.pade). No code of it is in this
+   repository; its source was not read.
+
+5. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).

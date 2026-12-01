@@ -1,0 +1,32 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: contfrac
+module: contfrac
+status: implemented
+row: seed
+functions: [cf_terms, convergents, cf_value]
+signatures: |
+  pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Error>
+  pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Error>
+  pub fn cf_value<T: Float>(terms: &[i64]) -> Result<T, Error>
+summary: "the simple continued fraction of the exact value of a float, its convergents, and the value of a list of terms"
+fixture: cases.tsv cf_terms
+formula: "x = p / 2^s exactly; a = floor(p / q), (p, q) = (q, p - a q); p_k = a_k p_(k-1) + p_(k-2), q_k = a_k q_(k-1) + q_(k-2); value v = a_n, v = a_k + 1 / v"
+range_note: "cf_terms: x finite, terms not empty, x = 0 or 2^-62 <= |x| < 2^62 (else NoValue), terms in i64; convergents: terms not empty, a_k >= 1 for k >= 1, p and q one entry per term, results in i64; cf_value: the same term rules"
+citations:
+  - source: "The theory of simple continued fractions (Euclid algorithm, convergent recurrence) as the number theory textbooks give it; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
+    locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "exact: Euclid on the fraction of x in Python integers (route S: floor and reciprocal in mpmath at 4000 bits); convergents (route S: the backward Fraction value in lowest terms); cf_value: mpmath at 60 digits of the exact Fraction value, bound k * eps * |o| from the float model of the stated order; the error rows"
+    test: tests/contfrac.rs
+  - route: X
+    what: "cf_value: numpy float64 of p_n / q_n (the x column); cf_terms and convergents are exact integer rows without an x column"
+    test: tests/contfrac.rs
+  - route: P
+    what: "a complete expansion gives back x with the same bits; p_k q_(k-1) - p_(k-1) q_k = (-1)^(k-1); a short buffer gives a prefix of the full expansion; f32 and f64 expansions of one value agree; the last term is at least 2"
+    test: tests/contfrac.rs
+types: [f32, f64]

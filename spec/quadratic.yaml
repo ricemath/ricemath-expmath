@@ -1,0 +1,31 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: quadratic
+module: quadratic
+status: planned
+row: SQRT-PERIOD-AND-PELL
+functions: [sqrt_cf, pell]
+signatures: |
+  pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize)
+  pub fn pell(n: u64) -> Result<(u64, u64), Error>
+summary: "the periodic continued fraction of sqrt(n), and the fundamental solution of x^2 - n y^2 = 1"
+fixture: cases.tsv sqrt_cf
+formula: "m = d a - m, d = (n - m^2) / d, a = (a0 + m) / d until a = 2 a0; Pell: the convergent at the end of the period (two periods when the period is odd)"
+range_note: "sqrt_cf: every u64; pell: n not a square (InvalidInput n), x and y in u64 (else NoValue)"
+citations:
+  - source: "The theory of simple continued fractions (Euclid algorithm, convergent recurrence) as the number theory textbooks give it; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
+    locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "exact Python integers (route S: floor and reciprocal of sqrt(n) in mpmath at 3000 bits; for Pell the brute-force smallest y up to 1e5 and the check x^2 - n y^2 = 1); the error rows"
+    test: tests/quadratic.rs
+  - route: X
+    what: "no independent package: the generator checks x^2 - n y^2 = 1 in Python integers (exact rows have no x column)"
+    test: tests/quadratic.rs
+  - route: P
+    what: "x^2 - n y^2 = 1 in u128; the period is a palindrome before its last term 2 a0; n = a^2 + 1 gives period 1 and (2 a^2 + 1, 2 a); a short slice gives a prefix"
+    test: tests/quadratic.rs
+types: [f32, f64]

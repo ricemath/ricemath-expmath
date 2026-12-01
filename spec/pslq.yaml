@@ -1,0 +1,30 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: pslq
+module: pslq
+status: planned
+row: PSLQ-INTEGER-RELATIONS
+functions: [pslq]
+signatures: |
+  pub fn pslq<T: Float>(x: &[T], max_coeff: i64, max_iter: u32, rel: &mut [i64]) -> Result<u32, Error>
+summary: "an integer relation m_1 x_1 + ... + m_n x_n = 0 by PSLQ in the float type"
+fixture: cases.tsv pslq
+formula: "PSLQ of Ferguson, Bailey and Arno with gamma = sqrt(4/3): normalize, build H, reduce, then swap, corner rotation and reduce until |y_m| <= tol (2^-39 f64, 2^-17 f32); stop when 1 / max |H_jj| > max_coeff sqrt(n)"
+range_note: "2 <= n <= 8, x finite, rel one entry per x, max_coeff >= 1; a zero x_i gives its unit vector; NoValue when no relation within the bounds or max_iter"
+citations:
+  - source: "Ferguson, H. R. P., Bailey, D. H. and Arno, S., Analysis of PSLQ, an integer relation finding algorithm (1999), and the papers of Bailey and Borwein that the plan row names"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
+    locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "the constructed relation, checked at 60 digits (route S: mpmath.pslq at 60 digits gives the same relation with the sign rule); the float model of the stated method in numpy float32 and float64 finds it; the NoValue rows have no relation within max_coeff (mpmath.pslq agrees); the error rows"
+    test: tests/pslq.rs
+  - route: X
+    what: "mpmath.pslq at 60 digits (an independent implementation; exact rows have no x column)"
+    test: tests/pslq.rs
+  - route: P
+    what: "the residual |sum m_i x_i| is below 2^-30 (f64) of |x|; scaling x by a power of two and permuting x give the permuted relation; the relation is primitive with a positive first nonzero entry"
+    test: tests/pslq.rs
+types: [f32, f64]
