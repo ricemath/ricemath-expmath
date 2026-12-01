@@ -13,7 +13,7 @@ Compute continued fractions, rational approximations, Pell equation solutions, P
 - [Retrieve mathematical constants and double-double pairs](docs/guide/mathematical-constants-double-double.md).
 - [Recognize polynomial and linear relations](docs/guide/recognize-constants-with-pslq.md) using caller-supplied values.
 
-These guide paths are reserved for the guide documentation tasks; the pages are not present yet.
+Use the [guide index and question map](docs/guide/index.md) to choose a function.
 The [function specifications](spec/) record the implemented methods and limits.
 
 ## Install and compute continued-fraction convergents
