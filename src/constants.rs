@@ -37,7 +37,7 @@ use crate::float::Float;
 
 /// A named mathematical constant.
 ///
-/// The variants are the twelve constants of release 0.1. [`ALL`](Self::ALL) lists them in
+/// The variants are the twelve constants of release 0.1. [`Constant::ALL`] lists them in
 /// the order of the module table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
