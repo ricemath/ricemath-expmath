@@ -228,6 +228,10 @@ fn guide_index_covers_readme_task_groups() -> Result<(), Box<dyn core::error::Er
                 index.contains(&format!("]({link})")),
                 "missing group: {link}"
             );
+            assert!(
+                question_map.contains(&format!("]({link})")),
+                "missing question mapping: {link}"
+            );
         }
     }
     Ok(())
