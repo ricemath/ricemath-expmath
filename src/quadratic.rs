@@ -1,18 +1,6 @@
 //! Quadratic irrationals: the periodic continued fraction of `sqrt(n)` and the fundamental
 //! solution of the Pell equation `x^2 - n y^2 = 1`.
 //!
-//! Status: planned. Row `SQRT-PERIOD-AND-PELL` writes this module and its test file
-//! `tests/quadratic.rs`, and sets `status: implemented` in `spec/quadratic.yaml`. Nothing else
-//! is in this file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize)
-//! pub fn pell(n: u64) -> Result<(u64, u64), Error>
-//! ```
-//!
 //! Inputs: `sqrt_cf` accepts every `n` (no error; `n = 0` gives `(0, 0)`). `pell`: `n` a
 //! perfect square (0, 1, 4, ...) gives `invalid("n", ..)`.
 //!
@@ -34,3 +22,91 @@
 //! Fixture rows (both files hold the same rows: the functions have no float type):
 //! `sqrt_cf`: `args` = `n, slots`; result vector `[a0, period, a_1, ..., a_min(period, slots)]`.
 //! `pell`: `args` = `n`; result vector `[x, y]`. All rows are exact integer rows.
+
+use crate::error::{Error, invalid, no_value};
+
+/// The periodic continued fraction `sqrt(n) = [a0; a1, a2, ...]`.
+///
+/// Accepts every `u64` and returns `(a0, period)`, where `a0 = floor(sqrt(n))`.
+/// Writes the first `min(period, terms.len())` terms of one period into `terms`.
+/// The period length is returned even for an empty or short slice. Squares, including
+/// zero, have period zero and leave the slice unchanged. Unused slots are unchanged.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::quadratic::sqrt_cf;
+/// let mut terms = [0; 4];
+/// assert_eq!(sqrt_cf(3, &mut terms), (1, 2));
+/// assert_eq!(terms, [1, 2, 0, 0]);
+/// ```
+pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
+    let a0 = n.isqrt();
+    if a0 * a0 == n {
+        return (a0, 0);
+    }
+    let (n, root) = (u128::from(n), u128::from(a0));
+    let (mut m, mut d, mut a) = (0_u128, 1_u128, root);
+    let mut period = 0;
+    loop {
+        m = d * a - m;
+        d = (n - m * m) / d;
+        a = (root + m) / d;
+        // Every term is at most 2*a0, so the conversion always succeeds.
+        if let (Some(slot), Ok(term)) = (terms.get_mut(period), u64::try_from(a)) {
+            *slot = term;
+        }
+        period += 1;
+        if a == 2 * root {
+            return (a0, period);
+        }
+    }
+}
+
+/// The fundamental positive integer solution `(x, y)` of `x^2 - n*y^2 = 1`.
+///
+/// Uses the convergent preceding the final term of one period of `sqrt(n)` for an
+/// even period, or two periods for an odd period. Arithmetic is exact and checked.
+///
+/// # Errors
+///
+/// A perfect square `n` (including zero) gives [`Error::InvalidInput`] with name `"n"`.
+/// A solution outside `u64`, or an intermediate overflow in `u128`, gives
+/// [`Error::NoValue`].
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::quadratic::pell;
+/// assert_eq!(pell(3), Ok((2, 1))); // 2^2 - 3*1^2 = 1
+/// ```
+pub fn pell(n: u64) -> Result<(u64, u64), Error> {
+    let a0 = n.isqrt();
+    if a0 * a0 == n {
+        return Err(invalid("n", "must not be a perfect square"));
+    }
+    let (_, period) = sqrt_cf(n, &mut []);
+    let count = if period % 2 == 0 { period } else { 2 * period };
+    let (n, root) = (u128::from(n), u128::from(a0));
+    let (mut m, mut d, mut a) = (0_u128, 1_u128, root);
+    let (mut p2, mut q2, mut p1, mut q1) = (0_u128, 1_u128, 1_u128, 0_u128);
+    for k in 0..count {
+        let p = a.checked_mul(p1).and_then(|v| v.checked_add(p2));
+        let q = a.checked_mul(q1).and_then(|v| v.checked_add(q2));
+        let (Some(p), Some(q)) = (p, q) else {
+            return Err(no_value("a convergent is outside u128"));
+        };
+        if p > u128::from(u64::MAX) || q > u128::from(u64::MAX) {
+            return Err(no_value("the fundamental solution is outside u64"));
+        }
+        (p2, q2, p1, q1) = (p1, q1, p, q);
+        if k + 1 < count {
+            m = d * a - m;
+            d = (n - m * m) / d;
+            a = (root + m) / d;
+        }
+    }
+    let x = u64::try_from(p1).map_err(|_| no_value("x is outside u64"))?;
+    let y = u64::try_from(q1).map_err(|_| no_value("y is outside u64"))?;
+    Ok((x, y))
+}
