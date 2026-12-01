@@ -118,7 +118,9 @@ def check_source(text: str, path: str) -> list[str]:
                 }:
                     cursor += 1
                 if cursor < len(items) and items[cursor][0] == "fn":
-                    required = (*REQUIRED, "Errors") if returns_result(items, cursor + 1) else REQUIRED
+                    required = REQUIRED
+                    if returns_result(items, cursor + 1):
+                        required = (*REQUIRED, "Errors")
                     found = sections(docs)
                     missing = [f"# {name}" for name in required if name not in found]
                     if missing:
@@ -140,7 +142,9 @@ def main() -> int:
     faults = [
         fault
         for path in files
-        for fault in check_source(path.read_text(encoding="utf-8"), path.relative_to(root).as_posix())
+        for fault in check_source(
+            path.read_text(encoding="utf-8"), path.relative_to(root).as_posix(),
+        )
     ]
     for fault in faults:
         print(fault)
