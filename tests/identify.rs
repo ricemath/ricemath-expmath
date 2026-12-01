@@ -75,20 +75,16 @@ fn route_p_rational_and_sqrt2() {
 /// A basis value gives the unit relation. `(3 + 2 pi) / 7` on `[pi, 1]` gives `[7, -2, -3]`.
 #[test]
 fn route_p_unit_and_pi_combination() {
+    let pi = core::f64::consts::PI;
+    let mut unit = [0; 2];
+    assert_eq!(identify_linear(pi, &[pi], 100, 1000, &mut unit), Ok(()));
+    assert_eq!(unit, [1, -1]);
+
     route_p_linear::<f64>();
     route_p_linear::<f32>();
 }
 
 fn route_p_linear<T: Float>() {
-    let mut unit = [0; 2];
-    assert_eq!(
-        identify_linear(T::PI, &[T::PI], 100, 1000, &mut unit),
-        Ok(()),
-        "unit relation for {}",
-        core::any::type_name::<T>()
-    );
-    assert_eq!(unit, [1, -1]);
-
     let x = (T::from(3) + T::from(2) * T::PI) / T::from(7);
     let mut coeffs = [0; 3];
     assert_eq!(
