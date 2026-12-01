@@ -161,3 +161,50 @@ fn pade_approximants_from_series_block_1() -> Result<(), Box<dyn core::error::Er
     )?;
     Ok::<(), Box<dyn core::error::Error>>(())
 }
+
+#[test]
+fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
+    // Given README and guides, when local links are followed, then every target exists in the repo.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize()?;
+    let mut pages = vec![root.join("README.md")];
+    for entry in std::fs::read_dir(root.join("docs/guide"))? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|ext| ext == "md") {
+            pages.push(path);
+        }
+    }
+    for page in pages {
+        let text = std::fs::read_to_string(&page)?;
+        let parent = page.parent().ok_or("page has no parent")?;
+        for suffix in text.split("](").skip(1) {
+            let (link, _) = suffix.split_once(')').ok_or("unclosed Markdown link")?;
+            assert!(!link.contains("://"), "external link in {}: {link}", page.display());
+            let target = link.split('#').next().ok_or("missing link path")?;
+            let resolved = if target.is_empty() {
+                page.clone()
+            } else {
+                parent.join(target)
+            };
+            let resolved = resolved.canonicalize()?;
+            assert!(resolved.starts_with(&root), "link escapes repo: {link}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn guide_index_covers_readme_task_groups() -> Result<(), Box<dyn core::error::Error>> {
+    // Given README task groups, when the index is read, then every group has a linked page and question map.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md"))?;
+    assert!(index.contains("## Which function do I need?"));
+    let readme = include_str!("../README.md");
+    for suffix in readme.split("](docs/guide/").skip(1) {
+        let (link, _) = suffix.split_once(')').ok_or("unclosed guide link")?;
+        assert!(root.join("docs/guide").join(link).is_file());
+        if link != "index.md" {
+            assert!(index.contains(&format!("]({link})")), "missing group: {link}");
+        }
+    }
+    Ok(())
+}
