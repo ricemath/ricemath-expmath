@@ -1,18 +1,6 @@
 //! Pade approximants: the rational function `P_L(x) / Q_M(x)` whose Taylor series agrees with
 //! a given series up to the power `L + M`, and its value at a point.
 //!
-//! Status: planned. Row `PADE-APPROXIMANTS` writes this module and its test file
-//! `tests/pade.rs`, and sets `status: implemented` in `spec/pade.yaml`. Nothing else is in this
-//! file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn pade<T: Float>(c: &[T], num: &mut [T], den: &mut [T], work: &mut [T]) -> Result<(), Error>
-//! pub fn pade_eval<T: Float>(num: &[T], den: &[T], x: T) -> Result<T, Error>
-//! ```
-//!
 //! Coefficients are in increasing powers: `num[i]` is the coefficient of `x^i`. `L =
 //! num.len() - 1`, `M = den.len() - 1`; `den[0] = 1` on output.
 //!
@@ -48,3 +36,181 @@
 //! `L, M, work_len, c_0, ..., c_(L+M)`; result vector `[num_0, ..., num_L, den_0, ...,
 //! den_M]` (float rows; scale = the largest `|o|` of the numerator or of the denominator).
 //! `pade_eval`: `args` = `L, M, num_0, ..., num_L, den_0, ..., den_M, x`; result `[value]`.
+
+use crate::error::{check_finite, invalid, no_value};
+use crate::{Error, Float};
+
+/// Builds `P_L / Q_M` with `Q_M(0) = 1` and `Q_M c - P_L = O(x^(L+M+1))`.
+///
+/// Coefficients use increasing powers. Checks, in order: nonempty `num`, nonempty
+/// `den`, at least `L + M + 1` finite coefficients in `c`, and at least
+/// `M * (M + 1)` work entries. Extra coefficients and work entries are ignored.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid inputs, or [`Error::NoValue`]
+/// for a singular system or nonfinite output coefficients.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::pade::pade;
+/// let (mut num, mut den) = ([0.0_f64], [0.0; 2]);
+/// pade(&[1.0, 1.0], &mut num, &mut den, &mut [0.0; 2])?;
+/// assert_eq!(num, [1.0]);
+/// assert_eq!(den, [1.0, -1.0]);
+/// # Ok::<(), ricemath_expmath::Error>(())
+/// ```
+pub fn pade<T: Float>(c: &[T], num: &mut [T], den: &mut [T], work: &mut [T]) -> Result<(), Error> {
+    if num.is_empty() {
+        return Err(invalid("num", "must not be empty"));
+    }
+    if den.is_empty() {
+        return Err(invalid("den", "must not be empty"));
+    }
+    let (l, m) = (num.len() - 1, den.len() - 1);
+    let count = num
+        .len()
+        .checked_add(m)
+        .ok_or_else(|| invalid("c", "required length overflows"))?;
+    let c = c
+        .get(..count)
+        .ok_or_else(|| invalid("c", "too few coefficients"))?;
+    for &value in c {
+        check_finite("c", value)?;
+    }
+    let width = den.len();
+    let size = m
+        .checked_mul(width)
+        .ok_or_else(|| invalid("work", "required length overflows"))?;
+    let matrix = work
+        .get_mut(..size)
+        .ok_or_else(|| invalid("work", "too short"))?;
+    for (i, row) in matrix.chunks_exact_mut(width).enumerate() {
+        for (j, entry) in row.iter_mut().enumerate() {
+            *entry = if j == m {
+                -coefficient(c, l + i + 1)
+            } else {
+                (l + i)
+                    .checked_sub(j)
+                    .map_or(T::ZERO, |k| coefficient(c, k))
+            };
+        }
+    }
+    eliminate(matrix, m, width)?;
+    for i in (0..m).rev() {
+        let row = matrix
+            .chunks_exact(width)
+            .nth(i)
+            .ok_or_else(|| no_value("missing matrix row"))?;
+        let mut s = coefficient(row, m);
+        for (j, &b) in den.iter().enumerate().skip(i + 2) {
+            s = s - coefficient(row, j - 1) * b;
+        }
+        if let Some(b) = den.get_mut(i + 1) {
+            *b = s / coefficient(row, i);
+        }
+    }
+    if let Some(first) = den.first_mut() {
+        *first = T::ONE;
+    }
+    for (i, entry) in num.iter_mut().enumerate() {
+        let mut s = coefficient(c, i);
+        for (j, &b) in den.iter().enumerate().take(i + 1).skip(1) {
+            s = s + coefficient(c, i - j) * b;
+        }
+        *entry = s;
+    }
+    if num.iter().chain(den.iter()).any(|v| !v.is_finite()) {
+        return Err(no_value("nonfinite output coefficient"));
+    }
+    Ok(())
+}
+
+/// Reads a coefficient; missing coefficients represent zero.
+fn coefficient<T: Float>(c: &[T], k: usize) -> T {
+    c.get(k).copied().unwrap_or(T::ZERO)
+}
+
+/// Triangularizes the augmented matrix, preserving the documented operation order.
+fn eliminate<T: Float>(matrix: &mut [T], m: usize, width: usize) -> Result<(), Error> {
+    for col in 0..m {
+        let mut pivot = col;
+        let mut largest = T::ZERO;
+        for (r, row) in matrix.chunks_exact(width).enumerate().skip(col) {
+            let value = coefficient(row, col).abs();
+            if value > largest {
+                largest = value;
+                pivot = r;
+            }
+        }
+        if largest.partial_cmp(&T::ZERO) != Some(core::cmp::Ordering::Greater) {
+            return Err(no_value("singular system"));
+        }
+        if pivot != col {
+            let (before, after) = matrix.split_at_mut(pivot * width);
+            let a = before.chunks_exact_mut(width).nth(col);
+            let b = after.chunks_exact_mut(width).next();
+            if let (Some(a), Some(b)) = (a, b) {
+                a.swap_with_slice(b);
+            }
+        }
+        let (before, after) = matrix.split_at_mut((col + 1) * width);
+        let row = before
+            .chunks_exact(width)
+            .last()
+            .ok_or_else(|| no_value("missing pivot row"))?;
+        for target in after.chunks_exact_mut(width) {
+            let f = coefficient(target, col) / coefficient(row, col);
+            for (a, &b) in target.iter_mut().zip(row).skip(col) {
+                *a = *a - f * b;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Evaluates `P(x) / Q(x)` by Horner's rule, with coefficients in increasing powers.
+///
+/// Checks nonempty finite `num`, nonempty finite `den`, then finite `x`.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid inputs, or [`Error::NoValue`]
+/// for a zero evaluated denominator or a nonfinite quotient.
+///
+/// # Example
+///
+/// ```
+/// let y = ricemath_expmath::pade::pade_eval(&[1.0_f64], &[1.0, -1.0], 0.5)?;
+/// assert_eq!(y, 2.0);
+/// # Ok::<(), ricemath_expmath::Error>(())
+/// ```
+pub fn pade_eval<T: Float>(num: &[T], den: &[T], x: T) -> Result<T, Error> {
+    for (name, coefficients) in [("num", num), ("den", den)] {
+        if coefficients.is_empty() {
+            return Err(invalid(name, "must not be empty"));
+        }
+        for &value in coefficients {
+            check_finite(name, value)?;
+        }
+    }
+    check_finite("x", x)?;
+    let p = horner(num, x);
+    let q = horner(den, x);
+    if q.abs().partial_cmp(&T::ZERO) != Some(core::cmp::Ordering::Greater) {
+        return Err(no_value("zero or undefined denominator"));
+    }
+    let value = p / q;
+    if !value.is_finite() {
+        return Err(no_value("nonfinite quotient"));
+    }
+    Ok(value)
+}
+
+/// Evaluates a nonempty coefficient slice without a leading multiplication by zero.
+fn horner<T: Float>(coefficients: &[T], x: T) -> T {
+    let mut values = coefficients.iter().rev().copied();
+    let first = values.next().unwrap_or(T::ZERO);
+    values.fold(first, |s, a| s * x + a)
+}

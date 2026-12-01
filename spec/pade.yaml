@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: pade
 module: pade
-status: planned
+status: implemented
 row: PADE-APPROXIMANTS
 functions: [pade, pade_eval]
 signatures: |
