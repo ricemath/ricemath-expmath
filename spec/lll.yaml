@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: lll
 module: lll
-status: planned
+status: implemented
 row: LLL-LATTICE-REDUCTION
 functions: [lll_reduce]
 signatures: |

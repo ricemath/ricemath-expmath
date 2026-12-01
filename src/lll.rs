@@ -1,17 +1,6 @@
 //! Lattice basis reduction by the Lenstra-Lenstra-Lovasz algorithm (`delta = 3/4`) for small
 //! integer bases.
 //!
-//! Status: planned. Row `LLL-LATTICE-REDUCTION` writes this module and its test file
-//! `tests/lll.rs`, and sets `status: implemented` in `spec/lll.yaml`. Nothing else is in this
-//! file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn lll_reduce(basis: &mut [i64], dim: usize) -> Result<u32, Error>
-//! ```
-//!
 //! `basis` holds `n` vectors of length `dim`, vector after vector (row-major). The function
 //! reduces it in place and returns the number of swaps. The result spans the same lattice, is
 //! size reduced (`|mu[i][j]| <= 1/2`) and meets the Lovasz test with `delta = 3/4`.
@@ -38,3 +27,179 @@
 //! Fixture rows (both files hold the same rows: the function has no float type): `args` =
 //! `dim, b_0[0], ..., b_(n-1)[dim-1]`; result vector `[swaps, reduced basis row-major...]`
 //! (exact integer rows).
+
+use crate::Float;
+use crate::error::{Error, invalid, mul_add_i64, no_value};
+
+const MAXN: usize = 8;
+/// `2^-40`, the dependence threshold of the Gram-Schmidt step.
+const TINY: f64 = 9.094_947_017_729_282e-13;
+
+struct Gs {
+    mu: [f64; 64],
+    bb: [f64; 8],
+    v: [f64; 64],
+}
+
+fn at(a: &[f64], i: usize, j: usize) -> f64 {
+    a.get(i * MAXN + j).copied().unwrap_or(0.0)
+}
+
+fn put(a: &mut [f64], i: usize, j: usize, x: f64) {
+    if let Some(e) = a.get_mut(i * MAXN + j) {
+        *e = x;
+    }
+}
+
+fn row(b: &[i64], dim: usize, i: usize) -> Result<&[i64], Error> {
+    let end = i
+        .checked_add(1)
+        .and_then(|k| k.checked_mul(dim))
+        .ok_or_else(|| no_value("index"))?;
+    b.get(i * dim..end).ok_or_else(|| no_value("index"))
+}
+
+fn dot_iv(b: &[i64], v: &[f64], dim: usize) -> f64 {
+    b.iter()
+        .zip(v.iter().take(dim))
+        .map(|(&x, &y)| <f64 as Float>::from_i64(x) * y)
+        .sum()
+}
+
+fn gram_schmidt(b: &[i64], dim: usize, n: usize) -> Result<Gs, Error> {
+    let mut g = Gs {
+        mu: [0.0; 64],
+        bb: [0.0; 8],
+        v: [0.0; 64],
+    };
+    for i in 0..n {
+        let bi = row(b, dim, i)?;
+        let mut v = [0.0_f64; 8];
+        for (t, &x) in v.iter_mut().zip(bi.iter()) {
+            *t = <f64 as Float>::from_i64(x);
+        }
+        for j in 0..i {
+            let vj: [f64; 8] = {
+                let mut w = [0.0; 8];
+                for (t, d) in w.iter_mut().enumerate() {
+                    *d = at(&g.v, j, t);
+                }
+                w
+            };
+            let bj = g.bb.get(j).copied().unwrap_or(0.0);
+            let m = dot_iv(bi, &vj, dim) / bj;
+            put(&mut g.mu, i, j, m);
+            for (t, &w) in v.iter_mut().zip(vj.iter()) {
+                *t -= m * w;
+            }
+        }
+        let bn: f64 = v.iter().map(|&x| x * x).sum();
+        let own: f64 = bi
+            .iter()
+            .map(|&x| <f64 as Float>::from_i64(x))
+            .map(|x| x * x)
+            .sum();
+        if bn.is_nan() || bn <= TINY * own {
+            return Err(no_value("dependent vectors"));
+        }
+        for (t, &x) in v.iter().enumerate() {
+            put(&mut g.v, i, t, x);
+        }
+        if let Some(e) = g.bb.get_mut(i) {
+            *e = bn;
+        }
+    }
+    Ok(g)
+}
+
+/// `b_k = b_k - q b_j` with checked arithmetic.
+fn sub_row(b: &mut [i64], dim: usize, k: usize, j: usize, q: i64) -> Result<(), Error> {
+    let nq = q.checked_neg().ok_or_else(|| no_value("overflow"))?;
+    let src: [i64; 8] = {
+        let mut a = [0_i64; 8];
+        for (d, &s) in a.iter_mut().zip(row(b, dim, j)?.iter()) {
+            *d = s;
+        }
+        a
+    };
+    let dst = b
+        .get_mut(k * dim..(k + 1) * dim)
+        .ok_or_else(|| no_value("index"))?;
+    for (d, &s) in dst.iter_mut().zip(src.iter()) {
+        *d = mul_add_i64(nq, s, *d)?;
+    }
+    Ok(())
+}
+
+fn swap_rows(b: &mut [i64], dim: usize, k: usize) -> Result<(), Error> {
+    let (head, tail) = b.split_at_mut(k * dim);
+    let a = head
+        .get_mut((k - 1) * dim..)
+        .ok_or_else(|| no_value("index"))?;
+    let c = tail.get_mut(..dim).ok_or_else(|| no_value("index"))?;
+    a.swap_with_slice(c);
+    Ok(())
+}
+
+fn round_mu(m: f64) -> Result<i64, Error> {
+    <f64 as Float>::round_to_i64(m).ok_or_else(|| no_value("overflow"))
+}
+
+/// LLL reduction (`delta = 3/4`) of `n <= 8` integer vectors of length `dim`, in place.
+///
+/// Size reduction uses `q = round(mu_(k,k-1))`; vectors are swapped when
+/// `B_k < (3/4 - mu_(k,k-1)^2) B_(k-1)`. Returns the number of swaps.
+///
+/// # Errors
+/// `InvalidInput` for `dim` outside `1..=8`, a length that is not a multiple of `dim`
+/// with `1..=8` vectors, or an entry above `2^20`; `NoValue` for dependent vectors or an
+/// `i64` overflow.
+///
+/// # Example
+/// ```
+/// let mut b = [1_i64, 0, 5, 1];
+/// let swaps = ricemath_expmath::lll::lll_reduce(&mut b, 2).unwrap();
+/// assert_eq!(swaps, 0);
+/// assert_eq!(b, [1, 0, 0, 1]);
+/// ```
+pub fn lll_reduce(basis: &mut [i64], dim: usize) -> Result<u32, Error> {
+    if !(1..=MAXN).contains(&dim) {
+        return Err(invalid("dim", "must be in 1..=8"));
+    }
+    if basis.len() % dim != 0 || !(1..=MAXN).contains(&(basis.len() / dim)) {
+        return Err(invalid("basis", "length must be dim times 1..=8"));
+    }
+    if basis.iter().any(|&x| x.abs() > (1 << 20)) {
+        return Err(invalid("basis", "entry above 2^20"));
+    }
+    let n = basis.len() / dim;
+    let mut g = gram_schmidt(basis, dim, n)?;
+    let mut swaps = 0_u32;
+    let mut k = 1_usize;
+    while k < n {
+        let q = round_mu(at(&g.mu, k, k - 1))?;
+        if q != 0 {
+            sub_row(basis, dim, k, k - 1, q)?;
+            g = gram_schmidt(basis, dim, n)?;
+        }
+        let m = at(&g.mu, k, k - 1);
+        let bk = g.bb.get(k).copied().unwrap_or(0.0);
+        let bp = g.bb.get(k - 1).copied().unwrap_or(0.0);
+        if bk < (0.75 - m * m) * bp {
+            swap_rows(basis, dim, k)?;
+            swaps = swaps.checked_add(1).ok_or_else(|| no_value("overflow"))?;
+            g = gram_schmidt(basis, dim, n)?;
+            k = (k - 1).max(1);
+        } else {
+            for j in (0..k.saturating_sub(1)).rev() {
+                let q = round_mu(at(&g.mu, k, j))?;
+                if q != 0 {
+                    sub_row(basis, dim, k, j, q)?;
+                    g = gram_schmidt(basis, dim, n)?;
+                }
+            }
+            k += 1;
+        }
+    }
+    Ok(swaps)
+}
