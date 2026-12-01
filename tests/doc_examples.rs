@@ -263,7 +263,7 @@ fn lll_lattice_basis_reduction_block_1() -> Result<(), Box<dyn core::error::Erro
 }
 
 #[test]
-fn mathematical_constants_double_double_block_1() -> Result<(), Box<dyn core::error::Error>> {
+fn mathematical_constants_double_double_block_1() {
     // Given the documented inputs, when the public calls run, then the asserted results hold.
     use ricemath_expmath::{Constant, constant, constant_dd};
 
@@ -276,7 +276,6 @@ fn mathematical_constants_double_double_block_1() -> Result<(), Box<dyn core::er
     assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
     assert_eq!((hi + lo).to_bits(), hi.to_bits()); // A plain sum loses the extra precision.
     println!("pi32={pi32}, hi={hi}, lo={lo}");
-    Ok::<(), Box<dyn core::error::Error>>(())
 }
 
 #[test]
