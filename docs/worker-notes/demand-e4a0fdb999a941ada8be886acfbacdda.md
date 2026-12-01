@@ -1,3 +1,4 @@
 Implement the Padé row in its three assigned files, with Rust replay and property tests.
 First verify the missing-function failure, then preserve the documented arithmetic order.
 Run the focused tests and project gate; leave fixtures and shared code unchanged.
+- 2026-12-01T09:38:17Z launcher: no commit for 60 s; 1231 s elapsed. Files changed so far: docs/worker-notes/demand-e4a0fdb999a941ada8be886acfbacdda.md.
