@@ -8,7 +8,6 @@ Run this body in a function returning `Result<(), Box<dyn core::error::Error>>`.
 
 ```rust
 use ricemath_expmath::{Constant, constant, constant_dd};
-use std::io::Write as _;
 
 let pi = constant::<f64>(Constant::Pi);
 let pi32 = constant::<f32>(Constant::Pi);
@@ -18,7 +17,7 @@ assert_eq!(pi32.to_bits(), core::f32::consts::PI.to_bits());
 assert_eq!(hi.to_bits(), pi.to_bits());
 assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
 assert_eq!((hi + lo).to_bits(), hi.to_bits()); // A plain sum loses the extra precision.
-writeln!(std::io::stdout(), "pi32={pi32}, hi={hi}, lo={lo}")?;
+println!("pi32={pi32}, hi={hi}, lo={lo}");
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 

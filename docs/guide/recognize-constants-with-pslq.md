@@ -8,7 +8,6 @@ Run this body in a function returning `Result<(), Box<dyn core::error::Error>>`.
 
 ```rust
 use ricemath_expmath::{Constant, constant, find_poly, identify_linear};
-use std::io::Write as _;
 
 let mut polynomial = [0_i64; 3]; // Constant, linear, quadratic coefficients.
 find_poly(constant::<f64>(Constant::Sqrt2), 100, 1000, &mut polynomial)?;
@@ -19,10 +18,7 @@ let mut linear = [0_i64; 3];
 identify_linear(x, &[1.0, pi], 100, 1000, &mut linear)?;
 assert_eq!(linear, [2, -1, -4]); // 2*x - 1 - 4*pi = 0.
 assert!(find_poly(x, 100, 0, &mut polynomial).is_err());
-writeln!(
-    std::io::stdout(),
-    "polynomial={polynomial:?}, linear={linear:?}"
-)?;
+println!("polynomial={polynomial:?}, linear={linear:?}");
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
