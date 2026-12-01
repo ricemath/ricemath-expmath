@@ -44,7 +44,10 @@ fn best_known_values_and_symmetry() {
     );
     assert!(matches!(
         best_rational(1.5, 0),
-        Err(Error::InvalidInput { name: "max_den", .. })
+        Err(Error::InvalidInput {
+            name: "max_den",
+            ..
+        })
     ));
 }
 

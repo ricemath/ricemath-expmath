@@ -122,8 +122,8 @@ pub fn rational_within<T: Float>(x: T, tol: T) -> Result<(i64, u32), Error> {
         return Err(invalid("tol", "must be in [2^-30, 2^30]"));
     }
     let (m, s) = exact_x(x)?;
-    let (t, ts) = binary_fraction(tol.to_f64())
-        .ok_or_else(|| no_value("tol has no exact i128 fraction"))?;
+    let (t, ts) =
+        binary_fraction(tol.to_f64()).ok_or_else(|| no_value("tol has no exact i128 fraction"))?;
     let common = s.max(ts);
     let d = 1_i128 << common;
     let center = m * (1_i128 << (common - s));
