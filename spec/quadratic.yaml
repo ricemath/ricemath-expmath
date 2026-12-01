@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: quadratic
 module: quadratic
-status: planned
+status: implemented
 row: SQRT-PERIOD-AND-PELL
 functions: [sqrt_cf, pell]
 signatures: |
