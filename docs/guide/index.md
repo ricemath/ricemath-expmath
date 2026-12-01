@@ -1,13 +1,10 @@
 # Choose a function for experimental mathematics
 
-Choose a Rust function for continued fractions, rational approximation, Pell
-equations, Padé approximation, PSLQ integer relations, lattice reduction or
-mathematical constants. Mathematical quantities in these guides are dimensionless.
+Choose a Rust function for continued fractions, rational approximation, Pell equations, Padé approximation, PSLQ integer relations, lattice reduction or mathematical constants. Mathematical quantities in these guides are dimensionless.
 
 ## What you can compute
 
-These pages follow the task groups and order in the [README](../../README.md#what-you-can-compute).
-Each page gives a runnable example, input rules, errors and measured validation results.
+These pages follow the task groups and order in the [README](../../README.md#what-you-can-compute). Each page gives a runnable example, input rules, errors and measured validation results.
 
 - [Expand continued fractions and compute convergents](continued-fractions-and-convergents.md) — Expand the exact binary float with `cf_terms`, compute rational convergents with `convergents`, and evaluate terms with `cf_value`.
 - [Find rational approximations](best-rational-approximations.md) — Use `best_rational` for a denominator bound or `rational_within` for an absolute tolerance.
@@ -31,14 +28,8 @@ Each page gives a runnable example, input rules, errors and measured validation 
 | How do I get pi, Euler–Mascheroni gamma, Apéry zeta(3), Catalan, Khinchin or Glaisher–Kinkelin constants? Can I retain a double-double hi/lo pair? | [`constant`, `constant_dd`](mathematical-constants-double-double.md) |
 | What integer polynomial might have this number as a root? Can I recognize it as a rational linear combination of known constants? | [`find_poly`, `identify_linear`](recognize-constants-with-pslq.md) |
 
-For a fraction of a single number, start with rational approximation. For a
-rational function of a variable, start with Padé approximation. For relations among
-floats use PSLQ; for a supplied integer lattice basis use LLL.
+For a fraction of a single number, start with rational approximation. For a rational function of a variable, start with Padé approximation. For relations among floats use PSLQ; for a supplied integer lattice basis use LLL.
 
 ## Check limits and validation
 
-The [public function index](../../README.md#find-a-function) lists all root
-functions. The [specifications](../../spec/), [validation report](../validation-report.json)
-and [plan](../../PLAN.md) define implemented ranges and measured results.
-PSLQ and recognition give candidates, not proofs. Double-double constants require
-keeping both components; ordinary `f64` addition discards the extra precision.
+The [public function index](../../README.md#find-a-function) lists all root functions. The [specifications](../../spec/), [validation report](../validation-report.json) and [plan](../../PLAN.md) define implemented ranges and measured results. PSLQ and recognition give candidates, not proofs. Double-double constants require keeping both components; ordinary `f64` addition discards the extra precision.

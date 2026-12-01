@@ -1,8 +1,6 @@
 # Find integer relations with PSLQ
 
-Find a candidate integer relation among dimensionless floating values with `pslq`,
-the Ferguson–Bailey–Arno PSLQ algorithm. It writes integers `m_i` such that
-`sum(m_i * x_i)` is approximately zero at the input precision.
+Find a candidate integer relation among dimensionless floating values with `pslq`, the Ferguson–Bailey–Arno PSLQ algorithm. It writes integers `m_i` such that `sum(m_i * x_i)` is approximately zero at the input precision.
 
 ## Find a relation and print its coefficients
 
@@ -37,31 +35,17 @@ Ok::<(), Box<dyn core::error::Error>>(())
 | `max_coeff` | Dimensionless integer bound | Positive `i64` | `InvalidInput` |
 | `max_iter` | Iteration count | Any `u32` | Exhaustion: `NoValue` |
 
-The relation is primitive and its first nonzero coefficient is positive.
-Every coefficient has magnitude at most `max_coeff`. A zero input gives the unit
-vector at the first zero, in zero iterations, even when `max_iter` is zero.
-The [spec](../../spec/pslq.yaml) records the method and its citations with
-`read: none` and `locator: missing`.
+The relation is primitive and its first nonzero coefficient is positive. Every coefficient has magnitude at most `max_coeff`. A zero input gives the unit vector at the first zero, in zero iterations, even when `max_iter` is zero. The [spec](../../spec/pslq.yaml) records the method and its citations with `read: none` and `locator: missing`.
 
 ## Handle errors
 
-Propagate errors with `?`, or match `Error::InvalidInput { .. }` to correct
-lengths, nonfinite values or the coefficient bound. `Error::NoValue { .. }`
-covers exhausted bounds, an unrepresentable norm, integer overflow or an unusable
-numerical state. Include a fallback arm for the non-exhaustive error enum.
-Increasing the bounds can allow further search; it cannot restore input digits.
+Propagate errors with `?`, or match `Error::InvalidInput { .. }` to correct lengths, nonfinite values or the coefficient bound. `Error::NoValue { .. }` covers exhausted bounds, an unrepresentable norm, integer overflow or an unusable numerical state. Include a fallback arm for the non-exhaustive error enum. Increasing the bounds can allow further search; it cannot restore input digits.
 
 ## Check accuracy and avoid pitfalls
 
-The relation tolerance is about `2^-39` for `f64` and `2^-17` for `f32`, relative
-to the input norm ([plan](../../PLAN.md#design-points)). Use `f64` when input
-rounding matters. Results are candidates, not proofs of exact identities.
+The relation tolerance is about `2^-39` for `f64` and `2^-17` for `f32`, relative to the input norm ([plan](../../PLAN.md#design-points)). Use `f64` when input rounding matters. Results are candidates, not proofs of exact identities.
 
-The [validation report](../validation-report.json) records 41 f64 rows and 29 f32
-rows, including 8 error rows per label, with `worst = 0`: the tested integer
-coefficients match. This does not guarantee recognition of arbitrary inputs.
-Use dimensionless values; taking logarithms of physical quantities requires a
-consistent reference ratio first. Check candidate identities independently.
+The [validation report](../validation-report.json) records 41 f64 rows and 29 f32 rows, including 8 error rows per label, with `worst = 0`: the tested integer coefficients match. This does not guarantee recognition of arbitrary inputs. Use dimensionless values; taking logarithms of physical quantities requires a consistent reference ratio first. Check candidate identities independently.
 
 ## Related
 

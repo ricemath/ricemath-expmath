@@ -14,6 +14,19 @@ fn readme_quick_start_block_1() -> Result<(), ricemath_expmath::Error> {
     Ok::<(), Error>(())
 }
 
+fn indented_rust_body(body: &str) -> String {
+    body.lines()
+        .map(|line| {
+            if line.is_empty() {
+                String::new()
+            } else {
+                format!("    {line}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 #[test]
 fn readme_rust_blocks_match_executable_examples() {
     // Given the README, when Rust blocks are extracted, then each matches a tested body.
@@ -26,18 +39,7 @@ fn readme_rust_blocks_match_executable_examples() {
         .collect();
     assert_eq!(bodies.len(), 1);
     for body in bodies {
-        let indented = body
-            .lines()
-            .map(|line| {
-                if line.is_empty() {
-                    String::new()
-                } else {
-                    format!("    {line}")
-                }
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert!(source.contains(&indented));
+        assert!(source.contains(&indented_rust_body(body)));
     }
 }
 
@@ -70,19 +72,8 @@ fn guide_rust_blocks_match_executable_examples() -> Result<(), Box<dyn core::err
                 .split_once(&name)
                 .ok_or("missing named example test")?;
             let test = test.split("\n#[test]").next().ok_or("missing test body")?;
-            let indented = body
-                .lines()
-                .map(|line| {
-                    if line.is_empty() {
-                        String::new()
-                    } else {
-                        format!("    {line}")
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join("\n");
             assert!(
-                test.contains(&indented),
+                test.contains(&indented_rust_body(body)),
                 "example differs from test: {name}"
             );
         }
