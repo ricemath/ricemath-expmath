@@ -17,12 +17,9 @@ use ricemath_expmath::{
 
 /// The constant that argument 0 of the case selects.
 fn which(c: &Case) -> Result<Constant, Error> {
-    Constant::ALL
-        .get(c.size(0))
-        .copied()
-        .ok_or(Error::NoValue {
-            reason: "the case names no constant",
-        })
+    Constant::ALL.get(c.size(0)).copied().ok_or(Error::NoValue {
+        reason: "the case names no constant",
+    })
 }
 
 fn constant_case<T: Float>(c: &Case) -> Result<Vec<Out>, Error> {
