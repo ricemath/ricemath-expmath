@@ -10,3 +10,4 @@ First full gate passed, including no_std and thumbv7em build. Added input-order,
 - 2026-12-01T09:43:18Z launcher: no commit for 60 s; 1532 s elapsed. Files changed so far: docs/worker-notes/demand-e4a0fdb999a941ada8be886acfbacdda.md, spec/pade.yaml, src/pade.rs, tests/pade.rs.
 - 2026-12-01T09:44:18Z launcher: no commit for 60 s; 1592 s elapsed. Files changed so far: docs/worker-notes/demand-e4a0fdb999a941ada8be886acfbacdda.md, spec/pade.yaml, src/pade.rs, tests/pade.rs.
 - 2026-12-01T09:45:18Z launcher: no commit for 60 s; 1653 s elapsed. Files changed so far: docs/worker-notes/demand-e4a0fdb999a941ada8be886acfbacdda.md, spec/pade.yaml, src/pade.rs, tests/pade.rs.
+Completed: eight Padé tests pass in std and no_std modes; final tools/gate.sh exits 0 with GATE GREEN, including the microcontroller build. Fixtures and shared files are unchanged.
