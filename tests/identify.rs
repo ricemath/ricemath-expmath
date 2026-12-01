@@ -81,7 +81,10 @@ fn route_p_unit_and_pi_combination() {
 
 fn route_p_linear<T: Float>() {
     let mut unit = [0; 2];
-    assert_eq!(identify_linear(T::PI, &[T::PI], 100, 1000, &mut unit), Ok(()));
+    assert_eq!(
+        identify_linear(T::PI, &[T::PI], 100, 1000, &mut unit),
+        Ok(())
+    );
     assert_eq!(unit, [1, -1]);
 
     let x = (T::from(3) + T::from(2) * T::PI) / T::from(7);
@@ -106,21 +109,9 @@ fn route_p_linear<T: Float>() {
 fn route_p_invalid_basis_and_no_x() {
     let mut wide = [0; 9];
     let err = identify_linear(1.0_f64, &[1.0; 8], 100, 1000, &mut wide).unwrap_err();
-    assert!(matches!(
-        err,
-        Error::InvalidInput {
-            name: "basis",
-            ..
-        }
-    ));
+    assert!(matches!(err, Error::InvalidInput { name: "basis", .. }));
     let err = identify_linear(1.0_f32, &[1.0; 8], 100, 1000, &mut wide).unwrap_err();
-    assert!(matches!(
-        err,
-        Error::InvalidInput {
-            name: "basis",
-            ..
-        }
-    ));
+    assert!(matches!(err, Error::InvalidInput { name: "basis", .. }));
 
     let ln2 = <f64 as Float>::ln(2.0);
     let mut rel = [0; 3];
