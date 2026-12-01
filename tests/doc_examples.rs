@@ -40,3 +40,37 @@ fn readme_rust_blocks_match_executable_examples() {
         assert!(source.contains(&indented));
     }
 }
+
+#[test]
+fn guide_rust_blocks_match_executable_examples() {
+    // Given each guide, when its Rust blocks are extracted, then each body matches a test.
+    let guides = [
+        include_str!("../docs/guide/continued-fractions-and-convergents.md"),
+        include_str!("../docs/guide/best-rational-approximations.md"),
+        include_str!("../docs/guide/square-root-periods-and-pell-equation.md"),
+        include_str!("../docs/guide/pade-approximants-from-series.md"),
+    ];
+    let source = include_str!("doc_examples.rs");
+    for guide in guides {
+        let bodies: Vec<_> = guide
+            .split("```rust\n")
+            .skip(1)
+            .filter_map(|block| block.split_once("\n```").map(|(body, _)| body))
+            .collect();
+        assert_eq!(bodies.len(), 1);
+        for body in bodies {
+            let indented = body
+                .lines()
+                .map(|line| {
+                    if line.is_empty() {
+                        String::new()
+                    } else {
+                        format!("    {line}")
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            assert!(source.contains(&indented));
+        }
+    }
+}
