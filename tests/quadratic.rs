@@ -91,7 +91,10 @@ fn squares_write_nothing_and_pell_rejects_them() {
         let mut terms = [17_u64; 3];
         assert_eq!(sqrt_cf(n, &mut terms), (a, 0));
         assert_eq!(terms, [17; 3]);
-        assert!(matches!(pell(n), Err(Error::InvalidInput { name: "n", .. })));
+        assert!(matches!(
+            pell(n),
+            Err(Error::InvalidInput { name: "n", .. })
+        ));
     }
 }
 
