@@ -1,18 +1,6 @@
 //! Constant recognition with PSLQ: the minimal integer polynomial of an algebraic number, and
 //! a value as a rational combination of given constants.
 //!
-//! Status: planned. Row `IDENTIFY-POLY-AND-LINEAR` writes this module and its test file
-//! `tests/identify.rs`, and sets `status: implemented` in `spec/identify.yaml`. It needs
-//! `crate::pslq::pslq` (row `PSLQ-INTEGER-RELATIONS`). Nothing else is in this file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn find_poly<T: Float>(x: T, max_coeff: i64, max_iter: u32, coeffs: &mut [i64]) -> Result<(), Error>
-//! pub fn identify_linear<T: Float>(x: T, basis: &[T], max_coeff: i64, max_iter: u32, coeffs: &mut [i64]) -> Result<(), Error>
-//! ```
-//!
 //! `find_poly` writes `c_0, ..., c_d` (`d = coeffs.len() - 1`, the degree) with
 //! `c_0 + c_1 x + ... + c_d x^d = 0` to the precision of `T`; its last nonzero coefficient is
 //! positive. `identify_linear` writes `c_0, ..., c_k` (`k = basis.len()`) with
@@ -42,3 +30,162 @@
 //! `find_poly`: `args` = `max_coeff, max_iter, d, x` (the test passes `coeffs` of length
 //! `d + 1`); `identify_linear`: `args` = `max_coeff, max_iter, coeffs_len, x, basis...`. The
 //! result vector is `coeffs` (exact integer rows).
+
+use crate::error::{Error, check_finite, invalid, no_value};
+use crate::float::Float;
+
+fn slot<T>(items: &mut [T], i: usize) -> Result<&mut T, Error> {
+    items
+        .get_mut(i)
+        .ok_or_else(|| no_value("internal index outside workspace"))
+}
+
+fn prefix<T>(items: &[T], n: usize) -> Result<&[T], Error> {
+    items
+        .get(..n)
+        .ok_or_else(|| no_value("internal index outside workspace"))
+}
+
+fn tail<T>(items: &mut [T], n: usize) -> Result<&mut [T], Error> {
+    items
+        .get_mut(1..n)
+        .ok_or_else(|| no_value("internal index outside workspace"))
+}
+
+/// Powers `1, x, ..., x^(n-1)` by repeated products `p = p * x`.
+fn powers<T: Float>(x: T, n: usize) -> Result<[T; 8], Error> {
+    let mut v = [T::ZERO; 8];
+    *slot(&mut v, 0)? = T::ONE;
+    let mut p = T::ONE;
+    for term in tail(&mut v, n)? {
+        p = p * x;
+        *term = p;
+    }
+    Ok(v)
+}
+
+fn linear_vector<T: Float>(x: T, basis: &[T]) -> Result<[T; 8], Error> {
+    let mut v = [T::ZERO; 8];
+    *slot(&mut v, 0)? = x;
+    let n = basis.len() + 1;
+    for (term, &value) in tail(&mut v, n)?.iter_mut().zip(basis) {
+        *term = value;
+    }
+    Ok(v)
+}
+
+/// The polynomial sign rule: the last nonzero coefficient is positive.
+fn positive_last(coeffs: &mut [i64]) -> Result<(), Error> {
+    let last_negative = coeffs
+        .iter()
+        .rev()
+        .copied()
+        .find(|c| *c != 0)
+        .is_some_and(|c| c < 0);
+    if !last_negative {
+        return Ok(());
+    }
+    for coeff in &mut *coeffs {
+        *coeff = coeff
+            .checked_neg()
+            .ok_or_else(|| no_value("a coefficient is outside i64"))?;
+    }
+    Ok(())
+}
+
+/// Writes the integer polynomial of degree `coeffs.len() - 1` with root `x`.
+///
+/// The entries are `c_0, ..., c_d` with `c_0 + c_1 x + ... + c_d x^d = 0` to the precision
+/// of `T`. Powers of `x` are the repeated products `p = p * x`. The last nonzero coefficient
+/// is positive. A result is a candidate from the precision of the type, not a proof.
+///
+/// Inputs, checked first in this order: `x` is finite; `coeffs` has 2 to 8 entries;
+/// `max_coeff >= 1`.
+///
+/// # Errors
+///
+/// `InvalidInput` `"x"` when `x` is not finite, or when a power of `x` overflows (that
+/// error comes from [`pslq`](crate::pslq::pslq)). `InvalidInput` `"coeffs"` when the slice
+/// length is outside 2 to 8, and `"max_coeff"` when `max_coeff < 1`. `NoValue` when PSLQ
+/// finds no relation within `max_coeff` and `max_iter`.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::identify::find_poly;
+/// let mut coeffs = [0; 2];
+/// assert_eq!(find_poly(0.75_f64, 100, 1000, &mut coeffs), Ok(()));
+/// assert_eq!(coeffs, [-3, 4]); // -3 + 4 * 0.75 = 0
+/// ```
+pub fn find_poly<T: Float>(
+    x: T,
+    max_coeff: i64,
+    max_iter: u32,
+    coeffs: &mut [i64],
+) -> Result<(), Error> {
+    check_finite("x", x)?;
+    let n = coeffs.len();
+    if !(2..=8).contains(&n) {
+        return Err(invalid("coeffs", "must have 2 to 8 entries"));
+    }
+    if max_coeff < 1 {
+        return Err(invalid("max_coeff", "must be at least 1"));
+    }
+    let v = powers(x, n)?;
+    crate::pslq::pslq(prefix(&v, n)?, max_coeff, max_iter, coeffs)?;
+    positive_last(coeffs)
+}
+
+/// Writes `c_0, ..., c_k` with `c_0 x + c_1 b_1 + ... + c_k b_k = 0` and `c_0 > 0`.
+///
+/// `k = basis.len()` and `b_i` is `basis[i - 1]`, so
+/// `x = -(c_1 b_1 + ... + c_k b_k) / c_0`. A result is a candidate from the precision of
+/// the type, not a proof.
+///
+/// Inputs, checked first in this order: `x` is finite; `basis` has 1 to 7 finite entries;
+/// `coeffs` has `basis.len() + 1` entries; `max_coeff >= 1`.
+///
+/// # Errors
+///
+/// `InvalidInput` `"x"` when `x` is not finite; `"basis"` when the basis length is outside
+/// 1 to 7 or a basis value is not finite; `"coeffs"` when `coeffs` has the wrong length;
+/// `"max_coeff"` when `max_coeff < 1`. `NoValue` when [`pslq`](crate::pslq::pslq) finds no
+/// relation, or a relation whose first coefficient is 0 (it does not involve `x`). Any
+/// other error of `pslq` passes through unchanged.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::identify::identify_linear;
+/// let mut coeffs = [0; 2];
+/// let pi = core::f64::consts::PI;
+/// assert_eq!(identify_linear(pi, &[pi], 100, 1000, &mut coeffs), Ok(()));
+/// assert_eq!(coeffs, [1, -1]); // pi - pi = 0
+/// ```
+pub fn identify_linear<T: Float>(
+    x: T,
+    basis: &[T],
+    max_coeff: i64,
+    max_iter: u32,
+    coeffs: &mut [i64],
+) -> Result<(), Error> {
+    check_finite("x", x)?;
+    if !(1..=7).contains(&basis.len()) {
+        return Err(invalid("basis", "must have 1 to 7 entries"));
+    }
+    for &value in basis {
+        check_finite("basis", value)?;
+    }
+    if coeffs.len() != basis.len() + 1 {
+        return Err(invalid("coeffs", "must have one entry per term"));
+    }
+    if max_coeff < 1 {
+        return Err(invalid("max_coeff", "must be at least 1"));
+    }
+    let v = linear_vector(x, basis)?;
+    crate::pslq::pslq(prefix(&v, coeffs.len())?, max_coeff, max_iter, coeffs)?;
+    if coeffs.first().is_some_and(|c| *c == 0) {
+        return Err(no_value("the relation does not involve x"));
+    }
+    Ok(())
+}
