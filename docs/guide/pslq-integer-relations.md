@@ -12,12 +12,19 @@ Run this body in a function returning `Result<(), Box<dyn core::error::Error>>`.
 use ricemath_expmath::{Float, pslq};
 use std::io::Write as _;
 
-let x = [<f64 as Float>::ln(2.0), <f64 as Float>::ln(3.0), <f64 as Float>::ln(6.0)];
+let x = [
+    <f64 as Float>::ln(2.0),
+    <f64 as Float>::ln(3.0),
+    <f64 as Float>::ln(6.0),
+];
 let mut rel = [0_i64; 3]; // One output coefficient per dimensionless value.
 let iterations = pslq(&x, 100, 1000, &mut rel)?;
 assert_eq!(rel, [1, 1, -1]); // ln(2) + ln(3) - ln(6) = 0.
 assert!(pslq(&x, 100, 0, &mut rel).is_err());
-writeln!(std::io::stdout(), "relation={rel:?}, iterations={iterations}")?;
+writeln!(
+    std::io::stdout(),
+    "relation={rel:?}, iterations={iterations}"
+)?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 

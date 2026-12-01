@@ -48,7 +48,7 @@ fn guide_rust_blocks_match_executable_examples() -> Result<(), Box<dyn core::err
     let source = include_str!("doc_examples.rs");
     for entry in std::fs::read_dir(root.join("docs/guide"))? {
         let path = entry?.path();
-        if !path.extension().is_some_and(|ext| ext == "md") {
+        if path.extension().is_none_or(|ext| ext != "md") {
             continue;
         }
         let stem = path
@@ -216,7 +216,9 @@ fn guide_index_covers_readme_task_groups() -> Result<(), Box<dyn core::error::Er
     // Given README task groups, when the index is read, then every group has a linked page and question map.
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let index = std::fs::read_to_string(root.join("docs/guide/index.md"))?;
-    assert!(index.contains("## Which function do I need?"));
+    let (_, question_map) = index
+        .split_once("## Which function do I need?")
+        .ok_or("missing question map")?;
     let readme = include_str!("../README.md");
     for suffix in readme.split("](docs/guide/").skip(1) {
         let (link, _) = suffix.split_once(')').ok_or("unclosed guide link")?;
