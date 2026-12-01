@@ -21,7 +21,10 @@ let mut linear = [0_i64; 3];
 identify_linear(x, &[1.0, pi], 100, 1000, &mut linear)?;
 assert_eq!(linear, [2, -1, -4]); // 2*x - 1 - 4*pi = 0.
 assert!(find_poly(x, 100, 0, &mut polynomial).is_err());
-writeln!(std::io::stdout(), "polynomial={polynomial:?}, linear={linear:?}")?;
+writeln!(
+    std::io::stdout(),
+    "polynomial={polynomial:?}, linear={linear:?}"
+)?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
