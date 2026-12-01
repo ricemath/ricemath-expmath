@@ -83,7 +83,9 @@ fn route_p_linear<T: Float>() {
     let mut unit = [0; 2];
     assert_eq!(
         identify_linear(T::PI, &[T::PI], 100, 1000, &mut unit),
-        Ok(())
+        Ok(()),
+        "unit relation for {}",
+        core::any::type_name::<T>()
     );
     assert_eq!(unit, [1, -1]);
 
