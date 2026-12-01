@@ -56,9 +56,9 @@ use crate::{Error, Float};
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`](crate::Error::InvalidInput), checked in this order: `num` empty
+/// [`Error::InvalidInput`], checked in this order: `num` empty
 /// (`"num"`); `den` empty (`"den"`); `c` too short or a used value not finite (`"c"`);
-/// `work` too short (`"work"`). [`Error::NoValue`](crate::Error::NoValue) for a singular system
+/// `work` too short (`"work"`). [`Error::NoValue`] for a singular system
 /// or nonfinite output coefficients.
 ///
 /// # Examples
@@ -201,8 +201,8 @@ fn eliminate<T: Float>(matrix: &mut [T], m: usize, width: usize) -> Result<(), E
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`](crate::Error::InvalidInput) for an empty or nonfinite `num` (`"num"`)
-/// or `den` (`"den"`), or a nonfinite `x` (`"x"`). [`Error::NoValue`](crate::Error::NoValue) for
+/// [`Error::InvalidInput`] for an empty or nonfinite `num` (`"num"`)
+/// or `den` (`"den"`), or a nonfinite `x` (`"x"`). [`Error::NoValue`] for
 /// a zero evaluated denominator or a nonfinite quotient.
 ///
 /// # Examples
