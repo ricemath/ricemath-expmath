@@ -53,7 +53,7 @@ fn exp_series() -> [f64; 7] {
 #[test]
 fn polynomial_and_geometric_cases() {
     let c = exp_series();
-    let (mut num, mut den) = ([0.0; 5], [0.0]);
+    let (mut num, mut den) = ([0.0_f64; 5], [0.0]);
     pade(&c, &mut num, &mut den, &mut []).unwrap();
     for (actual, expected) in num.iter().zip(c) {
         assert_eq!(actual.to_bits(), expected.to_bits());
@@ -62,7 +62,10 @@ fn polynomial_and_geometric_cases() {
     let (mut num, mut den) = ([0.0_f64], [0.0; 2]);
     pade(&[1.0, 1.0], &mut num, &mut den, &mut [0.0; 2]).unwrap();
     assert_eq!(num.map(f64::to_bits), [1.0_f64.to_bits()]);
-    assert_eq!(den.map(f64::to_bits), [1.0_f64.to_bits(), (-1.0_f64).to_bits()]);
+    assert_eq!(
+        den.map(f64::to_bits),
+        [1.0_f64.to_bits(), (-1.0_f64).to_bits()]
+    );
 }
 
 #[test]
