@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: identify
 module: identify
-status: planned
+status: implemented
 row: IDENTIFY-POLY-AND-LINEAR
 functions: [find_poly, identify_linear]
 signatures: |
