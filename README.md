@@ -1,78 +1,128 @@
 # ricemath-expmath
 
-An experimental-mathematics toolkit in Rust for `f32` and `f64`, with exact integer parts: the
-continued fraction of the exact value of a float, convergents and values; best rational approximations;
-the periodic continued fraction of `sqrt(n)` and the Pell equation; Pade approximants; integer relations
-by PSLQ; LLL reduction of small integer lattices; mathematical constants in `f32`, `f64` and
-double-double; constant recognition (minimal polynomials, rational combinations of given constants).
-`no_std`, no allocation (the caller gives the output slices), no unsafe code, results bit-identical on
-every platform (all transcendental math through `libm`).
+Compute continued fractions, rational approximations, Pell equation solutions, Padé approximants, PSLQ integer relations and LLL lattice reductions in Rust for engineering and scientific calculations.
 
-## Status: release 0.1 ready for the owner
+## What you can compute
 
-All release 0.1 functions are implemented and validated. Release 0.1.0 is ready for the owner;
-nothing is on crates.io yet. The crate keeps `publish = false`. See the
-[owner release checklist](docs/release-checklist-0.1.md).
+- [Expand continued fractions and compute convergents](docs/guide/continued-fractions-and-convergents.md) of the exact binary float value.
+- [Find rational approximations](docs/guide/best-rational-approximations.md) with a denominator bound or an absolute tolerance.
+- [Compute square-root periods and solve the Pell equation](docs/guide/square-root-periods-and-pell-equation.md) with exact integer arithmetic.
+- [Build and evaluate Padé approximants](docs/guide/pade-approximants-from-series.md) from Taylor coefficients.
+- [Find integer relations with PSLQ](docs/guide/pslq-integer-relations.md), the Ferguson–Bailey–Arno algorithm.
+- [Reduce small lattice bases with LLL](docs/guide/lll-lattice-basis-reduction.md), the Lenstra–Lenstra–Lovász algorithm.
+- [Retrieve mathematical constants and double-double pairs](docs/guide/mathematical-constants-double-double.md).
+- [Recognize polynomial and linear relations](docs/guide/recognize-constants-with-pslq.md) using caller-supplied values.
 
-The precision is that of the type: a relation that PSLQ finds in `f64` is a candidate to about 12
-digits, not a proof. Arbitrary precision (big integers, big floats) is later work.
+These guide paths are reserved for the guide documentation tasks; the pages are not present yet.
+The [function specifications](spec/) record the implemented methods and limits.
 
-Every function is checked against exact integer arithmetic or an mpmath oracle at 60 digits, a second
-independent route (brute force, mpmath at high precision, `mpmath.pslq`, `mpmath.pade`, other series),
-numpy, scipy or the Python standard library in float64, and by properties. Each float tolerance comes
-from a float model of the stated operation order (`PLAN.md`, design point E12).
+## Install and compute continued-fraction convergents
 
-```rust
-use ricemath_expmath::{cf_terms, convergents};
+Release 0.1.0 is ready for the owner but has not been published to crates.io.
+For now, add a local checkout to your Cargo dependencies, replacing the path below:
 
-let mut t = [0_i64; 5];
-assert_eq!(cf_terms(core::f64::consts::PI, &mut t), Ok((5, false)));
-assert_eq!(t, [3, 7, 15, 1, 292]);
-let (mut p, mut q) = ([0_i64; 5], [0_i64; 5]);
-convergents(&t, &mut p, &mut q).unwrap();
-assert_eq!((p[3], q[3]), (355, 113)); // the convergent 355/113
+```toml
+[dependencies]
+ricemath-expmath = { version = "0.1.0", path = "path/to/ricemath-expmath-rust" }
 ```
 
-## Functions
-
-The summaries and ranges below follow `spec/`. Errors are the largest float-row errors in
-units of `eps * scale` from [the validation report](docs/validation-report.json), not relative
-errors or units of the full fixture tolerance `k * eps * scale`. `exact` means the function
-has only exact integer rows. Zero float error means agreement on these fixtures, not an
-exactness guarantee for every input. The two report labels for `constant_dd` replay the same
-f64 pair; that function always returns `(f64, f64)`.
-
-| Function | What it gives | Stated range (short form) | f64 worst | f32 worst |
-|---|---|---|---|---|
-| `cf_terms` | Simple continued fraction of the exact float value | Finite x = 0 or 2^-62 ≤ abs(x) < 2^62; nonempty output; i64 terms | exact | exact |
-| `convergents` | Convergents of continued-fraction terms | Nonempty terms; later terms ≥ 1; matching outputs; i64 results | exact | exact |
-| `cf_value` | Value of continued-fraction terms | Nonempty terms; later terms ≥ 1 | 0.000e+00 | 3.886e-01 |
-| `best_rational` | Nearest fraction with denominator at most max_den | Finite x = 0 or 2^-30 ≤ abs(x) < 2^30; 1 ≤ max_den ≤ 2^31 | exact | exact |
-| `rational_within` | Fraction with smallest denominator within tol of x | Same x range; finite 2^-30 ≤ tol ≤ 2^30 | exact | exact |
-| `sqrt_cf` | Periodic continued fraction of sqrt(n) | Every u64 n; caller supplies period buffer | exact | exact |
-| `pell` | Fundamental solution of x² − n y² = 1 | Nonsquare u64 n; x and y must fit u64 | exact | exact |
-| `pade` | Pade approximant [L/M] of a Taylor series | Nonempty outputs; L + M + 1 finite coefficients; M(M + 1) workspace; nonsingular system | 1.399e+03 | 1.585e+02 |
-| `pade_eval` | Value of a Pade approximant at a point | Nonempty numerator and denominator; no pole or nonfinite result | 6.065e-01 | 9.426e-01 |
-| `pslq` | Integer relation among input values by PSLQ | 2–8 finite values; matching output; max_coeff ≥ 1; bounded iterations | exact | exact |
-| `lll_reduce` | LLL reduction (delta = 3/4) in place and swap count | 1–8 vectors of dimension 1–8; abs(entry) ≤ 2^20; independent vectors; no i64 overflow | exact | exact |
-| `constant` | 12 named constants rounded to f32 or f64 | No input can fail | 0.000e+00 | 0.000e+00 |
-| `constant_dd` | 12 named constants as double-double (hi, lo) | No input can fail | 0.000e+00 | 0.000e+00 |
-| `find_poly` | Integer polynomial of degree d with root x, by PSLQ | Finite x; 1 ≤ d ≤ 7; matching coefficients; max_coeff ≥ 1; relation required | exact | exact |
-| `identify_linear` | Rational combination of given constants, by PSLQ | Finite x and 1–7 finite basis values; matching coefficients; max_coeff ≥ 1; relation must include x | exact | exact |
-
-PSLQ can recover a candidate relation between logarithms:
+This example computes the first convergents of the stored `f64` value of π.
+The final pair is the rational approximation 355/113. Run the block inside a function
+returning `Result<(), ricemath_expmath::Error>`:
 
 ```rust
-use ricemath_expmath::{Float, pslq};
+use ricemath_expmath::{Error, cf_terms, convergents};
 
-let x = [<f64 as Float>::ln(2.0), <f64 as Float>::ln(3.0), <f64 as Float>::ln(6.0)];
-let mut relation = [0_i64; 3];
-pslq(&x, 10, 100, &mut relation).unwrap();
-assert_eq!(relation, [1, 1, -1]); // ln(2) + ln(3) = ln(6)
+let x = core::f64::consts::PI;
+let mut terms = [0_i64; 4];
+assert_eq!(cf_terms(x, &mut terms)?, (4, false));
+let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
+convergents(&terms, &mut p, &mut q)?;
+assert_eq!(p, [3, 22, 333, 355]);
+assert_eq!(q, [1, 7, 106, 113]);
+Ok::<(), Error>(())
 ```
 
-A float relation is a candidate at the precision of the inputs, not a proof.
+## Find a function
 
-## Licence
+Every free function re-exported by [the crate root](src/lib.rs) is listed below.
+All mathematical inputs and outputs are dimensionless; lengths, iteration counts and
+swap counts are counts. Output slices are supplied by the caller.
 
-MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
+| Function | Returns or writes (dimensionless unless a count) | Main inputs (dimensionless unless a count) | Note |
+|---|---|---|---|
+| `cf_terms` | `(count, complete)`; writes `i64` continued-fraction terms | Float `x`, output slice | Expands the exact float value; a short buffer gives a prefix. |
+| `convergents` | `()`; writes `i64` numerator and denominator arrays | Integer terms, matching output slices | Later terms must be positive; arithmetic is checked. |
+| `cf_value` | Float value of the continued fraction | Integer terms | Evaluates backward from the last term. |
+| `best_rational` | `(i64 numerator, u32 denominator)` | Float `x`, denominator bound `max_den` | Nearest fraction; ties prefer smaller denominator, then numerator. |
+| `rational_within` | `(i64 numerator, u32 denominator)` | Float `x`, absolute tolerance `tol` | Smallest denominator within the closed tolerance interval. |
+| `sqrt_cf` | `(u64 integer_part, period_count)`; writes `u64` period terms | `u64 n`, output slice | Accepts every `u64`; squares have period zero. |
+| `pell` | Fundamental positive `(u64 x, u64 y)` | Nonsquare `u64 n` | Solves `x² − n y² = 1`; reports overflow. |
+| `pade` | `()`; writes float numerator and denominator coefficients | Taylor coefficients `c`, output and work slices | Increasing powers; denominator constant is 1. |
+| `pade_eval` | Float rational-function value | Numerator and denominator coefficients, float `x` | Horner evaluation; a zero denominator gives an error. |
+| `pslq` | Iteration count; writes primitive `i64` relation coefficients | Float vector `x`, `max_coeff`, iteration limit, output slice | First nonzero coefficient is positive; candidate relation only. |
+| `lll_reduce` | Swap count; reduces the `i64` basis in place | Row-major basis, dimension count `dim` | LLL with δ = 3/4 and `f64` Gram–Schmidt. |
+| `constant` | Named constant as `f32` or `f64` | `Constant` enum variant | Twelve constants; nearest value in the selected type. |
+| `constant_dd` | `(f64 hi, f64 lo)` | `Constant` enum variant | Double-double pair: `hi` plus rounded residual `lo`. |
+| `find_poly` | `()`; writes `i64` polynomial coefficients | Float `x`, coefficient and iteration bounds, output slice | PSLQ on powers of `x`; increasing powers, last nonzero coefficient positive. |
+| `identify_linear` | `()`; writes `i64` linear-relation coefficients | Float `x`, basis constants, coefficient and iteration bounds, output slice | `c₀ x + Σ cᵢ basisᵢ = 0`, with `c₀ > 0`; candidate only. |
+
+## Handle errors and choose a float type
+
+Fallible functions return `Result<_, Error>`. The root `Error` enum is non-exhaustive
+and implements `Display` and `core::error::Error`.
+`InvalidInput { name, reason }` identifies the first invalid argument in the module's
+check order. `NoValue { reason }` means valid inputs did not yield a representable result.
+
+| Functions | `InvalidInput` | `NoValue` |
+|---|---|---|
+| `cf_terms`, `convergents`, `cf_value` | Nonfinite `x`, empty or mismatched slices, later terms below 1 | `cf_terms` outside its exact range; integer overflow; nonfinite evaluation |
+| `best_rational`, `rational_within` | Nonfinite floats, denominator bound or tolerance outside its allowed range | `x` outside the exact range |
+| `pell` | Perfect-square `n`, including zero | Solution or intermediate integer overflow |
+| `pade`, `pade_eval` | Empty or nonfinite required coefficients, insufficient workspace, nonfinite evaluation point | Singular system, zero evaluation denominator, nonfinite output |
+| `pslq`, `find_poly`, `identify_linear` | Invalid vector or output lengths, nonfinite inputs or powers, `max_coeff < 1` | No relation within bounds, arithmetic overflow, unusable numerical state; linear relation excludes `x` |
+| `lll_reduce` | Invalid dimension, basis length or entry magnitude | Dependent basis or checked arithmetic failure |
+
+`sqrt_cf`, `constant` and `constant_dd` return directly and have no error cases.
+For `cf_terms`, `x` must be zero or satisfy `2^-62 ≤ |x| < 2^62`.
+For rational approximation, `x` must be zero or satisfy `2^-30 ≤ |x| < 2^30`;
+`1 ≤ max_den ≤ 2^31` and `2^-30 ≤ tol ≤ 2^30`.
+PSLQ takes 2–8 values; polynomial degree is 1–7; linear recognition takes 1–7 basis values.
+LLL takes 1–8 vectors of dimension 1–8 with input magnitudes at most `2^20`.
+For Padé degrees `L` and `M`, supply at least `L + M + 1` series coefficients
+and `M * (M + 1)` workspace entries. See [specifications](spec/) for the full input rules.
+
+Float functions use the sealed root `Float` trait, implemented for `f32` and `f64`.
+Choose the type with a typed input or a type parameter such as `constant::<f32>`.
+`constant_dd` always returns two `f64` values. PSLQ and recognition results are
+candidates at the input precision, not proofs or guarantees of a minimal polynomial.
+
+To use `no_std`, set `default-features = false` on the dependency.
+The crate allocates nothing and uses caller output and work slices.
+Transcendental operations go through `libm` via `Float`.
+
+## Check accuracy and validation
+
+The [validation report](docs/validation-report.json) records 1,235 f64-labelled rows and 1,103 f32-labelled rows, including 71 error rows and 101 route X rows per label.
+Rows count scalar results, not independent cases; both `constant_dd` labels replay the same f64 pairs, and integer-only functions are replayed under both labels.
+Route O uses exact Python arithmetic or mpmath at 60 digits; route S checks independently by brute force, other formulas or independent calculations.
+Route X compares with numpy/scipy float64 or Python fractions where applicable; route P tests identities, round trips and residuals in Rust.
+Float bounds are row-specific `k * eps * scale`; report `worst` is error in units of `eps * scale`, with the largest recorded values in `pade` (1.399e3 for f64, 1.585e2 for f32).
+Integer fixture results are exact; zero measured float error means agreement on those fixtures. These checks do not measure speed or arbitrary-precision behavior; see [the validation plan](PLAN.md).
+
+## Citations and licence
+
+The [specifications](spec/) record these method citations with `read: none` and
+`locator: missing`; they identify the mathematics without claiming source text was read:
+
+- Ferguson, H. R. P., Bailey, D. H. and Arno, S., *Analysis of PSLQ, an integer relation finding algorithm* (1999).
+- Lenstra, A. K., Lenstra, H. W. and Lovász, L., the LLL paper (1982).
+- Bailey, D. H. and Borwein, J. M., papers on experimental mathematics named by the plan; no specific locator recorded.
+- Baker, G. A. and Graves-Morris, P., *Padé Approximants*.
+- Number theory textbooks for continued fractions and the Pell equation, and textbook definitions of the constants; no specific titles or locators recorded.
+
+The specs also record `read: none` for mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1
+and Python fractions: packages were called for reference values, and their source was not read.
+The [provenance record](PROVENANCE.md) and [notice](NOTICE) describe their roles and licences.
+
+Licence: **MIT OR Apache-2.0**, as declared in Cargo.toml.
