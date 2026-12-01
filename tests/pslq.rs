@@ -65,9 +65,6 @@ fn route_p_logs_permutation_and_scale() {
 /// `[3, 4]` has the primitive relation `[4, -3]` (first nonzero entry positive).
 #[test]
 fn route_p_small_integers() {
-    for x in [&[3.0_f64, 4.0][..], &[3.0_f32, 4.0][..]] {
-        let _ = x;
-    }
     let mut rel64 = [0_i64; 2];
     assert!(pslq(&[3.0_f64, 4.0], 100, 100, &mut rel64).is_ok());
     assert_eq!(rel64, [4, -3]);
@@ -97,7 +94,13 @@ fn route_p_zero_entry() {
 fn route_p_invalid_coeff_and_no_relation() {
     let mut rel = [0_i64; 2];
     let err = pslq(&[1.0_f64, 2.0], 0, 10, &mut rel).unwrap_err();
-    assert!(matches!(err, Error::InvalidInput { name: "max_coeff", .. }));
+    assert!(matches!(
+        err,
+        Error::InvalidInput {
+            name: "max_coeff",
+            ..
+        }
+    ));
     let x = [1.0_f64, <f64 as Float>::sqrt(2.0)];
     let err = pslq(&x, 100, 1_000, &mut rel).unwrap_err();
     assert!(matches!(err, Error::NoValue { .. }));
