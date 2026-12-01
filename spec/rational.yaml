@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: rational
 module: rational
-status: planned
+status: implemented
 row: BEST-RATIONAL-APPROXIMATION
 functions: [best_rational, rational_within]
 signatures: |

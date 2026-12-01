@@ -1,12 +1,7 @@
 //! Best rational approximations of a binary float: the nearest fraction with a bounded
 //! denominator, and the fraction with the smallest denominator within a tolerance.
 //!
-//! Status: planned. Row `BEST-RATIONAL-APPROXIMATION` writes this module and its test file
-//! `tests/rational.rs`, and sets `status: implemented` in `spec/rational.yaml`. Nothing else
-//! is in this file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
+//! The spec file holds the formula, input rules, citations and validation routes.
 //!
 //! ```text
 //! pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error>
@@ -48,3 +43,137 @@
 //! Fixture rows: `tests/fixtures/cases.tsv` and `cases_f32.tsv` (f32: `x` and `tol` are f32
 //! values). `best_rational`: `args` = `x, max_den`; `rational_within`: `args` = `x, tol`. The
 //! result vector of both is `[p, q]` as integers (exact rows).
+
+use crate::contfrac::binary_fraction;
+use crate::error::{Error, check_finite, invalid, no_value};
+use crate::float::Float;
+
+/// The upper magnitude bound, `2^30`, exactly representable in both float types.
+const LIMIT: f64 = 1_073_741_824.0;
+
+/// The reduced fraction `p / q` nearest to the exact binary value of `x`, with
+/// `1 <= q <= max_den`. Ties choose the smaller denominator, then numerator.
+///
+/// # Errors
+///
+/// Checks, in order: nonfinite `x` (`InvalidInput`, `"x"`); `max_den` outside
+/// `1..=2^31` (`InvalidInput`, `"max_den"`); nonzero `x` outside
+/// `2^-30 <= |x| < 2^30` (`NoValue`).
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::rational::best_rational;
+/// assert_eq!(best_rational(0.375_f64, 8), Ok((3, 8)));
+/// ```
+pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error> {
+    check_finite("x", x)?;
+    if !(1..=1 << 31).contains(&max_den) {
+        return Err(invalid("max_den", "must be in 1..=2^31"));
+    }
+    let (m, s) = exact_x(x)?;
+    let d = 1_i128 << s;
+    let bound = i128::from(max_den);
+    if d <= bound {
+        return output(m, d);
+    }
+    let (mut n, mut r) = (m, d);
+    let (mut p0, mut q0, mut p1, mut q1) = (0, 1, 1, 0);
+    loop {
+        let a = n.div_euclid(r);
+        let (p2, q2) = (a * p1 + p0, a * q1 + q0);
+        if q2 > bound {
+            break;
+        }
+        (p0, q0, p1, q1) = (p1, q1, p2, q2);
+        (n, r) = (r, n.rem_euclid(r));
+    }
+    let t = (bound - q0) / q1;
+    let (p, q) = (p0 + t * p1, q0 + t * q1);
+    let left = (m * q - p * d).abs() * q1;
+    let right = (m * q1 - p1 * d).abs() * q;
+    if left < right || (left == right && (q, p) < (q1, p1)) {
+        output(p, q)
+    } else {
+        output(p1, q1)
+    }
+}
+
+/// The reduced fraction with the smallest denominator in the exact closed
+/// interval `[x - tol, x + tol]`. For denominator one, choose the integer
+/// nearest `x`, breaking a tie toward the smaller integer.
+///
+/// # Errors
+///
+/// Checks, in order: nonfinite `x` (`InvalidInput`, `"x"`); nonfinite `tol` or
+/// `tol` outside `[2^-30, 2^30]` (`InvalidInput`, `"tol"`); nonzero `x` outside
+/// `2^-30 <= |x| < 2^30` (`NoValue`).
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::rational::rational_within;
+/// assert_eq!(rational_within(0.375_f64, 0.125), Ok((1, 2)));
+/// ```
+pub fn rational_within<T: Float>(x: T, tol: T) -> Result<(i64, u32), Error> {
+    check_finite("x", x)?;
+    check_finite("tol", tol)?;
+    if !(1.0 / LIMIT..=LIMIT).contains(&tol.to_f64()) {
+        return Err(invalid("tol", "must be in [2^-30, 2^30]"));
+    }
+    let (m, s) = exact_x(x)?;
+    let (t, ts) =
+        binary_fraction(tol.to_f64()).ok_or_else(|| no_value("tol has no exact i128 fraction"))?;
+    let common = s.max(ts);
+    let d = 1_i128 << common;
+    let center = m * (1_i128 << (common - s));
+    let radius = t * (1_i128 << (common - ts));
+    let (lo, hi) = (center - radius, center + radius);
+    let ceil_lo = -(-lo).div_euclid(d);
+    let floor_hi = hi.div_euclid(d);
+    if ceil_lo <= floor_hi {
+        let f = center.div_euclid(d);
+        let nearest = f + i128::from(2 * center.rem_euclid(d) > d);
+        return output(nearest.clamp(ceil_lo, floor_hi), 1);
+    }
+    simplest(lo, d, hi, d)
+}
+
+/// Checks the magnitude range and decomposes the exact binary input.
+fn exact_x<T: Float>(x: T) -> Result<(i128, u32), Error> {
+    let v = x.to_f64();
+    let a = v.abs();
+    if a > 0.0 && !(1.0 / LIMIT..LIMIT).contains(&a) {
+        return Err(no_value("x is outside the range 2^-30 <= |x| < 2^30"));
+    }
+    binary_fraction(v).ok_or_else(|| no_value("x has no exact i128 fraction"))
+}
+
+/// Descends by floor and reciprocal, accumulating the convergent recurrence.
+fn simplest(mut lo: i128, mut ld: i128, mut hi: i128, mut hd: i128) -> Result<(i64, u32), Error> {
+    let (mut p0, mut q0, mut p1, mut q1) = (0, 1, 1, 0);
+    loop {
+        let f = lo.div_euclid(ld);
+        let remainder = lo.rem_euclid(ld);
+        let terminal = if remainder == 0 {
+            Some(f)
+        } else if f < hi.div_euclid(hd) {
+            Some(f + 1)
+        } else {
+            None
+        };
+        if let Some(a) = terminal {
+            return output(a * p1 + p0, a * q1 + q0);
+        }
+        (p0, q0, p1, q1) = (p1, q1, f * p1 + p0, f * q1 + q0);
+        (lo, ld, hi, hd) = (hd, hi - f * hd, ld, remainder);
+    }
+}
+
+/// Converts an exact result to the public integer types.
+fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
+    Ok((
+        i64::try_from(p).map_err(|_| no_value("numerator is outside i64"))?,
+        u32::try_from(q).map_err(|_| no_value("denominator is outside u32"))?,
+    ))
+}
