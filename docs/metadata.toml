@@ -1,0 +1,25 @@
+description = "Rust experimental mathematics: continued fractions, best rational approximations, square-root periods, Pell equations, Pade approximants, PSLQ integer relations, LLL lattice reduction and mathematical constants in f32, f64 and double-double. Supports no_std without allocation."
+topics = [
+  "experimental-mathematics", "continued-fractions", "rational-approximation",
+  "pell-equation", "quadratic-irrationals", "pade-approximants", "pslq",
+  "integer-relations", "lll", "lattice-reduction", "mathematical-constants",
+  "double-double", "constant-recognition", "rust", "no-std", "no-allocation",
+]
+search_phrases = [
+  "Rust continued fraction of a float",
+  "Rust continued fraction convergents",
+  "best rational approximation denominator bound",
+  "simplest fraction within tolerance",
+  "periodic continued fraction square root",
+  "solve Pell equation in Rust",
+  "Pade approximant from Taylor coefficients",
+  "evaluate rational approximant in Rust",
+  "PSLQ integer relation algorithm Rust",
+  "Ferguson Bailey Arno PSLQ",
+  "Lenstra Lenstra Lovasz lattice reduction",
+  "LLL small integer lattice basis",
+  "double double mathematical constants Rust",
+  "find integer polynomial from floating point number",
+  "recognize rational combination of constants",
+  "no_std experimental mathematics without allocation",
+]
