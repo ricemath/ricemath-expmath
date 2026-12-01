@@ -53,7 +53,7 @@ fn best_known_values_and_symmetry() {
 
 #[test]
 fn bounded_best_against_brute_force() {
-    for x in [0.7071, 2.3456, -1.618] {
+    for x in [7071.0 / 10_000.0, 2.3456, -1.618] {
         for max_den in 1..=60 {
             let (p, q) = best_rational(x, max_den).unwrap();
             let distance = (x - <f64 as Float>::from_i64(p) / f64::from(q)).abs();
@@ -63,6 +63,66 @@ fn bounded_best_against_brute_force() {
                 assert!(distance <= (x - candidate).abs() + 1e-12, "{x} {max_den}");
             }
         }
+    }
+}
+
+#[test]
+fn exact_ties_endpoints_and_signed_zero() {
+    for x in [0.0_f64, -0.0] {
+        assert_eq!(best_rational(x, 1), Ok((0, 1)));
+        assert_eq!(rational_within(x, 1.0), Ok((0, 1)));
+    }
+    for (x, expected) in [(0.5, (0, 1)), (-1.5, (-2, 1)), (0.25, (0, 1))] {
+        assert_eq!(best_rational(x, 1), Ok(expected));
+    }
+    assert_eq!(best_rational(0.25, 2), Ok((0, 1)));
+    assert_eq!(best_rational(-0.25, 2), Ok((0, 1)));
+    assert_eq!(rational_within(1.5, 0.5), Ok((1, 1)));
+    assert_eq!(rational_within(-1.5, 0.5), Ok((-2, 1)));
+    assert_eq!(rational_within(0.375, 0.125), Ok((1, 2)));
+    assert_eq!(rational_within(-0.375, 0.125), Ok((-1, 2)));
+    let minimum = 1.0 / f64::from(1_u32 << 30);
+    assert_eq!(best_rational(minimum, 1 << 30), Ok((1, 1 << 30)));
+    assert_eq!(rational_within(minimum, minimum), Ok((0, 1)));
+    assert_eq!(rational_within(-minimum, minimum), Ok((0, 1)));
+}
+
+#[test]
+fn input_checks_follow_declared_order() {
+    assert!(matches!(
+        best_rational(f64::NAN, 0),
+        Err(Error::InvalidInput { name: "x", .. })
+    ));
+    assert!(matches!(
+        best_rational(f64::MIN_POSITIVE, 0),
+        Err(Error::InvalidInput {
+            name: "max_den",
+            ..
+        })
+    ));
+    assert!(matches!(
+        best_rational(0.0, (1 << 31) + 1),
+        Err(Error::InvalidInput {
+            name: "max_den",
+            ..
+        })
+    ));
+    assert!(matches!(
+        rational_within(f64::INFINITY, f64::NAN),
+        Err(Error::InvalidInput { name: "x", .. })
+    ));
+    for tol in [0.0, -1.0, f64::NAN, f64::INFINITY, f64::MIN_POSITIVE] {
+        assert!(matches!(
+            rational_within(f64::MIN_POSITIVE, tol),
+            Err(Error::InvalidInput { name: "tol", .. })
+        ));
+    }
+    for x in [f64::MIN_POSITIVE, f64::from(1_u32 << 30)] {
+        assert!(matches!(best_rational(x, 1), Err(Error::NoValue { .. })));
+        assert!(matches!(
+            rational_within(x, 1.0),
+            Err(Error::NoValue { .. })
+        ));
     }
 }
 
