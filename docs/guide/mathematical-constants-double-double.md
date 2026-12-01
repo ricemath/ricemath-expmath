@@ -4,7 +4,7 @@ Retrieve dimensionless mathematical constants as `f32`, `f64`, or a double-doubl
 
 ## Retrieve a constant and print both components
 
-Run this body in a function returning `Result<(), Box<dyn core::error::Error>>`.
+Run this body inside a function.
 
 ```rust
 use ricemath_expmath::{Constant, constant, constant_dd};
@@ -18,7 +18,6 @@ assert_eq!(hi.to_bits(), pi.to_bits());
 assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
 assert_eq!((hi + lo).to_bits(), hi.to_bits()); // A plain sum loses the extra precision.
 println!("pi32={pi32}, hi={hi}, lo={lo}");
-Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
 ## Choose a constant and representation
