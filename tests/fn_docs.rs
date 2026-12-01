@@ -1,9 +1,9 @@
 //! Given/When/Then regression tests for the public-function documentation gate.
 
+use core::sync::atomic::{AtomicUsize, Ordering};
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
 
@@ -91,7 +91,9 @@ fn qualified_multiline_result_requires_errors() {
     assert_eq!(output.status.code(), Some(1));
     let message = String::from_utf8(output.stdout).expect("UTF-8 diagnostics");
     assert!(message.contains("missing # Errors"), "{message}");
-    let complete = SourceTree::new(&format!("{SECTIONS}/// # Errors\n/// Invalid.\n{signature}"));
+    let complete = SourceTree::new(&format!(
+        "{SECTIONS}/// # Errors\n/// Invalid.\n{signature}"
+    ));
     assert!(complete.check().status.success());
 }
 
