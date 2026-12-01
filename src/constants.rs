@@ -186,13 +186,25 @@ impl Constant {
 ///
 /// No input can fail.
 ///
-/// # Example
+/// # Usage
+///
+/// Use for one constant rounded once to `f32` or `f64`. Use [`constant_dd`] for about 106 bits.
+/// Input: a [`Constant`] variant; the result is dimensionless. No input can fail.
+/// For `f32`, ask for `f32` directly: the result is the `f32` nearest to the constant.
+/// Common mistake: casting the `f64` value to `f32` rounds twice.
+///
+/// # Examples
 ///
 /// ```
-/// let pi: f64 =
-///     ricemath_expmath::constants::constant(ricemath_expmath::constants::Constant::Pi);
+/// use ricemath_expmath::{Constant, constant};
+///
+/// let pi: f64 = constant(Constant::Pi);
 /// assert_eq!(pi.to_bits(), core::f64::consts::PI.to_bits());
 /// ```
+///
+/// # See also
+///
+/// - [`constant_dd`]: the same constant as a double-double pair `(hi, lo)`.
 #[must_use]
 pub fn constant<T: Float>(c: Constant) -> T {
     let (hi, _, f32_value) = c.parts();
@@ -212,14 +224,26 @@ pub fn constant<T: Float>(c: Constant) -> T {
 ///
 /// No input can fail. For every constant, `|lo| <= |hi| * f64::EPSILON / 2`.
 ///
-/// # Example
+/// # Usage
+///
+/// Use when `f64` precision is not enough: `hi + lo` keeps about 106 bits.
+/// Use [`constant`] for a plain `f32` or `f64` value.
+/// Input: a [`Constant`] variant. No input can fail. There is no `f32` pair.
+/// Common mistake: adding `hi + lo` in `f64` gives only `hi` again.
+///
+/// # Examples
 ///
 /// ```
-/// let (hi, lo) =
-///     ricemath_expmath::constants::constant_dd(ricemath_expmath::constants::Constant::Pi);
-/// assert_eq!(hi.to_bits(), core::f64::consts::PI.to_bits());
+/// use ricemath_expmath::{Constant, constant_dd};
+///
+/// let (hi, lo) = constant_dd(Constant::E);
+/// assert_eq!(hi.to_bits(), core::f64::consts::E.to_bits());
 /// assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
 /// ```
+///
+/// # See also
+///
+/// - [`constant`]: the nearest value in one float type.
 #[must_use]
 pub fn constant_dd(c: Constant) -> (f64, f64) {
     let (hi, lo, _) = c.parts();
