@@ -1,8 +1,6 @@
 # Recognize polynomial and linear relations with PSLQ
 
-Find a candidate integer polynomial for a dimensionless number with `find_poly`,
-or express it as a rational combination of supplied constants with
-`identify_linear`. Both use the Ferguson–Bailey–Arno PSLQ algorithm.
+Find a candidate integer polynomial for a dimensionless number with `find_poly`, or express it as a rational combination of supplied constants with `identify_linear`. Both use the Ferguson–Bailey–Arno PSLQ algorithm.
 
 ## Recognize a square root and a combination of constants
 
@@ -39,31 +37,17 @@ Ok::<(), Box<dyn core::error::Error>>(())
 | `max_coeff` | Dimensionless integer bound | Positive `i64` | `InvalidInput` |
 | `max_iter` | Iteration count | Any `u32` | Exhaustion: `NoValue` |
 
-Polynomial coefficients use increasing powers: `c_0 + c_1*x + ... + c_d*x^d`.
-The last nonzero coefficient is positive. Linear coefficients satisfy
-`c_0*x + sum(c_i*basis[i-1]) = 0`, with `c_0 > 0`, hence
-`x = -sum(c_i*basis[i-1]) / c_0`. Include `1` in the basis for a rational offset.
+Polynomial coefficients use increasing powers: `c_0 + c_1*x + ... + c_d*x^d`. The last nonzero coefficient is positive. Linear coefficients satisfy `c_0*x + sum(c_i*basis[i-1]) = 0`, with `c_0 > 0`, hence `x = -sum(c_i*basis[i-1]) / c_0`. Include `1` in the basis for a rational offset.
 
 ## Handle errors
 
-Propagate errors with `?`, or match `Error::InvalidInput { .. }` to correct
-lengths, bounds or nonfinite values. Overflow of a polynomial power also gives
-`InvalidInput`. `Error::NoValue { .. }` includes PSLQ failures and a linear
-relation with `c_0 = 0`, which does not involve `x`. Include a fallback arm for
-the non-exhaustive enum. Independent basis constants can avoid that last case.
+Propagate errors with `?`, or match `Error::InvalidInput { .. }` to correct lengths, bounds or nonfinite values. Overflow of a polynomial power also gives `InvalidInput`. `Error::NoValue { .. }` includes PSLQ failures and a linear relation with `c_0 = 0`, which does not involve `x`. Include a fallback arm for the non-exhaustive enum. Independent basis constants can avoid that last case.
 
 ## Check accuracy and avoid pitfalls
 
-The [spec](../../spec/identify.yaml) defines recognition through PSLQ, with
-relative tolerance about `2^-39` in `f64` and `2^-17` in `f32`.
-The [validation report](../validation-report.json) records `worst = 0` for both
-functions: tested integer coefficients match. `find_poly` has 30 f64 and 21 f32
-rows; `identify_linear` has 21 and 17, including 6 error rows per function and label.
+The [spec](../../spec/identify.yaml) defines recognition through PSLQ, with relative tolerance about `2^-39` in `f64` and `2^-17` in `f32`. The [validation report](../validation-report.json) records `worst = 0` for both functions: tested integer coefficients match. `find_poly` has 30 f64 and 21 f32 rows; `identify_linear` has 21 and 17, including 6 error rows per function and label.
 
-A candidate is not proof of an identity or of a minimal polynomial. `f32`
-rounding can hide or create apparent relations. Verify results independently.
-The caller supplies constants; automatic searches over formula families and an
-inverse symbolic calculator are [later work](../../PLAN.md#scope-of-release-01).
+A candidate is not proof of an identity or of a minimal polynomial. `f32` rounding can hide or create apparent relations. Verify results independently. The caller supplies constants; automatic searches over formula families and an inverse symbolic calculator are [later work](../../PLAN.md#scope-of-release-01).
 
 ## Related
 
