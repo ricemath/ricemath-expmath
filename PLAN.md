@@ -1,9 +1,7 @@
 # PLAN: ricemath-expmath
 
-Status 2026-12-01: repository seeded (shared API, `contfrac` (continued fractions, convergents, values)
-with tests, oracle and fixtures of every planned function, stubs and specs, gate, lint standard v1). The
-rows below are drafted for the SkyBuild project of this repository; a row key is written here by its tail
-(the service adds the project prefix `EXPMATH-`). Nothing is published. Plan source: the owner's
+Status 2026-12-01: all rows of release 0.1 are done; release 0.1.0 is ready for the owner.
+The owner publishes. Nothing is published; `publish = false` remains in place. Plan source: the owner's
 `ricemathplan` directory (domains/disc-discrete-esoteric.md row DISC-2; 08-owner-decisions.md;
 07-investigations.md R4-5; 14-citations-and-validation.md; 29-lint-standard-and-refactory.md).
 
