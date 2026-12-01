@@ -23,7 +23,74 @@ The dirty-tree option permits review before the release documentation is committ
 this checklist and the required worker note. Review whether those documents should ship
 before publishing; this dry run changes no packaging rules.
 
-<!-- package-list -->
+- `.cargo/config.toml`
+- `.cargo_vcs_info.json`
+- `.gitignore`
+- `AGENTS.md`
+- `CHANGELOG.md`
+- `CITATION.cff`
+- `CLAUDE.md`
+- `Cargo.lock`
+- `Cargo.toml`
+- `Cargo.toml.orig`
+- `LICENSE-APACHE`
+- `LICENSE-MIT`
+- `NOTICE`
+- `PLAN.md`
+- `PROVENANCE.md`
+- `README.md`
+- `deny.toml`
+- `docs/release-checklist-0.1.md`
+- `docs/validation-report.json`
+- `docs/worker-notes/demand-6655a2b21ce440db8515947a643d6d08.md`
+- `examples/validation_report.rs`
+- `rust-toolchain.toml`
+- `spec/constants.yaml`
+- `spec/contfrac.yaml`
+- `spec/identify.yaml`
+- `spec/lll.yaml`
+- `spec/pade.yaml`
+- `spec/pslq.yaml`
+- `spec/quadratic.yaml`
+- `spec/rational.yaml`
+- `src/constants.rs`
+- `src/contfrac.rs`
+- `src/error.rs`
+- `src/float.rs`
+- `src/identify.rs`
+- `src/lib.rs`
+- `src/lll.rs`
+- `src/pade.rs`
+- `src/pslq.rs`
+- `src/quadratic.rs`
+- `src/rational.rs`
+- `tests/common/mod.rs`
+- `tests/constants.rs`
+- `tests/contfrac.rs`
+- `tests/fixtures/MANIFEST`
+- `tests/fixtures/cases.tsv`
+- `tests/fixtures/cases_f32.tsv`
+- `tests/fixtures.rs`
+- `tests/identify.rs`
+- `tests/lll.rs`
+- `tests/pade.rs`
+- `tests/pslq.rs`
+- `tests/quadratic.rs`
+- `tests/rational.rs`
+- `tests/replay_guard.rs`
+- `tools/check_fixtures.py`
+- `tools/check_specs.py`
+- `tools/gate.sh`
+- `tools/lint/baseline.txt`
+- `tools/lint/check_lints.py`
+- `tools/lint/clang-tidy.yaml`
+- `tools/lint/clippy.toml`
+- `tools/lint/ruff-baseline.toml`
+- `tools/lint/ruff.toml`
+- `tools/lint/tsconfig.lint.json`
+- `tools/oracle/README.md`
+- `tools/oracle/formulas.py`
+- `tools/oracle/gen_fixtures.py`
 
 ## Open points carried from PLAN.md
 
