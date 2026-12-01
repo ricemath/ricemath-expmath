@@ -1,0 +1,64 @@
+//! An experimental-mathematics toolkit for `f32` and `f64`, with exact integer parts.
+//!
+//! Continued fractions of the exact value of a float, their convergents and values; best
+//! rational approximations; the periodic continued fraction of `sqrt(n)` and the Pell
+//! equation; Pade approximants; integer relations by PSLQ; LLL reduction of small integer
+//! lattices; mathematical constants in `f32`, `f64` and double-double; and constant
+//! recognition (minimal polynomials and rational combinations of given constants) on top of
+//! PSLQ. Every function that can fail returns a value or an [`Error`]. The float functions
+//! are generic over the sealed trait [`Float`].
+//!
+//! The precision is that of the type: a relation that PSLQ finds in `f64` is a candidate to
+//! about 12 digits, not a proof. Arbitrary precision (big integers and big floats) is later
+//! work (`PLAN.md`).
+//!
+//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
+//! Today the module [`contfrac`] is written. Each other module holds the description of the
+//! functions that a row writes; functions are called by their module path, for example
+//! `ricemath_expmath::contfrac::cf_terms`.
+//!
+//! The crate is `no_std` without the default feature `std`. It allocates nothing: the caller
+//! gives the output slices. All transcendental math goes through `libm`, so results are the
+//! same bits on every platform.
+//!
+//! ```
+//! use ricemath_expmath::{cf_terms, convergents};
+//! let mut t = [0_i64; 4];
+//! assert_eq!(cf_terms(core::f64::consts::PI, &mut t), Ok((4, false)));
+//! assert_eq!(t, [3, 7, 15, 1]);
+//! let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
+//! convergents(&t, &mut p, &mut q).unwrap();
+//! assert_eq!((p[3], q[3]), (355, 113));
+//! ```
+#![cfg_attr(not(feature = "std"), no_std)]
+#![forbid(unsafe_code)]
+
+mod error;
+mod float;
+
+pub mod constants;
+pub mod contfrac;
+pub mod identify;
+pub mod lll;
+pub mod pade;
+pub mod pslq;
+pub mod quadratic;
+pub mod rational;
+
+pub use error::Error;
+pub use float::Float;
+
+// Root-level re-exports of the functions. A function row adds nothing here: the report row of
+// release 0.1 adds the re-exports of the functions that the other rows wrote.
+pub use contfrac::{cf_terms, cf_value, convergents};
+
+/// The crate version, from `Cargo.toml`.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn version_is_set() {
+        assert_eq!(super::VERSION.split('.').count(), 3);
+    }
+}

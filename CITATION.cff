@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-expmath"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "An experimental-mathematics toolkit for f32 and f64 with exact integer parts: continued fractions, best rational approximations, sqrt periods and the Pell equation, Pade approximants, PSLQ integer relations, LLL reduction, constants in double-double and constant recognition."

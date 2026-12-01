@@ -1,0 +1,31 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: pade
+module: pade
+status: planned
+row: PADE-APPROXIMANTS
+functions: [pade, pade_eval]
+signatures: |
+  pub fn pade<T: Float>(c: &[T], num: &mut [T], den: &mut [T], work: &mut [T]) -> Result<(), Error>
+  pub fn pade_eval<T: Float>(num: &[T], den: &[T], x: T) -> Result<T, Error>
+summary: "the Pade approximant [L/M] of a Taylor series, and its value at a point"
+fixture: cases.tsv pade
+formula: "sum_j c_(L+i-j) b_j = -c_(L+i) for i = 1..M (b_0 = 1, c_k = 0 for k < 0); a_i = sum_(j <= min(i, M)) c_(i-j) b_j; value P(x) / Q(x) by Horner"
+range_note: "num and den not empty; c has L + M + 1 finite values; work has M (M + 1) values; NoValue for a singular system, a pole or a value that is not finite"
+citations:
+  - source: "Baker, G. A. and Graves-Morris, P., Pade Approximants (textbook); the defining linear system of the Pade approximant; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
+    locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "the linear system solved by mpmath.lu_solve at 60 digits (route S: mpmath.pade); bound k * eps * scale, k from the float model of the stated Gauss elimination; the error rows"
+    test: tests/pade.rs
+  - route: X
+    what: "scipy.interpolate.pade in float64 (pade) and numpy.polyval (pade_eval); the x column"
+    test: tests/pade.rs
+  - route: P
+    what: "the series of P / Q agrees with c to the power L + M (checked by the product Q c - P); [L/0] is the Taylor polynomial; the [0/1] approximant of 1 + x + x^2 is 1 / (1 - x); f32 agrees with f64"
+    test: tests/pade.rs
+types: [f32, f64]

@@ -1,0 +1,30 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: lll
+module: lll
+status: planned
+row: LLL-LATTICE-REDUCTION
+functions: [lll_reduce]
+signatures: |
+  pub fn lll_reduce(basis: &mut [i64], dim: usize) -> Result<u32, Error>
+summary: "the LLL reduction (delta = 3/4) of a small integer lattice basis, in place, and the number of swaps"
+fixture: cases.tsv lll_reduce
+formula: "size reduction q = round(mu_(k,k-1)); swap when B_k < (3/4 - mu_(k,k-1)^2) B_(k-1); else size reduce against b_(k-2) .. b_0 and k = k + 1"
+range_note: "1 <= dim <= 8, 1 <= n <= 8 vectors, |entries| <= 2^20; NoValue for dependent vectors or an i64 overflow"
+citations:
+  - source: "Lenstra, A. K., Lenstra, H. W. and Lovasz, L., Factoring polynomials with rational coefficients (1982)"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
+    locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "the stated algorithm in exact Python Fractions; route S: the output is size reduced, meets the Lovasz test with delta 3/4 and has the Gram determinant of the input (exact and mpmath); the f64 model takes the same decisions with every decision 1e-9 or more from a tie; the error rows"
+    test: tests/lll.rs
+  - route: X
+    what: "no LLL package is installed (fpylll is not available): the generator compares the exact run with its f64 model (exact rows have no x column)"
+    test: tests/lll.rs
+  - route: P
+    what: "the output spans the same lattice (an integer change of basis with determinant +-1, checked by solving in i128 for small cases), is size reduced and meets the Lovasz test; a reduced basis is unchanged with 0 swaps"
+    test: tests/lll.rs
+types: [f32, f64]

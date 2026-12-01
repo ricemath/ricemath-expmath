@@ -1,0 +1,31 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: rational
+module: rational
+status: planned
+row: BEST-RATIONAL-APPROXIMATION
+functions: [best_rational, rational_within]
+signatures: |
+  pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error>
+  pub fn rational_within<T: Float>(x: T, tol: T) -> Result<(i64, u32), Error>
+summary: "the fraction nearest to x with a denominator up to max_den, and the fraction with the smallest denominator within tol of x"
+fixture: cases.tsv best_rational
+formula: "best: the last convergent with q <= max_den or the largest semiconvergent, the nearer one (tie: smaller q, then smaller p); within: the simplest fraction of [x - tol, x + tol] (for q = 1 the integer nearest x, tie the smaller)"
+range_note: "x finite; max_den in 1..=2^31; tol finite in [2^-30, 2^30]; x = 0 or 2^-30 <= |x| < 2^30 (else NoValue)"
+citations:
+  - source: "The theory of simple continued fractions (Euclid algorithm, convergent recurrence) as the number theory textbooks give it; no source text was read in the seed session"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
+    locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "exact Fractions: convergents and semiconvergent; the recursive simplest fraction of an interval (route S: brute force over every denominator up to max_den, or up to the result); the error rows"
+    test: tests/rational.rs
+  - route: X
+    what: "best_rational: Python fractions.Fraction.limit_denominator (standard library) agrees except at ties (checked by the generator; exact rows have no x column)"
+    test: tests/rational.rs
+  - route: P
+    what: "the result is within the bounds; no fraction with a smaller denominator is nearer (best) or inside the interval (within) for small cases checked in the test; negating x negates p (outside ties); best_rational with max_den = 2^31 of an f32 value gives the value exactly"
+    test: tests/rational.rs
+types: [f32, f64]

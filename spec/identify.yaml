@@ -1,0 +1,31 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: identify
+module: identify
+status: planned
+row: IDENTIFY-POLY-AND-LINEAR
+functions: [find_poly, identify_linear]
+signatures: |
+  pub fn find_poly<T: Float>(x: T, max_coeff: i64, max_iter: u32, coeffs: &mut [i64]) -> Result<(), Error>
+  pub fn identify_linear<T: Float>(x: T, basis: &[T], max_coeff: i64, max_iter: u32, coeffs: &mut [i64]) -> Result<(), Error>
+summary: "the integer polynomial of degree d with root x, and x as a rational combination of given constants, by PSLQ"
+fixture: cases.tsv find_poly
+formula: "PSLQ on [1, x, ..., x^d] (last nonzero coefficient positive); PSLQ on [x, b_1, ..., b_k] with c_0 > 0 (NoValue when c_0 = 0)"
+range_note: "x finite; 1 <= d <= 7; 1 <= k <= 7 finite basis values; coeffs one entry per term; max_coeff >= 1; NoValue when PSLQ finds no relation or a relation without x"
+citations:
+  - source: "Ferguson, Bailey and Arno (1999) for PSLQ; the constant recognition of the plan row (mpmath identify, the inverse symbolic calculator) as a description only"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
+    locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "the constructed polynomial or relation, checked at 60 digits; the float model (powers by repeated products, the PSLQ model) finds it in numpy float32 and float64; the error rows"
+    test: tests/identify.rs
+  - route: X
+    what: "mpmath.pslq at 60 digits on the exact values (the generator; exact rows have no x column)"
+    test: tests/identify.rs
+  - route: P
+    what: "the residual of the polynomial at x is small; find_poly of a rational p / q gives [-p, q]; identify_linear of a basis value gives the unit relation; scaling the basis by an integer scales the coefficients back"
+    test: tests/identify.rs
+types: [f32, f64]

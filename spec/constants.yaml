@@ -1,0 +1,31 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: constants
+module: constants
+status: planned
+row: CONSTANTS-DOUBLE-DOUBLE
+functions: [constant, constant_dd]
+signatures: |
+  pub fn constant<T: Float>(c: Constant) -> T
+  pub fn constant_dd(c: Constant) -> (f64, f64)
+summary: "pi, e, ln 2, ln 10, sqrt 2, sqrt 3, the golden ratio, Euler's gamma, Catalan, zeta(3), Khinchin and Glaisher in f32, f64 and double-double"
+fixture: cases.tsv constant
+formula: "the value rounded once to the type; double-double hi = RN(c), lo = RN(c - hi)"
+range_note: "no input can fail"
+citations:
+  - source: "The definitions of the constants (pi, e, logarithms, square roots, golden ratio, Euler-Mascheroni, Catalan, Apery zeta(3), Khinchin, Glaisher-Kinkelin) as the textbooks give them"
+    locator: "missing"
+    read: none
+  - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
+    locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath named constants at 60 digits (route S: independent series and formulas: Machin, the factorial series, log series, root finding, -Gamma'(1), the Catalan series, the zeta(3) binomial series, the Khinchin zeta series, exp(1/12 - zeta'(-1))); exact rows (scale 0)"
+    test: tests/constants.rs
+  - route: X
+    what: "core::f64::consts where it has the constant (PI, E, LN_2, LN_10, SQRT_2): the same bits"
+    test: tests/constants.rs
+  - route: P
+    what: "hi + lo agrees with the 40-digit value of the stub doc to 1e-30 relative (by a two-sum in the test); |lo| <= ulp(hi) / 2; the f32 value is the f32 nearest to hi + lo"
+    test: tests/constants.rs
+types: [f32, f64]
