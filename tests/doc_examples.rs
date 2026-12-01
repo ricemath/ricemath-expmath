@@ -88,6 +88,7 @@ fn continued_fractions_and_convergents_block_1() -> Result<(), Box<dyn core::err
     assert_eq!(terms, [-3, 4]);
     let (mut p, mut q) = ([0_i64; 2], [0_i64; 2]);
     convergents(&terms, &mut p, &mut q)?;
+    assert_eq!((p, q), ([-3, -11], [1, 4]));
     let value = cf_value::<f64>(&terms)?;
     assert_eq!(value.to_bits(), x.to_bits());
     writeln!(
@@ -100,7 +101,7 @@ fn continued_fractions_and_convergents_block_1() -> Result<(), Box<dyn core::err
 #[test]
 fn best_rational_approximations_block_1() -> Result<(), Box<dyn core::error::Error>> {
     // Given the documented inputs, when the public calls run, then the asserted results hold.
-    use ricemath_expmath::{best_rational, rational_within};
+    use ricemath_expmath::{Float, best_rational, rational_within};
     use std::io::Write as _;
 
     let x = core::f64::consts::PI; // Dimensionless input.
@@ -109,7 +110,7 @@ fn best_rational_approximations_block_1() -> Result<(), Box<dyn core::error::Err
     let (p, q) = best_rational(x, max_den)?;
     let (r, s) = rational_within(x, tol)?;
     assert!((1..=max_den).contains(&q));
-    assert!((f64::from(i32::try_from(r)?) / f64::from(s) - x).abs() <= tol);
+    assert!((f64::from_i64(r) / f64::from(s) - x).abs() <= tol);
     writeln!(
         std::io::stdout(),
         "nearest={p}/{q}, within tolerance={r}/{s}"

@@ -10,7 +10,7 @@ Both methods use continued fractions of the exact stored float.
 Run this body in a function returning `Result<(), Box<dyn core::error::Error>>`.
 
 ```rust
-use ricemath_expmath::{best_rational, rational_within};
+use ricemath_expmath::{Float, best_rational, rational_within};
 use std::io::Write as _;
 
 let x = core::f64::consts::PI; // Dimensionless input.
@@ -19,8 +19,11 @@ let tol = 0.001_f64; // Absolute, dimensionless tolerance.
 let (p, q) = best_rational(x, max_den)?;
 let (r, s) = rational_within(x, tol)?;
 assert!((1..=max_den).contains(&q));
-assert!((f64::from(i32::try_from(r)?) / f64::from(s) - x).abs() <= tol);
-writeln!(std::io::stdout(), "nearest={p}/{q}, within tolerance={r}/{s}")?;
+assert!((f64::from_i64(r) / f64::from(s) - x).abs() <= tol);
+writeln!(
+    std::io::stdout(),
+    "nearest={p}/{q}, within tolerance={r}/{s}"
+)?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 

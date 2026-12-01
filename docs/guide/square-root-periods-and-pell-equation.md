@@ -18,8 +18,14 @@ let (a0, period) = sqrt_cf(n, &mut terms);
 assert_eq!((a0, period, terms), (1, 2, [1, 2]));
 let (x, y) = pell(n)?;
 assert_eq!((x, y), (2, 1));
-assert_eq!(u128::from(x).pow(2) - u128::from(n) * u128::from(y).pow(2), 1);
-writeln!(std::io::stdout(), "a0={a0}, period={period}, terms={terms:?}, x={x}, y={y}")?;
+assert_eq!(
+    u128::from(x).pow(2) - u128::from(n) * u128::from(y).pow(2),
+    1
+);
+writeln!(
+    std::io::stdout(),
+    "a0={a0}, period={period}, terms={terms:?}, x={x}, y={y}"
+)?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 

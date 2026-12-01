@@ -19,9 +19,13 @@ assert_eq!((count, complete), (2, true));
 assert_eq!(terms, [-3, 4]);
 let (mut p, mut q) = ([0_i64; 2], [0_i64; 2]);
 convergents(&terms, &mut p, &mut q)?;
+assert_eq!((p, q), ([-3, -11], [1, 4]));
 let value = cf_value::<f64>(&terms)?;
 assert_eq!(value.to_bits(), x.to_bits());
-writeln!(std::io::stdout(), "terms={terms:?}, p={p:?}, q={q:?}, value={value}")?;
+writeln!(
+    std::io::stdout(),
+    "terms={terms:?}, p={p:?}, q={q:?}, value={value}"
+)?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
