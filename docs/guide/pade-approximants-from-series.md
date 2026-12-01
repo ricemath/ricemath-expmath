@@ -22,7 +22,10 @@ let x = 0.5_f64; // Dimensionless evaluation point.
 let value = pade_eval(&num, &den, x)?;
 assert_eq!(value.to_bits(), 2.0_f64.to_bits());
 assert!(pade_eval(&num, &den, 1.0_f64).is_err()); // Pole of 1 / (1 - x).
-writeln!(std::io::stdout(), "num={num:?}, den={den:?}, value at {x}={value}")?;
+writeln!(
+    std::io::stdout(),
+    "num={num:?}, den={den:?}, value at {x}={value}"
+)?;
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
