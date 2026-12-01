@@ -1,32 +1,17 @@
 //! Mathematical constants: the value nearest to each constant in `f32` and `f64`, and a
 //! double-double pair `(hi, lo)` with about 106 bits.
 //!
-//! Status: planned. Row `CONSTANTS-DOUBLE-DOUBLE` writes this module and its test file
-//! `tests/constants.rs`, and sets `status: implemented` in `spec/constants.yaml`. Nothing else
-//! is in this file yet.
+//! [`constant`]`::<f64>` returns `hi`, the `f64` nearest to the constant.
+//! [`constant`]`::<f32>` returns the `f32` nearest to the constant (one rounding of the
+//! constant, not the rounding of `hi`): [`Float::from_f64`] of the `f32` column below when
+//! [`Float::MANTISSA_DIGITS`] is 24. That column is exact in `f64`. [`constant_dd`] returns
+//! `(hi, lo)` with `lo` the `f64` nearest to `c - hi`. No input can fail, so neither function
+//! returns [`Result`].
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the citations
-//! and the routes):
-//!
-//! ```text
-//! #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-//! #[non_exhaustive]
-//! pub enum Constant { Pi, E, Ln2, Ln10, Sqrt2, Sqrt3, GoldenRatio, EulerGamma, Catalan, Zeta3, Khinchin, Glaisher }
-//! impl Constant { pub const ALL: [Constant; 12] = [/* the 12 variants in the order above */]; }
-//! pub fn constant<T: Float>(c: Constant) -> T
-//! pub fn constant_dd(c: Constant) -> (f64, f64)
-//! ```
-//!
-//! `constant::<f64>(c)` is `hi`, the `f64` nearest to the constant; `constant::<f32>(c)` is the
-//! `f32` nearest to the constant (one rounding: NOT the rounding of `hi`); write it as
-//! `T::from_f64` of the `f32` value of the table below for `T::MANTISSA_DIGITS == 24` (that
-//! value is exact in `f64`). `constant_dd(c)` is `(hi, lo)` with `lo` the `f64` nearest to
-//! `c - hi`. Each doc comment of a variant gives the constant's definition and its first 20
-//! digits. No input can fail, so no function returns `Result`.
-//!
-//! The table (printed by the generator, `tools/oracle/gen_fixtures.py`, from mpmath at 60
-//! digits; write the `hi`, `lo` and `f32` literals as `f64` literals with these digits, with
-//! `_` digit groups where clippy asks for them; the 40-digit column is for the doc comments):
+//! The table was printed by the generator `tools/oracle/gen_fixtures.py` from mpmath at 60
+//! digits. The `hi`, `lo` and `f32` columns are the shortest decimal forms of those exact
+//! `f64` values. Where `core` has the constant (`core::f64::consts::PI`, `E`, `LN_2`,
+//! `LN_10`, `SQRT_2`), `hi` is that value.
 //!
 //! ```text
 //!  # name         value (40 digits)                           hi                    lo                       f32 value (exact in f64)
@@ -44,11 +29,186 @@
 //! 11 Glaisher     1.282427129100622636875342568869791727768  1.2824271291006226    1.6547388686645398e-17   1.2824270725250244
 //! ```
 //!
-//! The `hi`, `lo` and `f32` columns are the shortest decimal forms that give the exact `f64`
-//! values (so the lint `excessive_precision` does not fire). Where `core`
-//! has the constant (`core::f64::consts::PI`, `E`, `LN_2`, `LN_10`, `SQRT_2`), its `hi` is the
-//! same value; a test may compare them.
-//!
-//! Fixture rows: `tests/fixtures/cases.tsv` and `cases_f32.tsv`. `args` = the index `#` of
-//! the constant in `Constant::ALL`. `constant`: result vector `[value]` (exact row: scale 0,
-//! the same bits); `constant_dd`: `[hi, lo]` (the same rows in both files).
+//! Fixture rows are in `tests/fixtures/cases.tsv` and `cases_f32.tsv`. `args` is the index of
+//! the constant in [`Constant::ALL`]. [`constant`] returns `[value]` (scale 0: the same bits).
+//! [`constant_dd`] returns `[hi, lo]` (the same rows in both files).
+
+use crate::float::Float;
+
+/// A named mathematical constant.
+///
+/// The variants are the twelve constants of release 0.1. [`ALL`](Self::ALL) lists them in
+/// the order of the module table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Constant {
+    /// The ratio of a circle's circumference to its diameter.
+    ///
+    /// The first 20 digits are 3.1415926535897932384.
+    Pi,
+    /// The base of the natural logarithm.
+    ///
+    /// The first 20 digits are 2.7182818284590452353.
+    E,
+    /// The natural logarithm of 2.
+    ///
+    /// The first 20 digits are 0.69314718055994530941.
+    Ln2,
+    /// The natural logarithm of 10.
+    ///
+    /// The first 20 digits are 2.3025850929940456840.
+    Ln10,
+    /// The positive square root of 2.
+    ///
+    /// The first 20 digits are 1.4142135623730950488.
+    Sqrt2,
+    /// The positive square root of 3.
+    ///
+    /// The first 20 digits are 1.7320508075688772935.
+    Sqrt3,
+    /// The golden ratio `(1 + sqrt(5)) / 2`.
+    ///
+    /// The first 20 digits are 1.6180339887498948482.
+    GoldenRatio,
+    /// The Euler-Mascheroni constant, the limit of the harmonic numbers minus `ln n`.
+    ///
+    /// The first 20 digits are 0.57721566490153286060.
+    EulerGamma,
+    /// Catalan's constant, the alternating sum of the reciprocals of the odd squares.
+    ///
+    /// The first 20 digits are 0.91596559417721901505.
+    Catalan,
+    /// Apery's constant, the Riemann zeta function at 3.
+    ///
+    /// The first 20 digits are 1.2020569031595942853.
+    Zeta3,
+    /// Khinchin's constant, the geometric mean of almost every continued fraction.
+    ///
+    /// The first 20 digits are 2.6854520010653064453.
+    Khinchin,
+    /// The Glaisher-Kinkelin constant.
+    ///
+    /// The first 20 digits are 1.2824271291006226368.
+    Glaisher,
+}
+
+impl Constant {
+    /// The twelve constants in the order of the module table.
+    pub const ALL: [Self; 12] = [
+        Self::Pi,
+        Self::E,
+        Self::Ln2,
+        Self::Ln10,
+        Self::Sqrt2,
+        Self::Sqrt3,
+        Self::GoldenRatio,
+        Self::EulerGamma,
+        Self::Catalan,
+        Self::Zeta3,
+        Self::Khinchin,
+        Self::Glaisher,
+    ];
+
+    /// `(hi, lo, f32 value)` from the module table. `hi` and `lo` are the double-double
+    /// pair; the third entry is the nearest `f32`, exact in `f64`.
+    fn parts(self) -> (f64, f64, f64) {
+        match self {
+            Self::Pi => (
+                3.141592653589793,
+                1.2246467991473532e-16,
+                3.1415927410125732,
+            ),
+            Self::E => (
+                2.718281828459045,
+                1.4456468917292502e-16,
+                2.7182817459106445,
+            ),
+            Self::Ln2 => (
+                0.6931471805599453,
+                2.3190468138462996e-17,
+                0.6931471824645996,
+            ),
+            Self::Ln10 => (
+                2.302585092994046,
+                -2.1707562233822494e-16,
+                2.3025851249694824,
+            ),
+            Self::Sqrt2 => (
+                1.4142135623730951,
+                -9.667293313452913e-17,
+                1.4142135381698608,
+            ),
+            Self::Sqrt3 => (
+                1.7320508075688772,
+                1.0035084221806903e-16,
+                1.7320507764816284,
+            ),
+            Self::GoldenRatio => (1.618033988749895, -5.432115203682506e-17, 1.6180340051651),
+            Self::EulerGamma => (
+                0.5772156649015329,
+                -4.942915152430645e-18,
+                0.5772156715393066,
+            ),
+            Self::Catalan => (0.915965594177219, 3.747558421514984e-18, 0.9159656167030334),
+            Self::Zeta3 => (1.2020569031595942, 4.875891010379532e-17, 1.202056884765625),
+            Self::Khinchin => (
+                2.6854520010653062,
+                2.0746165217062932e-16,
+                2.6854519844055176,
+            ),
+            Self::Glaisher => (
+                1.2824271291006226,
+                1.6547388686645398e-17,
+                1.2824270725250244,
+            ),
+        }
+    }
+}
+
+/// The value of `c` nearest to the constant in the float type `T`.
+///
+/// For `f64`, the result is `hi` in the module table (the `f64` nearest to the constant).
+/// For `f32`, the result is the `f32` column (the `f32` nearest to the constant), read with
+/// [`Float::from_f64`]. That is one rounding of the constant, not the rounding of `hi`.
+///
+/// No input can fail.
+///
+/// # Example
+///
+/// ```
+/// let pi: f64 =
+///     ricemath_expmath::constants::constant(ricemath_expmath::constants::Constant::Pi);
+/// assert_eq!(pi.to_bits(), core::f64::consts::PI.to_bits());
+/// ```
+#[must_use]
+pub fn constant<T: Float>(c: Constant) -> T {
+    let (hi, _, f32_value) = c.parts();
+    let bits = if T::MANTISSA_DIGITS == 24 {
+        f32_value
+    } else {
+        hi
+    };
+    T::from_f64(bits)
+}
+
+/// The double-double pair `(hi, lo)` of `c`.
+///
+/// `hi` is the `f64` nearest to the constant and `lo` is the `f64` nearest to
+/// `constant - hi`, so `hi + lo` keeps about 106 bits. Both values are the `hi` and `lo`
+/// columns of the module table.
+///
+/// No input can fail. For every constant, `|lo| <= |hi| * f64::EPSILON / 2`.
+///
+/// # Example
+///
+/// ```
+/// let (hi, lo) =
+///     ricemath_expmath::constants::constant_dd(ricemath_expmath::constants::Constant::Pi);
+/// assert_eq!(hi.to_bits(), core::f64::consts::PI.to_bits());
+/// assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
+/// ```
+#[must_use]
+pub fn constant_dd(c: Constant) -> (f64, f64) {
+    let (hi, lo, _) = c.parts();
+    (hi, lo)
+}

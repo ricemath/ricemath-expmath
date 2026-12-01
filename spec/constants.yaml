@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: constants
 module: constants
-status: planned
+status: implemented
 row: CONSTANTS-DOUBLE-DOUBLE
 functions: [constant, constant_dd]
 signatures: |
