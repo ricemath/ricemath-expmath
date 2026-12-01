@@ -1,17 +1,6 @@
 //! Integer relations by the PSLQ algorithm in the float type: integers `m_i`, not all 0, with
 //! `m_1 x_1 + ... + m_n x_n = 0` to the precision of the type.
 //!
-//! Status: planned. Row `PSLQ-INTEGER-RELATIONS` writes this module and its test file
-//! `tests/pslq.rs`, and sets `status: implemented` in `spec/pslq.yaml`. Nothing else is in this
-//! file yet.
-//!
-//! Functions to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn pslq<T: Float>(x: &[T], max_coeff: i64, max_iter: u32, rel: &mut [i64]) -> Result<u32, Error>
-//! ```
-//!
 //! Writes the relation into `rel` and returns the number of iterations of step 3. The
 //! relation is primitive, every `|rel[i]| <= max_coeff`, and its first nonzero entry is
 //! positive. A relation found in `f32` or `f64` is a relation of the rounded inputs to about
@@ -60,3 +49,241 @@
 //! the f32 file holds only relations that f32 resolves). `args` = `max_coeff, max_iter, x_1,
 //! ..., x_n`; result vector `rel` (exact integer rows). The rows with `NoValue` are cases
 //! without a relation within `max_coeff` and the case `max_iter = 0`.
+
+use crate::error::{Error, check_finite, invalid, mul_add_i64, no_value};
+use crate::float::Float;
+
+fn value<T: Copy>(items: &[T], i: usize) -> Result<T, Error> {
+    items
+        .get(i)
+        .copied()
+        .ok_or(no_value("internal index outside workspace"))
+}
+
+fn slot<T>(items: &mut [T], i: usize) -> Result<&mut T, Error> {
+    items
+        .get_mut(i)
+        .ok_or(no_value("internal index outside workspace"))
+}
+
+fn swap<T: Copy>(items: &mut [T], i: usize, j: usize) -> Result<(), Error> {
+    let a = value(items, i)?;
+    let b = value(items, j)?;
+    *slot(items, i)? = b;
+    *slot(items, j)? = a;
+    Ok(())
+}
+
+struct State<T> {
+    n: usize,
+    y: [T; 8],
+    h: [[T; 7]; 8],
+    b: [[i64; 8]; 8],
+}
+
+impl<T: Float> State<T> {
+    fn new(x: &[T]) -> Result<Self, Error> {
+        let n = x.len();
+        let mut s = [T::ZERO; 8];
+        let mut acc = T::ZERO;
+        for (&xi, si) in x.iter().zip(s.iter_mut()).rev() {
+            acc = acc + xi * xi;
+            *si = acc.sqrt();
+        }
+        let top = value(&s, 0)?;
+        if !top.is_finite() || top <= T::ZERO {
+            return Err(no_value("input norm is not finite and positive"));
+        }
+        let mut state = Self {
+            n,
+            y: [T::ZERO; 8],
+            h: [[T::ZERO; 7]; 8],
+            b: [[0; 8]; 8],
+        };
+        for ((&xi, yi), si) in x.iter().zip(state.y.iter_mut()).zip(s.iter_mut()) {
+            *yi = xi / top;
+            *si = *si / top;
+        }
+        for (i, row) in state.h.iter_mut().enumerate().take(n) {
+            for (j, hij) in row.iter_mut().enumerate().take(n - 1) {
+                if i == j {
+                    *hij = value(&s, j + 1)? / value(&s, j)?;
+                } else if i > j {
+                    *hij = -((value(&state.y, i)? * value(&state.y, j)?)
+                        / (value(&s, j)? * value(&s, j + 1)?));
+                }
+            }
+        }
+        for (i, row) in state.b.iter_mut().enumerate().take(n) {
+            *slot(row, i)? = 1;
+        }
+        for i in 1..n {
+            for j in (0..i).rev() {
+                state.reduce(i, j)?;
+            }
+        }
+        Ok(state)
+    }
+
+    fn reduce(&mut self, i: usize, j: usize) -> Result<(), Error> {
+        let source = value(&self.h, j)?;
+        let q = (value(&value(&self.h, i)?, j)? / value(&source, j)?)
+            .round_to_i64()
+            .ok_or(no_value("reduction quotient is outside i64"))?;
+        if q == 0 {
+            return Ok(());
+        }
+        let qf = T::from_i64(q);
+        let yi = value(&self.y, i)?;
+        let yj = slot(&mut self.y, j)?;
+        *yj = *yj + qf * yi;
+        for (target, &origin) in slot(&mut self.h, i)?.iter_mut().zip(&source).take(j + 1) {
+            *target = *target - qf * origin;
+        }
+        for row in self.b.iter_mut().take(self.n) {
+            let origin = value(row, i)?;
+            let target = slot(row, j)?;
+            *target = mul_add_i64(q, origin, *target)?;
+        }
+        Ok(())
+    }
+
+    fn diagonal_max(&self, weighted: bool) -> Result<(usize, T), Error> {
+        let gamma = T::from_f64(1.154_700_538_379_251_5);
+        let mut g = if weighted { gamma } else { T::ONE };
+        let (mut r, mut largest) = (0, -T::ONE);
+        for (j, row) in self.h.iter().enumerate().take(self.n - 1) {
+            let v = g * value(row, j)?.abs();
+            if v > largest {
+                (r, largest) = (j, v);
+            }
+            if weighted {
+                g = g * gamma;
+            }
+        }
+        Ok((r, largest))
+    }
+
+    fn step(&mut self) -> Result<(), Error> {
+        let (r, _) = self.diagonal_max(true)?;
+        swap(&mut self.y, r, r + 1)?;
+        swap(&mut self.h, r, r + 1)?;
+        for row in self.b.iter_mut().take(self.n) {
+            swap(row, r, r + 1)?;
+        }
+        if r < self.n - 2 {
+            let row = value(&self.h, r)?;
+            let a = value(&row, r)?;
+            let b = value(&row, r + 1)?;
+            let t0 = (a * a + b * b).sqrt();
+            let t1 = a / t0;
+            let t2 = b / t0;
+            for row in self.h.iter_mut().take(self.n).skip(r) {
+                let t3 = value(row, r)?;
+                let t4 = value(row, r + 1)?;
+                *slot(row, r)? = t1 * t3 + t2 * t4;
+                *slot(row, r + 1)? = t1 * t4 - t2 * t3;
+            }
+        }
+        for i in r + 1..self.n {
+            for j in (0..i.min(r + 2)).rev() {
+                self.reduce(i, j)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn relation(&self, max_coeff: i64, rel: &mut [i64]) -> Result<bool, Error> {
+        let (mut m, mut smallest) = (0, T::MAX);
+        for (j, &yj) in self.y.iter().enumerate().take(self.n) {
+            if yj.abs() < smallest {
+                (m, smallest) = (j, yj.abs());
+            }
+        }
+        let tol = if T::MANTISSA_DIGITS > 24 {
+            T::from_f64(1.0 / 549_755_813_888.0)
+        } else {
+            T::from_f64(1.0 / 131_072.0)
+        };
+        if smallest > tol {
+            return Ok(false);
+        }
+        let mut sign = 0;
+        for row in self.b.iter().take(self.n) {
+            let v = value(row, m)?;
+            if v.checked_abs().is_none_or(|a| a > max_coeff) {
+                return Err(no_value("relation exceeds max_coeff"));
+            }
+            if sign == 0 {
+                sign = v.signum();
+            }
+        }
+        for (row, target) in self.b.iter().zip(rel) {
+            *target = value(row, m)? * sign;
+        }
+        Ok(true)
+    }
+}
+
+/// Finds integers `m_i` with `sum(m_i * x_i)` approximately zero by PSLQ.
+///
+/// Writes a primitive relation to `rel`, with each coefficient bounded by `max_coeff`
+/// and the first nonzero coefficient positive. Returns the number of iterations.
+/// Inputs must have 2 to 8 finite entries and `rel` must have the same length.
+/// A zero input gives its unit vector in zero iterations, even with `max_iter = 0`.
+/// The relative relation tolerance is `2^-39` for f64 and `2^-17` for f32.
+///
+/// # Errors
+///
+/// Checks in order: invalid length or nonfinite entries (`InvalidInput`, `"x"`),
+/// mismatched output length (`"rel"`), then `max_coeff < 1` (`"max_coeff"`).
+/// Returns `NoValue` for an unrepresentable norm, integer overflow, a relation outside
+/// the coefficient bound, an exceeded norm bound, or exhaustion of `max_iter`.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_expmath::pslq::pslq;
+/// let mut rel = [0; 2];
+/// assert!(pslq(&[3.0_f64, 4.0], 100, 200, &mut rel).is_ok());
+/// assert_eq!(rel, [4, -3]); // 4 * 3 - 3 * 4 = 0 exactly.
+/// ```
+pub fn pslq<T: Float>(
+    x: &[T],
+    max_coeff: i64,
+    max_iter: u32,
+    rel: &mut [i64],
+) -> Result<u32, Error> {
+    if !(2..=8).contains(&x.len()) {
+        return Err(invalid("x", "must have 2 to 8 entries"));
+    }
+    for &xi in x {
+        check_finite("x", xi)?;
+    }
+    if rel.len() != x.len() {
+        return Err(invalid("rel", "must have one entry per input"));
+    }
+    if max_coeff < 1 {
+        return Err(invalid("max_coeff", "must be at least 1"));
+    }
+    if let Some(i) = x.iter().position(|&v| v == T::ZERO) {
+        rel.fill(0);
+        *slot(rel, i)? = 1;
+        return Ok(0);
+    }
+    let mut state = State::new(x)?;
+    let n = T::from(u16::try_from(x.len()).map_err(|_| no_value("length outside u16"))?);
+    let bound = T::from_i64(max_coeff) * n.sqrt();
+    for it in 1..=max_iter {
+        state.step()?;
+        if state.relation(max_coeff, rel)? {
+            return Ok(it);
+        }
+        let (_, hmax) = state.diagonal_max(false)?;
+        if hmax.partial_cmp(&T::ZERO) != Some(core::cmp::Ordering::Greater) || T::ONE / hmax > bound
+        {
+            return Err(no_value("no relation within the norm bound"));
+        }
+    }
+    Err(no_value("iteration limit reached"))
+}
