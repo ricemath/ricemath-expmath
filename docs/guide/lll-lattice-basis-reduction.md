@@ -8,7 +8,6 @@ Run this body in a function returning `Result<(), Box<dyn core::error::Error>>`.
 
 ```rust
 use ricemath_expmath::lll_reduce;
-use std::io::Write as _;
 
 let mut basis = [1_i64, 0, 5, 1]; // Rows (1, 0) and (5, 1), dimensionless.
 let swaps = lll_reduce(&mut basis, 2)?; // Each vector has two coordinates.
@@ -17,7 +16,7 @@ assert_eq!(swaps, 0); // Size reduction can change a basis without swapping.
 assert_eq!(lll_reduce(&mut basis, 2)?, 0);
 let mut dependent = [1_i64, 0, 2, 0];
 assert!(lll_reduce(&mut dependent, 2).is_err());
-writeln!(std::io::stdout(), "basis={basis:?}, swaps={swaps}")?;
+println!("basis={basis:?}, swaps={swaps}");
 Ok::<(), Box<dyn core::error::Error>>(())
 ```
 

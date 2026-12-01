@@ -232,7 +232,6 @@ fn guide_index_covers_readme_task_groups() -> Result<(), Box<dyn core::error::Er
 fn pslq_integer_relations_block_1() -> Result<(), Box<dyn core::error::Error>> {
     // Given the documented inputs, when the public calls run, then the asserted results hold.
     use ricemath_expmath::{Float, pslq};
-    use std::io::Write as _;
 
     let x = [
         <f64 as Float>::ln(2.0),
@@ -243,10 +242,7 @@ fn pslq_integer_relations_block_1() -> Result<(), Box<dyn core::error::Error>> {
     let iterations = pslq(&x, 100, 1000, &mut rel)?;
     assert_eq!(rel, [1, 1, -1]); // ln(2) + ln(3) - ln(6) = 0.
     assert!(pslq(&x, 100, 0, &mut rel).is_err());
-    writeln!(
-        std::io::stdout(),
-        "relation={rel:?}, iterations={iterations}"
-    )?;
+    println!("relation={rel:?}, iterations={iterations}");
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
@@ -254,7 +250,6 @@ fn pslq_integer_relations_block_1() -> Result<(), Box<dyn core::error::Error>> {
 fn lll_lattice_basis_reduction_block_1() -> Result<(), Box<dyn core::error::Error>> {
     // Given the documented inputs, when the public calls run, then the asserted results hold.
     use ricemath_expmath::lll_reduce;
-    use std::io::Write as _;
 
     let mut basis = [1_i64, 0, 5, 1]; // Rows (1, 0) and (5, 1), dimensionless.
     let swaps = lll_reduce(&mut basis, 2)?; // Each vector has two coordinates.
@@ -263,7 +258,7 @@ fn lll_lattice_basis_reduction_block_1() -> Result<(), Box<dyn core::error::Erro
     assert_eq!(lll_reduce(&mut basis, 2)?, 0);
     let mut dependent = [1_i64, 0, 2, 0];
     assert!(lll_reduce(&mut dependent, 2).is_err());
-    writeln!(std::io::stdout(), "basis={basis:?}, swaps={swaps}")?;
+    println!("basis={basis:?}, swaps={swaps}");
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
@@ -271,7 +266,6 @@ fn lll_lattice_basis_reduction_block_1() -> Result<(), Box<dyn core::error::Erro
 fn mathematical_constants_double_double_block_1() -> Result<(), Box<dyn core::error::Error>> {
     // Given the documented inputs, when the public calls run, then the asserted results hold.
     use ricemath_expmath::{Constant, constant, constant_dd};
-    use std::io::Write as _;
 
     let pi = constant::<f64>(Constant::Pi);
     let pi32 = constant::<f32>(Constant::Pi);
@@ -281,7 +275,7 @@ fn mathematical_constants_double_double_block_1() -> Result<(), Box<dyn core::er
     assert_eq!(hi.to_bits(), pi.to_bits());
     assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
     assert_eq!((hi + lo).to_bits(), hi.to_bits()); // A plain sum loses the extra precision.
-    writeln!(std::io::stdout(), "pi32={pi32}, hi={hi}, lo={lo}")?;
+    println!("pi32={pi32}, hi={hi}, lo={lo}");
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
@@ -289,7 +283,6 @@ fn mathematical_constants_double_double_block_1() -> Result<(), Box<dyn core::er
 fn recognize_constants_with_pslq_block_1() -> Result<(), Box<dyn core::error::Error>> {
     // Given the documented inputs, when the public calls run, then the asserted results hold.
     use ricemath_expmath::{Constant, constant, find_poly, identify_linear};
-    use std::io::Write as _;
 
     let mut polynomial = [0_i64; 3]; // Constant, linear, quadratic coefficients.
     find_poly(constant::<f64>(Constant::Sqrt2), 100, 1000, &mut polynomial)?;
@@ -300,9 +293,6 @@ fn recognize_constants_with_pslq_block_1() -> Result<(), Box<dyn core::error::Er
     identify_linear(x, &[1.0, pi], 100, 1000, &mut linear)?;
     assert_eq!(linear, [2, -1, -4]); // 2*x - 1 - 4*pi = 0.
     assert!(find_poly(x, 100, 0, &mut polynomial).is_err());
-    writeln!(
-        std::io::stdout(),
-        "polynomial={polynomial:?}, linear={linear:?}"
-    )?;
+    println!("polynomial={polynomial:?}, linear={linear:?}");
     Ok::<(), Box<dyn core::error::Error>>(())
 }
