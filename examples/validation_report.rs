@@ -118,12 +118,12 @@ fn pslq_case<T: Float>(c: &Case) -> Result<Vec<Out>, Error> {
     Ok(rel.iter().map(|&v| Out::from(v)).collect())
 }
 
-fn sqrt_cf_case(c: &Case) -> Result<Vec<Out>, Error> {
+fn sqrt_cf_values(c: &Case) -> Vec<Out> {
     let mut terms = vec![0_u64; c.size(1)];
     let (a0, period) = sqrt_cf(c.uint(0), &mut terms);
     let mut values = vec![Out::from(a0), Out::from(period)];
     values.extend(terms.iter().take(period).map(|&a| Out::from(a)));
-    Ok(values)
+    values
 }
 
 fn pell_case(c: &Case) -> Result<Vec<Out>, Error> {
@@ -173,7 +173,7 @@ fn lines<T: Float>() -> Result<Vec<String>, String> {
         line::<T>("pade", pade_case::<T>)?,
         line::<T>("pade_eval", eval_case::<T>)?,
         line::<T>("pslq", pslq_case::<T>)?,
-        line::<T>("sqrt_cf", sqrt_cf_case)?,
+        line::<T>("sqrt_cf", |c| Ok(sqrt_cf_values(c)))?,
         line::<T>("pell", pell_case)?,
         line::<T>("best_rational", best_case::<T>)?,
         line::<T>("rational_within", within_case::<T>)?,
@@ -190,5 +190,6 @@ fn main() -> Result<(), String> {
         .flat_map(|(a, b)| [a, b])
         .collect();
     let text = format!("[\n{}\n]\n", all.join(",\n"));
-    std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))
+    let path = std::path::Path::new(&path);
+    std::fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
 }
