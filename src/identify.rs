@@ -102,6 +102,14 @@ fn positive_last(coeffs: &mut [i64]) -> Result<(), Error> {
 /// Inputs, checked first in this order: `x` is finite; `coeffs` has 2 to 8 entries;
 /// `max_coeff >= 1`.
 ///
+/// # Usage
+///
+/// Use to guess the integer polynomial of an algebraic `x`. Use [`identify_linear`] for constants.
+/// Inputs: `x` finite; `coeffs` of 2 to 8 entries (degree + 1, increasing powers);
+/// `max_coeff >= 1`; `max_iter` iterations.
+/// The [`pslq`](crate::pslq::pslq) tolerance is `2^-39` (`f64`), `2^-17` (`f32`): prefer `f64`.
+/// Common mistakes: passing the degree instead of degree + 1 entries; reading a result as proof.
+///
 /// # Errors
 ///
 /// `InvalidInput` `"x"` when `x` is not finite, or when a power of `x` overflows (that
@@ -109,14 +117,23 @@ fn positive_last(coeffs: &mut [i64]) -> Result<(), Error> {
 /// length is outside 2 to 8, and `"max_coeff"` when `max_coeff < 1`. `NoValue` when PSLQ
 /// finds no relation within `max_coeff` and `max_iter`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::identify::find_poly;
-/// let mut coeffs = [0; 2];
-/// assert_eq!(find_poly(0.75_f64, 100, 1000, &mut coeffs), Ok(()));
-/// assert_eq!(coeffs, [-3, 4]); // -3 + 4 * 0.75 = 0
+/// use ricemath_expmath::find_poly;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let mut coeffs = [0; 3];
+///     find_poly(core::f64::consts::SQRT_2, 100, 1000, &mut coeffs)?;
+///     assert_eq!(coeffs, [-2, 0, 1]); // x^2 - 2 = 0
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`identify_linear`]: `x` as a rational combination of constants.
+/// - [`pslq`](crate::pslq::pslq): the integer relation search underneath.
 pub fn find_poly<T: Float>(
     x: T,
     max_coeff: i64,
@@ -145,6 +162,14 @@ pub fn find_poly<T: Float>(
 /// Inputs, checked first in this order: `x` is finite; `basis` has 1 to 7 finite entries;
 /// `coeffs` has `basis.len() + 1` entries; `max_coeff >= 1`.
 ///
+/// # Usage
+///
+/// Use to write `x` as a rational combination of constants. Use [`find_poly`] for algebraic `x`.
+/// Inputs: `x` finite; 1 to 7 finite `basis` values; `coeffs` of `basis.len() + 1` entries;
+/// `max_coeff >= 1`; `max_iter` iterations. Put `1.0` in `basis` for a rational constant term.
+/// The [`pslq`](crate::pslq::pslq) tolerance is `2^-39` (`f64`), `2^-17` (`f32`): prefer `f64`.
+/// Common mistake: sign. The relation is `c_0 x + sum(c_i b_i) = 0`.
+///
 /// # Errors
 ///
 /// `InvalidInput` `"x"` when `x` is not finite; `"basis"` when the basis length is outside
@@ -153,15 +178,24 @@ pub fn find_poly<T: Float>(
 /// relation, or a relation whose first coefficient is 0 (it does not involve `x`). Any
 /// other error of `pslq` passes through unchanged.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::identify::identify_linear;
-/// let mut coeffs = [0; 2];
-/// let pi = core::f64::consts::PI;
-/// assert_eq!(identify_linear(pi, &[pi], 100, 1000, &mut coeffs), Ok(()));
-/// assert_eq!(coeffs, [1, -1]); // pi - pi = 0
+/// use ricemath_expmath::identify_linear;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let pi = core::f64::consts::PI;
+///     let mut coeffs = [0; 3];
+///     identify_linear(0.5 + 2.0 * pi, &[1.0, pi], 100, 1000, &mut coeffs)?;
+///     assert_eq!(coeffs, [2, -1, -4]); // 2x - 1 - 4 pi = 0
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`find_poly`]: the polynomial with root `x`.
+/// - [`pslq`](crate::pslq::pslq): a relation among any values, with no special first entry.
 pub fn identify_linear<T: Float>(
     x: T,
     basis: &[T],

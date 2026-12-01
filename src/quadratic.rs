@@ -32,14 +32,27 @@ use crate::error::{Error, invalid, no_value};
 /// The period length is returned even for an empty or short slice. Squares, including
 /// zero, have period zero and leave the slice unchanged. Unused slots are unchanged.
 ///
-/// # Example
+/// # Usage
+///
+/// Use for the exact periodic expansion of `sqrt(n)`. For the finite expansion of a float use
+/// [`cf_terms`](crate::contfrac::cf_terms).
+/// Inputs: any `u64` `n`; `terms` of any length, also empty. Integer only: no float type.
+/// Common mistakes: reading `period` slots from a shorter slice; expecting `a0` in `terms`.
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::quadratic::sqrt_cf;
+/// use ricemath_expmath::sqrt_cf;
+///
 /// let mut terms = [0; 4];
-/// assert_eq!(sqrt_cf(3, &mut terms), (1, 2));
-/// assert_eq!(terms, [1, 2, 0, 0]);
+/// assert_eq!(sqrt_cf(7, &mut terms), (2, 4)); // sqrt(7) = [2; 1, 1, 1, 4, ...]
+/// assert_eq!(terms, [1, 1, 1, 4]);
 /// ```
+///
+/// # See also
+///
+/// - [`pell`]: the Pell solution from this period.
+/// - [`cf_terms`](crate::contfrac::cf_terms): terms of the exact value of a float.
 pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
     let a0 = n.isqrt();
     if a0 * a0 == n {
@@ -68,18 +81,34 @@ pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
 /// Uses the convergent preceding the final term of one period of `sqrt(n)` for an
 /// even period, or two periods for an odd period. Arithmetic is exact and checked.
 ///
+/// # Usage
+///
+/// Use for the smallest positive solution of `x^2 - n y^2 = 1`; [`sqrt_cf`] gives the period only.
+/// Input: `n` a `u64` that is not a perfect square. Integer only: no float type.
+/// Common mistakes: passing a square such as 0, 1 or 4; expecting a small `n` to give a small
+/// solution; checking `x * x` in `u64`, which can overflow (use `u128`).
+///
 /// # Errors
 ///
 /// A perfect square `n` (including zero) gives [`Error::InvalidInput`] with name `"n"`.
 /// A solution outside `u64`, or an intermediate overflow in `u128`, gives
 /// [`Error::NoValue`].
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::quadratic::pell;
-/// assert_eq!(pell(3), Ok((2, 1))); // 2^2 - 3*1^2 = 1
+/// use ricemath_expmath::pell;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let (x, y) = pell(61)?;
+///     assert_eq!((x, y), (1_766_319_049, 226_153_980));
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`sqrt_cf`]: the periodic continued fraction of `sqrt(n)`.
 pub fn pell(n: u64) -> Result<(u64, u64), Error> {
     let a0 = n.isqrt();
     if a0 * a0 == n {

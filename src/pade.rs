@@ -46,21 +46,39 @@ use crate::{Error, Float};
 /// `den`, at least `L + M + 1` finite coefficients in `c`, and at least
 /// `M * (M + 1)` work entries. Extra coefficients and work entries are ignored.
 ///
+/// # Usage
+///
+/// Use to build a rational approximant from Taylor coefficients; evaluate with [`pade_eval`].
+/// Inputs: `num` of `L + 1` and `den` of `M + 1` entries (not empty); `c` with at least
+/// `L + M + 1` finite values, increasing powers; `work` of at least `M * (M + 1)` entries.
+/// `M = 0` gives the Taylor polynomial. On output `den[0]` is 1.
+/// Common mistakes: giving derivatives instead of Taylor coefficients; a short `work` slice.
+///
 /// # Errors
 ///
-/// Returns [`Error::InvalidInput`] for invalid inputs, or [`Error::NoValue`]
-/// for a singular system or nonfinite output coefficients.
+/// [`Error::InvalidInput`](crate::Error::InvalidInput), checked in this order: `num` empty
+/// (`"num"`); `den` empty (`"den"`); `c` too short or a used value not finite (`"c"`);
+/// `work` too short (`"work"`). [`Error::NoValue`](crate::Error::NoValue) for a singular system
+/// or nonfinite output coefficients.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::pade::pade;
-/// let (mut num, mut den) = ([0.0_f64], [0.0; 2]);
-/// pade(&[1.0, 1.0], &mut num, &mut den, &mut [0.0; 2])?;
-/// assert_eq!(num, [1.0]);
-/// assert_eq!(den, [1.0, -1.0]);
-/// # Ok::<(), ricemath_expmath::Error>(())
+/// use ricemath_expmath::pade;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let c = [1.0_f64, 1.0, 0.5]; // exp(x) = 1 + x + x^2 / 2 + ...
+///     let (mut num, mut den) = ([0.0; 2], [0.0; 2]);
+///     pade(&c, &mut num, &mut den, &mut [0.0; 2])?;
+///     assert_eq!(num, [1.0, 0.5]);
+///     assert_eq!(den, [1.0, -0.5]);
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`pade_eval`]: the value of `num / den` at a point.
 pub fn pade<T: Float>(c: &[T], num: &mut [T], den: &mut [T], work: &mut [T]) -> Result<(), Error> {
     if num.is_empty() {
         return Err(invalid("num", "must not be empty"));
@@ -174,18 +192,34 @@ fn eliminate<T: Float>(matrix: &mut [T], m: usize, width: usize) -> Result<(), E
 ///
 /// Checks nonempty finite `num`, nonempty finite `den`, then finite `x`.
 ///
+/// # Usage
+///
+/// Use for the value of `P(x) / Q(x)`, for example the output of [`pade`].
+/// Inputs: `num` and `den` not empty and finite, in increasing powers; `x` finite.
+/// Works in `f32` or `f64`; all three inputs use the same type.
+/// Common mistakes: coefficients in decreasing powers; evaluating at a pole of `Q`.
+///
 /// # Errors
 ///
-/// Returns [`Error::InvalidInput`] for invalid inputs, or [`Error::NoValue`]
-/// for a zero evaluated denominator or a nonfinite quotient.
+/// [`Error::InvalidInput`](crate::Error::InvalidInput) for an empty or nonfinite `num` (`"num"`)
+/// or `den` (`"den"`), or a nonfinite `x` (`"x"`). [`Error::NoValue`](crate::Error::NoValue) for
+/// a zero evaluated denominator or a nonfinite quotient.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// let y = ricemath_expmath::pade::pade_eval(&[1.0_f64], &[1.0, -1.0], 0.5)?;
-/// assert_eq!(y, 2.0);
-/// # Ok::<(), ricemath_expmath::Error>(())
+/// use ricemath_expmath::pade_eval;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let y = pade_eval(&[1.0_f64, 0.5], &[1.0, -0.5], 0.5)?;
+///     assert!((y - 5.0 / 3.0).abs() <= 4.0 * f64::EPSILON * y);
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`pade`]: builds `num` and `den` from a series.
 pub fn pade_eval<T: Float>(num: &[T], den: &[T], x: T) -> Result<T, Error> {
     for (name, coefficients) in [("num", num), ("den", den)] {
         if coefficients.is_empty() {

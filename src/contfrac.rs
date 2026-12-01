@@ -62,20 +62,39 @@ pub(crate) fn binary_fraction(v: f64) -> Option<(i128, u32)> {
 /// Method: `x = p / q` exactly with `q = 2^s` (the exact binary fraction of `x` as `f64`), then the
 /// Euclid algorithm in `i128`: `a = floor(p / q)`, `(p, q) = (q, p - a q)`, until `q = 0`.
 ///
+/// # Usage
+///
+/// Use to expand the exact binary value of `x`. Use [`cf_value`] for the inverse direction.
+/// Inputs: `x` finite, 0 or `2^-62 <= |x| < 2^62`; `terms` not empty.
+/// An `f32` input is expanded as its own exact value, not as the decimal that you typed.
+/// A negative `x` gives a negative `a0 = floor(x)`; the later terms are positive.
+/// Common mistakes: reading slots after the first `n`; ignoring `complete == false`.
+///
 /// # Errors
 ///
 /// Checked in this order: `x` not finite (`InvalidInput` `"x"`); `terms` empty
 /// (`InvalidInput` `"terms"`); `x` not 0 and outside `2^-62 <= |x| < 2^62` (`NoValue`); a term
 /// to be written outside `i64` (`NoValue`; the terms before it are written).
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::contfrac::cf_terms;
-/// let mut t = [0_i64; 8];
-/// assert_eq!(cf_terms(-2.75_f64, &mut t), Ok((2, true)));
-/// assert_eq!(t[..2], [-3, 4]); // -2.75 = -3 + 1/4
+/// use ricemath_expmath::cf_terms;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let mut t = [0_i64; 4];
+///     let (n, complete) = cf_terms(core::f64::consts::PI, &mut t)?;
+///     assert_eq!((n, complete), (4, false));
+///     assert_eq!(t, [3, 7, 15, 1]);
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`cf_value`]: the value of a list of terms (inverse).
+/// - [`convergents`]: the fractions `p_k / q_k` of the terms.
+/// - [`best_rational`](crate::rational::best_rational): nearest fraction, bounded denominator.
 pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Error> {
     check_finite("x", x)?;
     if terms.is_empty() {
@@ -109,6 +128,14 @@ pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Erro
 /// `q_(-1) = 0`, `p_(-2) = 0`, `q_(-2) = 1`. Writes `p_k` into `p[k]` and `q_k` into `q[k]`.
 /// Each convergent is in lowest terms and `q_k >= 1`.
 ///
+/// # Usage
+///
+/// Use for every convergent `p_k / q_k` of a list of terms. Use [`cf_value`] for the final value
+/// only, or [`best_rational`](crate::rational::best_rational) for a denominator bound.
+/// Inputs: `terms` not empty, each term after the first at least 1.
+/// `p` and `q` must each have exactly `terms.len()` entries. Integer only: no float type.
+/// Common mistakes: a longer output buffer; passing the unused slots of [`cf_terms`].
+///
 /// # Errors
 ///
 /// Checked in this order: `terms` empty, or a term after the first below 1 (`InvalidInput`
@@ -116,14 +143,23 @@ pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Erro
 /// (`InvalidInput` `"q"`); a `p_k` or `q_k` outside `i64` (`NoValue`; the convergents before
 /// it are written).
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::contfrac::convergents;
-/// let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
-/// convergents(&[3, 7, 15, 1], &mut p, &mut q).unwrap();
-/// assert_eq!((p, q), ([3, 22, 333, 355], [1, 7, 106, 113]));
+/// use ricemath_expmath::convergents;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
+///     convergents(&[3, 7, 15, 1], &mut p, &mut q)?;
+///     assert_eq!((p, q), ([3, 22, 333, 355], [1, 7, 106, 113]));
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`cf_terms`]: the terms of a float.
+/// - [`cf_value`]: only the final value, as a float.
 pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Error> {
     check_terms(terms)?;
     if p.len() != terms.len() {
@@ -149,17 +185,34 @@ pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Er
 /// `v = a_k + 1 / v` for `k = n - 1` down to 0, each term converted once by
 /// [`Float::from_i64`].
 ///
+/// # Usage
+///
+/// Use for the float value of a list of terms. Use [`convergents`] for exact integer fractions.
+/// Inputs: `terms` not empty, each term after the first at least 1; `a0` may be negative.
+/// The result is `f32` or `f64`; each term is rounded to that type, so `f32` keeps fewer digits.
+/// Common mistake: passing the unused slots of [`cf_terms`] (zeros) instead of `&terms[..n]`.
+///
 /// # Errors
 ///
-/// `terms` empty, or a term after the first below 1 (`InvalidInput` `"terms"`); a value that
-/// is not finite (`NoValue`).
+/// `InvalidInput` `"terms"` when `terms` is empty or a term after the first is below 1;
+/// `NoValue` when the value is not finite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::contfrac::cf_value;
-/// assert_eq!(cf_value::<f64>(&[-3, 4]), Ok(-2.75));
+/// use ricemath_expmath::cf_value;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let v: f64 = cf_value(&[3, 7, 16])?; // 355 / 113
+///     assert!((v - 355.0 / 113.0).abs() <= 4.0 * f64::EPSILON * v);
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`cf_terms`]: the terms of a float (inverse).
+/// - [`convergents`]: exact integer numerators and denominators.
 pub fn cf_value<T: Float>(terms: &[i64]) -> Result<T, Error> {
     check_terms(terms)?;
     let Some((&last, rest)) = terms.split_last() else {
