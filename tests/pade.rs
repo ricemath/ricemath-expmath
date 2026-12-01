@@ -111,3 +111,77 @@ fn singular_and_short_work() {
         Err(Error::InvalidInput { name: "work", .. })
     ));
 }
+
+#[test]
+fn input_checks_precede_writes() {
+    let (mut num, mut den, mut work) = ([7.0_f64; 2], [8.0; 2], [9.0; 2]);
+    for (series, slots, name) in [
+        (&[f64::NAN][..], 0, "c"),
+        (&[1.0, f64::INFINITY, 1.0][..], 0, "c"),
+        (&[1.0, 1.0, 0.5][..], 1, "work"),
+    ] {
+        assert!(matches!(
+            pade(series, &mut num, &mut den, &mut work[..slots]),
+            Err(Error::InvalidInput { name: got, .. }) if got == name
+        ));
+        assert_eq!(num.map(f64::to_bits), [7.0_f64.to_bits(); 2]);
+        assert_eq!(den.map(f64::to_bits), [8.0_f64.to_bits(); 2]);
+        assert_eq!(work.map(f64::to_bits), [9.0_f64.to_bits(); 2]);
+    }
+    assert!(matches!(
+        pade::<f64>(&[], &mut [], &mut [], &mut []),
+        Err(Error::InvalidInput { name: "num", .. })
+    ));
+    assert!(matches!(
+        pade(&[], &mut num, &mut [], &mut []),
+        Err(Error::InvalidInput { name: "den", .. })
+    ));
+}
+
+#[test]
+fn pivot_swap_and_unused_tails() {
+    // The second matrix row has the larger first pivot; Q c - P must still vanish.
+    let c = [1.0_f64, 0.0, 1.0, 2.0, 3.0, f64::NAN];
+    let (mut num, mut den, mut work) = ([0.0; 3], [0.0; 3], [f64::NAN; 8]);
+    pade(&c, &mut num, &mut den, &mut work).unwrap();
+    for i in 0..5 {
+        let product: f64 = (0..=i.min(2)).map(|j| den[j] * c[i - j]).sum();
+        assert!((product - num.get(i).copied().unwrap_or(0.0)).abs() < 1e-14);
+    }
+    for value in &work[6..] {
+        assert_eq!(value.to_bits(), f64::NAN.to_bits());
+    }
+}
+
+#[test]
+fn evaluation_checks_poles_and_overflow() {
+    for (num, den, x, name) in [
+        (&[][..], &[][..], f64::NAN, "num"),
+        (&[f64::NAN][..], &[][..], f64::NAN, "num"),
+        (&[1.0][..], &[][..], f64::NAN, "den"),
+        (&[1.0][..], &[f64::INFINITY][..], f64::NAN, "den"),
+        (&[1.0][..], &[1.0][..], f64::NAN, "x"),
+    ] {
+        assert!(matches!(
+            pade_eval(num, den, x),
+            Err(Error::InvalidInput { name: got, .. }) if got == name
+        ));
+    }
+    for result in [
+        pade_eval(&[1.0_f64], &[1.0, -1.0], 1.0),
+        pade_eval(&[1.0_f64], &[-0.0], 0.0),
+        pade_eval(&[f64::MAX, f64::MAX], &[1.0], 2.0),
+    ] {
+        assert!(matches!(result, Err(Error::NoValue { .. })));
+    }
+    let (mut num, mut den) = ([0.0_f64], [0.0; 2]);
+    assert!(matches!(
+        pade(
+            &[f64::MIN_POSITIVE, f64::MAX],
+            &mut num,
+            &mut den,
+            &mut [0.0; 2]
+        ),
+        Err(Error::NoValue { .. })
+    ));
+}
