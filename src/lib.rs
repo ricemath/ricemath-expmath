@@ -12,10 +12,19 @@
 //! about 12 digits, not a proof. Arbitrary precision (big integers and big floats) is later
 //! work (`PLAN.md`).
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
-//! Today the module [`contfrac`] is written. Each other module holds the description of the
-//! functions that a row writes; functions are called by their module path, for example
-//! `ricemath_expmath::contfrac::cf_terms`.
+//! The modules are [`constants`], [`contfrac`], [`identify`], [`lll`], [`mod@pade`],
+//! [`mod@pslq`], [`quadratic`] and [`rational`]. Every public function, and the enum
+//! [`Constant`], is also re-exported at the crate root:
+//!
+//! ```
+//! use ricemath_expmath::{
+//!     Constant, best_rational, cf_terms, cf_value, constant, constant_dd, convergents, find_poly,
+//!     identify_linear, lll_reduce, pade, pade_eval, pell, pslq, rational_within, sqrt_cf,
+//! };
+//! assert_eq!(best_rational(core::f64::consts::PI, 113), Ok((355, 113)));
+//! assert_eq!(constant::<f64>(Constant::Pi).to_bits(), constant_dd(Constant::Pi).0.to_bits());
+//! assert_eq!(pell(2), Ok((3, 2)));
+//! ```
 //!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing: the caller
 //! gives the output slices. All transcendental math goes through `libm`, so results are the
@@ -48,9 +57,15 @@ pub mod rational;
 pub use error::Error;
 pub use float::Float;
 
-// Root-level re-exports of the functions. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the functions that the other rows wrote.
+// Root-level re-exports of every public function, and of `Constant` (design point E4).
+pub use constants::{Constant, constant, constant_dd};
 pub use contfrac::{cf_terms, cf_value, convergents};
+pub use identify::{find_poly, identify_linear};
+pub use lll::lll_reduce;
+pub use pade::{pade, pade_eval};
+pub use pslq::pslq;
+pub use quadratic::{pell, sqrt_cf};
+pub use rational::{best_rational, rational_within};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
