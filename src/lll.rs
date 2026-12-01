@@ -150,18 +150,37 @@ fn round_mu(m: f64) -> Result<i64, Error> {
 /// Size reduction uses `q = round(mu_(k,k-1))`; vectors are swapped when
 /// `B_k < (3/4 - mu_(k,k-1)^2) B_(k-1)`. Returns the number of swaps.
 ///
-/// # Errors
-/// `InvalidInput` for `dim` outside `1..=8`, a length that is not a multiple of `dim`
-/// with `1..=8` vectors, or an entry above `2^20`; `NoValue` for dependent vectors or an
-/// `i64` overflow.
+/// # Usage
 ///
-/// # Example
+/// Use for short vectors of a small integer lattice. Use [`pslq`](crate::pslq::pslq) for floats.
+/// Inputs: `1 <= dim <= 8`; `basis` row-major, `n` vectors with `1 <= n <= 8`;
+/// each `|entry| <= 2^20`. The vectors must be independent. The basis is overwritten.
+/// Integer input: no float type.
+/// Common mistakes: column-major data; passing the number of vectors as `dim`.
+///
+/// # Errors
+///
+/// `InvalidInput` `"dim"` for `dim` outside `1..=8`; `InvalidInput` `"basis"` for a length that is
+/// not a multiple of `dim` with `1..=8` vectors, or an entry above `2^20` in magnitude; `NoValue`
+/// for dependent vectors (including a zero vector) or an `i64` overflow.
+///
+/// # Examples
+///
 /// ```
-/// let mut b = [1_i64, 0, 5, 1];
-/// let swaps = ricemath_expmath::lll::lll_reduce(&mut b, 2).unwrap();
-/// assert_eq!(swaps, 0);
-/// assert_eq!(b, [1, 0, 0, 1]);
+/// use ricemath_expmath::lll_reduce;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let mut b = [1_i64, 0, 5, 1]; // vectors (1, 0) and (5, 1)
+///     let swaps = lll_reduce(&mut b, 2)?;
+///     assert_eq!(swaps, 0);
+///     assert_eq!(b, [1, 0, 0, 1]);
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`pslq`](crate::pslq::pslq): integer relations of float values.
 pub fn lll_reduce(basis: &mut [i64], dim: usize) -> Result<u32, Error> {
     if !(1..=MAXN).contains(&dim) {
         return Err(invalid("dim", "must be in 1..=8"));
