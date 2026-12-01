@@ -54,18 +54,34 @@ const LIMIT: f64 = 1_073_741_824.0;
 /// The reduced fraction `p / q` nearest to the exact binary value of `x`, with
 /// `1 <= q <= max_den`. Ties choose the smaller denominator, then numerator.
 ///
+/// # Usage
+///
+/// Use for the nearest fraction with a bounded denominator; [`rational_within`] takes a tolerance.
+/// Inputs: `x` finite, 0 or `2^-30 <= |x| < 2^30`; `1 <= max_den <= 2^31`.
+/// The exact binary value is used: an `f32` input differs from the `f64` of the same decimal.
+/// Common mistakes: passing a tolerance as `max_den`; a tiny nonzero `x` below `2^-30`.
+///
 /// # Errors
 ///
 /// Checks, in order: nonfinite `x` (`InvalidInput`, `"x"`); `max_den` outside
 /// `1..=2^31` (`InvalidInput`, `"max_den"`); nonzero `x` outside
 /// `2^-30 <= |x| < 2^30` (`NoValue`).
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::rational::best_rational;
-/// assert_eq!(best_rational(0.375_f64, 8), Ok((3, 8)));
+/// use ricemath_expmath::best_rational;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     assert_eq!(best_rational(core::f64::consts::PI, 113)?, (355, 113));
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`rational_within`]: smallest denominator within a tolerance.
+/// - [`convergents`](crate::contfrac::convergents): the convergents of a list of terms.
 pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error> {
     check_finite("x", x)?;
     if !(1..=1 << 31).contains(&max_den) {
@@ -103,18 +119,34 @@ pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error> 
 /// interval `[x - tol, x + tol]`. For denominator one, choose the integer
 /// nearest `x`, breaking a tie toward the smaller integer.
 ///
+/// # Usage
+///
+/// Use for the simplest fraction within `tol` of `x`; [`best_rational`] bounds the denominator.
+/// Inputs: `x` finite, 0 or `2^-30 <= |x| < 2^30`; `tol` in `[2^-30, 2^30]`.
+/// `tol` is an absolute distance in the units of `x`, not a relative error or a digit count.
+/// With `f32`, `x` and `tol` are taken as their exact `f32` values.
+/// Common mistake: `tol = 0.0`, which is invalid.
+///
 /// # Errors
 ///
 /// Checks, in order: nonfinite `x` (`InvalidInput`, `"x"`); nonfinite `tol` or
 /// `tol` outside `[2^-30, 2^30]` (`InvalidInput`, `"tol"`); nonzero `x` outside
 /// `2^-30 <= |x| < 2^30` (`NoValue`).
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::rational::rational_within;
-/// assert_eq!(rational_within(0.375_f64, 0.125), Ok((1, 2)));
+/// use ricemath_expmath::rational_within;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     assert_eq!(rational_within(core::f64::consts::PI, 0.002)?, (22, 7));
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`best_rational`]: nearest fraction with a bounded denominator.
 pub fn rational_within<T: Float>(x: T, tol: T) -> Result<(i64, u32), Error> {
     check_finite("x", x)?;
     check_finite("tol", tol)?;

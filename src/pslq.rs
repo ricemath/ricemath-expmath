@@ -233,6 +233,15 @@ impl<T: Float> State<T> {
 /// A zero input gives its unit vector in zero iterations, even with `max_iter = 0`.
 /// The relative relation tolerance is `2^-39` for f64 and `2^-17` for f32.
 ///
+/// # Usage
+///
+/// Use for an integer relation among values. For powers of one number use
+/// [`find_poly`](crate::identify::find_poly); for constants
+/// [`identify_linear`](crate::identify::identify_linear).
+/// Inputs: 2 to 8 finite `x`; `rel` of the same length; `max_coeff >= 1`; `max_iter`.
+/// Tolerance: `2^-39` (`f64`), `2^-17` (`f32`). `f32` resolves fewer relations: prefer `f64`.
+/// Common mistakes: inputs typed with too few digits; reading a candidate result as a proof.
+///
 /// # Errors
 ///
 /// Checks in order: invalid length or nonfinite entries (`InvalidInput`, `"x"`),
@@ -240,14 +249,25 @@ impl<T: Float> State<T> {
 /// Returns `NoValue` for an unrepresentable norm, integer overflow, a relation outside
 /// the coefficient bound, an exceeded norm bound, or exhaustion of `max_iter`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_expmath::pslq::pslq;
-/// let mut rel = [0; 2];
-/// assert!(pslq(&[3.0_f64, 4.0], 100, 200, &mut rel).is_ok());
-/// assert_eq!(rel, [4, -3]); // 4 * 3 - 3 * 4 = 0 exactly.
+/// use ricemath_expmath::pslq;
+///
+/// fn main() -> Result<(), ricemath_expmath::Error> {
+///     let x = [2.0_f64.ln(), 3.0_f64.ln(), 6.0_f64.ln()];
+///     let mut rel = [0; 3];
+///     pslq(&x, 100, 1000, &mut rel)?;
+///     assert_eq!(rel, [1, 1, -1]); // ln 2 + ln 3 - ln 6 = 0
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// - [`find_poly`](crate::identify::find_poly): relation among powers of `x`.
+/// - [`identify_linear`](crate::identify::identify_linear): `x` against known constants.
+/// - [`lll_reduce`](crate::lll::lll_reduce): reduction of an integer lattice basis.
 pub fn pslq<T: Float>(
     x: &[T],
     max_coeff: i64,
