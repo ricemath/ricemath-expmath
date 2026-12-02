@@ -531,13 +531,11 @@ fn check_system(a: &[i64], cols: usize) -> Result<usize, Error> {
 fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize), Error> {
     let width = rows + cols;
     let mut m = [0; 64];
-    for i in 0..cols {
-        for j in 0..rows {
-            *m.get_mut(ix(width, i, j))
-                .ok_or_else(|| no_value("index"))? = rd(a, ix(cols, j, i))?;
+    for (i, r) in m.chunks_exact_mut(width).take(cols).enumerate() {
+        for (v, a) in r.iter_mut().zip(a.chunks_exact(cols)) {
+            *v = rd(a, i)?;
         }
-        *m.get_mut(ix(width, i, rows + i))
-            .ok_or_else(|| no_value("index"))? = 1;
+        *r.get_mut(rows + i).ok_or_else(|| no_value("index"))? = 1;
     }
     hermite_normal_form(
         m.get_mut(..cols * width).ok_or_else(|| no_value("index"))?,

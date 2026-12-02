@@ -14,43 +14,34 @@ nf = importlib.import_module("gen_normal_forms")
 LIM = nf.LIM
 
 
+class CheckedRows(list[list[int]]):
+    """Keep the shared HNF oracle's sign changes within i64 too."""
+
+    def __setitem__(self, key: int, value: list[int]) -> None:
+        """Check each replacement, including row negation."""
+        super().__setitem__(key, [nf.chk(v) for v in value])
+
+
 def form(a: list[list[int]]) -> list[list[int]]:
-    """Own Euclidean row Hermite form of the augmented transpose."""
+    """Reuse the exact Euclidean HNF oracle on the augmented transpose."""
     rows, cols = len(a), len(a[0])
-    m = [[a[j][i] for j in range(rows)] + [int(i == j) for j in range(cols)] for i in range(cols)]
-    p = 0
-    for c in range(rows + cols):
-        while p < cols and (candidates := [(abs(m[i][c]), i) for i in range(p, cols) if m[i][c]]):
-            s = min(candidates)[1]
-            m[p], m[s] = m[s], m[p]
-            v = m[p][c]
-            for i in range(p + 1, cols):
-                nf.row_sub(m, i, p, nf.tdiv(m[i][c], v))
-            if any(m[i][c] for i in range(p + 1, cols)):
-                continue
-            if v < 0:
-                m[p] = [nf.chk(-x) for x in m[p]]
-            for i in range(p):
-                nf.row_sub(m, i, p, m[i][c] // abs(v))
-            p += 1
-            break
+    m = CheckedRows([[a[j][i] for j in range(rows)] + [int(i == j) for j in range(cols)]
+                     for i in range(cols)])
+    nf.hnf_o(m, rows + cols)
     return m
 
 
 def rank(a: list[list[int]]) -> int:
-    """Independent rational Gaussian rank."""
+    """Independent rational Gaussian rank, eliminating one pivot row at a time."""
     m = [[Fraction(v) for v in row] for row in a]
-    p = 0
+    if not m:
+        return 0
     for c in range(len(m[0])):
-        s = next((i for i in range(p, len(m)) if m[i][c]), None)
-        if s is None:
-            continue
-        m[p], m[s] = m[s], m[p]
-        for i in range(p + 1, len(m)):
-            factor = m[i][c] / m[p][c]
-            m[i] = [x - factor * y for x, y in zip(m[i], m[p], strict=True)]
-        p += 1
-    return p
+        if pivot := next((r for r in m if r[c]), None):
+            rest = [[x - r[c] / pivot[c] * y for x, y in zip(r, pivot, strict=True)]
+                    for r in m if r is not pivot]
+            return 1 + rank(rest)
+    return 0
 
 
 def oracle(a: list[list[int]], b: list[int], *, solve: bool) -> list[int] | None:
