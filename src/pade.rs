@@ -355,7 +355,9 @@ fn series<T: Float>(f: &[T], out: &mut [T], method: Series) -> Result<(), Error>
     if !(1..=32).contains(&out.len()) {
         return Err(invalid("out", "length must be in 1..=32"));
     }
-    let f = f.get(..out.len()).ok_or_else(|| invalid("f", "too few coefficients"))?;
+    let f = f
+        .get(..out.len())
+        .ok_or_else(|| invalid("f", "too few coefficients"))?;
     for &value in f {
         check_finite("f", value)?;
     }
@@ -378,16 +380,23 @@ fn series<T: Float>(f: &[T], out: &mut [T], method: Series) -> Result<(), Error>
             }
         } else {
             let mut sum = T::ZERO;
-            let end = if matches!(method, Series::Log) { i - 1 } else { i };
+            let end = if matches!(method, Series::Log) {
+                i - 1
+            } else {
+                i
+            };
             for k in 1..=end {
                 let fk = coefficient(f, usize::from(k));
                 let g = coefficient(out, usize::from(i - k));
-                sum = sum + match method {
-                    Series::Reciprocal => fk * g,
-                    Series::Exp => (T::from(k) * fk) * g,
-                    Series::Log => (T::from(k) * coefficient(out, usize::from(k)))
-                        * coefficient(f, usize::from(i - k)),
-                };
+                sum = sum
+                    + match method {
+                        Series::Reciprocal => fk * g,
+                        Series::Exp => (T::from(k) * fk) * g,
+                        Series::Log => {
+                            (T::from(k) * coefficient(out, usize::from(k)))
+                                * coefficient(f, usize::from(i - k))
+                        }
+                    };
             }
             match method {
                 Series::Reciprocal => -sum / f0,

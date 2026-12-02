@@ -14,12 +14,18 @@ fn run<T: Float>(function: &str, f: &[T], out: &mut [T]) -> Result<(), Error> {
 fn replay<T: Float>(data: &str) {
     let mut count = 0;
     let mut errors = 0;
-    for line in data.lines().filter(|s| !s.starts_with('#') && !s.starts_with("function")) {
+    for line in data
+        .lines()
+        .filter(|s| !s.starts_with('#') && !s.starts_with("function"))
+    {
         let fields: Vec<_> = line.split('\t').collect();
         assert_eq!(fields.len(), 9);
         let args: Vec<_> = fields[2].split(',').collect();
         let n: usize = args[0].parse().unwrap();
-        let f: Vec<T> = args[1..].iter().map(|s| T::from_f64(s.parse().unwrap())).collect();
+        let f: Vec<T> = args[1..]
+            .iter()
+            .map(|s| T::from_f64(s.parse().unwrap()))
+            .collect();
         let mut out = vec![T::from_f64(7.0); n];
         let result = run(fields[0], &f, &mut out);
         match (fields[4], result) {
@@ -31,8 +37,18 @@ fn replay<T: Float>(data: &str) {
                 let x: f64 = fields[8].parse().unwrap();
                 let bound = k * T::EPSILON.to_f64() * scale;
                 let y = out[index].to_f64();
-                assert!((y - o).abs() <= bound, "{} {} index {index}: {y} vs {o}, bound {bound}", fields[0], fields[1]);
-                assert!((y - x).abs() <= bound + (x - o).abs(), "route X {} {}", fields[0], fields[1]);
+                assert!(
+                    (y - o).abs() <= bound,
+                    "{} {} index {index}: {y} vs {o}, bound {bound}",
+                    fields[0],
+                    fields[1]
+                );
+                assert!(
+                    (y - x).abs() <= bound + (x - o).abs(),
+                    "route X {} {}",
+                    fields[0],
+                    fields[1]
+                );
             }
             ("no_value", Err(Error::NoValue { .. })) => errors += 1,
             (e, Err(Error::InvalidInput { name, .. })) => {
@@ -48,35 +64,53 @@ fn replay<T: Float>(data: &str) {
 }
 
 #[test]
-fn replay_f64() { replay::<f64>(include_str!("data/series.tsv")); }
+fn replay_f64() {
+    replay::<f64>(include_str!("data/series.tsv"));
+}
 #[test]
-fn replay_f32() { replay::<f32>(include_str!("data/series_f32.tsv")); }
+fn replay_f32() {
+    replay::<f32>(include_str!("data/series_f32.tsv"));
+}
 
 fn exact_properties<T: Float>() {
     for n in [1, 8, 16, 32] {
         let mut f = vec![T::ZERO; n];
         f[0] = T::ONE;
-        if n > 1 { f[1] = -T::ONE; }
+        if n > 1 {
+            f[1] = -T::ONE;
+        }
         let mut out = vec![T::ZERO; n];
         series_reciprocal(&f, &mut out).unwrap();
-        assert!(out.iter().all(|v| v.to_f64().to_bits() == 1.0_f64.to_bits()));
+        assert!(
+            out.iter()
+                .all(|v| v.to_f64().to_bits() == 1.0_f64.to_bits())
+        );
         f.fill(T::ZERO);
         series_exp(&f, &mut out).unwrap();
         assert_eq!(out[0].to_f64().to_bits(), 1.0_f64.to_bits());
         f[0] = T::ONE;
         series_log(&f, &mut out).unwrap();
-        assert!(out.iter().all(|v| v.to_f64().to_bits() == 0.0_f64.to_bits()));
+        assert!(
+            out.iter()
+                .all(|v| v.to_f64().to_bits() == 0.0_f64.to_bits())
+        );
     }
 }
 
 #[test]
-fn route_p_exact() { exact_properties::<f64>(); exact_properties::<f32>(); }
+fn route_p_exact() {
+    exact_properties::<f64>();
+    exact_properties::<f32>();
+}
 
 #[test]
 fn unused_tail_and_validation_before_output() {
     for function in ["series_reciprocal", "series_exp", "series_log"] {
         let mut out = [7.0_f64; 2];
-        assert!(matches!(run(function, &[1.0, f64::NAN], &mut out), Err(Error::InvalidInput { name: "f", .. })));
+        assert!(matches!(
+            run(function, &[1.0, f64::NAN], &mut out),
+            Err(Error::InvalidInput { name: "f", .. })
+        ));
         assert!(out.iter().all(|v| v.to_bits() == 7.0_f64.to_bits()));
         run(function, &[1.0, 0.0, f64::NAN], &mut out).unwrap();
         let mut single = [0.0_f64];

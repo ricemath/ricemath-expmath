@@ -1,0 +1,31 @@
+name: series
+module: pade
+status: implemented
+row: EXPMATH-POWER-SERIES-RECIPROCAL-EXP-LOG
+functions: [series_reciprocal, series_exp, series_log]
+signatures: |
+  pub fn series_reciprocal<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn series_exp<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn series_log<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error>
+summary: "truncated reciprocal, exponential and logarithm of caller Taylor coefficients"
+fixture: ../data/series.tsv series_exp
+formula: "g0 = 1/f0, exp(f0), ln(f0); reciprocal gi = -sum(fk g(i-k))/f0; exp gi = sum((k fk) g(i-k))/i; log gi = (fi - sum((k gk) f(i-k))/i)/f0; increasing k"
+range_note: "out length 1..=32 checked first; then f length and finite prefix; reciprocal nonzero f0, log positive f0; NoValue for nonfinite output; unused inputs ignored"
+citations:
+  - source: "formal power series identities f g = 1, g' = f' g, f g' = f'; no source text read"
+    locator: "missing"
+    read: none
+  - source: "Python fractions, mpmath, numpy, scipy; reference values only"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact Fraction power composition; mpmath 60 digit exp/log constant; generated f64 and f32 rows and error rows; replay_f64 and replay_f32"
+    test: tests/series.rs
+  - route: X
+    what: "scipy.linalg inv, expm, logm of lower triangular Toeplitz f, first column; replay_f64 and replay_f32"
+    test: tests/series.rs
+  - route: P
+    what: "route_p_exact: reciprocal geometric series all one bits, exp zero constant one, log identity all zero bits; unused_tail_and_validation_before_output"
+    test: tests/series.rs
+types: [f32, f64]
