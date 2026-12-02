@@ -32,26 +32,27 @@ func latticeRun(f func() int) (n int, err error) {
 	return f(), nil
 }
 
+func latticeEach(n int, f func(int)) {
+	for i := range n {
+		f(i)
+	}
+}
+
 func latticeBound(a []int64) bool {
 	return !slices.ContainsFunc(a, func(v int64) bool { return v < -1<<20 || v > 1<<20 })
 }
 
-func latticeShape(a []int64, cols int, system, lll bool) (int, error) {
-	if cols < 1 || (!system && cols > 8) {
-		return 0, &InvalidInputError{choose(lll, "dim", "cols"), choose(system, "must be positive", "must be in 1..=8")}
-	}
-	rows, limit := len(a)/cols, choose(system, 8-cols, 8)
-	if len(a)%cols != 0 || rows < 1 || rows > limit {
-		return 0, &InvalidInputError{choose(lll, "basis", "a"), choose(system, "requires rows >= 1 and rows + cols <= 8", choose(lll, "length must be dim times 1..=8", "length must be cols times 1..=8"))}
-	}
-	return rows, choose[error](latticeBound(a), nil, &InvalidInputError{choose(lll, "basis", "a"), "entry above 2^20"})
+func latticeShape(a []int64, cols int, system, lll bool) int {
+	latticeCheck(cols >= 1 && (system || cols <= 8), &InvalidInputError{choose(lll, "dim", "cols"), choose(system, "must be positive", "must be in 1..=8")})
+	rows := len(a) / cols
+	latticeCheck(len(a)%cols == 0 && rows >= 1 && rows <= choose(system, 8-cols, 8), &InvalidInputError{choose(lll, "basis", "a"), "invalid matrix shape"})
+	latticeCheck(latticeBound(a), &InvalidInputError{choose(lll, "basis", "a"), "entry above 2^20"})
+	return rows
 }
 
 // axis selects contiguous rows or strided columns.
 func (m *latticeMatrix) axis(d, s int, q int64, column, swap bool) {
-	if !swap && q == math.MinInt64 {
-		panic(latticeFailure{&NoValueError{"overflow"}})
-	}
+	latticeCheck(swap || q != math.MinInt64, &NoValueError{"overflow"})
 	count, stride, step := m.cols, m.cols, 1
 	if column {
 		count, stride, step = len(m.a)/m.cols, 1, m.cols
@@ -141,8 +142,7 @@ func SmithNormalForm(a []int64, cols int, diag []int64) (int, error) {
 }
 
 func latticeNormal(a []int64, cols int, diag []int64, smith bool) int {
-	rows, err := latticeShape(a, cols, false, false)
-	latticeCheck(err == nil, err)
+	rows := latticeShape(a, cols, false, false)
 	latticeCheck(!smith || len(diag) >= min(rows, cols), &InvalidInputError{"diag", "length must be at least min(rows, cols)"})
 	m, rank := latticeMatrix{a: a, cols: cols}, 0
 	for col := 0; col < cols && rank < rows; col++ {
@@ -172,9 +172,7 @@ func latticeNormal(a []int64, cols int, diag []int64, smith bool) int {
 		}
 	}
 	if smith {
-		for t := 0; t < min(rows, cols); t++ {
-			diag[t] = m.magnitude(a[t*cols+t])
-		}
+		latticeEach(min(rows, cols), func(t int) { diag[t] = m.magnitude(a[t*cols+t]) })
 	}
 	return rank
 }
@@ -193,21 +191,18 @@ func (m *latticeMatrix) finish(row, col int) {
 }
 
 func latticeSystem(a []int64, cols int, b, out []int64, solve bool) (latticeMatrix, int) {
-	rows, err := latticeShape(a, cols, true, false)
-	latticeCheck(err == nil, err)
+	rows := latticeShape(a, cols, true, false)
 	latticeCheck(!solve || (len(b) == rows && latticeBound(b)), &InvalidInputError{"b", "wrong length or entry above 2^20"})
 	latticeCheck(len(out) >= choose(solve, cols, cols*cols), &InvalidInputError{choose(solve, "x", "kernel"), "short output"})
 	m, rank := latticeMatrix{a: make([]int64, cols*(rows+cols)), cols: rows + cols}, 0
 	for i := range cols {
-		for r := range rows {
-			m.a[i*m.cols+r] = a[r*cols+i]
-		}
+		latticeEach(rows, func(r int) { m.a[i*m.cols+r] = a[r*cols+i] })
 		m.a[i*m.cols+rows+i] = 1
 	}
 	latticeNormal(m.a, m.cols, nil, false)
-	for i := range cols {
+	latticeEach(cols, func(i int) {
 		rank += choose(slices.ContainsFunc(m.a[i*m.cols:i*m.cols+rows], func(v int64) bool { return v != 0 }), 1, 0)
-	}
+	})
 	return m, rank
 }
 
@@ -217,9 +212,7 @@ func IntegerKernel(a []int64, cols int, kernel []int64) (int, error) {
 	return latticeRun(func() int {
 		m, rank := latticeSystem(a, cols, nil, kernel, false)
 		clear(kernel)
-		for i := rank; i < cols; i++ {
-			copy(kernel[(i-rank)*cols:], m.a[i*m.cols+len(a)/cols:(i+1)*m.cols])
-		}
+		latticeEach(cols-rank, func(i int) { copy(kernel[i*cols:], m.a[(i+rank)*m.cols+len(a)/cols:(i+rank+1)*m.cols]) })
 		return cols - rank
 	})
 }
@@ -247,9 +240,7 @@ func SolveInteger(a []int64, cols int, b []int64, x []int64) error {
 		}
 		for j := range m.cols {
 			value := int64(0)
-			for i := range rank {
-				value = latticeChecked(mulAddI64(z[i], m.a[i*m.cols+j], value))
-			}
+			latticeEach(rank, func(i int) { value = latticeChecked(mulAddI64(z[i], m.a[i*m.cols+j], value)) })
 			if j < len(b) {
 				latticeCheck(value == b[j], &NoValueError{"no integer solution"})
 			} else {
@@ -269,9 +260,7 @@ type latticeGSWork struct {
 
 func latticeDot[A, B Float | int64](a []A, b []B) float64 {
 	sum := 0.0
-	for i, x := range a {
-		sum += float64(float64(x) * float64(b[i]))
-	}
+	latticeEach(len(a), func(i int) { sum += float64(float64(a[i]) * float64(b[i])) })
 	return sum
 }
 
@@ -279,20 +268,14 @@ func latticeGram(b []int64, dim int) latticeGSWork {
 	var g latticeGSWork
 	for i := range len(b) / dim {
 		bi, v := b[i*dim:(i+1)*dim], &g.v[i]
-		for t, x := range bi {
-			v[t] = float64(x)
-		}
+		latticeEach(dim, func(t int) { v[t] = float64(bi[t]) })
 		for j := range i {
 			m := latticeDot(bi, g.v[j][:dim]) / g.bb[j]
 			g.mu[i][j] = m
-			for t := range 8 {
-				v[t] -= float64(m * g.v[j][t])
-			}
+			latticeEach(8, func(t int) { v[t] -= float64(m * g.v[j][t]) })
 		}
 		g.bb[i] = latticeDot(v[:], v[:])
-		if math.IsNaN(g.bb[i]) || g.bb[i] <= 0x1p-40*latticeDot(bi, bi) {
-			panic(latticeFailure{&NoValueError{"dependent vectors"}})
-		}
+		latticeCheck(!math.IsNaN(g.bb[i]) && g.bb[i] > 0x1p-40*latticeDot(bi, bi), &NoValueError{"dependent vectors"})
 	}
 	return g
 }
@@ -313,8 +296,7 @@ func (g *latticeGSWork) reduce(b []int64, dim, k, j int) {
 // Errors: InvalidInput dim outside 1..8, then basis shape/bounds; NoValue dependence or overflow.
 func LllReduce(basis []int64, dim int) (uint32, error) {
 	n, err := latticeRun(func() int {
-		_, err := latticeShape(basis, dim, false, true)
-		latticeCheck(err == nil, err)
+		latticeShape(basis, dim, false, true)
 		g, swaps := latticeGram(basis, dim), 0
 		for k := 1; k < len(basis)/dim; {
 			g.reduce(basis, dim, k, k-1)
@@ -326,9 +308,7 @@ func LllReduce(basis []int64, dim int) (uint32, error) {
 				swaps++
 				g, k = latticeGram(basis, dim), max(k-1, 1)
 			} else {
-				for j := k - 2; j >= 0; j-- {
-					g.reduce(basis, dim, k, j)
-				}
+				latticeEach(k-1, func(i int) { g.reduce(basis, dim, k, k-2-i) })
 				k++
 			}
 		}
