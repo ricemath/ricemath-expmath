@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"math/big"
 	"strconv"
 	"strings"
 	"testing"
@@ -12,28 +11,16 @@ import (
 	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
 )
 
-type out struct {
-	integer string
-	value   float64
+type out = any
+
+func fl[T Float](v T) out { return float64(v) }
+func integer(v int64) out { return v }
+
+type report struct {
+	rows, errorRows, xRows int
+	worst                  float64
 }
-
-func fl[T Float](v T) out { return out{value: float64(v)} }
-func integer(v int64) out { return out{integer: strconv.FormatInt(v, 10)} }
-
-type (
-	report struct {
-		rows, errorRows, xRows int
-		worst                  float64
-	}
-	replayCase struct {
-		function, label  string
-		args             []string
-		index            int
-		expected, oracle string
-		scale, k         float64
-		x                *float64
-	}
-)
+type replayCase struct{ fields, args []string }
 
 func number(s string) float64 {
 	v, ok, e := fixture.Float(s)
@@ -95,17 +82,9 @@ func cases[T Float]() ([]replayCase, error) {
 	}
 	all := make([]replayCase, 0, len(table.Rows))
 	for _, r := range table.Rows {
-		index, err := strconv.Atoi(r[3])
-		if err != nil {
-			return nil, fmt.Errorf("bad index: %w", err)
-		}
-		c := replayCase{function: r[0], label: r[1], index: index, expected: r[4], oracle: r[5], scale: number(r[6]), k: number(r[7])}
+		c := replayCase{fields: r}
 		if r[2] != "-" {
 			c.args = strings.Split(r[2], ",")
-		}
-		if r[8] != "-" {
-			v := number(r[8])
-			c.x = &v
 		}
 		_ = c.uint(0)
 		_ = floats[T](c, 0, len(c.args))
@@ -127,38 +106,39 @@ func integerText(s string) bool {
 // checkValue preserves O: |y-o| <= k*eps*scale, exact bits at scale +0,
 // and X: |y-x| <= k*eps*scale + |x-o|. Integer rows require integer outputs.
 func checkValue[T Float](c replayCase, values []out, r *report) string {
-	if c.index < 0 || c.index >= len(values) {
-		return fmt.Sprintf("no value %d", c.index)
+	if parsed(strconv.Atoi(c.fields[3])) < 0 || parsed(strconv.Atoi(c.fields[3])) >= len(values) {
+		return fmt.Sprintf("no value %d", parsed(strconv.Atoi(c.fields[3])))
 	}
-	got := values[c.index]
-	if integerText(c.oracle) {
-		want, ok := new(big.Int).SetString(c.oracle, 10)
-		if !ok || got.integer != want.String() {
-			return fmt.Sprintf("integer row: got %+v, oracle %s", got, c.oracle)
+	got := values[parsed(strconv.Atoi(c.fields[3]))]
+	if integerText(c.fields[5]) {
+		_, float := got.(float64)
+		if float || fmt.Sprint(got) != c.fields[5] {
+			return fmt.Sprintf("integer row: got %v, oracle %s", got, c.fields[5])
 		}
 		return ""
 	}
-	if got.integer != "" {
-		return fmt.Sprintf("float row: got %+v", got)
+	y, ok := got.(float64)
+	if !ok {
+		return fmt.Sprintf("float row: got %v", got)
 	}
-	y, o := got.value, number(c.oracle)
-	unit := float64(epsilon[T]()) * c.scale
-	bound := c.k * unit
+	o := number(c.fields[5])
+	unit := float64(epsilon[T]()) * number(c.fields[6])
+	bound := number(c.fields[7]) * unit
 	delta := math.Abs(y - o)
 	if unit > 0 && delta/unit > r.worst {
 		r.worst = delta / unit
 	}
-	exactRow := math.Float64bits(c.scale) == 0
+	exactRow := math.Float64bits(number(c.fields[6])) == 0
 	exact := exactRow && math.Float64bits(y) == math.Float64bits(o)
 	failures := make([]string, 0, 2)
 	if !exact && (math.IsNaN(delta) || delta > bound || exactRow) {
 		failures = append(failures, fmt.Sprintf("route O: got %g, oracle %g, error %g, bound %g", y, o, delta, bound))
 	}
-	if c.x != nil {
+	if c.fields[8] != "-" {
 		r.xRows++
-		dx := math.Abs(y - *c.x)
-		if math.IsNaN(dx) || dx > bound+math.Abs(*c.x-o) {
-			failures = append(failures, fmt.Sprintf("route X: got %g, x %g", y, *c.x))
+		dx := math.Abs(y - number(c.fields[8]))
+		if math.IsNaN(dx) || dx > bound+math.Abs(number(c.fields[8])-o) {
+			failures = append(failures, fmt.Sprintf("route X: got %g, x %g", y, number(c.fields[8])))
 		}
 	}
 	return strings.Join(failures, "; ")
@@ -177,28 +157,28 @@ func runReplay[T Float](function string, f func(replayCase) ([]out, error)) (rep
 	var values []out
 	var got error
 	for _, c := range all {
-		if c.function != function {
+		if c.fields[0] != function {
 			continue
 		}
 		r.rows++
-		if r.rows == 1 || c.label != last {
+		if r.rows == 1 || c.fields[1] != last {
 			values, got = f(c)
-			last = c.label
+			last = c.fields[1]
 		}
 		failure := ""
 		switch {
-		case c.expected != "-":
+		case c.fields[4] != "-":
 			r.errorRows++
-			if !errorMatches(c.expected, got) {
-				failure = fmt.Sprintf("expected %s, got %v", c.expected, got)
+			if !errorMatches(c.fields[4], got) {
+				failure = fmt.Sprintf("expected %s, got %v", c.fields[4], got)
 			}
 		case got != nil:
-			failure = fmt.Sprintf("expected %s, got %v", c.oracle, got)
+			failure = fmt.Sprintf("expected %s, got %v", c.fields[5], got)
 		default:
 			failure = checkValue[T](c, values, &r)
 		}
 		if failure != "" {
-			failures = append(failures, fmt.Sprintf("%s %s index=%d: %s", function, c.label, c.index, failure))
+			failures = append(failures, fmt.Sprintf("%s %s index=%d: %s", function, c.fields[1], parsed(strconv.Atoi(c.fields[3])), failure))
 		}
 	}
 	if r.rows == 0 {
@@ -219,39 +199,31 @@ func replay[T Float](t *testing.T, name string, f func(replayCase) ([]out, error
 	return r
 }
 
+func integerOutputs(v []int64) []out {
+	r := make([]out, len(v))
+	for i, n := range v {
+		r[i] = integer(n)
+	}
+	return r
+}
+
 func replayTerms[T Float](t *testing.T, f func(T, []int64) (int, bool, error)) report {
-	t.Helper()
 	return replay[T](t, "cf_terms", func(c replayCase) ([]out, error) {
 		terms := make([]int64, c.size(1))
 		n, done, err := f(arg[T](c, 0), terms)
-		if err != nil {
-			return nil, err
-		}
 		complete := int64(0)
 		if done {
 			complete = 1
 		}
-		v := []out{integer(int64(n)), integer(complete)}
-		for _, a := range terms[:n] {
-			v = append(v, integer(a))
-		}
-		return v, nil
+		return integerOutputs(append([]int64{int64(n), complete}, terms[:n]...)), err
 	})
 }
 
 func replayConvergents[T Float](t *testing.T, f func([]int64, []int64, []int64) error) report {
-	t.Helper()
 	return replay[T](t, "convergents", func(c replayCase) ([]out, error) {
 		p, q := make([]int64, c.size(0)), make([]int64, c.size(1))
 		err := f(c.ints(2, len(c.args)), p, q)
-		if err != nil {
-			return nil, err
-		}
-		v := make([]out, 0, len(p)+len(q))
-		for _, a := range append(p, q...) {
-			v = append(v, integer(a))
-		}
-		return v, nil
+		return integerOutputs(append(p, q...)), err
 	})
 }
 
@@ -260,6 +232,5 @@ func valueCase[T Float](f func([]int64) (T, error)) func(replayCase) ([]out, err
 }
 
 func replayValue[T Float](t *testing.T, f func([]int64) (T, error)) report {
-	t.Helper()
 	return replay[T](t, "cf_value", valueCase(f))
 }

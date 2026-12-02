@@ -7,12 +7,14 @@ import (
 
 // binaryFraction returns v = p/2^s, reduced, within the Rust i128 range.
 func binaryFraction(v float64) (*big.Int, uint, bool) {
- r := new(big.Rat).SetFloat64(v)
- if r == nil { return nil, 0, false }
- p := r.Num()
- s := uint(r.Denom().BitLen()-1)
- limit := new(big.Int).Lsh(big.NewInt(1), 127)
- return p, s, s <= 126 && p.Cmp(limit) < 0 && p.Cmp(new(big.Int).Neg(limit)) >= 0
+	r := new(big.Rat).SetFloat64(v)
+	if r == nil {
+		return nil, 0, false
+	}
+	p := r.Num()
+	s := uint(r.Denom().BitLen() - 1)
+	limit := new(big.Int).Lsh(big.NewInt(1), 127)
+	return p, s, s <= 126 && p.Cmp(limit) < 0 && p.Cmp(new(big.Int).Neg(limit)) >= 0
 }
 
 // CfTerms writes the dimensionless expansion x = [a0; a1, ...], exactly.
