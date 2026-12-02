@@ -133,13 +133,16 @@ def error_rows() -> list[str]:
     errors = [("cols0", [0, 0, 0], "cols"), ("huge_cols", [(1 << 63) - 1, 0, 0], "a"),
               ("empty", [2, 0, 0], "a"), ("shape", [2, 1, 0, 1], "a"),
               ("size", [4, 5, 0] + [0] * 20, "a"),
-              ("entry", [1, 1, 0, LIM + 1], "a"), ("min", [1, 1, 0, -(1 << 63)], "a")]
+              ("entry", [1, 1, 0, LIM + 1], "a"), ("min", [1, 1, 0, -(1 << 63)], "a"),
+              ("negative_entry", [1, 1, 0, -LIM - 1], "a")]
     for fn in ("integer_kernel", "solve_integer"):
         for name, args, error in errors:
             lines.append(f"{fn}\t{name}\t{fmt(args)}\tinvalid:{error}\t-")
     for fn, name, args, error in [("integer_kernel", "short", [2, 1, 3, 1, 2], "kernel"),
                                   ("solve_integer", "b_short", [1, 1, 0, 1], "b"),
                                   ("solve_integer", "b_big", [1, 1, 0, 1, LIM + 1], "b"),
+                                  ("solve_integer", "b_long", [1, 1, 0, 1, 0, 0], "b"),
+                                  ("solve_integer", "b_negative", [1, 1, 0, 1, -LIM - 1], "b"),
                                   ("solve_integer", "b_min", [1, 1, 0, 1, -(1 << 63)], "b"),
                                   ("solve_integer", "x_short", [1, 1, 0, 1, 1], "x")]:
         lines.append(f"{fn}\t{name}\t{fmt(args)}\tinvalid:{error}\t-")
@@ -168,7 +171,9 @@ def main() -> None:
              ("divisible", [[2, 4], [0, 6]]), ("dependent", [[2, 4, 6], [-1, -2, -3]]),
              ("wide", [[rng.randint(-9, 9) for _ in range(7)]]),
              ("tall", [[i - 3] for i in range(7)]), ("limit", [[LIM, -LIM], [0, LIM]]),
-             ("skip_pivot", [[0, 0, 0], [0, 2, 3]])]
+             ("skip_pivot", [[0, 0, 0], [0, 2, 3]]),
+             ("inverse_growth", [[1, -LIM, 0, 0], [0, 1, -LIM, 0],
+                                 [0, 0, 1, -LIM], [0, 0, 0, 1]])]
     for rows, cols in [(1, 1), (2, 2), (2, 4), (4, 2), (3, 3), (4, 4)]:
         cases.extend((f"random{rows}x{cols}_{i}",
                       [[rng.randint(-8, 8) for _ in range(cols)] for _ in range(rows)])
