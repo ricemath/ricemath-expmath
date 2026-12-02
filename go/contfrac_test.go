@@ -82,6 +82,9 @@ func TestCfTermsBinaryFractionsAndEdges(t *testing.T) {
 	require(t, errors.Is(err, ErrNoValue), err)
 	n, done, err = CfTerms(float32(math.Copysign(0, -1)), terms)
 	require(t, err == nil && n == 1 && done, n, done, err)
+	p, q := []int64{7, 7}, []int64{7, 7}
+	err = Convergents([]int64{math.MaxInt64, 2}, p, q)
+	require(t, errors.Is(err, ErrNoValue) && p[0] == math.MaxInt64 && q[0] == 1 && p[1] == 7 && q[1] == 7, p, q, err)
 }
 
 func TestReplayRejectsWrongValues(t *testing.T) {
@@ -91,12 +94,6 @@ func TestReplayRejectsWrongValues(t *testing.T) {
 	}
 	_, failures := runReplay[float64]("missing", CfValue[float64])
 	require(t, strings.Contains(failures, "no rows"), failures)
-}
-
-func TestConvergentsPartialOutput(t *testing.T) {
-	p, q := []int64{7, 7}, []int64{7, 7}
-	err := Convergents([]int64{math.MaxInt64, 2}, p, q)
-	require(t, errors.Is(err, ErrNoValue) && p[0] == math.MaxInt64 && q[0] == 1 && p[1] == 7 && q[1] == 7, p, q, err)
 }
 
 func require(t *testing.T, ok bool, detail ...any) {
