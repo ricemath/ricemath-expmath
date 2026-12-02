@@ -8,7 +8,28 @@ import (
 type latticeMatrix struct {
 	a    []int64
 	cols int
-	err  error
+}
+
+// latticeFailure stays inside the public boundary; unrelated panics propagate.
+type latticeFailure struct{ err error }
+
+func latticeCheck(ok bool, err error) {
+	if !ok {
+		panic(latticeFailure{err})
+	}
+}
+func latticeChecked(v int64, err error) int64 { latticeCheck(err == nil, err); return v }
+func latticeRun(f func() int) (n int, err error) {
+	defer func() {
+		if v := recover(); v != nil {
+			failure, ok := v.(latticeFailure)
+			if !ok {
+				panic(v)
+			}
+			err = failure.err
+		}
+	}()
+	return f(), nil
 }
 
 func latticeBound(a []int64) bool {
@@ -29,44 +50,37 @@ func latticeShape(a []int64, cols int, system, lll bool) (int, error) {
 // axis selects contiguous rows or strided columns.
 func (m *latticeMatrix) axis(d, s int, q int64, column, swap bool) {
 	if !swap && q == math.MinInt64 {
-		m.err = &NoValueError{"overflow"}
-		return
+		panic(latticeFailure{&NoValueError{"overflow"}})
 	}
 	count, stride, step := m.cols, m.cols, 1
 	if column {
 		count, stride, step = len(m.a)/m.cols, 1, m.cols
 	}
-	for i := 0; i < count && m.err == nil; i++ {
+	for i := 0; i < count; i++ {
 		x, y := d*stride+i*step, s*stride+i*step
 		if swap {
 			m.a[x], m.a[y] = m.a[y], m.a[x]
 		} else {
-			v, err := mulAddI64(-q, m.a[y], m.a[x])
-			m.err = err
-			if m.err == nil {
-				m.a[x] = v
-			}
+			m.a[x] = latticeChecked(mulAddI64(-q, m.a[y], m.a[x]))
 		}
 	}
 }
 
 func (m *latticeMatrix) magnitude(v int64) int64 {
-	m.err = choose[error](v == math.MinInt64, &NoValueError{"overflow"}, m.err)
+	latticeCheck(v != math.MinInt64, &NoValueError{"overflow"})
 	return choose(v < 0, -v, v)
 }
 
 func (m *latticeMatrix) negateRow(row int) {
-	for c := 0; c < m.cols && m.err == nil; c++ {
+	for c := 0; c < m.cols; c++ {
 		i := row*m.cols + c
-		if m.magnitude(m.a[i]); m.err != nil {
-			return
-		}
+		m.magnitude(m.a[i])
 		m.a[i] = -m.a[i]
 	}
 }
 
 func (m *latticeMatrix) quotient(a, b int64) int64 {
-	m.err = choose[error](a == math.MinInt64 && b == -1, &NoValueError{"overflow"}, m.err)
+	latticeCheck(a != math.MinInt64 || b != -1, &NoValueError{"overflow"})
 	return a / b
 }
 
@@ -85,7 +99,9 @@ func (m *latticeMatrix) minEntry(from, col, end int) (int, int) {
 
 // HermiteNormalForm writes dimensionless H = U A, returning rank with positive pivots.
 // Errors: InvalidInput cols, then a shape/bounds; NoValue overflow.
-func HermiteNormalForm(a []int64, cols int) (int, error) { return latticeNormal(a, cols, nil, false) }
+func HermiteNormalForm(a []int64, cols int) (int, error) {
+	return latticeRun(func() int { return latticeNormal(a, cols, nil, false) })
+}
 
 func (m *latticeMatrix) clearCross(row, col int, smith bool) bool {
 	pv, clean := m.a[row*m.cols+col], true
@@ -95,7 +111,7 @@ func (m *latticeMatrix) clearCross(row, col int, smith bool) bool {
 		}
 		t := choose(column, col, row)
 		count := choose(column, m.cols, len(m.a)/m.cols)
-		for i := t + 1; i < count && m.err == nil; i++ {
+		for i := t + 1; i < count; i++ {
 			at := choose(column, row*m.cols+i, i*m.cols+col)
 			m.axis(i, t, m.quotient(m.a[at], pv), column, false)
 			clean = clean && m.a[at] == 0
@@ -110,8 +126,8 @@ func (m *latticeMatrix) badRow(t int) int {
 		for c := t + 1; c < m.cols; c++ {
 			v := m.a[r*m.cols+c]
 			_ = m.quotient(v, pv)
-			if m.err != nil || v%pv != 0 {
-				return choose(m.err == nil, r, -1)
+			if v%pv != 0 {
+				return r
 			}
 		}
 	}
@@ -121,29 +137,25 @@ func (m *latticeMatrix) badRow(t int) int {
 // SmithNormalForm writes dimensionless factors d_i >= 0 with d_i | d_(i+1), returning rank.
 // Errors: InvalidInput cols, a, then short diag; NoValue overflow. The matrix is work space.
 func SmithNormalForm(a []int64, cols int, diag []int64) (int, error) {
-	return latticeNormal(a, cols, diag, true)
+	return latticeRun(func() int { return latticeNormal(a, cols, diag, true) })
 }
 
-func latticeNormal(a []int64, cols int, diag []int64, smith bool) (int, error) {
+func latticeNormal(a []int64, cols int, diag []int64, smith bool) int {
 	rows, err := latticeShape(a, cols, false, false)
-	if err != nil {
-		return 0, err
-	}
-	if smith && len(diag) < min(rows, cols) {
-		return 0, &InvalidInputError{"diag", "length must be at least min(rows, cols)"}
-	}
+	latticeCheck(err == nil, err)
+	latticeCheck(!smith || len(diag) >= min(rows, cols), &InvalidInputError{"diag", "length must be at least min(rows, cols)"})
 	m, rank := latticeMatrix{a: a, cols: cols}, 0
 	for col := 0; col < cols && rank < rows; col++ {
-		for m.err == nil {
+		for {
 			r, c := m.minEntry(rank, col, choose(smith, cols, col+1))
-			if r < 0 || m.err != nil {
+			if r < 0 {
 				break
 			}
 			m.axis(rank, r, 0, false, true)
 			if smith {
 				m.axis(col, c, 0, true, true)
 			}
-			if !m.clearCross(rank, col, smith) || m.err != nil {
+			if !m.clearCross(rank, col, smith) {
 				continue
 			}
 			if smith {
@@ -160,14 +172,11 @@ func latticeNormal(a []int64, cols int, diag []int64, smith bool) (int, error) {
 		}
 	}
 	if smith {
-		for t := 0; t < min(rows, cols) && m.err == nil; t++ {
-			v := m.magnitude(a[t*cols+t])
-			if m.err == nil {
-				diag[t] = v
-			}
+		for t := 0; t < min(rows, cols); t++ {
+			diag[t] = m.magnitude(a[t*cols+t])
 		}
 	}
-	return rank, m.err
+	return rank
 }
 
 func (m *latticeMatrix) finish(row, col int) {
@@ -176,120 +185,86 @@ func (m *latticeMatrix) finish(row, col int) {
 		m.negateRow(row)
 	}
 	pv = m.magnitude(pv)
-	for r := 0; r < row && m.err == nil; r++ {
+	for r := 0; r < row; r++ {
 		v := m.a[r*m.cols+col]
 		q := m.quotient(v, pv) - choose(v%pv < 0, int64(1), 0)
 		m.axis(r, row, q, false, false)
 	}
 }
 
-func latticeSystem(a []int64, cols int, b, out []int64, solve bool) ([]int64, int, error) {
+func latticeSystem(a []int64, cols int, b, out []int64, solve bool) (latticeMatrix, int) {
 	rows, err := latticeShape(a, cols, true, false)
-	if err != nil {
-		return nil, 0, err
-	}
-	if solve && (len(b) != rows || !latticeBound(b)) {
-		return nil, 0, &InvalidInputError{"b", "wrong length or entry above 2^20"}
-	}
-	if len(out) < choose(solve, cols, cols*cols) {
-		return nil, 0, &InvalidInputError{choose(solve, "x", "kernel"), choose(solve, "length must be at least cols", "length must be at least cols squared")}
-	}
-	var work [64]int64
-	m := work[:]
-	width := rows + cols
+	latticeCheck(err == nil, err)
+	latticeCheck(!solve || (len(b) == rows && latticeBound(b)), &InvalidInputError{"b", "wrong length or entry above 2^20"})
+	latticeCheck(len(out) >= choose(solve, cols, cols*cols), &InvalidInputError{choose(solve, "x", "kernel"), "short output"})
+	m, rank := latticeMatrix{a: make([]int64, cols*(rows+cols)), cols: rows + cols}, 0
 	for i := range cols {
 		for r := range rows {
-			m[i*width+r] = a[r*cols+i]
+			m.a[i*m.cols+r] = a[r*cols+i]
 		}
-		m[i*width+rows+i] = 1
+		m.a[i*m.cols+rows+i] = 1
 	}
-	_, err = HermiteNormalForm(m[:cols*width], width)
-	rank := 0
+	latticeNormal(m.a, m.cols, nil, false)
 	for i := range cols {
-		rank += choose(slices.ContainsFunc(m[i*width:i*width+rows], func(v int64) bool { return v != 0 }), 1, 0)
+		rank += choose(slices.ContainsFunc(m.a[i*m.cols:i*m.cols+rows], func(v int64) bool { return v != 0 }), 1, 0)
 	}
-	return m, rank, err
+	return m, rank
 }
 
-// IntegerKernel writes a dimensionless canonical row basis K with A K^T = 0,
-// Returns nullity; zeros the rest. Errors: InvalidInput cols, a (rows+cols <= 8), kernel shorter than cols²; NoValue overflow.
+// IntegerKernel writes dimensionless rows K satisfying A K^T = 0, returning nullity.
+// Errors: InvalidInput cols, a (rows+cols <= 8), short kernel; NoValue overflow.
 func IntegerKernel(a []int64, cols int, kernel []int64) (int, error) {
-	m, rank, err := latticeSystem(a, cols, nil, kernel, false)
-	if err != nil {
-		return 0, err
-	}
-	clear(kernel)
-	rows, width := len(a)/cols, len(a)/cols+cols
-	for i := rank; i < cols; i++ {
-		copy(kernel[(i-rank)*cols:], m[i*width+rows:(i+1)*width])
-	}
-	return cols - rank, nil
+	return latticeRun(func() int {
+		m, rank := latticeSystem(a, cols, nil, kernel, false)
+		clear(kernel)
+		for i := rank; i < cols; i++ {
+			copy(kernel[(i-rank)*cols:], m.a[i*m.cols+len(a)/cols:(i+1)*m.cols])
+		}
+		return cols - rank
+	})
 }
 
-func latticeCoordinates(m []int64, width, rank int, b []int64) ([8]int64, error) {
-	var z [8]int64
-	for i := range rank {
-		j := 0
-		for m[i*width+j] == 0 {
-			j++
-		}
-		pivot, residual := m[i*width+j], b[j]
-		for l := range i {
-			product, err := mulAddI64(z[l], m[l*width+j], 0)
-			if err != nil {
-				return z, err
-			}
-			next := residual - product
-			if (residual^product)&(residual^next) < 0 {
-				return z, &NoValueError{"overflow"}
-			}
-			residual = next
-		}
-		if (residual == math.MinInt64 && pivot == -1) || residual%pivot != 0 {
-			return z, &NoValueError{"no integer solution"}
-		}
-		z[i] = residual / pivot
-	}
-	return z, nil
-}
-
-// SolveInteger writes one dimensionless canonical solution of A x = b, with free
-// coordinates zero; zeros x[cols:]. Errors: InvalidInput cols, a, b, x in order; NoValue overflow or no integer solution.
+// SolveInteger writes dimensionless x satisfying A x = b, with free coordinates zero.
+// Errors: InvalidInput cols, a, b, x in order; NoValue overflow or no integer solution.
 func SolveInteger(a []int64, cols int, b []int64, x []int64) error {
-	m, rank, err := latticeSystem(a, cols, b, x, true)
-	if err != nil {
-		return err
-	}
-	rows := len(b)
-	width := rows + cols
-	z, err := latticeCoordinates(m, width, rank, b)
-	if err != nil {
-		return err
-	}
-	for j := range width {
-		value := int64(0)
+	_, err := latticeRun(func() int {
+		m, rank := latticeSystem(a, cols, b, x, true)
+		var z [8]int64
 		for i := range rank {
-			value, err = mulAddI64(z[i], m[i*width+j], value)
-			if err != nil {
-				return err
+			j := 0
+			for m.a[i*m.cols+j] == 0 {
+				j++
+			}
+			pivot, residual := m.a[i*m.cols+j], b[j]
+			for l := range i {
+				product := latticeChecked(mulAddI64(z[l], m.a[l*m.cols+j], 0))
+				next := residual - product
+				latticeCheck((residual^product)&(residual^next) >= 0, &NoValueError{"overflow"})
+				residual = next
+			}
+			latticeCheck(!(residual == math.MinInt64 && pivot == -1) && residual%pivot == 0, &NoValueError{"no integer solution"})
+			z[i] = residual / pivot
+		}
+		for j := range m.cols {
+			value := int64(0)
+			for i := range rank {
+				value = latticeChecked(mulAddI64(z[i], m.a[i*m.cols+j], value))
+			}
+			if j < len(b) {
+				latticeCheck(value == b[j], &NoValueError{"no integer solution"})
+			} else {
+				x[j-len(b)] = value
 			}
 		}
-		if j < rows {
-			if value != b[j] {
-				return &NoValueError{"no integer solution"}
-			}
-		} else {
-			x[j-rows] = value
-		}
-	}
-	clear(x[cols:])
-	return nil
+		clear(x[cols:])
+		return 0
+	})
+	return err
 }
 
 type latticeGSWork struct {
 	mu, v [8][8]float64
 	bb    [8]float64
-	err   error
 }
 
 func latticeDot[A, B Float | int64](a []A, b []B) float64 {
@@ -299,6 +274,7 @@ func latticeDot[A, B Float | int64](a []A, b []B) float64 {
 	}
 	return sum
 }
+
 func latticeGram(b []int64, dim int) latticeGSWork {
 	var g latticeGSWork
 	for i := range len(b) / dim {
@@ -315,8 +291,7 @@ func latticeGram(b []int64, dim int) latticeGSWork {
 		}
 		g.bb[i] = latticeDot(v[:], v[:])
 		if math.IsNaN(g.bb[i]) || g.bb[i] <= 0x1p-40*latticeDot(bi, bi) {
-			g.err = &NoValueError{"dependent vectors"}
-			break
+			panic(latticeFailure{&NoValueError{"dependent vectors"}})
 		}
 	}
 	return g
@@ -324,47 +299,40 @@ func latticeGram(b []int64, dim int) latticeGSWork {
 
 func (g *latticeGSWork) reduce(b []int64, dim, k, j int) {
 	q, ok := roundToI64(g.mu[k][j])
-	if !ok || q == 0 {
-		g.err = choose[error](ok, nil, &NoValueError{"overflow"})
+	latticeCheck(ok, &NoValueError{"overflow"})
+	if q == 0 {
 		return
 	}
 	m := latticeMatrix{a: b, cols: dim}
 	m.axis(k, j, q, false, false)
-	if g.err = m.err; g.err == nil {
-		*g = latticeGram(b, dim)
-	}
+	*g = latticeGram(b, dim)
 }
 
 // LllReduce reduces dimensionless row vectors with delta = 3/4; returns swaps.
 // Uses q = round(mu) away from zero at ties and swaps when B_k < (3/4-mu²) B_(k-1).
 // Errors: InvalidInput dim outside 1..8, then basis shape/bounds; NoValue dependence or overflow.
 func LllReduce(basis []int64, dim int) (uint32, error) {
-	if _, err := latticeShape(basis, dim, false, true); err != nil {
-		return 0, err
-	}
-	g := latticeGram(basis, dim)
-	swaps := uint32(0)
-	for k := 1; k < len(basis)/dim && g.err == nil; {
-		g.reduce(basis, dim, k, k-1)
-		if g.err != nil {
-			break
-		}
-		mu := g.mu[k][k-1]
-		if g.bb[k] < float64(0.75-float64(mu*mu))*g.bb[k-1] {
-			m := latticeMatrix{a: basis, cols: dim}
-			m.axis(k, k-1, 0, false, true)
-			if swaps == math.MaxUint32 {
-				return 0, &NoValueError{"overflow"}
+	n, err := latticeRun(func() int {
+		_, err := latticeShape(basis, dim, false, true)
+		latticeCheck(err == nil, err)
+		g, swaps := latticeGram(basis, dim), 0
+		for k := 1; k < len(basis)/dim; {
+			g.reduce(basis, dim, k, k-1)
+			mu := g.mu[k][k-1]
+			if g.bb[k] < float64(0.75-float64(mu*mu))*g.bb[k-1] {
+				m := latticeMatrix{a: basis, cols: dim}
+				m.axis(k, k-1, 0, false, true)
+				latticeCheck(swaps < math.MaxUint32, &NoValueError{"overflow"})
+				swaps++
+				g, k = latticeGram(basis, dim), max(k-1, 1)
+			} else {
+				for j := k - 2; j >= 0; j-- {
+					g.reduce(basis, dim, k, j)
+				}
+				k++
 			}
-			swaps++
-			g = latticeGram(basis, dim)
-			k = max(k-1, 1)
-		} else {
-			for j := k - 2; j >= 0 && g.err == nil; j-- {
-				g.reduce(basis, dim, k, j)
-			}
-			k++
 		}
-	}
-	return swaps, g.err
+		return swaps
+	})
+	return uint32(n), err
 }
