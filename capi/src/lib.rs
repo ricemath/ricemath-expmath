@@ -1,9 +1,7 @@
 //! Stateless C boundary for constants and continued fractions; buffers belong to the caller.
 #![cfg_attr(not(feature = "std"), no_std)]
-
 use core::ffi::c_char;
 use ricemath_expmath::{Constant, Error, Float, constants, contfrac};
-
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
 fn panic_handler(_: &core::panic::PanicInfo<'_>) -> ! {
@@ -49,7 +47,6 @@ pub const RM_EXPMATH_CONSTANT_ZETA3: i32 = 9;
 pub const RM_EXPMATH_CONSTANT_KHINCHIN: i32 = 10;
 /// Constant code for GLAISHER.
 pub const RM_EXPMATH_CONSTANT_GLAISHER: i32 = 11;
-
 fn code(kind: i32, name: &str, params: &[&str]) -> i32 {
     (1..)
         .zip(params)
@@ -76,13 +73,9 @@ pub fn constant_of(code: i32) -> Result<Constant, Error> {
     if !(0..=11).contains(&code) {
         return Err(invalid);
     }
-    usize::try_from(code)
-        .ok()
-        .and_then(|i| Constant::ALL.get(i))
-        .copied()
-        .ok_or(invalid)
+    let index = usize::try_from(code).map_err(|_| invalid)?;
+    Constant::ALL.get(index).copied().ok_or(invalid)
 }
-
 enum Fail {
     Null(&'static str),
     Core(Error),
@@ -158,8 +151,7 @@ unsafe fn constant<T: Float>(c: i32, out: *mut T) -> Result<(), Fail> {
     not_null("out", out)?;
     let value = constants::constant(constant_of(c)?);
     // SAFETY: out was checked non-null and the caller guarantees writable storage.
-    unsafe { out.write(value) };
-    Ok(())
+    Ok(unsafe { out.write(value) })
 }
 unsafe fn constant_dd(c: i32, out_hi: *mut f64, out_lo: *mut f64) -> Result<(), Fail> {
     not_null("out_hi", out_hi)?;
@@ -168,8 +160,7 @@ unsafe fn constant_dd(c: i32, out_hi: *mut f64, out_lo: *mut f64) -> Result<(), 
     // SAFETY: out_hi was checked non-null and the caller guarantees writable storage.
     unsafe { out_hi.write(hi) };
     // SAFETY: out_lo was checked non-null and the caller guarantees disjoint writable storage.
-    unsafe { out_lo.write(lo) };
-    Ok(())
+    Ok(unsafe { out_lo.write(lo) })
 }
 unsafe fn cf_terms<T: Float>(
     x: T,
@@ -187,8 +178,7 @@ unsafe fn cf_terms<T: Float>(
     // SAFETY: out_n was checked and caller supplies disjoint writable storage.
     unsafe { out_n.write(n) };
     // SAFETY: out_complete was checked and caller supplies disjoint writable storage.
-    unsafe { out_complete.write(i32::from(complete)) };
-    Ok(())
+    Ok(unsafe { out_complete.write(i32::from(complete)) })
 }
 unsafe fn convergents(
     terms: *const i64,
@@ -216,15 +206,13 @@ unsafe fn cf_value<T: Float>(terms: *const i64, terms_len: usize, out: *mut T) -
     let terms = unsafe { read("terms", terms, terms_len)? };
     let value = contfrac::cf_value(terms)?;
     // SAFETY: out was checked and caller supplies writable storage.
-    unsafe { out.write(value) };
-    Ok(())
+    Ok(unsafe { out.write(value) })
 }
 export! { "Return a mathematical constant.", rm_expmath_constant, rm_expmath_constant_f32, constant, c: i32, out: num_out }
 export_single! { "Return a double-double constant.", rm_expmath_constant_dd, constant_dd, c: i32, out_hi: num_out, out_lo: num_out }
 export! { "Expand a float into continued fraction terms.", rm_expmath_cf_terms, rm_expmath_cf_terms_f32, cf_terms, x: num, terms: i64_out, terms_len: size, out_n: size_out, out_complete: i32_out }
 export_single! { "Compute integer convergents.", rm_expmath_convergents, convergents, terms: i64_in, terms_len: size, p: i64_out, p_len: size, q: i64_out, q_len: size }
 export! { "Evaluate continued fraction terms.", rm_expmath_cf_value, rm_expmath_cf_value_f32, cf_value, terms: i64_in, terms_len: size, out: num_out }
-
 /// Extract the error kind from a complete result code.
 #[must_use]
 #[unsafe(no_mangle)]
@@ -265,14 +253,11 @@ pub extern "C" fn rm_expmath_version() -> *const c_char {
     };
     VERSION.as_ptr().cast()
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use core::{
-        ffi::CStr,
-        ptr::{null, null_mut},
-    };
+    use core::ffi::CStr;
+    use core::ptr::{null, null_mut};
     macro_rules! check {
         ($actual:expr, $expected:expr $(,)?) => {
             assert_eq!($actual, $expected);
