@@ -1,4 +1,4 @@
-//! Tests of the Hermite and Smith normal forms: replay of tests/data/normal_forms.tsv and route P.
+//! Tests of the Hermite and Smith normal forms: replay of `tests/data/normal_forms.tsv` and route P.
 
 use ricemath_expmath::Error;
 use ricemath_expmath::lll::{hermite_normal_form, smith_normal_form};
