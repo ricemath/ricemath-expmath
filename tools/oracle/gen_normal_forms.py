@@ -19,7 +19,7 @@ MAXN = 8
 LIM = 1 << 20
 
 
-class I64ErrorError_(Exception):
+class I64Error(Exception):
     """An intermediate value left the i64 range."""
 
 
@@ -31,7 +31,7 @@ class Lcg:
         self.s = seed
 
     def randint(self, lo: int, hi: int) -> int:
-        """An integer in lo..=hi."""
+        """Return an integer in lo..=hi."""
         self.s = (self.s * 6364136223846793005 + 1442695040888963407) % (1 << 64)
         return lo + (self.s >> 20) % (hi - lo + 1)
 
@@ -126,7 +126,7 @@ def smith_o(m: Mat, cols: int) -> tuple[int, list[int]]:
 
 
 def det(m: Mat) -> int:
-    """Determinant by fraction-free elimination."""
+    """Return the determinant by fraction-free elimination."""
     n = len(m)
     m = [r[:] for r in m]
     prev, sign = 1, 1
@@ -160,7 +160,7 @@ def smith_x(m: Mat, cols: int) -> tuple[int, list[int]]:
 
 
 def xgcd(a: int, b: int) -> tuple[int, int, int]:
-    """Extended gcd (g, x, y) with x a + y b = g."""
+    """Return (g, x, y) with x a + y b = g."""
     x0, y0, x1, y1 = 1, 0, 0, 1
     while b:
         q = a // b
@@ -197,12 +197,12 @@ def hnf_x(m: Mat, cols: int) -> int:
 
 
 def shape(m: Mat) -> Mat:
-    """A copy of the matrix."""
+    """Return a copy of the matrix."""
     return [r[:] for r in m]
 
 
 def rnd(rng: "Lcg", rows: int, cols: int, lim: int, rank: int | None = None) -> Mat:
-    """A matrix of the given rank (full when None)."""
+    """Return a matrix of the given rank (full when None)."""
     if rank is None:
         return [[rng.randint(-lim, lim) for _ in range(cols)] for _ in range(rows)]
     left = [[rng.randint(-lim, lim) for _ in range(rank)] for _ in range(rows)]
@@ -212,7 +212,7 @@ def rnd(rng: "Lcg", rows: int, cols: int, lim: int, rank: int | None = None) -> 
 
 
 def cases(rng: "Lcg") -> list[tuple[str, Mat]]:
-    """The named input matrices."""
+    """Return the named input matrices."""
     out = []
     shapes = [(2, 2), (3, 3), (2, 4), (4, 2), (1, 5), (5, 1), (3, 5), (5, 3), (4, 4)]
     out += [(f"rand{r}x{c}", rnd(rng, r, c, 9)) for r, c in shapes for _ in range(2)]
@@ -239,7 +239,7 @@ def fmt(vals: list[int]) -> str:
 
 
 def errors() -> list[tuple[str, int, list[int], str]]:
-    """The input error rows."""
+    """Return the input error rows."""
     return [
         ("cols0", 0, [1, 2], "invalid:cols"),
         ("cols9", 9, [1] * 9, "invalid:cols"),
@@ -287,11 +287,12 @@ def main() -> None:
         sys.exit("no overflow row")
     fns = ("hermite_normal_form", "smith_normal_form")
     lines += [f"{fn}\t{n}\t{fmt([c, *e])}\t{er}\t-" for n, c, e, er in errors() for fn in fns]
-    lines.append(f"smith_normal_form\tdiag_short\t{fmt([3, *range(1, 10)])}\tinvalid:diag\t-")
+    diag_args = fmt([3, *range(1, 10)])
+    lines.append(f"smith_normal_form\tdiag_short\t{diag_args}\tinvalid:diag\t-")
     head = [
-        f"# generator: tools/oracle/gen_normal_forms.py 1.0; python {sys.version.split()[0]}; date {opt.date}",
-        "# routes: O exact integers by the stated method (i64 bound checked); X determinantal divisors, extended gcd",
-        "# args: cols, entries row-major; result: rank then H (row-major) or d_1 .. d_min(rows, cols)",
+        f"# generator: gen_normal_forms.py 1.0; python {sys.version.split()[0]}; date {opt.date}",
+        "# routes: O exact integers, doc method; X minors gcd, extended gcd",
+        "# args: cols, entries row-major; result: rank then H or d_1 .. d_min(rows, cols)",
         "function\tcase\targs\terror\tresult",
     ]
     with Path(opt.out).open("w", encoding="utf-8") as f:
