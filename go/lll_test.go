@@ -128,12 +128,18 @@ func latticeData(t *testing.T, name string, want int) {
 	t.Logf("%s replay: rows=%d errors=%d kernel properties=%d", name, len(table.Rows), errs, properties)
 }
 
+// Accumulate exact residuals so integer overflow cannot hide a failed identity.
 func latticeProduct(a []int64, cols int, x []int64) []int64 {
 	out := make([]int64, len(a)/cols)
 	for i := range out {
+		sum := new(big.Int)
 		for j := range cols {
-			out[i] += a[i*cols+j] * x[j]
+			sum.Add(sum, new(big.Int).Mul(big.NewInt(a[i*cols+j]), big.NewInt(x[j])))
 		}
+		if !sum.IsInt64() {
+			panic("lattice property residual is outside int64")
+		}
+		out[i] = sum.Int64()
 	}
 	return out
 }
