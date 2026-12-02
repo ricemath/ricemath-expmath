@@ -6,6 +6,7 @@ import math
 import platform
 import sys
 from importlib.metadata import version
+from itertools import islice
 from pathlib import Path
 
 # Oracle packages are installed in the separate oracle Python environment.
@@ -21,14 +22,14 @@ def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
     if fn == "quadratic_cf":
         p, q, d, slots = args
         root = math.isqrt(d)
-        if root * root == d or d > 1 << 40:
-            return "invalid:d", []
-        if q == 0 or abs(q) > 1 << 20:
-            return "invalid:q", []
-        if abs(p) > 1 << 20:
-            return "invalid:p", []
-        if (d - p * p) % q:
-            return "invalid:q", []
+        error = next((name for name, invalid in (
+            ("d", root * root == d or d > 1 << 40),
+            ("q", q == 0 or abs(q) > 1 << 20),
+            ("p", abs(p) > 1 << 20),
+            ("q", q != 0 and (d - p * p) % q != 0),
+        ) if invalid), None)
+        if error is not None:
+            return f"invalid:{error}", []
         value = (mp.mpf(p) + mp.sqrt(d)) / q
         seen, terms = {}, []
         while (p, q) not in seen:
@@ -46,10 +47,10 @@ def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
             value = 1 / (value - a)
         return "-", [pre, period, *terms[:slots]]
     n = args[0]
-    if math.isqrt(n) ** 2 == n:
-        return "invalid:n", []
-    if fn == "pell_nth" and args[1] == 0:
-        return "invalid:k", []
+    error = "n" if math.isqrt(n) ** 2 == n else (
+        "k" if fn == "pell_nth" and args[1] == 0 else None)
+    if error is not None:
+        return f"invalid:{error}", []
     sign = -1 if fn == "pell_negative" else 1
     k = 1 if sign < 0 else args[1]
     # Positive fundamental solutions and their brute-force check reuse seed oracles.
@@ -62,29 +63,19 @@ def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
         brute = fm.pell_brute(n, 100000)
         assert brute == (x1, y1) if brute is not None else y1 > 100000
         x, y = 1, 0
-        for _ in range(k):
+        # Every positive Pell unit exceeds two, so power 64 is outside u64.
+        for _ in range(min(k, 64)):
             x, y = x1 * x + n * y1 * y, x1 * y + y1 * x
-            if max(x, y) > LIMIT:
-                break
         pair = [x, y]
     else:
         root, period, terms = fm.sqrt_cf_exact(n, 10**9)
-        if period % 2:
-            # cf_fraction has no i64 bound, unlike convergents_exact.
-            convergent = fm.cf_fraction([root, *terms[:-1]])
-            pair = [convergent.numerator, convergent.denominator]
-        else:
-            pair = None
+        # cf_fraction has no i64 bound, unlike convergents_exact.
+        convergent = fm.cf_fraction([root, *terms[:-1]])
+        pair = [convergent.numerator, convergent.denominator] if period % 2 else None
     # Enumerate solutions independently for negative Pell and positive powers.
-    brute = None
-    for y in range(1, 100001):
-        square = n * y * y + sign
-        x = math.isqrt(square)
-        if x * x == square:
-            k -= 1
-            if k == 0:
-                brute = [x, y]
-                break
+    solutions = ([math.isqrt(n * y * y + sign), y] for y in range(1, 100001)
+                 if math.isqrt(n * y * y + sign) ** 2 == n * y * y + sign)
+    brute = next(islice(solutions, k - 1, k), None)
     assert brute == pair if brute is not None else pair is None or pair[1] > 100000
     if pair is None or max(pair) > LIMIT:
         return "no_value", []
