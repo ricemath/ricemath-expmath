@@ -279,7 +279,9 @@ fn swap_col_pair(a: &mut [i64], cols: usize, i: usize, j: usize) -> Result<(), E
 fn neg_row(a: &mut [i64], cols: usize, r: usize) -> Result<(), Error> {
     for c in 0..cols {
         let i = ix(cols, r, c);
-        let v = rd(a, i)?.checked_neg().ok_or_else(|| no_value("overflow"))?;
+        let v = rd(a, i)?
+            .checked_neg()
+            .ok_or_else(|| no_value("overflow"))?;
         *a.get_mut(i).ok_or_else(|| no_value("index"))? = v;
     }
     Ok(())
@@ -299,10 +301,18 @@ fn check_matrix(a: &[i64], cols: usize) -> Result<usize, Error> {
 }
 
 /// The row of smallest nonzero `|a[r][col]|` among the rows `from..rows`, or `None`.
-fn min_in_col(a: &[i64], cols: usize, rows: usize, from: usize, col: usize) -> Result<Option<usize>, Error> {
+fn min_in_col(
+    a: &[i64],
+    cols: usize,
+    rows: usize,
+    from: usize,
+    col: usize,
+) -> Result<Option<usize>, Error> {
     let mut best: Option<(usize, i64)> = None;
     for r in from..rows {
-        let v = rd(a, ix(cols, r, col))?.checked_abs().ok_or_else(|| no_value("overflow"))?;
+        let v = rd(a, ix(cols, r, col))?
+            .checked_abs()
+            .ok_or_else(|| no_value("overflow"))?;
         if v != 0 && best.is_none_or(|(_, b)| v < b) {
             best = Some((r, v));
         }
@@ -371,7 +381,9 @@ fn min_block(a: &[i64], cols: usize, t: usize) -> Result<Option<(usize, usize)>,
     let mut best: Option<(usize, usize, i64)> = None;
     for r in t..a.len() / cols {
         for c in t..cols {
-            let v = rd(a, ix(cols, r, c))?.checked_abs().ok_or_else(|| no_value("overflow"))?;
+            let v = rd(a, ix(cols, r, c))?
+                .checked_abs()
+                .ok_or_else(|| no_value("overflow"))?;
             if v != 0 && best.is_none_or(|(_, _, b)| v < b) {
                 best = Some((r, c, v));
             }
@@ -385,12 +397,16 @@ fn clear_cross(a: &mut [i64], cols: usize, t: usize) -> Result<bool, Error> {
     let pv = rd(a, ix(cols, t, t))?;
     let mut clean = true;
     for r in t + 1..a.len() / cols {
-        let q = rd(a, ix(cols, r, t))?.checked_div(pv).ok_or_else(|| no_value("overflow"))?;
+        let q = rd(a, ix(cols, r, t))?
+            .checked_div(pv)
+            .ok_or_else(|| no_value("overflow"))?;
         row_sub(a, cols, r, t, q)?;
         clean &= rd(a, ix(cols, r, t))? == 0;
     }
     for c in t + 1..cols {
-        let q = rd(a, ix(cols, t, c))?.checked_div(pv).ok_or_else(|| no_value("overflow"))?;
+        let q = rd(a, ix(cols, t, c))?
+            .checked_div(pv)
+            .ok_or_else(|| no_value("overflow"))?;
         col_sub(a, cols, c, t, q)?;
         clean &= rd(a, ix(cols, t, c))? == 0;
     }
@@ -402,7 +418,11 @@ fn bad_row(a: &[i64], cols: usize, t: usize) -> Result<Option<usize>, Error> {
     let pv = rd(a, ix(cols, t, t))?;
     for r in t + 1..a.len() / cols {
         for c in t + 1..cols {
-            if rd(a, ix(cols, r, c))?.checked_rem(pv).ok_or_else(|| no_value("overflow"))? != 0 {
+            if rd(a, ix(cols, r, c))?
+                .checked_rem(pv)
+                .ok_or_else(|| no_value("overflow"))?
+                != 0
+            {
                 return Ok(Some(r));
             }
         }
@@ -457,7 +477,9 @@ pub fn smith_normal_form(a: &mut [i64], cols: usize, diag: &mut [i64]) -> Result
         }
     }
     for (t, d) in diag.iter_mut().take(m).enumerate() {
-        *d = rd(a, ix(cols, t, t))?.checked_abs().ok_or_else(|| no_value("overflow"))?;
+        *d = rd(a, ix(cols, t, t))?
+            .checked_abs()
+            .ok_or_else(|| no_value("overflow"))?;
     }
     Ok(rank)
 }
