@@ -5,12 +5,10 @@
 use crate::error::{Error, invalid, no_value};
 
 /// The periodic continued fraction `sqrt(n) = [a0; a1, a2, ...]`.
-///
 /// # Usage
 /// Returns `(a0, period)` for every `u64`. Writes at most one period, excluding `a0`.
 /// Empty and short slices still return the full period; unused slots remain unchanged.
 /// Squares, including zero, have period zero and leave the slice unchanged.
-///
 /// # Examples
 /// ```
 /// use ricemath_expmath::sqrt_cf;
@@ -18,7 +16,6 @@ use crate::error::{Error, invalid, no_value};
 /// assert_eq!(sqrt_cf(7, &mut terms), (2, 4));
 /// assert_eq!(terms, [1, 1, 1, 4]);
 /// ```
-///
 /// # See also
 /// [`pell`] gives the Pell solution; [`quadratic_cf`] accepts general quadratic irrationals.
 pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
@@ -45,20 +42,16 @@ pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
 }
 
 /// The fundamental positive integer solution `(x, y)` of `x^2 - n*y^2 = 1`.
-///
 /// # Usage
 /// Uses the convergent preceding the final term of one square-root period when even,
 /// or two periods when odd. Check residuals in `u128` to avoid `u64` overflow.
-///
 /// # Errors
 /// Squares give [`Error::InvalidInput`] named `"n"`; overflow gives [`Error::NoValue`].
-///
 /// # Examples
 /// ```
 /// use ricemath_expmath::pell;
 /// assert_eq!(pell(61), Ok((1_766_319_049, 226_153_980)));
 /// ```
-///
 /// # See also
 /// [`sqrt_cf`] gives the period; [`pell_negative`] solves the negative equation.
 pub fn pell(n: u64) -> Result<(u64, u64), Error> {
@@ -84,30 +77,29 @@ fn pell_convergent(n: u64, count: usize) -> Result<(u64, u64), Error> {
         let (Some(p), Some(q)) = (p, q) else {
             return Err(no_value("a convergent is outside u128"));
         };
-        if p > u128::from(u64::MAX) || q > u128::from(u64::MAX) {
-            return Err(no_value("the solution is outside u64"));
-        }
-        (p2, q2, p1, q1) = (p1, q1, p, q);
+        let (x, y) = pell_pair(p, q)?;
+        (p2, q2, p1, q1) = (p1, q1, u128::from(x), u128::from(y));
         state = next;
     }
+    pell_pair(p1, q1)
+}
+
+fn pell_pair(x: u128, y: u128) -> Result<(u64, u64), Error> {
     Ok((
-        u64::try_from(p1).map_err(|_| no_value("x is outside u64"))?,
-        u64::try_from(q1).map_err(|_| no_value("y is outside u64"))?,
+        u64::try_from(x).map_err(|_| no_value("x is outside u64"))?,
+        u64::try_from(y).map_err(|_| no_value("y is outside u64"))?,
     ))
 }
 
 /// Expand `(p + sqrt(d)) / q`, returning `(preperiod, period)`.
-///
 /// # Usage
 /// Writes one preperiod and period including `a_0`, truncated to the slice length.
 /// Unused slots stay unchanged. Even an empty slice returns both full lengths.
 /// Uses exact `i128` complete quotients and Floyd cycle detection without allocation.
-///
 /// # Errors
 /// Checks, in order: nonsquare `d <= 2^40` (name `"d"`), nonzero bounded
 /// `q` (`"q"`), bounded `p` (`"p"`), then divisibility (`"q"`).
 /// Violations give [`Error::InvalidInput`].
-///
 /// # Examples
 /// ```
 /// use ricemath_expmath::quadratic::quadratic_cf;
@@ -115,7 +107,6 @@ fn pell_convergent(n: u64, count: usize) -> Result<(u64, u64), Error> {
 /// assert_eq!(quadratic_cf(0, 1, 2, &mut terms), Ok((1, 1)));
 /// assert_eq!(terms, [1, 2]);
 /// ```
-///
 /// # See also
 /// [`sqrt_cf`] expands square roots over the full `u64` range.
 pub fn quadratic_cf(p: i64, q: i64, d: u64, terms: &mut [i64]) -> Result<(usize, usize), Error> {
@@ -176,20 +167,16 @@ fn quadratic_step((p, q): (i128, i128), d: i128, s: i128) -> (i128, (i128, i128)
 }
 
 /// The fundamental positive solution of `x^2 - n*y^2 = -1`.
-///
 /// # Usage
 /// An odd square-root period gives the convergent preceding its final term.
-///
 /// # Errors
 /// Squares give [`Error::InvalidInput`] named `"n"`. An even period or a
 /// solution outside `u64` gives [`Error::NoValue`].
-///
 /// # Examples
 /// ```
 /// use ricemath_expmath::quadratic::pell_negative;
 /// assert_eq!(pell_negative(2), Ok((1, 1)));
 /// ```
-///
 /// # See also
 /// [`pell`] solves the positive equation; [`pell_nth`] gives its powers.
 pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
@@ -205,20 +192,16 @@ pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
 }
 
 /// The `k`-th positive Pell solution, `(x1 + y1 sqrt(n))^k`.
-///
 /// # Usage
 /// Multiplies the fundamental solution using checked `u128`; stops above `u64`.
-///
 /// # Errors
 /// Squares give [`Error::InvalidInput`] named `"n"`, then zero `k` gives
 /// `"k"`. An unrepresentable fundamental solution or power gives [`Error::NoValue`].
-///
 /// # Examples
 /// ```
 /// use ricemath_expmath::quadratic::pell_nth;
 /// assert_eq!(pell_nth(2, 2), Ok((17, 12)));
 /// ```
-///
 /// # See also
 /// [`pell`] gives the fundamental solution; [`pell_negative`] solves the negative equation.
 pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
@@ -242,13 +225,8 @@ pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
         let (Some(nx), Some(ny)) = (nx, ny) else {
             return Err(no_value("a Pell power is outside u128"));
         };
-        if nx > u128::from(u64::MAX) || ny > u128::from(u64::MAX) {
-            return Err(no_value("a Pell power is outside u64"));
-        }
-        (x, y) = (nx, ny);
+        let (px, py) = pell_pair(nx, ny)?;
+        (x, y) = (u128::from(px), u128::from(py));
     }
-    Ok((
-        u64::try_from(x).map_err(|_| no_value("x is outside u64"))?,
-        u64::try_from(y).map_err(|_| no_value("y is outside u64"))?,
-    ))
+    pell_pair(x, y)
 }
