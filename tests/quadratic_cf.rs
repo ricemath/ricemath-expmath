@@ -27,7 +27,10 @@ fn pell_properties() {
         if let Ok((x, y)) = pell_negative(n) {
             let (x, y) = (u128::from(x), u128::from(y));
             assert_eq!(x * x + 1, u128::from(n) * y * y);
-            assert_eq!(pell(n), Ok((u64::try_from(x*x + u128::from(n)*y*y).unwrap(), u64::try_from(2*x*y).unwrap())));
+            match (u64::try_from(x*x + u128::from(n)*y*y), u64::try_from(2*x*y)) {
+                (Ok(px), Ok(py)) => assert_eq!(pell(n), Ok((px, py))),
+                _ => assert!(matches!(pell(n), Err(ricemath_expmath::Error::NoValue { .. }))),
+            }
         }
     }
 }
