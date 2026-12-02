@@ -2,9 +2,6 @@
 
 ## Status
 
-The pure Go package implements the 27 functions tracked by
-`TestEveryRustFunctionHasAGoFunction`. Nothing is published; use a local clone.
-
 | Go part | Contents | Status |
 |---|---|---|
 | 1 | Module, float support, errors, continued fractions, fixture reader | Done |
@@ -19,13 +16,8 @@ The pure Go package implements the 27 functions tracked by
 
 ## Use
 
-Use Go 1.24 or newer. The module path is
-`github.com/ricemath/ricemath-expmath-rust/go`; the package name is `expmath`.
-It uses only the Go standard library, with no third-party module dependencies.
-The pure Go package needs no C library.
-
-The module has not been published. Clone this repository and add a local
-`replace` line to your application's `go.mod`, replacing the example path:
+Use Go 1.24 or newer with package `expmath`, standard library only.
+The module is unpublished. Clone this repository and replace the local path in your `go.mod`:
 
 ```gomod
 require github.com/ricemath/ricemath-expmath-rust/go v0.0.0
@@ -34,18 +26,14 @@ replace github.com/ricemath/ricemath-expmath-rust/go => /path/to/ricemath-expmat
 ```
 
 Import `github.com/ricemath/ricemath-expmath-rust/go` as `expmath`.
-Choose `float32` or `float64` with typed arguments, or an explicit type argument
-such as `expmath.CfValue[float32](terms)`. Run `go doc` from `go/` for signatures,
-buffer requirements and input limits.
+Choose `float32` or `float64` with typed arguments or `expmath.CfValue[float32](terms)`.
+Run `go doc` from `go/` for signatures, buffer requirements and input limits.
 
 ## API
 
-All mathematical inputs and results are dimensionless. Slice lengths, degrees,
-period lengths, ranks, iteration counts and swap counts are counts, with no
-physical units. Coefficients use increasing powers. Matrices use row-major
-storage. Callers supply output and work slices; functions may allocate
-internally. Read each function's error contract before using partially written
-outputs after an error.
+Mathematical inputs and results are dimensionless; lengths, degrees, ranks and iterations are counts.
+Coefficients use increasing powers; matrices use row-major storage.
+Callers supply output and work slices; functions may allocate internally.
 
 | Rust function | Go function | Result or effect |
 |---|---|---|
@@ -87,26 +75,20 @@ outputs after an error.
 | `Error::InvalidInput { name, reason }` | `*InvalidInputError`, `ErrInvalidInput` | Fields `Name`, `Reason`; sentinel identifies the kind |
 | `Error::NoValue { reason }` | `*NoValueError`, `ErrNoValue` | Field `Reason`; sentinel identifies the kind |
 
-`Version` is the Go package version string. Integer intermediates preserve the
-Rust range checks, even where Go uses `math/big` internally. PSLQ and recognition
-return candidates at the chosen precision, not proofs.
+`Version` is the package version string. PSLQ and recognition return candidates, not proofs.
 
 ## Errors
 
-The two sentinels are `ErrInvalidInput` and `ErrNoValue`. Use
-`errors.Is(err, expmath.ErrInvalidInput)` or `errors.Is(err, expmath.ErrNoValue)`
-to check the kind, including wrapped errors. Invalid arguments return
-`*InvalidInputError`; valid inputs without a representable result return
-`*NoValueError`. Use `errors.As` with a pointer to either pointer type to read
-the details, as in the checked example below.
+Use `errors.Is(err, expmath.ErrInvalidInput)` or `errors.Is(err, expmath.ErrNoValue)` to check the kind.
+Invalid arguments return `*InvalidInputError`; unrepresentable results return `*NoValueError`.
+Use `errors.As` with a pointer to either pointer type to read details, including wrapped errors.
 
 The texts match Rust's `Display`:
 
 - `InvalidInputError`: `invalid input {name}: {reason}`.
 - `NoValueError`: `no value: {reason}`.
 
-`Name` uses the Rust argument name, such as `max_coeff`, even when the Go
-parameter is spelled `maxCoeff`. Input checks follow the documented order.
+`Name` uses Rust argument names, such as `max_coeff`. Input checks follow the documented order.
 
 ## Results and bits
 
@@ -118,11 +100,8 @@ The Go tests hold every replayed result within the tolerance of its fixture row,
 using the same bounds as the Rust tests. This is a fixture guarantee, not a bound
 for every possible input. Integer results are checked exactly.
 
-For float rows the bound is `|y − o| <= k * eps * scale`; zero scale requires
-exact agreement. Route X uses `|y − x| <= k * eps * scale + |x − o|`.
 Products that feed a sum are written `T(x*y) + z`, explicitly rounding the
-product so no architecture fuses the operations into an FMA. The same rule
-applies to products feeding subtraction or accumulated sums.
+product so no architecture fuses the operations into an FMA.
 
 ## Tests
 
@@ -130,19 +109,10 @@ The Go tests replay `tests/fixtures/cases.tsv` and
 `tests/fixtures/cases_f32.tsv`, plus `tests/data/series.tsv`,
 `tests/data/series_f32.tsv`, `tests/data/pell_general.tsv`,
 `tests/data/quadratic_cf.tsv`, `tests/data/kernel.tsv`,
-`tests/data/normal_forms.tsv` and `tests/data/farey.tsv`. Paths here are relative
-to the repository root. Property tests also check identities, residuals, bounds
-and input errors.
+`tests/data/normal_forms.tsv` and `tests/data/farey.tsv` (paths relative to the repository root).
 
-Run the complete repository gate from the root:
-
-```sh
-nice -n 10 tools/gate.sh
-```
-
-The gate's Go steps use the following commands, from `go/` unless noted. The
-formatting commands run from the repository root and must print nothing.
-The gate sets `GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=`.
+Run `nice -n 10 tools/gate.sh` from the repository root. Its Go steps follow, from `go/` unless noted.
+Formatting commands must print nothing. The gate sets `GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=`.
 
 ```sh
 go build ./...
@@ -161,25 +131,15 @@ done
 CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...
 ```
 
-`golangci-lint` reads `go/.golangci.yml`. Cross builds include big-endian
-linux/s390x. The gate checks that `go.sum` and third-party requirements are
-absent. It reports missing tools as skipped; without a C compiler it runs the
-Go tests without the race detector. A successful gate ends with `GATE GREEN`.
+`golangci-lint` reads `go/.golangci.yml`; linux/s390x checks big-endian builds.
+Missing tools are reported as skipped. A successful gate ends with `GATE GREEN`.
 
-For just the five executable examples and two document tests:
-
-```sh
-cd go
-go test -race -run 'Example|Docs' -v ./...
-```
+Run the five examples and two document tests with `cd go && go test -race -run 'Example|Docs' -v ./...`.
 
 ## Example
 
-These snippets belong inside a function, with imports `fmt`, `errors`, `math`
-and `github.com/ricemath/ricemath-expmath-rust/go` as needed. The first expands
-the exact stored float value of π, not an infinite symbolic expansion.
-`TestDocsGoHoldsTheExample` keeps both snippets and their combined output equal
-to the marked examples in `go/example_test.go`.
+Use these snippets inside functions, importing `fmt`, `errors`, `math` and `expmath` as needed.
+`TestDocsGoHoldsTheExample` checks their code and output against `go/example_test.go`.
 
 ```go
 terms := make([]int64, 40)
