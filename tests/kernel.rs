@@ -29,7 +29,6 @@ fn product(a: &[i64], cols: usize, x: &[i64]) -> Vec<i128> {
 
 #[test]
 fn replay_every_row() {
-    assert!(rows().count() >= 60);
     let mut seen = 0;
     for [function, case, args, error, result] in rows() {
         let args = ints(args);

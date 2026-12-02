@@ -25,9 +25,7 @@ class CheckedRows(list[list[int]]):
 def rank(a: list[list[int]]) -> int:
     """Independent rational Gaussian rank, eliminating one pivot row at a time."""
     m = [[Fraction(v) for v in row] for row in a]
-    if not m:
-        return 0
-    for c in range(len(m[0])):
+    for c in range(len(m[0]) if m else 0):
         if pivot := next((r for r in m if r[c]), None):
             rest = [[x - r[c] / pivot[c] * y for x, y in zip(r, pivot, strict=True)]
                     for r in m if r is not pivot]
@@ -46,7 +44,6 @@ def oracle(a: list[list[int]], b: list[int], *, solve: bool) -> list[int] | None
     k = [row[rows:] for row in h[rho:]]
     assert len(k) == cols - rho
     assert all(sum(v * w for v, w in zip(row, vec, strict=True)) == 0 for row in a for vec in k)
-    # Reuse the independent minor-based Smith invariants for saturation.
     assert not k or math.prod(nf.smith_x(k, cols)[1]) == 1
     if not solve:
         return [len(k), *itertools.chain.from_iterable(k), *([0] * (cols * rho + 2))]
