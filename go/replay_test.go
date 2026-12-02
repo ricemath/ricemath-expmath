@@ -61,6 +61,37 @@ func (c replayCase) int(i int) int64 {
 	return v
 }
 
+// Missing or unparseable arguments use the Rust accessors' fallback values.
+func (c replayCase) uint(i int) uint64 {
+	if i < 0 || i >= len(c.args) {
+		return 0
+	}
+	v, err := strconv.ParseUint(c.args[i], 10, 64)
+	if err != nil {
+		return 0
+	}
+	return v
+}
+
+func (c replayCase) size(i int) int {
+	if i < 0 || i >= len(c.args) {
+		return 0
+	}
+	v, err := strconv.ParseUint(c.args[i], 10, strconv.IntSize-1)
+	if err != nil {
+		return 0
+	}
+	return int(v)
+}
+func arg[T Float](c replayCase, i int) T { return fromF64[T](c.arg(i)) }
+func floats[T Float](c replayCase, from, to int) []T {
+	v := make([]T, to-from)
+	for i := range v {
+		v[i] = arg[T](c, from+i)
+	}
+	return v
+}
+
 func (c replayCase) ints(from, to int) []int64 {
 	v := make([]int64, to-from)
 	for i := range v {
@@ -96,6 +127,8 @@ func cases[T Float]() ([]replayCase, error) {
 			v := number(r[8])
 			c.x = &v
 		}
+		_ = c.uint(0)
+		_ = floats[T](c, 0, len(c.args))
 		all = append(all, c)
 	}
 	return all, nil
@@ -140,8 +173,8 @@ func checkValue[T Float](c replayCase, values []out, r *report) string {
 	unit := float64(epsilon[T]()) * c.scale
 	bound := c.k * unit
 	delta := math.Abs(y - o)
-	if unit > 0 {
-		r.worst = math.Max(r.worst, delta/unit)
+	if unit > 0 && delta/unit > r.worst {
+		r.worst = delta / unit
 	}
 	exactRow := math.Float64bits(c.scale) == 0
 	exact := exactRow && math.Float64bits(y) == math.Float64bits(o)
@@ -217,8 +250,8 @@ func replay[T Float](t *testing.T, name string, f func(replayCase) ([]out, error
 func replayTerms[T Float](t *testing.T, f func(T, []int64) (int, bool, error)) report {
 	t.Helper()
 	return replay[T](t, "cf_terms", func(c replayCase) ([]out, error) {
-		terms := make([]int64, int(c.int(1)))
-		n, done, err := f(fromF64[T](c.arg(0)), terms)
+		terms := make([]int64, c.size(1))
+		n, done, err := f(arg[T](c, 0), terms)
 		if err != nil {
 			return nil, err
 		}
@@ -237,7 +270,7 @@ func replayTerms[T Float](t *testing.T, f func(T, []int64) (int, bool, error)) r
 func replayConvergents[T Float](t *testing.T, f func([]int64, []int64, []int64) error) report {
 	t.Helper()
 	return replay[T](t, "convergents", func(c replayCase) ([]out, error) {
-		p, q := make([]int64, int(c.int(0))), make([]int64, int(c.int(1)))
+		p, q := make([]int64, c.size(0)), make([]int64, c.size(1))
 		err := f(c.ints(2, len(c.args)), p, q)
 		if err != nil {
 			return nil, err
