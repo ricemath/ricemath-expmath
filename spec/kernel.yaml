@@ -1,0 +1,27 @@
+name: kernel
+module: lll
+status: implemented
+row: EXPMATH-INTEGER-KERNEL-AND-DIOPHANTINE-SOLVE
+functions: [integer_kernel, solve_integer]
+signatures: |
+  pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usize, Error>
+  pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result<(), Error>
+summary: "canonical integer kernel basis and one integer solution of A x = b"
+fixture: ../data/kernel.tsv integer_kernel
+formula: "Hermite form of [A^T | I]; zero-left rows give the kernel; exact forward substitution gives z, x = z U with free coordinates zero"
+range_note: "cols >= 1, rows >= 1, rows + cols <= 8, |entries of A and b| <= 2^20; NoValue for checked i64 overflow or no integer solution; unused output entries zero on success"
+citations:
+  - source: "mathematical construction in the task; Python standard library fractions and math for reference values"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "shared exact HNF oracle with checked row replacement and substitution; replay_every_row"
+    test: tests/kernel.rs
+  - route: X
+    what: "Fraction rank, kernel residuals, dimension, saturation and solvability by determinantal divisors; replay_every_row"
+    test: tests/kernel.rs
+  - route: P
+    what: "replay_every_row: A k = 0, A x = b, x + k solves, equation permutation invariance"
+    test: tests/kernel.rs
+types: []
