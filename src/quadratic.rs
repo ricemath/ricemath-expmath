@@ -313,9 +313,13 @@ pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
     let (x1, y1, n) = (u128::from(x1), u128::from(y1), u128::from(n));
     let (mut x, mut y) = (1_u128, 0_u128);
     for _ in 0..k {
-        let nx = n.checked_mul(y1).and_then(|v| v.checked_mul(y))
+        let nx = n
+            .checked_mul(y1)
+            .and_then(|v| v.checked_mul(y))
             .and_then(|v| x1.checked_mul(x).and_then(|w| v.checked_add(w)));
-        let ny = x1.checked_mul(y).and_then(|v| y1.checked_mul(x).and_then(|w| v.checked_add(w)));
+        let ny = x1
+            .checked_mul(y)
+            .and_then(|v| y1.checked_mul(x).and_then(|w| v.checked_add(w)));
         let (Some(nx), Some(ny)) = (nx, ny) else {
             return Err(no_value("a Pell power is outside u128"));
         };
