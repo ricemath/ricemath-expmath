@@ -201,12 +201,6 @@ func RationalWithin[T Float](x, tol T) (int64, uint32, error) {
 		if new(big.Int).Lsh(ratMod(center, d), 1).Cmp(d) > 0 {
 			nearest = ratAdd(nearest, big.NewInt(1))
 		}
-		if nearest.Cmp(ceilLo) < 0 {
-			nearest = ceilLo
-		}
-		if nearest.Cmp(floorHi) > 0 {
-			nearest = floorHi
-		}
 		return rationalOutput(nearest, big.NewInt(1))
 	}
 	return simplestInterval(lo, d, hi, d, false)

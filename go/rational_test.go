@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -16,73 +15,62 @@ import (
 
 func rationalReplay[T Float](t *testing.T) {
 	t.Helper()
-	table, err := cases[T]()
-	require(t, err == nil, err)
-	counts := map[string]report{"best_rational": {}, "rational_within": {}}
-	for _, row := range table.Rows {
-		r, ok := counts[row[0]]
-		if !ok {
-			continue
+	for _, file := range []string{choose(is32[T](), "../tests/fixtures/cases_f32.tsv", "../tests/fixtures/cases.tsv"), "../tests/data/farey.tsv"} {
+		table, err := fixture.Read(file)
+		require(t, err == nil, err)
+		counts := map[string]report{"best_rational": {}, "rational_within": {}, "farey_neighbors": {}, "simplest_between": {}}
+		for _, row := range table.Rows {
+			c := replayCase(row)
+			r, ok := counts[c[0]]
+			if !ok {
+				continue
+			}
+			v := c.ints(0)
+			args := c.arguments()
+			var p int64
+			var q uint32
+			var got string
+			switch c[0] {
+			case "best_rational":
+				p, q, err = BestRational(T(number(args[0])), rationalTestU32(t, v[1]))
+			case "rational_within":
+				p, q, err = RationalWithin(T(number(args[0])), T(number(args[1])))
+			case "farey_neighbors":
+				var a, d int64
+				var b, e uint32
+				a, b, d, e, err = FareyNeighbors(v[0], rationalTestU32(t, v[1]), rationalTestU32(t, v[2]))
+				got = fmt.Sprintf("%d/%d %d/%d", a, b, d, e)
+				if err == nil {
+					fareyIdentities(t, v, a, b, d, e)
+				}
+			case "simplest_between":
+				p, q, err = SimplestBetween(v[0], rationalTestU32(t, v[1]), v[2], rationalTestU32(t, v[3]))
+				got = fmt.Sprintf("%d/%d", p, q)
+			}
+			r.rows++
+			want := c[4]
+			pass := err == nil && got == c[3]
+			if strings.HasSuffix(file, "farey.tsv") {
+				want = choose(strings.HasPrefix(c[3], "error:"), "InvalidInput:"+strings.TrimPrefix(c[3], "error:"), "-")
+			} else if err == nil {
+				pass = checkValue[T](c, []any{p, q}, &r)
+			}
+			r.errorRows += choose(want != "-", 1, 0)
+			require(t, (want != "-" && errorMatches(want, err)) || (want == "-" && pass), c, p, q, got, err)
+			counts[c[0]] = r
 		}
-		c := replayCase(row)
-		a := c.arguments()
-		x := T(number(a[0]))
-		var p int64
-		var q uint32
-		if c[0] == "best_rational" {
-			bound := parsed(strconv.ParseInt(a[1], 10, 64))
-			p, q, err = BestRational(x, rationalTestU32(t, bound))
+		if strings.HasSuffix(file, "farey.tsv") {
+			require(t, counts["farey_neighbors"].rows+counts["simplest_between"].rows == 173, counts)
 		} else {
-			p, q, err = RationalWithin(x, T(number(a[1])))
+			require(t, counts["best_rational"].rows == 37 && counts["best_rational"].errorRows == 5 && counts["rational_within"].rows == 31 && counts["rational_within"].errorRows == 7, counts)
 		}
-		r.rows++
-		if c[4] != "-" {
-			r.errorRows++
-			require(t, errorMatches(c[4], err), c, err)
-		} else {
-			require(t, err == nil && checkValue[T](c, []any{p, q}, &r), c, p, q, err)
-		}
-		counts[c[0]] = r
+		t.Logf("%s: %+v", file, counts)
 	}
-	require(t, counts["best_rational"].rows == 37 && counts["best_rational"].errorRows == 5, counts)
-	require(t, counts["rational_within"].rows == 31 && counts["rational_within"].errorRows == 7, counts)
-	t.Logf("float32=%v: %+v", is32[T](), counts)
 }
 
-func TestBestRationalRationalWithinReplayF64AndF32(t *testing.T) {
+func TestBestRationalRationalWithinFareyNeighborsSimplestBetweenReplayF64AndF32(t *testing.T) {
 	rationalReplay[float64](t)
 	rationalReplay[float32](t)
-}
-
-func TestFareyNeighborsSimplestBetweenFixtureRowsPassExactly(t *testing.T) {
-	table, err := fixture.Read("../tests/data/farey.tsv")
-	require(t, err == nil, err)
-	errorsSeen := 0
-	for _, row := range table.Rows {
-		c := replayCase(row)
-		v := c.ints(0)
-		var got string
-		if c[0] == "farey_neighbors" {
-			a, b, d, e, callErr := FareyNeighbors(v[0], rationalTestU32(t, v[1]), rationalTestU32(t, v[2]))
-			err = callErr
-			got = fmt.Sprintf("%d/%d %d/%d", a, b, d, e)
-			if err == nil {
-				fareyIdentities(t, v, a, b, d, e)
-			}
-		} else {
-			p, q, callErr := SimplestBetween(v[0], rationalTestU32(t, v[1]), v[2], rationalTestU32(t, v[3]))
-			err = callErr
-			got = fmt.Sprintf("%d/%d", p, q)
-		}
-		if strings.HasPrefix(c[3], "error:") {
-			errorsSeen++
-			require(t, errorMatches("InvalidInput:"+strings.TrimPrefix(c[3], "error:"), err), c, err)
-		} else {
-			require(t, err == nil && got == c[3], c, got, err)
-		}
-	}
-	require(t, len(table.Rows) == 173, len(table.Rows))
-	t.Logf("farey: rows=%d errorRows=%d", len(table.Rows), errorsSeen)
 }
 
 func fareyIdentities(t *testing.T, v []int64, a int64, b uint32, c int64, d uint32) {
@@ -127,26 +115,38 @@ func TestBestRationalRationalWithinKnownValuesTiesEndpointsAndInputOrder(t *test
 		q      uint32
 		want   string
 	}{
-		{math.Pi, 113, false, 355, 113, ""}, {math.Pi, 7, false, 22, 7, ""},
-		{0, 1, false, 0, 1, ""}, {math.Copysign(0, -1), 1, false, 0, 1, ""},
-		{0, 1, true, 0, 1, ""}, {math.Copysign(0, -1), 1, true, 0, 1, ""},
-		{0.5, 1, false, 0, 1, ""}, {-1.5, 1, false, -2, 1, ""},
-		{0.25, 1, false, 0, 1, ""}, {0.25, 2, false, 0, 1, ""}, {-0.25, 2, false, 0, 1, ""},
+		{math.Pi, 113, false, 355, 113, ""},
+		{math.Pi, 7, false, 22, 7, ""},
+		{0, 1, false, 0, 1, ""},
+		{math.Copysign(0, -1), 1, false, 0, 1, ""},
+		{0, 1, true, 0, 1, ""},
+		{math.Copysign(0, -1), 1, true, 0, 1, ""},
+		{0.5, 1, false, 0, 1, ""},
+		{-1.5, 1, false, -2, 1, ""},
+		{0.25, 1, false, 0, 1, ""},
+		{0.25, 2, false, 0, 1, ""},
+		{-0.25, 2, false, 0, 1, ""},
 		{0x1p-30, 1 << 30, false, 1, 1 << 30, ""},
-		{1.5, 0.5, true, 1, 1, ""}, {-1.5, 0.5, true, -2, 1, ""},
-		{0.375, 0.125, true, 1, 2, ""}, {-0.375, 0.125, true, -1, 2, ""},
-		{0x1p-30, 0x1p-30, true, 0, 1, ""}, {-0x1p-30, 0x1p-30, true, 0, 1, ""},
-		{1.5, 0, false, 0, 0, "InvalidInput:max_den"}, {math.NaN(), 0, false, 0, 0, "InvalidInput:x"},
+		{1.5, 0.5, true, 1, 1, ""},
+		{-1.5, 0.5, true, -2, 1, ""},
+		{0.375, 0.125, true, 1, 2, ""},
+		{-0.375, 0.125, true, -1, 2, ""},
+		{0x1p-30, 0x1p-30, true, 0, 1, ""},
+		{-0x1p-30, 0x1p-30, true, 0, 1, ""},
+		{1.5, 0, false, 0, 0, "InvalidInput:max_den"},
+		{math.NaN(), 0, false, 0, 0, "InvalidInput:x"},
 		{math.SmallestNonzeroFloat64, 0, false, 0, 0, "InvalidInput:max_den"},
 		{0, 1<<31 + 1, false, 0, 0, "InvalidInput:max_den"},
-		{math.SmallestNonzeroFloat64, 1, false, 0, 0, "NoValue"}, {1 << 30, 1, false, 0, 0, "NoValue"},
+		{math.SmallestNonzeroFloat64, 1, false, 0, 0, "NoValue"},
+		{1 << 30, 1, false, 0, 0, "NoValue"},
 		{math.Inf(1), math.NaN(), true, 0, 0, "InvalidInput:x"},
 		{math.SmallestNonzeroFloat64, 0, true, 0, 0, "InvalidInput:tol"},
 		{math.SmallestNonzeroFloat64, -1, true, 0, 0, "InvalidInput:tol"},
 		{math.SmallestNonzeroFloat64, math.NaN(), true, 0, 0, "InvalidInput:tol"},
 		{math.SmallestNonzeroFloat64, math.Inf(1), true, 0, 0, "InvalidInput:tol"},
 		{math.SmallestNonzeroFloat64, math.SmallestNonzeroFloat64, true, 0, 0, "InvalidInput:tol"},
-		{math.SmallestNonzeroFloat64, 1, true, 0, 0, "NoValue"}, {1 << 30, 1, true, 0, 0, "NoValue"},
+		{math.SmallestNonzeroFloat64, 1, true, 0, 0, "NoValue"},
+		{1 << 30, 1, true, 0, 0, "NoValue"},
 	} {
 		var p int64
 		var q uint32
