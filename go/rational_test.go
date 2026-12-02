@@ -92,20 +92,6 @@ func TestSimplestBetweenIntervalAndSymmetry(t *testing.T) {
 	}
 }
 
-func TestBestRationalBoundedBestAgainstBruteForce(t *testing.T) {
-	for _, x := range []float64{7071.0 / 10000, 2.3456, -1.618} {
-		for bound := uint32(1); bound <= 60; bound++ {
-			p, q, err := BestRational(x, bound)
-			require(t, err == nil, err)
-			distance := math.Abs(x - float64(p)/float64(q))
-			for d := uint32(1); d <= bound; d++ {
-				candidate := math.Round(x*float64(d)) / float64(d)
-				require(t, distance <= math.Abs(x-candidate)+1e-12, x, bound, p, q)
-			}
-		}
-	}
-}
-
 // One table checks both APIs' values, tie rules, signed zero and validation order.
 func TestBestRationalRationalWithinKnownValuesTiesEndpointsAndInputOrder(t *testing.T) {
 	for _, v := range []struct {
@@ -168,31 +154,44 @@ func TestBestRationalRationalWithinKnownValuesTiesEndpointsAndInputOrder(t *test
 
 func TestFareyNeighborsSimplestBetweenInvalidArgumentOrder(t *testing.T) {
 	for _, v := range []struct {
-		p    int64
-		q, n uint32
+		args []int64
 		name string
-	}{{0, 0, 0, "q"}, {2, 4, 4, "p"}, {1, 2, 1, "n"}, {math.MinInt64, 1, 0, "p"}, {1, 1, 1<<31 + 1, "n"}} {
-		_, _, _, _, err := FareyNeighbors(v.p, v.q, v.n)
-		require(t, errorMatches("InvalidInput:"+v.name, err), v, err)
-	}
-	for _, v := range []struct {
-		p1   int64
-		q1   uint32
-		p2   int64
-		q2   uint32
-		name string
-	}{{1, 0, 2, 0, "q1"}, {1, 2, 2, 0, "q2"}, {math.MaxInt64, 2, 2, 1, "p1"}, {2, 1, 1, 1, "p2"}, {0, 1, math.MinInt64, 1, "p2"}} {
-		_, _, err := SimplestBetween(v.p1, v.q1, v.p2, v.q2)
+	}{
+		{[]int64{0, 0, 0}, "q"},
+		{[]int64{2, 4, 4}, "p"},
+		{[]int64{1, 2, 1}, "n"},
+		{[]int64{math.MinInt64, 1, 0}, "p"},
+		{[]int64{1, 1, 1<<31 + 1}, "n"},
+		{[]int64{1, 0, 2, 0}, "q1"},
+		{[]int64{1, 2, 2, 0}, "q2"},
+		{[]int64{math.MaxInt64, 2, 2, 1}, "p1"},
+		{[]int64{2, 1, 1, 1}, "p2"},
+		{[]int64{0, 1, math.MinInt64, 1}, "p2"},
+	} {
+		a := v.args
+		var err error
+		if len(a) == 3 {
+			_, _, _, _, err = FareyNeighbors(a[0], rationalTestU32(t, a[1]), rationalTestU32(t, a[2]))
+		} else {
+			_, _, err = SimplestBetween(a[0], rationalTestU32(t, a[1]), a[2], rationalTestU32(t, a[3]))
+		}
 		require(t, errorMatches("InvalidInput:"+v.name, err), v, err)
 	}
 }
 
-func TestRationalWithinToleranceAndSmallestDenominator(t *testing.T) {
-	for _, x := range []float64{math.Pi, math.Sqrt2, 0.3} {
+func TestBestRationalBoundedBestAgainstBruteForceAndRationalWithinSmallestDenominator(t *testing.T) {
+	for _, x := range []float64{7071.0 / 10000, 2.3456, -1.618, math.Pi, math.Sqrt2, 0.3} {
+		for bound := uint32(1); bound <= 60; bound++ {
+			p, q, err := BestRational(x, bound)
+			require(t, err == nil, err)
+			distance := math.Abs(x - float64(p)/float64(q))
+			for d := uint32(1); d <= bound; d++ {
+				require(t, distance <= math.Abs(x-math.Round(x*float64(d))/float64(d))+1e-12, x, bound, p, q)
+			}
+		}
 		for _, tol := range []float64{1e-2, 1e-4, 1e-6} {
 			p, q, err := RationalWithin(x, tol)
-			require(t, err == nil, err)
-			require(t, math.Abs(float64(p)/float64(q)-x) <= tol+1e-15, x, tol, p, q)
+			require(t, err == nil && math.Abs(float64(p)/float64(q)-x) <= tol+1e-15, x, tol, p, q, err)
 			for d := uint32(1); d < q; d++ {
 				require(t, math.Ceil((x-tol)*float64(d)) > math.Floor((x+tol)*float64(d)), x, tol, d)
 			}
@@ -229,9 +228,6 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 
 func rationalTestU32(t *testing.T, v int64) uint32 {
 	t.Helper()
-	if v < 0 || v > math.MaxUint32 {
-		t.Fatalf("outside uint32: %d", v)
-		return 0
-	}
+	require(t, v >= 0 && v <= math.MaxUint32, "outside uint32", v)
 	return uint32(v)
 }

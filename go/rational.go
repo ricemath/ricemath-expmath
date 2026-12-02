@@ -112,16 +112,12 @@ func simplestInterval(lo, ld, hi, hd *big.Int, open bool) (int64, uint32, error)
 	}
 }
 
-func rationalExact[T Float](x T) (*big.Int, uint, error) {
+func rationalExact[T Float](x T) (*big.Rat, error) {
 	a := float64(abs(x))
 	if a > 0 && (a < 0x1p-30 || a >= 0x1p30) {
-		return nil, 0, &NoValueError{"x is outside the range 2^-30 <= |x| < 2^30"}
+		return nil, &NoValueError{"x is outside the range 2^-30 <= |x| < 2^30"}
 	}
-	m, s, ok := binaryFraction(float64(x))
-	if !ok {
-		return nil, 0, &NoValueError{"x has no exact i128 fraction"}
-	}
-	return m, s, nil
+	return new(big.Rat).SetFloat64(float64(x)), nil
 }
 
 // BestRational returns dimensionless reduced p/q nearest to exact binary x,
@@ -135,11 +131,11 @@ func BestRational[T Float](x T, maxDen uint32) (int64, uint32, error) {
 	if maxDen == 0 || maxDen > 1<<31 {
 		return 0, 0, &InvalidInputError{"max_den", "must be in 1..=2^31"}
 	}
-	m, s, err := rationalExact(x)
+	exact, err := rationalExact(x)
 	if err != nil {
 		return 0, 0, err
 	}
-	d := new(big.Int).Lsh(big.NewInt(1), s)
+	m, d := exact.Num(), exact.Denom()
 	bound := big.NewInt(int64(maxDen))
 	if d.Cmp(bound) <= 0 {
 		return rationalOutput(m, d)
@@ -182,20 +178,14 @@ func RationalWithin[T Float](x, tol T) (int64, uint32, error) {
 	if tol < 0x1p-30 || tol > 0x1p30 {
 		return 0, 0, &InvalidInputError{"tol", "must be in [2^-30, 2^30]"}
 	}
-	m, s, err := rationalExact(x)
+	exact, err := rationalExact(x)
 	if err != nil {
 		return 0, 0, err
 	}
-	t, ts, ok := binaryFraction(float64(tol))
-	if !ok {
-		return 0, 0, &NoValueError{"tol has no exact i128 fraction"}
-	}
-	common := max(s, ts)
-	d := new(big.Int).Lsh(big.NewInt(1), common)
-	center := new(big.Int).Lsh(m, common-s)
-	radius := new(big.Int).Lsh(t, common-ts)
-	lo, hi := ratSub(center, radius), ratAdd(center, radius)
-	ceilLo, floorHi := ratNeg(ratDiv(ratNeg(lo), d)), ratDiv(hi, d)
+	radius := new(big.Rat).SetFloat64(float64(tol))
+	lo, hi := new(big.Rat).Sub(exact, radius), new(big.Rat).Add(exact, radius)
+	center, d := exact.Num(), exact.Denom()
+	ceilLo, floorHi := ratNeg(ratDiv(ratNeg(lo.Num()), lo.Denom())), ratDiv(hi.Num(), hi.Denom())
 	if ceilLo.Cmp(floorHi) <= 0 {
 		nearest := ratDiv(center, d)
 		if new(big.Int).Lsh(ratMod(center, d), 1).Cmp(d) > 0 {
@@ -203,5 +193,5 @@ func RationalWithin[T Float](x, tol T) (int64, uint32, error) {
 		}
 		return rationalOutput(nearest, big.NewInt(1))
 	}
-	return simplestInterval(lo, d, hi, d, false)
+	return simplestInterval(lo.Num(), lo.Denom(), hi.Num(), hi.Denom(), false)
 }
