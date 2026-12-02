@@ -344,19 +344,15 @@ fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u
         };
         return output(value, 1);
     }
-    let lr = lo.rem_euclid(ld);
-    let hr = hi.rem_euclid(hd);
-    if lr == 0 {
-        return Err(no_value("open interval has no fraction"));
+    let low_rem = lo.rem_euclid(ld);
+    let high_rem = hi.rem_euclid(hd);
+    if low_rem == 0 {
+        return Err(no_value("open interval contains no fraction"));
     }
-    let inner = if hr == 0 {
-        output(ld.div_euclid(lr) + 1, 1)?
+    let inner = if high_rem == 0 {
+        output(ld.div_euclid(low_rem) + 1, 1)?
     } else {
-        simplest_positive_open(hd, hr, ld, lr)?
-    };
-    output(ld.div_euclid(lr) + 1, 1)?
-    } else {
-        simplest_positive_open(ld, lr, hd, hr)?
+        simplest_positive_open(hd, high_rem, ld, low_rem)?
     };
     output(
         low_floor * i128::from(inner.1) + i128::from(inner.0),
