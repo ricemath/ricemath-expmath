@@ -26,19 +26,6 @@ func latticeShape(a []int64, cols int, system, lll bool) (int, error) {
 	return rows, choose[error](latticeBound(a), nil, &InvalidInputError{choose(lll, "basis", "a"), "entry above 2^20"})
 }
 
-func (m *latticeMatrix) sub(d, s int, q int64) {
-	if q == math.MinInt64 {
-		m.err = &NoValueError{"overflow"}
-		return
-	}
-	v, err := mulAddI64(-q, m.a[s], m.a[d])
-	if err != nil {
-		m.err = err
-		return
-	}
-	m.a[d] = v
-}
-
 // axis selects contiguous rows or strided columns.
 func (m *latticeMatrix) axis(d, s int, q int64, column, swap bool) {
 	count, stride, step := m.cols, m.cols, 1
@@ -50,16 +37,17 @@ func (m *latticeMatrix) axis(d, s int, q int64, column, swap bool) {
 		if swap {
 			m.a[x], m.a[y] = m.a[y], m.a[x]
 		} else {
-			m.sub(x, y, q)
+			v, err := mulAddI64(-q, m.a[y], m.a[x])
+			m.err = choose[error](q == math.MinInt64, &NoValueError{"overflow"}, err)
+			if m.err == nil {
+				m.a[x] = v
+			}
 		}
 	}
 }
 
 func (m *latticeMatrix) magnitude(v int64) int64 {
-	if v == math.MinInt64 {
-		m.err = &NoValueError{"overflow"}
-		return 0
-	}
+	m.err = choose[error](v == math.MinInt64, &NoValueError{"overflow"}, m.err)
 	return choose(v < 0, -v, v)
 }
 
@@ -74,10 +62,7 @@ func (m *latticeMatrix) negateRow(row int) {
 }
 
 func (m *latticeMatrix) quotient(a, b int64) int64 {
-	if b == 0 || (a == math.MinInt64 && b == -1) {
-		m.err = &NoValueError{"overflow"}
-		return 0
-	}
+	m.err = choose[error](a == math.MinInt64 && b == -1, &NoValueError{"overflow"}, m.err)
 	return a / b
 }
 
@@ -191,8 +176,19 @@ func (m *latticeMatrix) finish(row, col int) {
 	}
 }
 
-func latticeSystem(a []int64, cols, rows int) ([64]int64, int, error) {
-	var m [64]int64
+func latticeSystem(a []int64, cols int, b, out []int64, solve bool) ([]int64, int, error) {
+	rows, err := latticeShape(a, cols, true, false)
+	if err != nil {
+		return nil, 0, err
+	}
+	if solve && (len(b) != rows || !latticeBound(b)) {
+		return nil, 0, &InvalidInputError{"b", "wrong length or entry above 2^20"}
+	}
+	if len(out) < choose(solve, cols, cols*cols) {
+		return nil, 0, &InvalidInputError{choose(solve, "x", "kernel"), choose(solve, "length must be at least cols", "length must be at least cols squared")}
+	}
+	var work [64]int64
+	m := work[:]
 	width := rows + cols
 	for i := range cols {
 		for r := range rows {
@@ -200,7 +196,7 @@ func latticeSystem(a []int64, cols, rows int) ([64]int64, int, error) {
 		}
 		m[i*width+rows+i] = 1
 	}
-	_, err := HermiteNormalForm(m[:cols*width], width)
+	_, err = HermiteNormalForm(m[:cols*width], width)
 	rank := 0
 	for i := range cols {
 		rank += choose(slices.ContainsFunc(m[i*width:i*width+rows], func(v int64) bool { return v != 0 }), 1, 0)
@@ -211,20 +207,13 @@ func latticeSystem(a []int64, cols, rows int) ([64]int64, int, error) {
 // IntegerKernel writes a dimensionless canonical row basis K with A K^T = 0,
 // Returns nullity; zeros the rest. Errors: InvalidInput cols, a (rows+cols <= 8), kernel shorter than cols²; NoValue overflow.
 func IntegerKernel(a []int64, cols int, kernel []int64) (int, error) {
-	rows, err := latticeShape(a, cols, true, false)
-	if err != nil {
-		return 0, err
-	}
-	if len(kernel) < cols*cols {
-		return 0, &InvalidInputError{"kernel", "length must be at least cols squared"}
-	}
-	m, rank, err := latticeSystem(a, cols, rows)
+	m, rank, err := latticeSystem(a, cols, nil, kernel, false)
 	if err != nil {
 		return 0, err
 	}
 	clear(kernel)
 	for i := rank; i < cols; i++ {
-		copy(kernel[(i-rank)*cols:], m[i*(rows+cols)+rows:(i+1)*(rows+cols)])
+		copy(kernel[(i-rank)*cols:], m[i*(len(a)/cols+cols)+len(a)/cols:(i+1)*(len(a)/cols+cols)])
 	}
 	return cols - rank, nil
 }
@@ -259,20 +248,11 @@ func latticeCoordinates(m []int64, width, rank int, b []int64) ([8]int64, error)
 // SolveInteger writes one dimensionless canonical solution of A x = b, with free
 // coordinates zero; zeros x[cols:]. Errors: InvalidInput cols, a, b, x in order; NoValue overflow or no integer solution.
 func SolveInteger(a []int64, cols int, b []int64, x []int64) error {
-	rows, err := latticeShape(a, cols, true, false)
+	m, rank, err := latticeSystem(a, cols, b, x, true)
 	if err != nil {
 		return err
 	}
-	if len(b) != rows || !latticeBound(b) {
-		return &InvalidInputError{"b", "wrong length or entry above 2^20"}
-	}
-	if len(x) < cols {
-		return &InvalidInputError{"x", "length must be at least cols"}
-	}
-	m, rank, err := latticeSystem(a, cols, rows)
-	if err != nil {
-		return err
-	}
+	rows := len(b)
 	width := rows + cols
 	z, err := latticeCoordinates(m[:], width, rank, b)
 	if err != nil {
