@@ -790,7 +790,7 @@ mod tests {
         check! { rel, [1, -1] };
     }
     #[test]
-    fn quadratic_and_lattice() {
+    fn square_root_periods() {
         for (n, len) in [(3, 4), (4, 4), (3, 0)] {
             let (mut terms, mut expected, mut a0, mut period) = ([0; 4], [0; 4], 91, 91);
             let result = ricemath_expmath::quadratic::sqrt_cf(n, &mut expected[..len]);
@@ -810,6 +810,10 @@ mod tests {
         assert_detail(&detail, 515, "terms", "the pointer is null");
         check! { call!(rm_expmath_sqrt_cf(3, null_mut(), 0, &raw mut a0, &raw mut period)), 515 };
         check! { (a0, period), (91, 91) };
+    }
+    #[test]
+    fn pell_and_lattice() {
+        let mut detail = marked_detail();
         for (n, code) in [(3, 0), (4, 257), (661, 2)] {
             let (mut x, mut y) = (91, 91);
             check! { call!(rm_expmath_pell(n, &raw mut x, &raw mut y)), code };
