@@ -98,13 +98,10 @@ fn pell_convergent(n: u64, count: usize) -> Result<(u64, u64), Error> {
 
 /// Expand `(p + sqrt(d)) / q`, returning `(preperiod, period)`.
 ///
-/// Writes one preperiod and one period, truncated to the slice length; unused slots
-/// are unchanged. The lengths are computed even for an empty slice. Exact `i128`
-/// complete quotients and Floyd cycle detection require no allocation.
-///
 /// # Usage
-/// Use for signed quadratic irrationals with `d <= 2^40`, `|p|, |q| <= 2^20`,
-/// and `q` dividing `d - p*p`. The slice includes the integer part `a_0`.
+/// Writes one preperiod and period including `a_0`, truncated to the slice length.
+/// Unused slots stay unchanged. Even an empty slice returns both full lengths.
+/// Uses exact `i128` complete quotients and Floyd cycle detection without allocation.
 ///
 /// # Errors
 /// Checks, in order: nonsquare `d <= 2^40` (name `"d"`), nonzero bounded
@@ -181,8 +178,7 @@ fn quadratic_step((p, q): (i128, i128), d: i128, s: i128) -> (i128, (i128, i128)
 /// The fundamental positive solution of `x^2 - n*y^2 = -1`.
 ///
 /// # Usage
-/// Use for a nonsquare `u64`. An odd square-root period gives the convergent
-/// preceding its final term; an even period has no negative Pell solution.
+/// An odd square-root period gives the convergent preceding its final term.
 ///
 /// # Errors
 /// Squares give [`Error::InvalidInput`] named `"n"`. An even period or a
@@ -211,8 +207,7 @@ pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
 /// The `k`-th positive Pell solution, `(x1 + y1 sqrt(n))^k`.
 ///
 /// # Usage
-/// Use for a nonsquare `u64` and `k >= 1`. Multiplies the fundamental solution
-/// with exact checked `u128` arithmetic, stopping when a component exceeds `u64`.
+/// Multiplies the fundamental solution using checked `u128`; stops above `u64`.
 ///
 /// # Errors
 /// Squares give [`Error::InvalidInput`] named `"n"`, then zero `k` gives

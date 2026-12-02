@@ -53,13 +53,13 @@ def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
         return f"invalid:{error}", []
     sign = -1 if fn == "pell_negative" else 1
     k = 1 if sign < 0 else args[1]
-    # Positive fundamental solutions and their brute-force check reuse seed oracles.
+    root, period, terms = fm.sqrt_cf_exact(n, 10**9)
+    # cf_fraction avoids the i64 bound of convergents_exact and u64 bound of pell_exact.
+    repeats = 2 if sign > 0 and period % 2 else 1
+    convergent = fm.cf_fraction([root, *(terms * repeats)[:-1]])
+    x1, y1 = convergent.numerator, convergent.denominator
+    pair = [x1, y1] if sign > 0 or period % 2 else None
     if sign > 0:
-        try:
-            x1, y1 = fm.pell_exact(n)
-        except fm.NoValueError:
-            assert fm.pell_brute(n, 100000) is None
-            return "no_value", []
         brute = fm.pell_brute(n, 100000)
         assert brute == (x1, y1) if brute is not None else y1 > 100000
         x, y = 1, 0
@@ -67,11 +67,6 @@ def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
         for _ in range(min(k, 64)):
             x, y = x1 * x + n * y1 * y, x1 * y + y1 * x
         pair = [x, y]
-    else:
-        root, period, terms = fm.sqrt_cf_exact(n, 10**9)
-        # cf_fraction has no i64 bound, unlike convergents_exact.
-        convergent = fm.cf_fraction([root, *terms[:-1]])
-        pair = [convergent.numerator, convergent.denominator] if period % 2 else None
     # Enumerate solutions independently for negative Pell and positive powers.
     solutions = ([math.isqrt(n * y * y + sign), y] for y in range(1, 100001)
                  if math.isqrt(n * y * y + sign) ** 2 == n * y * y + sign)
