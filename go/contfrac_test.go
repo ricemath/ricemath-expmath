@@ -174,3 +174,36 @@ func checkFloatHelpers[T Float](t *testing.T) {
 		}
 	}
 }
+
+func TestConvergentsChecksAndPartialOutput(t *testing.T) {
+	for _, c := range []struct {
+		terms, p, q []int64
+		name        string
+	}{
+		{nil, nil, nil, "terms"},
+		{[]int64{1, 0}, nil, nil, "terms"},
+		{[]int64{1}, nil, nil, "p"},
+		{[]int64{1}, make([]int64, 1), nil, "q"},
+	} {
+		err := Convergents(c.terms, c.p, c.q)
+		var invalid *InvalidInputError
+		if !errors.As(err, &invalid) || invalid.Name != c.name {
+			t.Fatal(c, err)
+		}
+	}
+	p, q := []int64{7, 7}, []int64{7, 7}
+	err := Convergents([]int64{math.MaxInt64, 2}, p, q)
+	if !errors.Is(err, ErrNoValue) || p[0] != math.MaxInt64 || q[0] != 1 || p[1] != 7 || q[1] != 7 {
+		t.Fatal(p, q, err)
+	}
+	for _, c := range []struct {
+		x    float64
+		name string
+	}{{math.NaN(), "x"}, {0x1p62, "terms"}} {
+		_, _, err := CfTerms(c.x, nil)
+		var invalid *InvalidInputError
+		if !errors.As(err, &invalid) || invalid.Name != c.name {
+			t.Fatal(c, err)
+		}
+	}
+}
