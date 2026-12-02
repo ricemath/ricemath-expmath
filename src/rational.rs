@@ -48,6 +48,126 @@ use crate::contfrac::binary_fraction;
 use crate::error::{Error, check_finite, invalid, no_value};
 use crate::float::Float;
 
+type Fraction = (i64, u32);
+type FareyPair = (Fraction, Fraction);
+
+/// Left and right neighbors of reduced `p / q` among fractions with denominator at most `n`.
+///
+/// # Usage
+///
+/// Use to find the adjacent fractions in a Farey sequence of order `n`. The input must be
+/// reduced and `n` must be at least `q`.
+///
+/// # Errors
+/// Checks `q`, `p`, then `n` in that order. Invalid arguments return `InvalidInput`.
+///
+/// # Examples
+/// ```
+/// use ricemath_expmath::rational::farey_neighbors;
+/// assert_eq!(farey_neighbors(2, 5, 10), Ok(((3, 8), (3, 7))));
+/// ```
+///
+/// # See also
+///
+/// - [`simplest_between`]: the simplest fraction strictly inside an interval.
+pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
+    if q == 0 {
+        return Err(invalid("q", "must be positive"));
+    }
+    if p.unsigned_abs() > (1_u64 << 31) || gcd(i128::from(p), i128::from(q)) != 1 {
+        return Err(invalid(
+            "p",
+            "must be reduced and have magnitude at most 2^31",
+        ));
+    }
+    if n < q || n > (1 << 31) {
+        return Err(invalid("n", "must be in q..=2^31"));
+    }
+    let (a, b) = bezout_left(p, q);
+    let t = (i128::from(n) - b) / i128::from(q);
+    let left = output(a + t * i128::from(p), b + t * i128::from(q))?;
+    let (c, d) = bezout_right(p, q);
+    let t = (i128::from(n) - d) / i128::from(q);
+    let right = output(c + t * i128::from(p), d + t * i128::from(q))?;
+    Ok((left, right))
+}
+
+/// Simplest reduced fraction strictly between two fractions; minimizes denominator.
+/// For an interval containing integers, chooses integer nearest zero.
+///
+/// # Usage
+///
+/// Use to find the fraction with the smallest denominator strictly between ordered endpoints.
+/// If an integer is inside the interval, the integer nearest zero is returned.
+///
+/// # Errors
+/// Checks denominators, numerator ranges, then interval order as documented by argument names.
+///
+/// # Examples
+/// ```
+/// use ricemath_expmath::rational::simplest_between;
+/// assert_eq!(simplest_between(1, 3, 1, 2), Ok((2, 5)));
+/// ```
+///
+/// # See also
+///
+/// - [`farey_neighbors`]: adjacent fractions around a reduced fraction.
+pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32), Error> {
+    if q1 == 0 {
+        return Err(invalid("q1", "must be positive"));
+    }
+    if q2 == 0 {
+        return Err(invalid("q2", "must be positive"));
+    }
+    if p1.unsigned_abs() > (1_u64 << 31) {
+        return Err(invalid("p1", "magnitude must be at most 2^31"));
+    }
+    if p2.unsigned_abs() > (1_u64 << 31)
+        || i128::from(p1) * i128::from(q2) >= i128::from(p2) * i128::from(q1)
+    {
+        return Err(invalid(
+            "p2",
+            "must define a larger endpoint and magnitude at most 2^31",
+        ));
+    }
+    let q1 = i128::from(q1);
+    let q2 = i128::from(q2);
+    let p1 = i128::from(p1);
+    let p2 = i128::from(p2);
+    simplest_between_cf(p1, q1, p2, q2)
+}
+
+fn gcd(mut a: i128, mut b: i128) -> i128 {
+    a = a.abs();
+    while b != 0 {
+        (a, b) = (b, a.rem_euclid(b));
+    }
+    a
+}
+
+fn bezout_left(p: i64, q: u32) -> (i128, i128) {
+    let (mut old_r, mut r) = (i128::from(p), i128::from(q));
+    let (mut old_s, mut s) = (1_i128, 0_i128);
+    let (mut old_t, mut t) = (0_i128, 1_i128);
+    while r != 0 {
+        let k = old_r.div_euclid(r);
+        (old_r, r) = (r, old_r - k * r);
+        (old_s, s) = (s, old_s - k * s);
+        (old_t, t) = (t, old_t - k * t);
+    }
+    let sign = if old_r < 0 { -1 } else { 1 };
+    let b = (old_s * sign).rem_euclid(i128::from(q));
+    let b = if b == 0 { i128::from(q) } else { b };
+    let a = (i128::from(p) * b - 1) / i128::from(q);
+    (a, b)
+}
+
+fn bezout_right(p: i64, q: u32) -> (i128, i128) {
+    // Obtain q*c - p*d = 1 by applying left-neighbor construction to -p/q.
+    let (a, b) = bezout_left(-p, q);
+    (-a, b)
+}
+
 /// The upper magnitude bound, `2^30`, exactly representable in both float types.
 const LIMIT: f64 = 1_073_741_824.0;
 
@@ -208,4 +328,55 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
         i64::try_from(p).map_err(|_| no_value("numerator is outside i64"))?,
         u32::try_from(q).map_err(|_| no_value("denominator is outside u32"))?,
     ))
+}
+
+fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
+    if hi <= 0 {
+        let value = simplest_between_cf(-hi, hd, -lo, ld)?;
+        return output(-i128::from(value.0), i128::from(value.1));
+    }
+    let first_integer = lo.div_euclid(ld) + 1;
+    let last_integer = hi.div_euclid(hd) - i128::from(hi.rem_euclid(hd) == 0);
+    if first_integer <= last_integer {
+        let integer = if first_integer <= 0 && last_integer >= 0 {
+            0
+        } else if last_integer < 0 {
+            last_integer
+        } else {
+            first_integer
+        };
+        return output(integer, 1);
+    }
+    simplest_positive_open(lo, ld, hi, hd)
+}
+
+fn simplest_positive_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
+    if hd == 0 {
+        return output(lo.div_euclid(ld) + 1, 1);
+    }
+    let lf = lo.div_euclid(ld);
+    let hf = hi.div_euclid(hd);
+    let first_integer = lf + 1;
+    let last_integer = hf - i128::from(hi.rem_euclid(hd) == 0);
+    if first_integer <= last_integer {
+        return output(first_integer, 1);
+    }
+    let upper_remainder = hi - lf * hd;
+    let lower_remainder = lo - lf * ld;
+    let reciprocal_lower = (hd, upper_remainder);
+    let reciprocal_upper = if lower_remainder == 0 {
+        (1, 0)
+    } else {
+        (ld, lower_remainder)
+    };
+    let inner = simplest_positive_open(
+        reciprocal_lower.0,
+        reciprocal_lower.1,
+        reciprocal_upper.0,
+        reciprocal_upper.1,
+    )?;
+    output(
+        lf * i128::from(inner.0) + i128::from(inner.1),
+        i128::from(inner.0),
+    )
 }
