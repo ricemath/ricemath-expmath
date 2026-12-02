@@ -28,15 +28,13 @@ def form(a: list[list[int]]) -> list[list[int]]:
             m[p], m[s] = m[s], m[p]
             v = m[p][c]
             for i in range(p + 1, cols):
-                q = abs(m[i][c]) // abs(v) * (1 if m[i][c] * v >= 0 else -1)
-                m[i] = [nf.chk(x - nf.chk(q * y)) for x, y in zip(m[i], m[p], strict=True)]
+                nf.row_sub(m, i, p, nf.tdiv(m[i][c], v))
             if any(m[i][c] for i in range(p + 1, cols)):
                 continue
             if v < 0:
                 m[p] = [nf.chk(-x) for x in m[p]]
             for i in range(p):
-                q = m[i][c] // abs(v)
-                m[i] = [nf.chk(x - nf.chk(q * y)) for x, y in zip(m[i], m[p], strict=True)]
+                nf.row_sub(m, i, p, m[i][c] // abs(v))
             p += 1
             break
     return m
@@ -141,8 +139,7 @@ def main() -> None:
                     result, error = None, "no_value"
                     overflows += 1
                 fn = "solve_integer" if solve else "integer_kernel"
-                lines.append("\t".join((fn, name + suffix, ",".join(map(str, args)),
-                                        error, ",".join(map(str, result or [])) or "-")))
+                lines.append("\t".join((fn, name + suffix, nf.fmt(args), error, nf.fmt(result or []) or "-")))
     assert overflows
     errors = [("cols0", [0, 0, 0], "cols"), ("huge_cols", [(1 << 63) - 1, 0, 0], "a"),
               ("empty", [2, 0, 0], "a"), ("shape", [2, 1, 0, 1], "a"),
@@ -151,7 +148,7 @@ def main() -> None:
               ("negative_entry", [1, 1, 0, -LIM - 1], "a")]
     for fn in ("integer_kernel", "solve_integer"):
         for name, args, error in errors:
-            lines.append(f"{fn}\t{name}\t{",".join(map(str, args))}\tinvalid:{error}\t-")
+            lines.append(f"{fn}\t{name}\t{nf.fmt(args)}\tinvalid:{error}\t-")
     for fn, name, args, error in (("integer_kernel", "short", [2, 1, 3, 1, 2], "kernel"),
                                   ("solve_integer", "b_short", [1, 1, 0, 1], "b"),
                                   ("solve_integer", "b_big", [1, 1, 0, 1, LIM + 1], "b"),
@@ -159,7 +156,7 @@ def main() -> None:
                                   ("solve_integer", "b_negative", [1, 1, 0, 1, -LIM - 1], "b"),
                                   ("solve_integer", "b_min", [1, 1, 0, 1, -(1 << 63)], "b"),
                                   ("solve_integer", "x_short", [1, 1, 0, 1, 1], "x")):
-        lines.append(f"{fn}\t{name}\t{",".join(map(str, args))}\tinvalid:{error}\t-")
+        lines.append(f"{fn}\t{name}\t{nf.fmt(args)}\tinvalid:{error}\t-")
     header = [f"# generator: gen_kernel.py 1.0; python {sys.version.split()[0]}; date {opt.date}",
               "# precision: exact integers; mpmath/numpy/scipy: not used; tolerance: exact",
               "# routes O: augmented HNF; X: Fraction rank, residuals, gcd of minors",
