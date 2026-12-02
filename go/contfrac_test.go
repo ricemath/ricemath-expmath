@@ -40,8 +40,7 @@ func TestCfTermsRoundTripAndDeterminant(t *testing.T) {
 		require(t, Convergents(terms, p, q) == nil, x)
 		require(t, math.Float64bits(float64(p[n-1])/float64(q[n-1])) == math.Float64bits(x) && q[n-1]&(q[n-1]-1) == 0, x, p, q)
 		for k := 1; k < n; k++ {
-			d := new(big.Int).Mul(big.NewInt(p[k]), big.NewInt(q[k-1]))
-			d.Sub(d, new(big.Int).Mul(big.NewInt(p[k-1]), big.NewInt(q[k])))
+			d := new(big.Int).Sub(new(big.Int).Mul(big.NewInt(p[k]), big.NewInt(q[k-1])), new(big.Int).Mul(big.NewInt(p[k-1]), big.NewInt(q[k])))
 			require(t, d.Cmp(big.NewInt(int64(2*(k%2)-1))) == 0, x, k, d)
 		}
 		v, err := CfValue[float64](terms)
