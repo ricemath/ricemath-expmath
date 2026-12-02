@@ -3,8 +3,8 @@ package expmath
 import "slices"
 
 // Pade builds P_L/Q_M with Q_M(0)=1 and Q_M*c-P_L=O(x^(L+M+1)).
-// Unitless coefficients use increasing powers; L=len(num)-1, M=len(den)-1.
-// Work needs M*(M+1) entries; extra c and work entries are ignored.
+// Unitless, increasing powers; L=len(num)-1, M=len(den)-1; work needs M*(M+1).
+// Extra c and work entries are ignored.
 // InvalidInputError checks num, den, the used c prefix, then work, before writes.
 // NoValueError reports singular systems or nonfinite coefficients; output may be partial.
 func Pade[T Float](c []T, num []T, den []T, work []T) error {
@@ -139,25 +139,22 @@ func padeHorner[T Float](c []T, x T) T {
 	return s
 }
 
-// SeriesReciprocal computes g=1/f: g_0=1/f_0 and
-// g_i=-sum(f_k*g_(i-k))/f_0, summing in increasing k from 1 through i.
-// Unitless, increasing powers; extra f entries ignored.
+// SeriesReciprocal computes g=1/f: g_0=1/f_0, g_i=-sum(f_k*g_(i-k))/f_0 (k=1..i).
+// Unitless, increasing powers and summation order; extra f entries ignored.
 // InvalidInputError: out length 1..32, then enough finite used f, then nonzero f_0.
 // NoValueError: nonfinite output; output may be partial.
 func SeriesReciprocal[T Float](f []T, out []T) error {
 	return seriesCoefficients(f, out, seriesReciprocal)
 }
 
-// SeriesExp computes g=exp(f): g_0=exp(f_0) and
-// g_i=sum((k*f_k)*g_(i-k))/i, summing in increasing k from 1 through i.
-// Unitless, increasing powers; extra f entries ignored.
+// SeriesExp computes g=exp(f): g_0=exp(f_0), g_i=sum((k*f_k)*g_(i-k))/i (k=1..i).
+// Unitless, increasing powers and summation order; extra f entries ignored.
 // InvalidInputError checks out length 1..32, then sufficient finite used f.
 // NoValueError reports nonfinite output; output may be partial.
 func SeriesExp[T Float](f []T, out []T) error { return seriesCoefficients(f, out, seriesExponential) }
 
-// SeriesLog computes g=log(f): g_0=log(f_0) and
-// g_i=(f_i-sum(k*g_k*f_(i-k))/i)/f_0, summing k=1..i-1 in order.
-// Unitless, increasing powers; extra f entries ignored.
+// SeriesLog computes g=log(f): g_0=log(f_0), g_i=(f_i-sum(k*g_k*f_(i-k))/i)/f_0 (k=1..i-1).
+// Unitless, increasing powers and summation order; extra f entries ignored.
 // InvalidInputError: out length 1..32, then enough finite used f, then positive f_0.
 // NoValueError: nonfinite output; output may be partial.
 func SeriesLog[T Float](f []T, out []T) error { return seriesCoefficients(f, out, seriesLogarithm) }
@@ -196,39 +193,31 @@ func seriesCoefficients[T Float](f, out []T, method seriesMethod) error {
 }
 
 func seriesCoefficient[T Float](f, out []T, i int, method seriesMethod) T {
-	if i == 0 {
-		switch method {
-		case seriesExponential:
-			return exp(f[0])
-		case seriesLogarithm:
-			return ln(f[0])
-		default:
-			return 1 / f[0]
-		}
-	}
 	sum := T(0)
-	end := i
-	if method == seriesLogarithm {
-		end--
-	}
-	for k := 1; k <= end; k++ {
-		var term T
-		switch method {
-		case seriesExponential:
-			term = T(T(T(k)*f[k]) * out[i-k])
-		case seriesLogarithm:
-			term = T(T(T(k)*out[k]) * f[i-k])
-		default:
-			term = T(f[k] * out[i-k])
-		}
-		sum += term
-	}
 	switch method {
 	case seriesExponential:
+		if i == 0 {
+			return exp(f[0])
+		}
+		for k := 1; k <= i; k++ {
+			sum += T(T(T(k)*f[k]) * out[i-k])
+		}
 		return sum / T(i)
 	case seriesLogarithm:
+		if i == 0 {
+			return ln(f[0])
+		}
+		for k := 1; k < i; k++ {
+			sum += T(T(T(k)*out[k]) * f[i-k])
+		}
 		return (f[i] - T(sum/T(i))) / f[0]
 	default:
+		if i == 0 {
+			return 1 / f[0]
+		}
+		for k := 1; k <= i; k++ {
+			sum += T(f[k] * out[i-k])
+		}
 		return -sum / f[0]
 	}
 }

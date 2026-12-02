@@ -1,7 +1,6 @@
 package expmath
 
 import (
-	"errors"
 	"math"
 	"slices"
 	"strings"
@@ -91,20 +90,6 @@ func TestPadePadeEvalSeriesReciprocalSeriesExpSeriesLogReplay(t *testing.T) {
 	padeReplay[float32](t, "data/series_f32.tsv", 423)
 }
 
-func padeResidual(t *testing.T, c, num, den []float64) {
-	t.Helper()
-	for i := range c {
-		sum := 0.0
-		for j := 0; j <= min(i, len(den)-1); j++ {
-			sum += den[j] * c[i-j]
-		}
-		if i < len(num) {
-			sum -= num[i]
-		}
-		require(t, math.Abs(sum) < 1e-14, i, sum)
-	}
-}
-
 func TestPadePolynomialGeometricResidualAndValue(t *testing.T) {
 	c := make([]float64, 7)
 	c[0] = 1
@@ -120,7 +105,17 @@ func TestPadePolynomialGeometricResidualAndValue(t *testing.T) {
 		work := make([]float64, size+2)
 		work[size], work[size+1] = math.NaN(), math.NaN()
 		require(t, Pade(tc.c, num, den, work) == nil, num, den)
-		padeResidual(t, tc.c[:tc.n+tc.d-1], num, den)
+		c := tc.c[:tc.n+tc.d-1]
+		for i := range c {
+			sum := 0.0
+			for j := 0; j <= min(i, len(den)-1); j++ {
+				sum += den[j] * c[i-j]
+			}
+			if i < len(num) {
+				sum -= num[i]
+			}
+			require(t, math.Abs(sum) < 1e-14, i, sum)
+		}
 		require(t, math.IsNaN(work[size]) && math.IsNaN(work[size+1]), work)
 		if tc.d == 1 {
 			require(t, slices.Equal(num, c[:5]) && den[0] == 1, num, den)
@@ -153,7 +148,7 @@ func TestPadeInputChecksPrecedeWrites(t *testing.T) {
 		require(t, slices.Equal(num, []float64{7, 7}) && slices.Equal(den, []float64{8, 8}) && slices.Equal(work, []float64{9, 9}), num, den, work)
 	}
 	num, den := make([]float64, 2), make([]float64, 2)
-	require(t, errors.Is(Pade([]float64{1, 0, -0.5}, num, den, make([]float64, 2)), ErrNoValue), num, den)
+	require(t, errorMatches("NoValue", Pade([]float64{1, 0, -0.5}, num, den, make([]float64, 2))), num, den)
 }
 
 func TestPadeEvalChecksPolesAndOverflow(t *testing.T) {
@@ -175,7 +170,7 @@ func TestPadeEvalChecksPolesAndOverflow(t *testing.T) {
 		require(t, errorMatches(choose(tc.name == "NoValue", tc.name, "InvalidInput:"+tc.name), err), tc, err)
 	}
 	err := Pade([]float64{0x1p-1022, math.MaxFloat64}, make([]float64, 1), make([]float64, 2), make([]float64, 2))
-	require(t, errors.Is(err, ErrNoValue), err)
+	require(t, errorMatches("NoValue", err), err)
 }
 
 func TestSeriesReciprocalSeriesExpSeriesLogUnusedTailAndValidation(t *testing.T) {
