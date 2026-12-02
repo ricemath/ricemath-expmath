@@ -15,12 +15,14 @@ citations:
   - source: "Mathematics of complete quotients and Pell convergents; no source text read"
     locator: "missing"
     read: none
-test: tests/quadratic_cf.rs
 validation:
   - route: O
+    test: tests/quadratic_cf.rs
     what: "Exact Python integers, state dictionary and convergent recurrence; generated error rows; replay_exact_rows_and_errors in tests/quadratic_cf.rs"
   - route: X
+    test: tests/quadratic_cf.rs
     what: "Generator cross-check: mpmath floor and reciprocal at 3000 bits, Pell brute-force y <= 1e5; stops on disagreement"
   - route: P
+    test: tests/quadratic_cf.rs
     what: "square_root_expansions_match, pell_properties, pell_power_recurrence, signed_prefixes_and_unused_slots: sqrt_cf agreement, negative residual and square, nth identity and recurrence, signed short-slice prefixes"
 types: [f32, f64]
