@@ -130,7 +130,7 @@ fn bezout_right(p: i64, q: u32) -> (i128, i128) {
 
 fn simplest_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
     // An integer strictly inside the interval has denominator one.
-    let ceil_lo = -(-lo).div_euclid(ld);
+    let ceil_lo = lo.div_euclid(ld) + i128::from(lo.rem_euclid(ld) != 0);
     let floor_hi = hi.div_euclid(hd);
     if ceil_lo <= floor_hi {
         let value = if ceil_lo <= 0 && floor_hi >= 0 {
@@ -148,8 +148,11 @@ fn simplest_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), E
     }
     let fl = lo.div_euclid(ld);
     let rl = lo.rem_euclid(ld);
-    let rh = hi.rem_euclid(hd);
-    let reciprocal = simplest_open(hd, rh, ld, rl)?;
+    let reciprocal = if rl == 0 {
+        output(hi.div_euclid(hd) - fl, 1)?
+    } else {
+        simplest_open(hd, hi.rem_euclid(hd), ld, rl)?
+    };
     output(fl * i128::from(reciprocal.1) + i128::from(reciprocal.0), i128::from(reciprocal.1))
 }
 
