@@ -16,13 +16,7 @@ citations:
     locator: missing
     read: none
 validation:
-  - route: O
-    what: "own exact integer augmented HNF and substitution, every i64 step checked; replay_every_row"
-    test: tests/kernel.rs
-  - route: X
-    what: "Fraction rank; kernel residual, dimension and gcd of maximal minors = 1; solvability by rank and determinantal divisors of A and [A | b]; replay_every_row"
-    test: tests/kernel.rs
-  - route: P
-    what: "residuals_translates_and_permuted_equations: A k = 0, A x = b, x + k solves, permuted equations have the same canonical kernel"
-    test: tests/kernel.rs
+  - {route: O, what: "exact augmented HNF and checked substitution; replay_every_row", test: tests/kernel.rs}
+  - {route: X, what: "Fraction rank, residuals, dimension, saturation and solvability by determinantal divisors; replay_every_row", test: tests/kernel.rs}
+  - {route: P, what: "residuals_translates_and_permuted_equations: A k = 0, A x = b, x + k solves, equation permutation invariance", test: tests/kernel.rs}
 types: []
