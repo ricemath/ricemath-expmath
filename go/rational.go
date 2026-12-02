@@ -15,15 +15,12 @@ func FareyNeighbors(p int64, q, n uint32) (a int64, b uint32, c int64, d uint32,
 	if n < q || n > 1<<31 {
 		return 0, 0, 0, 0, &InvalidInputError{"n", "must be in q..=2^31"}
 	}
-	a, b, err = fareyLeft(p, int64(q), int64(n))
-	if err != nil {
-		return 0, 0, 0, 0, err
-	}
-	c, d, err = fareyLeft(-p, int64(q), int64(n))
-	return a, b, -c, d, err
+	a, b = fareyLeft(p, int64(q), int64(n))
+	c, d = fareyLeft(-p, int64(q), int64(n))
+	return a, b, -c, d, nil
 }
 
-func fareyLeft(p, q, n int64) (int64, uint32, error) {
+func fareyLeft(p, q, n int64) (int64, uint32) {
 	oldR, r, oldS, s := p, q, int64(1), int64(0)
 	for r != 0 {
 		k := oldR / r
@@ -39,7 +36,8 @@ func fareyLeft(p, q, n int64) (int64, uint32, error) {
 	}
 	a := (p*b - 1) / q
 	t := (n - b) / q
-	return rationalOutput(big.NewInt(a+t*p), big.NewInt(b+t*q))
+	// Validated p, q and n bound the numerator by 2^62 and denominator by n.
+	return a + t*p, uint32((b + t*q) & (1<<32 - 1))
 }
 
 // SimplestBetween returns dimensionless reduced p/q strictly inside (p1/q1,p2/q2),
@@ -112,7 +110,13 @@ func simplestInterval(lo, ld, hi, hd *big.Int, open bool) (int64, uint32, error)
 	}
 }
 
-func rationalExact[T Float](x T) (*big.Rat, error) {
+func rationalExact[T Float](x T, parameterError error) (*big.Rat, error) {
+	if err := checkFinite("x", x); err != nil {
+		return nil, err
+	}
+	if parameterError != nil {
+		return nil, parameterError
+	}
 	a := float64(abs(x))
 	if a > 0 && (a < 0x1p-30 || a >= 0x1p30) {
 		return nil, &NoValueError{"x is outside the range 2^-30 <= |x| < 2^30"}
@@ -125,13 +129,8 @@ func rationalExact[T Float](x T) (*big.Rat, error) {
 // Errors: InvalidInput for nonfinite x, then max_den outside [1,2^31];
 // NoValue for nonzero |x| outside [2^-30,2^30) or an unrepresentable result.
 func BestRational[T Float](x T, maxDen uint32) (int64, uint32, error) {
-	if err := checkFinite("x", x); err != nil {
-		return 0, 0, err
-	}
-	if maxDen == 0 || maxDen > 1<<31 {
-		return 0, 0, &InvalidInputError{"max_den", "must be in 1..=2^31"}
-	}
-	exact, err := rationalExact(x)
+	parameterError := choose[error](maxDen >= 1 && maxDen <= 1<<31, nil, &InvalidInputError{"max_den", "must be in 1..=2^31"})
+	exact, err := rationalExact(x, parameterError)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -169,16 +168,11 @@ func BestRational[T Float](x T, maxDen uint32) (int64, uint32, error) {
 // Errors: InvalidInput for nonfinite x, then nonfinite tol or tol outside [2^-30,2^30];
 // NoValue for nonzero |x| outside [2^-30,2^30) or an unrepresentable result.
 func RationalWithin[T Float](x, tol T) (int64, uint32, error) {
-	if err := checkFinite("x", x); err != nil {
-		return 0, 0, err
+	parameterError := checkFinite("tol", tol)
+	if parameterError == nil && (tol < 0x1p-30 || tol > 0x1p30) {
+		parameterError = &InvalidInputError{"tol", "must be in [2^-30, 2^30]"}
 	}
-	if err := checkFinite("tol", tol); err != nil {
-		return 0, 0, err
-	}
-	if tol < 0x1p-30 || tol > 0x1p30 {
-		return 0, 0, &InvalidInputError{"tol", "must be in [2^-30, 2^30]"}
-	}
-	exact, err := rationalExact(x)
+	exact, err := rationalExact(x, parameterError)
 	if err != nil {
 		return 0, 0, err
 	}
