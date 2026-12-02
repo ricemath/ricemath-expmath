@@ -631,7 +631,7 @@ pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result
     }
     let (m, rank) = system_form(a, cols, rows)?;
     let width = rows + cols;
-    let mut z = [0; MAXN];
+    let mut z = [0_i64; MAXN];
     for i in 0..rank {
         for j in 0..rows {
             let pivot = rd(&m, ix(width, i, j))?;
