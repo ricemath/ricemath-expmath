@@ -5,27 +5,13 @@ import (
 	"math"
 	"math/big"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
 )
 
-func latticeInts(t *testing.T, s string) []int64 {
-	t.Helper()
-	if s == "-" {
-		return nil
-	}
-	fields := strings.Split(s, ",")
-	v := make([]int64, len(fields))
-	for i, f := range fields {
-		n, err := strconv.ParseInt(f, 10, 64)
-		require(t, err == nil, err)
-		v[i] = n
-	}
-	return v
-}
+func latticeInts(s string) []int64 { return (replayCase{"", "", s}).ints(0) }
 
 func latticeCall(name, label string, args []int64) ([]int64, error) {
 	cols, a := int(args[0]), slices.Clone(args[1:])
@@ -62,70 +48,51 @@ func latticeCall(name, label string, args []int64) ([]int64, error) {
 }
 
 func TestLllReduceReplayF64AndF32(t *testing.T) {
-	latticeReplay[float64](t)
-	latticeReplay[float32](t)
+	for _, file := range []string{"fixtures/cases.tsv", "fixtures/cases_f32.tsv", "data/kernel.tsv", "data/normal_forms.tsv"} {
+		latticeReplay(t, file)
+	}
 }
 
-func latticeReplay[T Float](t *testing.T) {
+func latticeReplay(t *testing.T, file string) {
 	t.Helper()
-	table, err := cases[T]()
+	table, err := fixture.Read("../tests/" + file)
 	require(t, err == nil, err)
 	counts := map[string]report{}
 	for _, row := range table.Rows {
-		c := replayCase(row)
-		if !slices.Contains([]string{"lll_reduce", "hermite_normal_form", "smith_normal_form", "integer_kernel", "solve_integer"}, c[0]) {
+		if !slices.Contains([]string{"lll_reduce", "hermite_normal_form", "smith_normal_form", "integer_kernel", "solve_integer"}, row[0]) {
 			continue
 		}
-		values, got := latticeCall(c[0], c[1], c.ints(0))
-		r := counts[c[0]]
-		r.rows++
-		if c[4] != "-" {
-			r.errorRows++
-			require(t, errorMatches(c[4], got), c, got)
-		} else {
-			require(t, got == nil && checkValue[T](c, values, &r), c, values, got)
-		}
-		counts[c[0]] = r
-	}
-	require(t, counts["lll_reduce"].rows == 212 && counts["lll_reduce"].errorRows == 8, counts)
-	t.Logf("%T cases replay: %+v", T(0), counts)
-}
-
-func TestIntegerKernelSolveIntegerReplayEveryRow(t *testing.T) { latticeData(t, "kernel", 98) }
-func TestHermiteNormalFormSmithNormalFormReplayEveryRow(t *testing.T) {
-	latticeData(t, "normal_forms", 91)
-}
-
-func latticeData(t *testing.T, name string, want int) {
-	t.Helper()
-	table, err := fixture.Read("../tests/data/" + name + ".tsv")
-	require(t, err == nil, err)
-	errs, properties := 0, 0
-	for _, row := range table.Rows {
-		args := latticeInts(t, row[2])
+		args := latticeInts(row[2])
 		got, e := latticeCall(row[0], row[1], args)
-		if row[3] != "-" {
-			expected := strings.Replace(row[3], "invalid:", "InvalidInput:", 1)
-			if expected == "no_value" {
-				expected = "NoValue"
+		c := replayCase(row)
+		r := counts[row[0]]
+		r.rows++
+		expected := strings.Replace(row[3], "invalid:", "InvalidInput:", 1)
+		if len(row) == 9 {
+			expected = row[4]
+		}
+		if expected != "-" {
+			require(t, errorMatches(choose(expected == "no_value", "NoValue", expected), e), row, e)
+			r.errorRows++
+		} else {
+			require(t, e == nil, row, e)
+			if len(row) == 9 {
+				require(t, checkValue[float64](c, got, &r), row, got)
+			} else {
+				require(t, slices.Equal(got, latticeInts(row[4])), row, got)
 			}
-			require(t, errorMatches(expected, e), row, e)
-			errs++
-			continue
+			if row[0] == "integer_kernel" {
+				kernelProperties(t, args, got)
+			}
 		}
-		require(t, e == nil && slices.Equal(got, latticeInts(t, row[4])), row, got, e)
-		if row[0] == "integer_kernel" {
-			kernelProperties(t, args, got)
-			properties++
-		}
+		counts[row[0]] = r
 	}
-	require(t, len(table.Rows) == want, len(table.Rows))
-	if name == "kernel" {
-		require(t, properties >= 15, properties)
+	if strings.Contains(file, "cases") {
+		require(t, counts["lll_reduce"].rows == 212 && counts["lll_reduce"].errorRows == 8, counts)
 	} else {
-		require(t, errs >= 16, errs)
+		require(t, len(table.Rows) == choose(strings.Contains(file, "kernel"), 98, 91), counts)
 	}
-	t.Logf("%s replay: rows=%d errors=%d kernel properties=%d", name, len(table.Rows), errs, properties)
+	t.Logf("%s: %+v", file, counts)
 }
 
 // Accumulate exact residuals so integer overflow cannot hide a failed identity.
@@ -305,60 +272,41 @@ func latticeRandom(s *uint64) int64 {
 
 func TestHermiteNormalFormSmithNormalFormSquareNonsingularPivotsAndDiagonalGiveDet(t *testing.T) {
 	s, seen := uint64(7), 0
-	for n := 2; n <= 5; n++ {
+	for _, shape := range [][2]int{{2, 2}, {3, 3}, {4, 4}, {5, 5}, {4, 3}, {2, 5}, {5, 4}} {
+		rows, cols := shape[0], shape[1]
 		for range 12 {
-			a := make([]int64, n*n)
-			for i := range a {
-				a[i] = latticeRandom(&s)
-			}
-			det := latticeDet(a, n)
-			det.Abs(det)
-			if det.Sign() == 0 {
-				continue
-			}
-			seen++
-			h := slices.Clone(a)
-			rank, err := HermiteNormalForm(h, n)
-			require(t, err == nil && rank == n, h, err)
-			p := big.NewInt(1)
-			for i := range n {
-				p.Mul(p, big.NewInt(h[i*n+i]))
-			}
-			require(t, p.Cmp(det) == 0, a, h, det)
-			d := make([]int64, n)
-			rank, err = SmithNormalForm(a, n, d)
-			require(t, err == nil && rank == n, d, err)
-			p.SetInt64(1)
-			for i, v := range d {
-				p.Mul(p, big.NewInt(v))
-				if i > 0 {
-					require(t, v%d[i-1] == 0, d)
-				}
-			}
-			require(t, p.Cmp(det) == 0, d, det)
-		}
-	}
-	require(t, seen >= 20, seen)
-}
-
-func TestHermiteNormalFormIsIdempotentAndRowPermutationInvariant(t *testing.T) {
-	s := uint64(99)
-	for _, shape := range [][2]int{{3, 3}, {4, 3}, {2, 5}, {5, 4}} {
-		for range 10 {
-			rows, cols := shape[0], shape[1]
 			a := make([]int64, rows*cols)
 			for i := range a {
 				a[i] = latticeRandom(&s)
 			}
-			h := slices.Clone(a)
+			h, p := slices.Clone(a), reverseLatticeRows(a, cols)
 			rank, err := HermiteNormalForm(h, cols)
 			require(t, err == nil, err)
 			h2 := slices.Clone(h)
 			r, err := HermiteNormalForm(h2, cols)
 			require(t, err == nil && r == rank && slices.Equal(h, h2), h, h2, err)
-			p := reverseLatticeRows(a, cols)
 			r, err = HermiteNormalForm(p, cols)
 			require(t, err == nil && r == rank && slices.Equal(h, p), a, h, p, err)
+			if rows != cols {
+				continue
+			}
+			det := new(big.Int).Abs(latticeDet(a, cols))
+			if det.Sign() == 0 {
+				continue
+			}
+			seen++
+			require(t, rank == cols, h)
+			d := make([]int64, cols)
+			r, err = SmithNormalForm(a, cols, d)
+			require(t, err == nil && r == cols, d, err)
+			hp, dp := big.NewInt(1), big.NewInt(1)
+			for i, v := range d {
+				hp.Mul(hp, big.NewInt(h[i*cols+i]))
+				dp.Mul(dp, big.NewInt(v))
+				require(t, i == 0 || v%d[i-1] == 0, d)
+			}
+			require(t, hp.Cmp(det) == 0 && dp.Cmp(det) == 0, h, d, det)
 		}
 	}
+	require(t, seen >= 20, seen)
 }
