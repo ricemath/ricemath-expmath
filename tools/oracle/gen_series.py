@@ -46,34 +46,6 @@ def oracle(f: list[float], kind: str) -> list:
     return values
 
 
-def model(f: list[float], kind: str, t: type) -> list:
-    """Measure rounding in the prescribed recurrence, using numpy scalars throughout."""
-    a = [t(v) for v in f]
-    if kind == "reciprocal":
-        g = [t(1) / a[0]]
-    elif kind == "exp":
-        g = [t(np.exp(a[0]))]
-    else:
-        g = [t(np.log(a[0]))]
-    for i in range(1, len(f)):
-        s = t(0)
-        for k in range(1, i if kind == "log" else i + 1):
-            if kind == "reciprocal":
-                term = a[k] * g[i - k]
-            elif kind == "exp":
-                term = (t(k) * a[k]) * g[i - k]
-            else:
-                term = (t(k) * g[k]) * a[i - k]
-            s = s + term
-        if kind == "reciprocal":
-            g.append(-s / a[0])
-        elif kind == "exp":
-            g.append(s / t(i))
-        else:
-            g.append((a[i] - s / t(i)) / a[0])
-    return g
-
-
 def generate(t: type, date: str) -> str:
     """Return a complete file; k is a power of two at least 16 and four model errors."""
     cases = [
@@ -103,7 +75,31 @@ def generate(t: type, date: str) -> str:
         fn = f"series_{kind}"
         for case, raw in cases:
             f = [float(t(v)) for v in raw]
-            o, g = oracle(f, kind), model(f, kind, t)
+            o = oracle(f, kind)
+            # Independent numpy-scalar model of the prescribed recurrence.
+            a = [t(v) for v in f]
+            if kind == "reciprocal":
+                g = [t(1) / a[0]]
+            elif kind == "exp":
+                g = [t(np.exp(a[0]))]
+            else:
+                g = [t(np.log(a[0]))]
+            for i in range(1, len(f)):
+                s = t(0)
+                for k in range(1, i if kind == "log" else i + 1):
+                    if kind == "reciprocal":
+                        term = a[k] * g[i - k]
+                    elif kind == "exp":
+                        term = (t(k) * a[k]) * g[i - k]
+                    else:
+                        term = (t(k) * g[k]) * a[i - k]
+                    s = s + term
+                if kind == "reciprocal":
+                    g.append(-s / a[0])
+                elif kind == "exp":
+                    g.append(s / t(i))
+                else:
+                    g.append((a[i] - s / t(i)) / a[0])
             matrix = linalg.toeplitz(f, [f[0], *[0.0] * (len(f) - 1)])
             operation = {
                 "reciprocal": linalg.inv,
