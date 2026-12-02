@@ -129,13 +129,7 @@ fn bezout_right(p: i64, q: u32) -> (i128, i128) {
 }
 
 fn simplest_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let fl = lo.div_euclid(ld);
-    let fh = hi.div_euclid(hd);
-    if fl < fh { return output(fl + 1, 1); }
-    let rl = lo.rem_euclid(ld);
-    let rh = hi.rem_euclid(hd);
-    let reciprocal = simplest_open(hd, rh, ld, rl)?;
-    output(fl * i128::from(reciprocal.1) + i128::from(reciprocal.0), i128::from(reciprocal.1))
+    simplest_between_cf(lo, ld, hi, hd)
 }
 
 /// The upper magnitude bound, `2^30`, exactly representable in both float types.
