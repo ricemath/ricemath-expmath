@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -12,7 +13,7 @@ import (
 
 func docsRead(t *testing.T, path string) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,6 +68,11 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	if marked != 2 {
 		t.Fatalf("marked examples: got %d, want 2", marked)
 	}
+	docsCheckOutput(t, doc, output)
+}
+
+func docsCheckOutput(t *testing.T, doc string, output []string) {
+	t.Helper()
 	marker := "<!-- expected output of go/example_test.go -->\n```text\n"
 	prefix, rest, found := strings.Cut(doc, marker)
 	if !found {
