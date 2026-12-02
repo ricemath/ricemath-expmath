@@ -1,0 +1,26 @@
+name: farey
+module: rational
+status: implemented
+row: EXPMATH-FAREY-NEIGHBORS-AND-SIMPLEST-BETWEEN
+functions: [farey_neighbors, simplest_between]
+signatures: |
+  pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<((i64, u32), (i64, u32)), Error>
+  pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32), Error>
+summary: "Farey neighbors with denominator bound and simplest fraction strictly between endpoints"
+fixture: ../data/farey.tsv farey_neighbors
+formula: "Extended Euclid determinant-one neighbors; simplest fraction by integer interval and reciprocal descent"
+range_note: "reduced p/q, |p| <= 2^31, q <= n <= 2^31; endpoints ordered, magnitudes <= 2^31"
+citations:
+  - source: "Continued fractions and Farey neighbors; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "exact Fraction oracle following the specified integer methods"
+    test: tests/farey.rs
+  - route: X
+    what: "brute force over denominators up to the stated bound"
+    test: tests/farey.rs
+  - route: P
+    what: "determinant identities, denominator minimality, strict interval and negated endpoint symmetry"
+    test: tests/farey.rs
