@@ -5,6 +5,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "capi/src/lib.rs"
@@ -49,7 +50,7 @@ COMMENT = """/*
  */"""
 
 
-def fail(line: int, text: str) -> None:
+def fail(line: int, text: str) -> NoReturn:
     """Reject unsupported syntax with its source location and text."""
     message = f"capi/src/lib.rs:{line}: unsupported or duplicate declaration: {text}"
     raise ValueError(message)
@@ -73,7 +74,6 @@ def block(lines: list[str], start: int) -> int:
         if opened and depth == 0:
             return end
     fail(start + 1, lines[start])
-    return start
 
 
 def macro(lines: list[str], start: int, end: int, name: str) -> None:
@@ -151,7 +151,7 @@ def exports(text: str, line: int, names: set[str]) -> list[str]:
     except ValueError:
         fail(line, text)
     output = [f"/* {sentence} */"]
-    for name, num in [(first, "double"), *([(second, "float")] if second else [])]:
+    for name, num in ((first, "double"), *(((second, "float"),) if second else ())):
         if not re.fullmatch(r"rm_expmath_\w+", name):
             fail(line, text)
         claim(name, names, line, text)
