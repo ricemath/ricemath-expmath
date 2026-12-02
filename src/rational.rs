@@ -62,11 +62,18 @@ type FareyPair = (Fraction, Fraction);
 /// assert_eq!(farey_neighbors(2, 5, 10), Ok(((3, 7), (1, 2))));
 /// ```
 pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
-    if q == 0 { return Err(invalid("q", "must be positive")); }
-    if p.unsigned_abs() > (1_u64 << 31) || gcd(i128::from(p), i128::from(q)) != 1 {
-        return Err(invalid("p", "must be reduced and have magnitude at most 2^31"));
+    if q == 0 {
+        return Err(invalid("q", "must be positive"));
     }
-    if n < q || n > (1 << 31) { return Err(invalid("n", "must be in q..=2^31")); }
+    if p.unsigned_abs() > (1_u64 << 31) || gcd(i128::from(p), i128::from(q)) != 1 {
+        return Err(invalid(
+            "p",
+            "must be reduced and have magnitude at most 2^31",
+        ));
+    }
+    if n < q || n > (1 << 31) {
+        return Err(invalid("n", "must be in q..=2^31"));
+    }
     let (a, b) = bezout_left(p, q);
     let t = (i128::from(n) - b) / i128::from(q);
     let left = output(a + t * i128::from(p), b + t * i128::from(q))?;
@@ -88,11 +95,22 @@ pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
 /// assert_eq!(simplest_between(1, 3, 1, 2), Ok((2, 5)));
 /// ```
 pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32), Error> {
-    if q1 == 0 { return Err(invalid("q1", "must be positive")); }
-    if q2 == 0 { return Err(invalid("q2", "must be positive")); }
-    if p1.unsigned_abs() > (1_u64 << 31) { return Err(invalid("p1", "magnitude must be at most 2^31")); }
-    if p2.unsigned_abs() > (1_u64 << 31) || i128::from(p1) * i128::from(q2) >= i128::from(p2) * i128::from(q1) {
-        return Err(invalid("p2", "must define a larger endpoint and magnitude at most 2^31"));
+    if q1 == 0 {
+        return Err(invalid("q1", "must be positive"));
+    }
+    if q2 == 0 {
+        return Err(invalid("q2", "must be positive"));
+    }
+    if p1.unsigned_abs() > (1_u64 << 31) {
+        return Err(invalid("p1", "magnitude must be at most 2^31"));
+    }
+    if p2.unsigned_abs() > (1_u64 << 31)
+        || i128::from(p1) * i128::from(q2) >= i128::from(p2) * i128::from(q1)
+    {
+        return Err(invalid(
+            "p2",
+            "must define a larger endpoint and magnitude at most 2^31",
+        ));
     }
     let q1 = i128::from(q1);
     let q2 = i128::from(q2);
@@ -104,7 +122,9 @@ pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32)
 
 fn gcd(mut a: i128, mut b: i128) -> i128 {
     a = a.abs();
-    while b != 0 { (a, b) = (b, a.rem_euclid(b)); }
+    while b != 0 {
+        (a, b) = (b, a.rem_euclid(b));
+    }
     a
 }
 
@@ -298,14 +318,29 @@ fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u
     let fh = hi.div_euclid(hd);
     if fl < fh {
         let ceil_lo = fl + i128::from(lo.rem_euclid(ld) != 0);
-        let candidate = if ceil_lo <= 0 && fh >= 0 { 0 } else if fh < 0 { fh } else { ceil_lo };
+        let candidate = if ceil_lo <= 0 && fh >= 0 {
+            0
+        } else if fh < 0 {
+            fh
+        } else {
+            ceil_lo
+        };
         return output(candidate, 1);
     }
     let rl = lo.rem_euclid(ld);
     let rh = hi.rem_euclid(hd);
-    if rl == 0 { return output(fl, 1); }
-    let inner = if rh == 0 { simplest_positive_unbounded(ld, rl)? } else { simplest_positive_open(hd, rh, ld, rl)? };
-    output(fl * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
+    if rl == 0 {
+        return output(fl, 1);
+    }
+    let inner = if rh == 0 {
+        simplest_positive_unbounded(ld, rl)?
+    } else {
+        simplest_positive_open(hd, rh, ld, rl)?
+    };
+    output(
+        fl * i128::from(inner.1) + i128::from(inner.0),
+        i128::from(inner.1),
+    )
 }
 
 fn simplest_positive_unbounded(n: i128, d: i128) -> Result<(i64, u32), Error> {
@@ -315,10 +350,21 @@ fn simplest_positive_unbounded(n: i128, d: i128) -> Result<(i64, u32), Error> {
 fn simplest_positive_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
     let fl = lo.div_euclid(ld);
     let fh = hi.div_euclid(hd);
-    if fl < fh { return output(fl + 1, 1); }
+    if fl < fh {
+        return output(fl + 1, 1);
+    }
     let rl = lo.rem_euclid(ld);
     let rh = hi.rem_euclid(hd);
-    if rl == 0 { return output(fl + 1, 1); }
-    let inner = if rh == 0 { simplest_positive_unbounded(ld, rl)? } else { simplest_positive_open(hd, rh, ld, rl)? };
-    output(fl * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
+    if rl == 0 {
+        return output(fl + 1, 1);
+    }
+    let inner = if rh == 0 {
+        simplest_positive_unbounded(ld, rl)?
+    } else {
+        simplest_positive_open(hd, rh, ld, rl)?
+    };
+    output(
+        fl * i128::from(inner.1) + i128::from(inner.0),
+        i128::from(inner.1),
+    )
 }
