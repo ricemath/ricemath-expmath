@@ -1,7 +1,6 @@
 package expmath
 
 import (
-	"errors"
 	"math"
 	"math/big"
 	"slices"
@@ -48,18 +47,19 @@ func latticeCall(name, label string, args []int64) ([]int64, error) {
 }
 
 func TestLllReduceReplayF64AndF32(t *testing.T) {
-	for _, file := range []string{"fixtures/cases.tsv", "fixtures/cases_f32.tsv"} {
-		latticeReplay(t, file)
-	}
+	latticeReplay[float64](t, "fixtures/cases.tsv")
+	latticeReplay[float32](t, "fixtures/cases_f32.tsv")
 }
 
-func TestIntegerKernelSolveIntegerReplayEveryRow(t *testing.T) { latticeReplay(t, "data/kernel.tsv") }
+func TestIntegerKernelSolveIntegerReplayEveryRow(t *testing.T) {
+	latticeReplay[float64](t, "data/kernel.tsv")
+}
 
 func TestHermiteNormalFormSmithNormalFormReplayEveryRow(t *testing.T) {
-	latticeReplay(t, "data/normal_forms.tsv")
+	latticeReplay[float64](t, "data/normal_forms.tsv")
 }
 
-func latticeReplay(t *testing.T, file string) {
+func latticeReplay[T Float](t *testing.T, file string) {
 	t.Helper()
 	table, err := fixture.Read("../tests/" + file)
 	require(t, err == nil, err)
@@ -83,7 +83,7 @@ func latticeReplay(t *testing.T, file string) {
 		} else {
 			require(t, e == nil, row, e)
 			if len(row) == 9 {
-				require(t, checkValue[float64](c, got, &r), row, got)
+				require(t, checkValue[T](c, got, &r), row, got)
 			} else {
 				require(t, slices.Equal(got, latticeInts(row[4])), row, got)
 			}
@@ -255,26 +255,19 @@ func TestLllReduceRoutePIdentityAndIdempotent(t *testing.T) {
 
 func TestLllReduceRoutePErrors(t *testing.T) {
 	for _, c := range []struct {
-		b    []int64
-		dim  int
-		name string
+		args []int64
+		want string
 	}{
-		{[]int64{1, 2, 2, 4}, 2, ""},
-		{[]int64{1, 2}, 0, "dim"},
-		{[]int64{1<<20 + 1, 0}, 2, "basis"},
-		{nil, 9, "dim"},
-		{nil, 1, "basis"},
-		{[]int64{1, 2, 3}, 2, "basis"},
-		{[]int64{math.MinInt64}, 1, "basis"},
+		{[]int64{2, 1, 2, 2, 4}, "NoValue"},
+		{[]int64{0, 1, 2}, "InvalidInput:dim"},
+		{[]int64{2, 1<<20 + 1, 0}, "InvalidInput:basis"},
+		{[]int64{9}, "InvalidInput:dim"},
+		{[]int64{1}, "InvalidInput:basis"},
+		{[]int64{2, 1, 2, 3}, "InvalidInput:basis"},
+		{[]int64{1, math.MinInt64}, "InvalidInput:basis"},
 	} {
-		_, err := LllReduce(c.b, c.dim)
-		if c.name == "" {
-			var no *NoValueError
-			require(t, errors.As(err, &no), err)
-		} else {
-			var invalid *InvalidInputError
-			require(t, errors.As(err, &invalid) && invalid.Name == c.name, c, err)
-		}
+		_, err := latticeCall("lll_reduce", "", c.args)
+		require(t, errorMatches(c.want, err), c, err)
 	}
 }
 
