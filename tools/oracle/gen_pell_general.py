@@ -101,9 +101,11 @@ def main() -> None:
         (2, LIMIT, 1), (2, 1, LIMIT), (LIMIT, LIMIT, LIMIT),
         ((1 << 62) + 1, 1, 1), (661, 1, 1), (661, 1, 0),
         (0, 0, 0), (1, 1, 1), (4, 1, 0), (2, 1, 0))]
-    lines = [f"# generator: tools/oracle/gen_pell_general.py 1.0; python {platform.python_version()}; date {date}",
+    lines = [("# generator: tools/oracle/gen_pell_general.py 1.0; "
+              f"python {platform.python_version()}; date {date}"),
              "# precision: exact Python integers; no numerical packages used",
-             "# O convergents; X exhaustive y <= y1 (offset elimination for large y1); next norm identity",
+             "# O convergents; X exhaustive y <= y1 (offset elimination for large y1)",
+             "# successors: exact multiplication and independent norm identity",
              "# all integer rows exact; scale=0, k=0; x absent after generator cross-check",
              "function\tcase\targs\tindex\terror\to\tscale\tk\tx"]
     for fn, cases in (("pell_general", general), ("pell_general_next", successors)):

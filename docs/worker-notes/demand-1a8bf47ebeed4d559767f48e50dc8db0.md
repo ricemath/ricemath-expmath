@@ -3,3 +3,4 @@ I will start with missing-function tests, then generate exact integer fixtures w
 I will verify the focused Rust tests and the declared gate, keeping protected shared files unchanged.
 
 Missing-function failure verified; implementing checked convergents and solution-class multiplication next.
+Implementation and initial focused tests pass; generator created exact data, using exhaustive offset elimination for large bounds. Added fixture replay and direct small-y completeness tests.
