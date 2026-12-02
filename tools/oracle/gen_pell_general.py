@@ -1,33 +1,27 @@
 """Generate exact generalized Pell fixtures, independently checking every solution."""
 
 import argparse
+import importlib
 import math
 import platform
+import sys
+from importlib.metadata import version
+from itertools import chain
+from operator import itemgetter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+fm = importlib.import_module("formulas")
 LIMIT = (1 << 64) - 1
 
 
 def convergents(n: int) -> list[tuple[int, int]]:
     """Route O: square-root periods followed by one or two periods of convergents."""
-    root = math.isqrt(n)
-    m, d, a = 0, 1, root
-    terms = []
-    while True:
-        m = d * a - m
-        d = (n - m * m) // d
-        a = (root + m) // d
-        terms.append(a)
-        if a == 2 * root:
-            break
-    terms *= 2 if len(terms) % 2 else 1
-    p2, q2, p1, q1 = 0, 1, 1, 0
-    pairs = []
-    for a in [root, *terms[:-1]]:
-        p, q = a * p1 + p2, a * q1 + q2
-        pairs.append((p, q))
-        p2, q2, p1, q1 = p1, q1, p, q
-    return pairs
+    root, period, terms = fm.sqrt_cf_exact(n, 10**9)
+    terms *= 2 if period % 2 else 1
+    terms = [root, *terms[:-1]]
+    fractions = (fm.cf_fraction(terms[:end]) for end in range(1, len(terms) + 1))
+    return [(value.numerator, value.denominator) for value in fractions]
 
 
 def brute(n: int, c: int, bound: int) -> list[tuple[int, int]]:
@@ -53,16 +47,15 @@ def brute(n: int, c: int, bound: int) -> list[tuple[int, int]]:
                     pairs.append((root * y + t, y))
     return sorted({(x, y) for x, y in pairs
                    if x >= 1 and x * x - n * y * y == c and math.gcd(x, y) == 1},
-                  key=lambda pair: pair[1])
+                  key=itemgetter(1))
 
 
 def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
     """Check validation order, exact O against X, and representability."""
-    n = args[0]
+    n, c, slots = args
     if n < 2 or math.isqrt(n) ** 2 == n:
         return "invalid:n", []
     if fn == "pell_general":
-        _, c, slots = args
         if c == 0 or c * c >= n:
             return "invalid:c", []
     elif args[2] == 0:
@@ -74,7 +67,7 @@ def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
     if fn == "pell_general":
         pairs = [(x, y) for x, y in candidates if x * x - n * y * y == c]
         assert pairs == brute(n, c, y1), (n, c, pairs)
-        return "-", [len(pairs), *(value for pair in pairs[:slots] for value in pair)]
+        return "-", [len(pairs), *chain.from_iterable(pairs[:slots])]
     _, x, y = args
     # Multiply in the quadratic ring; X checks the norm independently.
     nx, ny = x * x1 + n * y * y1, x * y1 + y * x1
@@ -103,7 +96,8 @@ def main() -> None:
         (0, 0, 0), (1, 1, 1), (4, 1, 0), (2, 1, 0))]
     lines = [("# generator: tools/oracle/gen_pell_general.py 1.0; "
               f"python {platform.python_version()}; date {date}"),
-             "# precision: exact Python integers; no numerical packages used",
+             f"# mpmath {version('mpmath')}; numpy {version('numpy')}; scipy {version('scipy')}",
+             "# precision: exact Python integers; numerical packages unused by these routes",
              "# O convergents; X exhaustive y <= y1 (offset elimination for large y1)",
              "# successors: exact multiplication and independent norm identity",
              "# all integer rows exact; scale=0, k=0; x absent after generator cross-check",

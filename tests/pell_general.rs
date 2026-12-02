@@ -58,17 +58,12 @@ fn residual(n: u64, x: u64, y: u64, c: i64) {
 #[test]
 fn validation_order_and_overflow() {
     for n in [0, 1, 4, u64::from(u32::MAX).pow(2)] {
-        if n.isqrt().pow(2) != n && n >= 2 {
-            continue;
+        for result in [
+            pell_general(n, 0, &mut []).map(|_| ()),
+            pell_general_next(n, 0, 0).map(|_| ()),
+        ] {
+            assert!(matches!(result, Err(Error::InvalidInput { name: "n", .. })));
         }
-        assert!(matches!(
-            pell_general(n, 0, &mut []),
-            Err(Error::InvalidInput { name: "n", .. })
-        ));
-        assert!(matches!(
-            pell_general_next(n, 0, 0),
-            Err(Error::InvalidInput { name: "n", .. })
-        ));
     }
     for c in [0, 2, -2, i64::MIN, i64::MAX] {
         assert!(matches!(
@@ -80,18 +75,13 @@ fn validation_order_and_overflow() {
         pell_general_next(661, 1, 0),
         Err(Error::InvalidInput { name: "y", .. })
     ));
-    assert!(matches!(
-        pell_general(661, 1, &mut []),
-        Err(Error::NoValue { .. })
-    ));
-    assert!(matches!(
-        pell_general_next(661, 1, 1),
-        Err(Error::NoValue { .. })
-    ));
-    assert!(matches!(
-        pell_general_next(u64::MAX, u64::MAX, u64::MAX),
-        Err(Error::NoValue { .. })
-    ));
+    for result in [
+        pell_general(661, 1, &mut []).map(|_| ()),
+        pell_general_next(661, 1, 1).map(|_| ()),
+        pell_general_next(u64::MAX, u64::MAX, u64::MAX).map(|_| ()),
+    ] {
+        assert!(matches!(result, Err(Error::NoValue { .. })));
+    }
 }
 
 #[test]
