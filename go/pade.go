@@ -41,6 +41,10 @@ func Pade[T Float](c []T, num []T, den []T, work []T) error {
 	if err := padeEliminate(matrix, m, width); err != nil {
 		return err
 	}
+	return padeCoefficients(c, num, den, matrix, m, width)
+}
+
+func padeCoefficients[T Float](c, num, den, matrix []T, m, width int) error {
 	for i := m - 1; i >= 0; i-- {
 		s := matrix[i*width+m]
 		for j := i + 2; j < len(den); j++ {
