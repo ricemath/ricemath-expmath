@@ -232,7 +232,7 @@ macro_rules! export_single {
         /// # Safety
         /// Non-null pointers must be aligned and valid for their lengths (outputs writable).
         /// Buffers and output values must not overlap, and their sizes must fit in `isize`.
-        /// Null pointers are rejected, including for zero lengths. No concurrent access to outputs.
+        /// Null data pointers are rejected, including for zero lengths. No concurrent access to outputs.
         /// Output buffers may contain a prefix after a core error; scalar outputs stay unchanged.
         /// `detail` is null, or aligned and valid for a write of one struct, and it does not
         /// overlap another argument. Use one struct for each call in progress.
@@ -514,7 +514,14 @@ mod tests {
     fn detail_layout() {
         use core::mem::{offset_of, size_of};
         check! { size_of::<RmExpmathErrorDetail>(), 208 };
-        check! { [ offset_of!(RmExpmathErrorDetail, code), offset_of!(RmExpmathErrorDetail, set), offset_of!(RmExpmathErrorDetail, expected), offset_of!(RmExpmathErrorDetail, found), offset_of!(RmExpmathErrorDetail, index), offset_of!(RmExpmathErrorDetail, expected_value), offset_of!(RmExpmathErrorDetail, found_value), offset_of!(RmExpmathErrorDetail, field), offset_of!(RmExpmathErrorDetail, reason) ], [0, 4, 8, 16, 24, 32, 40, 48, 80] };
+        check! {
+            [offset_of!(RmExpmathErrorDetail, code), offset_of!(RmExpmathErrorDetail, set),
+             offset_of!(RmExpmathErrorDetail, expected), offset_of!(RmExpmathErrorDetail, found),
+             offset_of!(RmExpmathErrorDetail, index), offset_of!(RmExpmathErrorDetail, expected_value),
+             offset_of!(RmExpmathErrorDetail, found_value), offset_of!(RmExpmathErrorDetail, field),
+             offset_of!(RmExpmathErrorDetail, reason)],
+            [0, 4, 8, 16, 24, 32, 40, 48, 80]
+        };
         check! { [ RM_EXPMATH_DETAIL_EXPECTED, RM_EXPMATH_DETAIL_FOUND, RM_EXPMATH_DETAIL_INDEX, RM_EXPMATH_DETAIL_EXPECTED_VALUE, RM_EXPMATH_DETAIL_FOUND_VALUE ], [1, 2, 4, 8, 16] };
     }
     macro_rules! float_details {
