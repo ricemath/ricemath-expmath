@@ -77,7 +77,7 @@ def model(f: list[float], kind: str, t: type) -> list:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
-    args = parser.parse_args()
+    date = parser.parse_args().date
     dest = Path(__file__).resolve().parents[2] / "tests" / "data"
     with mp.workdps(60):
         for t, name in ((np.float64, "series.tsv"), (np.float32, "series_f32.tsv")):
@@ -92,7 +92,7 @@ if __name__ == "__main__":
             ]
             eps = float(np.finfo(t).eps)
             rows = [
-                f"# tools/oracle/gen_series.py version 1.0; date {args.date}; precision 60 digits",
+                f"# tools/oracle/gen_series.py version 1.0; date {date}; precision 60 digits",
                 (
                     f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
                     f"numpy {np.__version__}; scipy {scipy.__version__}; type {t.__name__}"
