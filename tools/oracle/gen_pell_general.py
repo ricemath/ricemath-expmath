@@ -93,13 +93,13 @@ def main() -> None:
     general += [(13, c, slots) for c in (-3, 3) for slots in (0, 1, 2, 8)]
     general += [(n, c, 8) for n, c in (
         ((1 << 62) + 1, -1), ((1 << 62) + 1, 1), (LIMIT, 1),
-        (661, 1), (991, -1), (0, 0), (1, 1), (4, 1), (2, 0),
+        (661, 1), (991, -1), (6582, 1), (6582, -1), (0, 0), (1, 1), (4, 1), (2, 0),
         (2, 2), (2, -2), (13, -(1 << 63)), (13, (1 << 63) - 1))]
     successors = [(n, x, y) for n in (2, 3, 5, 7, 13) for x, y in brute(n, 1, 100)]
     successors += [(n, x, y) for n, x, y in (
         (2, 1, 1), (13, 7, 2), (13, 137, 38), (2, 0, 1),
         (2, LIMIT, 1), (2, 1, LIMIT), (LIMIT, LIMIT, LIMIT),
-        ((1 << 62) + 1, 1, 1), (661, 1, 1), (661, 1, 0),
+        ((1 << 62) + 1, 1, 1), (661, 1, 1), (6582, 1, 1), (661, 1, 0),
         (0, 0, 0), (1, 1, 1), (4, 1, 0), (2, 1, 0))]
     lines = [("# generator: tools/oracle/gen_pell_general.py 1.0; "
               f"python {platform.python_version()}; date {date}"),
