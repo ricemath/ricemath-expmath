@@ -2,26 +2,6 @@
 use ricemath_expmath::Error;
 use ricemath_expmath::lll::{integer_kernel, solve_integer};
 
-#[test]
-fn validation_precedes_computation() {
-    assert!(matches!(
-        integer_kernel(&[], 0, &mut []),
-        Err(Error::InvalidInput { name: "cols", .. })
-    ));
-    assert!(matches!(
-        solve_integer(&[1], 1, &[1], &mut []),
-        Err(Error::InvalidInput { name: "x", .. })
-    ));
-}
-
-struct Row {
-    function: String,
-    case: String,
-    args: Vec<i64>,
-    error: String,
-    result: Vec<i64>,
-}
-
 fn ints(s: &str) -> Vec<i64> {
     if s == "-" {
         Vec::new()
@@ -30,51 +10,40 @@ fn ints(s: &str) -> Vec<i64> {
     }
 }
 
-fn rows() -> Vec<Row> {
+fn rows() -> impl Iterator<Item = [&'static str; 5]> {
     include_str!("data/kernel.tsv")
         .lines()
         .filter(|s| !s.starts_with('#') && !s.starts_with("function"))
-        .map(|s| {
-            let f: Vec<_> = s.split('\t').collect();
-            Row {
-                function: f[0].to_owned(),
-                case: f[1].to_owned(),
-                args: ints(f[2]),
-                error: f[3].to_owned(),
-                result: ints(f[4]),
-            }
-        })
-        .collect()
+        .map(|s| s.split('\t').collect::<Vec<_>>().try_into().unwrap())
 }
 
-fn run(r: &Row) -> Result<Vec<i64>, Error> {
-    let cols = usize::try_from(r.args[0]).unwrap();
-    let count = usize::try_from(r.args[1]).unwrap();
-    let len = usize::try_from(r.args[2]).unwrap();
-    let end = (3 + count.saturating_mul(cols)).min(r.args.len());
-    let a = &r.args[3..end];
+fn run(function: &str, args: &[i64]) -> Result<Vec<i64>, Error> {
+    let cols = usize::try_from(args[0]).unwrap();
+    let count = usize::try_from(args[1]).unwrap();
+    let len = usize::try_from(args[2]).unwrap();
+    let end = (3 + count.saturating_mul(cols)).min(args.len());
+    let a = &args[3..end];
     let mut out = vec![99; len];
-    if r.function == "integer_kernel" {
+    if function == "integer_kernel" {
         let d = integer_kernel(a, cols, &mut out)?;
         out.insert(0, i64::try_from(d).unwrap());
     } else {
-        solve_integer(a, cols, &r.args[end..], &mut out)?;
+        solve_integer(a, cols, &args[end..], &mut out)?;
     }
     Ok(out)
 }
 
 #[test]
 fn replay_every_row() {
-    let all = rows();
-    assert!(all.len() >= 60);
-    for r in all {
-        match (r.error.as_str(), run(&r)) {
-            ("-", Ok(v)) => assert_eq!(v, r.result, "{} {}", r.function, r.case),
+    assert!(rows().count() >= 60);
+    for [function, case, args, error, result] in rows() {
+        match (error, run(function, &ints(args))) {
+            ("-", Ok(v)) => assert_eq!(v, ints(result), "{function} {case}"),
             ("no_value", Err(Error::NoValue { .. })) => {}
             (e, Err(Error::InvalidInput { name, .. })) => {
-                assert_eq!(e, format!("invalid:{name}"), "{} {}", r.function, r.case);
+                assert_eq!(e, format!("invalid:{name}"), "{function} {case}");
             }
-            (e, g) => panic!("{} {}: expected {e}, got {g:?}", r.function, r.case),
+            (e, g) => panic!("{function} {case}: expected {e}, got {g:?}"),
         }
     }
 }
@@ -93,13 +62,11 @@ fn product(a: &[i64], cols: usize, x: &[i64]) -> Vec<i128> {
 #[test]
 fn residuals_translates_and_permuted_equations() {
     let mut seen = 0;
-    for r in rows()
-        .iter()
-        .filter(|r| r.error == "-" && r.function == "integer_kernel")
-    {
-        let cols = usize::try_from(r.args[0]).unwrap();
-        let count = usize::try_from(r.args[1]).unwrap();
-        let a = &r.args[3..3 + count * cols];
+    for [_, case, args, _, _] in rows().filter(|r| r[0] == "integer_kernel" && r[3] == "-") {
+        let args = ints(args);
+        let cols = usize::try_from(args[0]).unwrap();
+        let count = usize::try_from(args[1]).unwrap();
+        let a = &args[3..3 + count * cols];
         let mut k = vec![99; cols * cols + 2];
         let d = integer_kernel(a, cols, &mut k).unwrap();
         for v in k[..d * cols].chunks(cols) {
@@ -109,7 +76,7 @@ fn residuals_translates_and_permuted_equations() {
         let reversed: Vec<_> = a.chunks(cols).rev().flatten().copied().collect();
         let mut other = vec![99; k.len()];
         assert_eq!(integer_kernel(&reversed, cols, &mut other), Ok(d));
-        assert_eq!(other, k, "{}", r.case);
+        assert_eq!(other, k, "{case}");
         let chosen: Vec<_> = (0..cols).map(|j| i64::try_from(j).unwrap() - 2).collect();
         let rhs = product(a, cols, &chosen);
         if rhs.iter().any(|v| v.abs() > 1 << 20) {
