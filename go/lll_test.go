@@ -273,8 +273,13 @@ func TestLllReduceRoutePErrors(t *testing.T) {
 		dim  int
 		name string
 	}{
-		{[]int64{1, 2, 2, 4}, 2, ""}, {[]int64{1, 2}, 0, "dim"}, {[]int64{1<<20 + 1, 0}, 2, "basis"},
-		{nil, 9, "dim"}, {nil, 1, "basis"}, {[]int64{1, 2, 3}, 2, "basis"}, {[]int64{math.MinInt64}, 1, "basis"},
+		{[]int64{1, 2, 2, 4}, 2, ""},
+		{[]int64{1, 2}, 0, "dim"},
+		{[]int64{1<<20 + 1, 0}, 2, "basis"},
+		{nil, 9, "dim"},
+		{nil, 1, "basis"},
+		{[]int64{1, 2, 3}, 2, "basis"},
+		{[]int64{math.MinInt64}, 1, "basis"},
 	} {
 		_, err := LllReduce(c.b, c.dim)
 		if c.name == "" {
