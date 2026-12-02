@@ -138,7 +138,7 @@ func QuadraticCf(p, q int64, d uint64, terms []int64) (int, int, error) {
 		return 0, 0, &InvalidInputError{"p", "must have magnitude at most 2^20"}
 	}
 	// The checked d bound makes both signed conversions exact.
-	di, si := int64(d), int64(root)
+	di, si := new(big.Int).SetUint64(d).Int64(), new(big.Int).SetUint64(root).Int64()
 	if (di-p*p)%q != 0 {
 		return 0, 0, &InvalidInputError{"q", "must divide d - p*p"}
 	}
