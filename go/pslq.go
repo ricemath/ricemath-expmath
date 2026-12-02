@@ -76,7 +76,9 @@ func (s *relationState[T]) diagonalMax(weighted bool) (int, T) {
 		if v > largest {
 			r, largest = j, v
 		}
-		g *= choose(weighted, gamma, T(1))
+		if weighted {
+			g *= gamma
+		}
 	}
 	return r, largest
 }
@@ -140,9 +142,9 @@ func (s *relationState[T]) relation(maxCoeff int64, rel []int64) (bool, error) {
 }
 
 // Pslq writes dimensionless integers m_i with sum(m_i*x_i) approximately zero,
-// first nonzero m_i positive and |m_i| <= maxCoeff; it returns the iteration count.
-// Tolerance: 2^-39 (float64), 2^-17 (float32); a candidate, not a proof. Zero inputs
-// give their unit vector with zero iterations, even with maxIter zero.
+// first nonzero m_i positive and |m_i| <= maxCoeff, returning the iteration count.
+// Tolerance: 2^-39 (float64), 2^-17 (float32); a candidate, not a proof.
+// A zero input gives its unit vector in zero iterations, even with maxIter zero.
 // Errors: InvalidInput x (2 to 8 finite values), rel (matching length), then max_coeff
 // (at least 1); NoValue for norm or integer overflow, coefficient/norm bound, or iteration limit.
 func Pslq[T Float](x []T, maxCoeff int64, maxIter uint32, rel []int64) (uint32, error) {
