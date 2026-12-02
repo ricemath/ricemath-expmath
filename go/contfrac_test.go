@@ -30,7 +30,7 @@ func TestCfTermsRoundTripAndDeterminant(t *testing.T) {
 		require(t, err == nil && done, x, err)
 		terms = terms[:n]
 		p, q := make([]int64, n), make([]int64, n)
-		require(t, !(err := Convergents(terms, p, q); err != nil), err)
+		require(t, Convergents(terms, p, q) == nil, x)
 		require(t, !(math.Float64bits(float64(p[n-1])/float64(q[n-1])) != math.Float64bits(x) || q[n-1]&(q[n-1]-1) != 0), x, p, q)
 		for k := 1; k < n; k++ {
 			d := new(big.Int).Mul(big.NewInt(p[k]), big.NewInt(q[k-1]))
@@ -74,7 +74,8 @@ func TestCfTermsBinaryFractionsAndEdges(t *testing.T) {
 	terms := make([]int64, 3)
 	n, done, err := CfTerms(0x1p-62, terms)
 	require(t, !(err != nil || n != 2 || !done || terms[1] != 1<<62), terms, err)
-	require(t, !(_, _, err := CfTerms(0x1p62, terms); !errors.Is(err, ErrNoValue)), err)
+	_, _, err = CfTerms(0x1p62, terms)
+ require(t, errors.Is(err, ErrNoValue), err)
 	n, done, err = CfTerms(float32(math.Copysign(0, -1)), terms)
 	require(t, !(err != nil || n != 1 || !done), n, done, err)
 }
@@ -100,7 +101,7 @@ func checkFloatHelpers[T Float](t *testing.T) {
 		x, want T
 	}{ {floor[T], -1.5, -2}, {abs[T], -2, 2}, {round[T], -1.5, -2}, {sqrt[T], 4, 2}, {cbrt[T], 8, 2}, {exp[T], 0, 1}, {expM1[T], 0, 0}, {ln[T], 1, 0}, {ln1p[T], 0, 0}, {sin[T], 0, 0}, {cos[T], 0, 1}, {tan[T], 0, 0}, {asin[T], 0, 0}, {acos[T], 1, 0}, {atan[T], 0, 0}, {sinh[T], 0, 0}, {cosh[T], 0, 1}, {tanh[T], 0, 0}, {asinh[T], 0, 0}, {atanh[T], 0, 0},
 	} {
-		require(t, !(got := c.f(c.x); math.Float64bits(float64(got)) != math.Float64bits(float64(c.want))), c.x, got, c.want)
+		require(t, math.Float64bits(float64(c.f(c.x))) == math.Float64bits(float64(c.want)), c.x, c.want)
 	}
 	nan := fromF64[T](math.NaN())
 	require(t, !(!isNaN(fmin(T(1), nan)) || fmin(nan, T(1)) != 1 || !isNaN(fmax(T(1), nan)) || fmax(nan, T(1)) != 1 || fmin(T(1), T(2)) != 1 || fmax(T(2), T(1)) != 2), "min/max NaN rule")
