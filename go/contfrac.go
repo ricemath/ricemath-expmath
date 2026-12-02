@@ -18,8 +18,7 @@ func binaryFraction(v float64) (*big.Int, uint, bool) {
 }
 
 // CfTerms writes dimensionless x = [a0; a1, ...], returning count and completeness.
-// Errors, in order: nonfinite x, empty terms (InvalidInput with that name);
-// nonzero |x| outside [2^-62, 2^62), or terms outside int64 (NoValue).
+// Errors in order: nonfinite x, empty terms (InvalidInput); nonzero |x| outside [2^-62, 2^62), or terms outside int64 (NoValue).
 func CfTerms[T Float](x T, terms []int64) (int, bool, error) {
 	if err := checkFinite("x", x); err != nil {
 		return 0, false, err
@@ -66,8 +65,7 @@ func mulAddI64(a, b, c int64) (int64, error) {
 }
 
 // Convergents writes dimensionless p_k/q_k using p_k = a_k*p_(k-1)+p_(k-2), likewise q.
-// Errors: invalid terms, then mismatched p/q lengths (InvalidInput with that name);
-// int64 overflow (NoValue). Earlier convergents remain written on overflow.
+// Errors: invalid terms, then mismatched p/q lengths (InvalidInput); int64 overflow (NoValue), preserving earlier convergents.
 func Convergents(terms, p, q []int64) error {
 	if err := checkTerms(terms); err != nil {
 		return err
@@ -91,9 +89,8 @@ func Convergents(terms, p, q []int64) error {
 	return nil
 }
 
-// CfValue returns the dimensionless value [a0; a1, ...] by backward evaluation
-// v = a_k + 1/v in T. Empty terms or later terms below one give InvalidInput
-// terms; a nonfinite result gives NoValue. Each integer is converted once to T.
+// CfValue returns dimensionless [a0; a1, ...] by backward v = a_k + 1/v in T, converting each integer once.
+// Errors: empty terms or later terms below one (InvalidInput terms); nonfinite result (NoValue).
 func CfValue[T Float](terms []int64) (T, error) {
 	if err := checkTerms(terms); err != nil {
 		return 0, err

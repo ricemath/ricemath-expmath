@@ -1,9 +1,6 @@
-// Package expmath provides experimental mathematics.
-//
-// Exact floor, abs, copysign and round operations match libm, including float32.
-// Sqrt is correctly rounded (float32 is rounded after the float64 calculation).
-// Other transcendental wrappers use Go math algorithms rather than Rust libm;
-// float32 inputs are computed in float64, then rounded, for fixture tolerance checks.
+// Floor, abs, copysign and round match libm exactly, including float32; sqrt is
+// correctly rounded. Other wrappers use Go math algorithms instead of libm,
+// computing float32 in float64 before rounding; fixture tolerances apply.
 package expmath
 
 import "math"
