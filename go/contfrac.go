@@ -1,7 +1,6 @@
 package expmath
 
 import (
-	"math"
 	"math/big"
 )
 
@@ -28,7 +27,7 @@ func CfTerms[T Float](x T, terms []int64) (int, bool, error) {
 	if len(terms) == 0 {
 		return 0, false, &InvalidInputError{"terms", "must hold at least one term"}
 	}
-	a := math.Abs(float64(x))
+	a := float64(abs(x))
 	if a > 0 && (a < 0x1p-62 || a >= 0x1p62) {
 		return 0, false, &NoValueError{"x is outside the range 2^-62 <= |x| < 2^62"}
 	}
@@ -87,12 +86,9 @@ func Convergents(terms, p, q []int64) error {
 	}
 	p2, q2, p1, q1 := int64(0), int64(1), int64(1), int64(0)
 	for i, a := range terms {
-		pn, err := mulAddI64(a, p1, p2)
-		if err != nil {
-			return err
-		}
-		qn, err := mulAddI64(a, q1, q2)
-		if err != nil {
+		pn, pe := mulAddI64(a, p1, p2)
+		qn, qe := mulAddI64(a, q1, q2)
+		if err := choose(pe != nil, pe, qe); err != nil {
 			return err
 		}
 		p[i], q[i] = pn, qn
