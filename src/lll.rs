@@ -328,6 +328,20 @@ fn min_in_col(
 /// row pairs leave one nonzero entry (the pivot), a sign fix makes it positive, and a floor
 /// reduction of the rows above it follows. Integer steps are checked.
 ///
+/// # Usage
+///
+/// Use for the canonical row form of a small integer matrix (lattice of the rows).
+/// Inputs: `cols` in `1..=8`; `a` row-major with `1..=8` rows; each `|entry| <= 2^20`.
+/// Integer input: no float type. The matrix is overwritten.
+/// Common mistakes: column-major data; a `cols` that is not the row length.
+///
+/// # Usage
+///
+/// Use for the invariant factors of a small integer matrix; `a` is overwritten as work space.
+/// Inputs: `cols` in `1..=8`; `a` row-major with `1..=8` rows; each `|entry| <= 2^20`.
+/// Integer input: no float type. The matrix is overwritten.
+/// Common mistakes: column-major data; a `cols` that is not the row length.
+///
 /// # Errors
 ///
 /// `invalid("cols")` when `cols` is not in `1..=8`; `invalid("a")` when the length is not a
@@ -342,6 +356,11 @@ fn min_in_col(
 /// assert_eq!(hermite_normal_form(&mut a, 2), Ok(2));
 /// assert_eq!(a, [2, 0, 0, 10]);
 /// ```
+///
+/// # See also
+///
+/// - [`smith_normal_form`]: the invariant factors.
+/// - [`lll_reduce`]: short lattice vectors.
 pub fn hermite_normal_form(a: &mut [i64], cols: usize) -> Result<usize, Error> {
     let rows = check_matrix(a, cols)?;
     let mut row = 0_usize;
@@ -438,6 +457,13 @@ fn bad_row(a: &[i64], cols: usize, t: usize) -> Result<Option<usize>, Error> {
 /// reduce its row and column by Euclid steps, then add a row with an entry not divisible by the
 /// pivot and repeat. Integer steps are checked.
 ///
+/// # Usage
+///
+/// Use for the invariant factors of a small integer matrix; `a` is overwritten as work space.
+/// Inputs: `cols` in `1..=8`; `a` row-major with `1..=8` rows; each `|entry| <= 2^20`;
+/// `diag` of length at least `min(rows, cols)`. Integer input: no float type.
+/// Common mistakes: column-major data; a `diag` that is too short.
+///
 /// # Errors
 ///
 /// `invalid("cols")` when `cols` is not in `1..=8`; `invalid("a")` when the length is not a
@@ -453,6 +479,11 @@ fn bad_row(a: &[i64], cols: usize, t: usize) -> Result<Option<usize>, Error> {
 /// assert_eq!(smith_normal_form(&mut a, 2, &mut d), Ok(2));
 /// assert_eq!(d, [2, 10]);
 /// ```
+///
+/// # See also
+///
+/// - [`hermite_normal_form`]: the row echelon form.
+/// - [`lll_reduce`]: short lattice vectors.
 pub fn smith_normal_form(a: &mut [i64], cols: usize, diag: &mut [i64]) -> Result<usize, Error> {
     let rows = check_matrix(a, cols)?;
     let m = rows.min(cols);
@@ -467,13 +498,11 @@ pub fn smith_normal_form(a: &mut [i64], cols: usize, diag: &mut [i64]) -> Result
             if !clear_cross(a, cols, t)? {
                 continue;
             }
-            match bad_row(a, cols, t)? {
-                Some(r) => row_sub(a, cols, t, r, -1)?,
-                None => {
-                    rank += 1;
-                    break;
-                }
-            }
+            let Some(r) = bad_row(a, cols, t)? else {
+                rank += 1;
+                break;
+            };
+            row_sub(a, cols, t, r, -1)?;
         }
     }
     for (t, d) in diag.iter_mut().take(m).enumerate() {
