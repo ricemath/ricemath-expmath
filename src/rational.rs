@@ -332,57 +332,55 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
 }
 
 fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let fl = lo.div_euclid(ld);
-    let fh = hi.div_euclid(hd);
-    if fl < fh {
-        let ceil_lo = fl + i128::from(lo.rem_euclid(ld) != 0);
-        let candidate = if ceil_lo <= 0 && fh >= 0 {
+    let lower = lo.div_euclid(ld);
+    let upper = hi.div_euclid(hd);
+    if lower < upper {
+        let first = lower + 1;
+        let candidate = if lo < 0 && hi > 0 {
             0
-        } else if fh < 0 {
-            fh
+        } else if upper < 0 {
+            upper
         } else {
-            ceil_lo
+            first
         };
         return output(candidate, 1);
     }
-    let rl = lo.rem_euclid(ld);
-    let rh = hi.rem_euclid(hd);
-    if rl == 0 {
-        return output(fl, 1);
+    if lo == lower * ld {
+        return Err(no_value("open interval contains no integer"));
     }
-    let inner = if rh == 0 {
-        simplest_positive_unbounded(ld, rl)?
+    let lower_rem = lo - lower * ld;
+    let upper_rem = hi - lower * hd;
+    let inner = if upper_rem == 0 {
+        // The upper endpoint is an integer. Its predecessor is the simplest interior integer.
+        output(lower + 1, 1)?
     } else {
-        simplest_positive_open(hd, rh, ld, rl)?
+        simplest_positive_open(hd, upper_rem, ld, lower_rem)?
     };
     output(
-        fl * i128::from(inner.1) + i128::from(inner.0),
+        lower * i128::from(inner.1) + i128::from(inner.0),
         i128::from(inner.1),
     )
 }
 
-fn simplest_positive_unbounded(n: i128, d: i128) -> Result<(i64, u32), Error> {
-    output(n.div_euclid(d) + 1, 1)
-}
-
-fn simplest_positive_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let fl = lo.div_euclid(ld);
-    let fh = hi.div_euclid(hd);
-    if fl < fh {
-        return output(fl + 1, 1);
+fn simplest_positive_open(
+    mut lo: i128,
+    mut ld: i128,
+    mut hi: i128,
+    mut hd: i128,
+) -> Result<(i64, u32), Error> {
+    let (mut p0, mut q0, mut p1, mut q1) = (0_i128, 1_i128, 1_i128, 0_i128);
+    loop {
+        let fl = lo.div_euclid(ld);
+        let fh = hi.div_euclid(hd);
+        if fl < fh {
+            return output((fl + 1) * p1 + p0, (fl + 1) * q1 + q0);
+        }
+        let lr = lo.rem_euclid(ld);
+        let hr = hi.rem_euclid(hd);
+        if lr == 0 {
+            return output(fl * p1 + p0, fl * q1 + q0);
+        }
+        (p0, q0, p1, q1) = (p1, q1, fl * p1 + p0, fl * q1 + q0);
+        (lo, ld, hi, hd) = (hd, hr, ld, lr);
     }
-    let rl = lo.rem_euclid(ld);
-    let rh = hi.rem_euclid(hd);
-    if rl == 0 {
-        return output(fl + 1, 1);
-    }
-    let inner = if rh == 0 {
-        simplest_positive_unbounded(ld, rl)?
-    } else {
-        simplest_positive_open(hd, rh, ld, rl)?
-    };
-    output(
-        fl * i128::from(inner.1) + i128::from(inner.0),
-        i128::from(inner.1),
-    )
 }
