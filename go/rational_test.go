@@ -31,7 +31,7 @@ func rationalReplay[T Float](t *testing.T) {
 		var q uint32
 		if c[0] == "best_rational" {
 			bound := parsed(strconv.ParseUint(a[1], 10, 32))
-			p, q, err = BestRational(x, uint32(bound))
+			p, q, err = BestRational(x, rationalTestU32(t, int64(bound)))
 		} else {
 			p, q, err = RationalWithin(x, T(number(a[1])))
 		}
@@ -63,14 +63,14 @@ func TestFareyNeighborsSimplestBetweenFixtureRowsPassExactly(t *testing.T) {
 		v := c.ints(0)
 		var got string
 		if c[0] == "farey_neighbors" {
-			a, b, d, e, callErr := FareyNeighbors(v[0], uint32(v[1]), uint32(v[2]))
+			a, b, d, e, callErr := FareyNeighbors(v[0], rationalTestU32(t, v[1]), rationalTestU32(t, v[2]))
 			err = callErr
 			got = fmt.Sprintf("%d/%d %d/%d", a, b, d, e)
 			if err == nil {
 				fareyIdentities(t, v, a, b, d, e)
 			}
 		} else {
-			p, q, callErr := SimplestBetween(v[0], uint32(v[1]), v[2], uint32(v[3]))
+			p, q, callErr := SimplestBetween(v[0], rationalTestU32(t, v[1]), v[2], rationalTestU32(t, v[3]))
 			err = callErr
 			got = fmt.Sprintf("%d/%d", p, q)
 		}
@@ -90,8 +90,8 @@ func fareyIdentities(t *testing.T, v []int64, a int64, b uint32, c int64, d uint
 	determinant := func(x int64, y uint32, z int64, w uint32) *big.Int {
 		return new(big.Int).Sub(new(big.Int).Mul(big.NewInt(x), big.NewInt(int64(y))), new(big.Int).Mul(big.NewInt(z), big.NewInt(int64(w))))
 	}
-	require(t, determinant(v[0], b, a, uint32(v[1])).Cmp(big.NewInt(1)) == 0, v, a, b)
-	require(t, determinant(c, uint32(v[1]), v[0], d).Cmp(big.NewInt(1)) == 0, v, c, d)
+	require(t, determinant(v[0], b, a, rationalTestU32(t, v[1])).Cmp(big.NewInt(1)) == 0, v, a, b)
+	require(t, determinant(c, rationalTestU32(t, v[1]), v[0], d).Cmp(big.NewInt(1)) == 0, v, c, d)
 	require(t, int64(b)+v[1] > v[2] && int64(d)+v[1] > v[2], v, b, d)
 	p, q, err := SimplestBetween(a, b, c, d)
 	require(t, err == nil && p == v[0] && int64(q) == v[1], v, p, q, err)
@@ -99,7 +99,7 @@ func fareyIdentities(t *testing.T, v []int64, a int64, b uint32, c int64, d uint
 
 func TestSimplestBetweenIntervalAndSymmetry(t *testing.T) {
 	for _, v := range [][6]int64{{1, 3, 1, 2, 2, 5}, {-1, 3, 1, 4, 0, 1}, {3, 2, 2, 1, 5, 3}, {1, 3, 2, 3, 1, 2}, {2, 7, 1, 2, 1, 3}, {-1, 2, -2, 7, -1, 3}} {
-		p, q, err := SimplestBetween(v[0], uint32(v[1]), v[2], uint32(v[3]))
+		p, q, err := SimplestBetween(v[0], rationalTestU32(t, v[1]), v[2], rationalTestU32(t, v[3]))
 		require(t, err == nil && p == v[4] && int64(q) == v[5], v, p, q, err)
 	}
 }
@@ -231,7 +231,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	seen := map[string]bool{}
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z_]+)`)
 	for _, module := range []string{"contfrac", "identify", "lll", "pade", "pslq", "quadratic", "rational"} {
-		data, err := os.ReadFile(filepath.Join("../src", module+".rs"))
+		data, err := os.ReadFile(filepath.Clean(filepath.Join("../src", module+".rs")))
 		require(t, err == nil, err)
 		text := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
 		for _, match := range pattern.FindAllStringSubmatch(text, -1) {
@@ -244,4 +244,13 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	for name := range ports {
 		require(t, seen[name], name)
 	}
+}
+
+func rationalTestU32(t *testing.T, v int64) uint32 {
+	t.Helper()
+	if v < 0 || v > math.MaxUint32 {
+		t.Fatalf("outside uint32: %d", v)
+		return 0
+	}
+	return uint32(v)
 }

@@ -15,12 +15,15 @@ func FareyNeighbors(p int64, q, n uint32) (a int64, b uint32, c int64, d uint32,
 	if n < q || n > 1<<31 {
 		return 0, 0, 0, 0, &InvalidInputError{"n", "must be in q..=2^31"}
 	}
-	a, b = fareyLeft(p, int64(q), int64(n))
-	c, d = fareyLeft(-p, int64(q), int64(n))
-	return a, b, -c, d, nil
+	a, b, err = fareyLeft(p, int64(q), int64(n))
+	if err != nil {
+		return 0, 0, 0, 0, err
+	}
+	c, d, err = fareyLeft(-p, int64(q), int64(n))
+	return a, b, -c, d, err
 }
 
-func fareyLeft(p, q, n int64) (int64, uint32) {
+func fareyLeft(p, q, n int64) (int64, uint32, error) {
 	oldR, r, oldS, s := p, q, int64(1), int64(0)
 	for r != 0 {
 		k := oldR / r
@@ -36,7 +39,7 @@ func fareyLeft(p, q, n int64) (int64, uint32) {
 	}
 	a := (p*b - 1) / q
 	t := (n - b) / q
-	return a + t*p, uint32(b + t*q)
+	return rationalOutput(big.NewInt(a+t*p), big.NewInt(b+t*q))
 }
 
 // SimplestBetween returns dimensionless reduced p/q strictly inside (p1/q1,p2/q2),
@@ -72,10 +75,11 @@ func rationalOutput(p, q *big.Int) (int64, uint32, error) {
 	if !p.IsInt64() {
 		return 0, 0, &NoValueError{"numerator is outside i64"}
 	}
-	if !q.IsUint64() || q.Uint64() > 1<<32-1 {
+	den := q.Uint64()
+	if !q.IsUint64() || den > 1<<32-1 {
 		return 0, 0, &NoValueError{"denominator is outside u32"}
 	}
-	return p.Int64(), uint32(q.Uint64()), nil
+	return p.Int64(), uint32(den), nil
 }
 
 // simplestOpen descends by reciprocal until a strict interior integer occurs.
