@@ -1,0 +1,185 @@
+package expmath
+
+import (
+	"math"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
+)
+
+func padeFloats[T Float](args []string) []T {
+	out := make([]T, len(args))
+	for i, s := range args {
+		out[i] = T(number(s))
+	}
+	return out
+}
+
+func padeCall[T Float](c replayCase) ([]any, error) {
+	args := padeFloats[T](c.arguments())
+	var values []T
+	var err error
+	switch c[0] {
+	case "pade":
+		l, m, w := int(args[0]), int(args[1]), int(args[2])
+		num, den := make([]T, l+1), make([]T, m+1)
+		err = Pade(args[3:], num, den, make([]T, w))
+		values = slices.Concat(num, den)
+	case "pade_eval":
+		l, m := int(args[0]), int(args[1])
+		value, e := PadeEval(args[2:3+l], args[3+l:4+l+m], args[4+l+m])
+		values, err = []T{value}, e
+	default:
+		values = make([]T, int(args[0]))
+		err = seriesFunction[T](c[0])(args[1:], values)
+	}
+	out := make([]any, len(values))
+	for i, value := range values {
+		out[i] = fl(value)
+	}
+	return out, err
+}
+
+func seriesFunction[T Float](name string) func([]T, []T) error {
+	return map[string]func([]T, []T) error{
+		"series_reciprocal": SeriesReciprocal[T], "series_exp": SeriesExp[T], "series_log": SeriesLog[T],
+	}[name]
+}
+
+func padeReplay[T Float](t *testing.T, file string, want int) {
+	t.Helper()
+	table, err := fixture.Read("../tests/" + file)
+	require(t, err == nil, err)
+	counts := map[string]report{}
+	total := 0
+	for _, row := range table.Rows {
+		if row[0] != "pade" && row[0] != "pade_eval" && !strings.HasPrefix(row[0], "series_") {
+			continue
+		}
+		c := replayCase(row)
+		values, got := padeCall[T](c)
+		r := counts[c[0]]
+		r.rows++
+		total++
+		expected := strings.Replace(c[4], "invalid:", "InvalidInput:", 1)
+		if expected != "-" {
+			require(t, errorMatches(choose(expected == "no_value", "NoValue", expected), got), row, got)
+			r.errorRows++
+		} else {
+			require(t, got == nil && checkValue[T](c, values, &r), row, values, got)
+		}
+		counts[c[0]] = r
+	}
+	require(t, total == want, file, total)
+	for name, r := range counts {
+		t.Logf("%s %s: %+v", file, name, r)
+	}
+	if want == 101 {
+		require(t, counts["pade"].rows == 89 && counts["pade"].errorRows == 4 && counts["pade"].xRows == 85 && counts["pade_eval"].rows == 12 && counts["pade_eval"].errorRows == 4, counts)
+	}
+}
+
+func TestPadePadeEvalSeriesReciprocalSeriesExpSeriesLogReplay(t *testing.T) {
+	padeReplay[float64](t, "fixtures/cases.tsv", 101)
+	padeReplay[float32](t, "fixtures/cases_f32.tsv", 101)
+	padeReplay[float64](t, "data/series.tsv", 423)
+	padeReplay[float32](t, "data/series_f32.tsv", 423)
+}
+
+func TestPadePolynomialGeometricResidualAndValue(t *testing.T) {
+	c := make([]float64, 7)
+	c[0] = 1
+	for k := 1; k < len(c); k++ {
+		c[k] = c[k-1] / float64(k)
+	}
+	for _, tc := range []struct {
+		c    []float64
+		n, d int
+	}{{c, 5, 1}, {[]float64{1, 1}, 1, 2}, {c, 4, 4}, {[]float64{1, 0, 1, 2, 3, math.NaN()}, 3, 3}} {
+		num, den := make([]float64, tc.n), make([]float64, tc.d)
+		size := (tc.d - 1) * tc.d
+		work := make([]float64, size+2)
+		work[size], work[size+1] = math.NaN(), math.NaN()
+		require(t, Pade(tc.c, num, den, work) == nil, num, den)
+		c := tc.c[:tc.n+tc.d-1]
+		for i := range c {
+			sum := 0.0
+			for j := 0; j <= min(i, len(den)-1); j++ {
+				sum += den[j] * c[i-j]
+			}
+			if i < len(num) {
+				sum -= num[i]
+			}
+			require(t, math.Abs(sum) < 1e-14, i, sum)
+		}
+		require(t, math.IsNaN(work[size]) && math.IsNaN(work[size+1]), work)
+		if tc.d == 1 {
+			require(t, slices.Equal(num, c[:5]) && den[0] == 1, num, den)
+		}
+		if tc.d == 2 {
+			require(t, num[0] == 1 && slices.Equal(den, []float64{1, -1}), num, den)
+		}
+		if tc.d == 4 {
+			y, err := PadeEval(num, den, 0.1)
+			require(t, err == nil && math.Abs(y-math.Exp(0.1)) < 1e-9, y, err)
+		}
+	}
+}
+
+func TestPadeInputChecksPrecedeWrites(t *testing.T) {
+	for _, tc := range []struct {
+		c       []float64
+		n, d, w int
+		name    string
+	}{
+		{nil, 0, 0, 0, "num"},
+		{nil, 2, 0, 0, "den"},
+		{[]float64{math.NaN()}, 2, 2, 0, "c"},
+		{[]float64{1, math.Inf(1), 1}, 2, 2, 0, "c"},
+		{[]float64{1, 1, 0.5}, 2, 2, 1, "work"},
+	} {
+		num, den, work := []float64{7, 7}, []float64{8, 8}, []float64{9, 9}
+		err := Pade(tc.c, num[:tc.n], den[:tc.d], work[:tc.w])
+		require(t, errorMatches("InvalidInput:"+tc.name, err), tc.name, err)
+		require(t, slices.Equal(num, []float64{7, 7}) && slices.Equal(den, []float64{8, 8}) && slices.Equal(work, []float64{9, 9}), num, den, work)
+	}
+	num, den := make([]float64, 2), make([]float64, 2)
+	require(t, errorMatches("NoValue", Pade([]float64{1, 0, -0.5}, num, den, make([]float64, 2))), num, den)
+}
+
+func TestPadeEvalChecksPolesAndOverflow(t *testing.T) {
+	for _, tc := range []struct {
+		num, den []float64
+		x        float64
+		name     string
+	}{
+		{nil, nil, math.NaN(), "num"},
+		{[]float64{math.NaN()}, nil, math.NaN(), "num"},
+		{[]float64{1}, nil, math.NaN(), "den"},
+		{[]float64{1}, []float64{math.Inf(1)}, math.NaN(), "den"},
+		{[]float64{1}, []float64{1}, math.NaN(), "x"},
+		{[]float64{1}, []float64{1, -1}, 1, "NoValue"},
+		{[]float64{1}, []float64{math.Copysign(0, -1)}, 0, "NoValue"},
+		{[]float64{math.MaxFloat64, math.MaxFloat64}, []float64{1}, 2, "NoValue"},
+	} {
+		_, err := PadeEval(tc.num, tc.den, tc.x)
+		require(t, errorMatches(choose(tc.name == "NoValue", tc.name, "InvalidInput:"+tc.name), err), tc, err)
+	}
+	err := Pade([]float64{0x1p-1022, math.MaxFloat64}, make([]float64, 1), make([]float64, 2), make([]float64, 2))
+	require(t, errorMatches("NoValue", err), err)
+}
+
+func TestSeriesReciprocalSeriesExpSeriesLogUnusedTailAndValidation(t *testing.T) {
+	for _, name := range []string{"series_reciprocal", "series_exp", "series_log"} {
+		f := seriesFunction[float64](name)
+		out := []float64{7, 7}
+		require(t, errorMatches("InvalidInput:f", f([]float64{1, math.NaN()}, out)), name)
+		require(t, slices.Equal(out, []float64{7, 7}), out)
+		require(t, f([]float64{1, 0, math.NaN()}, out) == nil, name)
+		single := make([]float64, 1)
+		require(t, f([]float64{1}, single) == nil, name)
+		require(t, math.Float64bits(out[0]) == math.Float64bits(single[0]), name)
+	}
+}
