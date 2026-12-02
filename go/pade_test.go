@@ -171,7 +171,8 @@ func TestPadeInputChecksPrecedeWrites(t *testing.T) {
 		n, d, w int
 		name    string
 	}{
-		{nil, 0, 0, 0, "num"}, {nil, 2, 0, 0, "den"},
+		{nil, 0, 0, 0, "num"},
+		{nil, 2, 0, 0, "den"},
 		{[]float64{math.NaN()}, 2, 2, 0, "c"},
 		{[]float64{1, math.Inf(1), 1}, 2, 2, 0, "c"},
 		{[]float64{1, 1, 0.5}, 2, 2, 1, "work"},
@@ -206,8 +207,10 @@ func TestPadeEvalChecksPolesAndOverflow(t *testing.T) {
 		x        float64
 		name     string
 	}{
-		{nil, nil, math.NaN(), "num"}, {[]float64{math.NaN()}, nil, math.NaN(), "num"},
-		{[]float64{1}, nil, math.NaN(), "den"}, {[]float64{1}, []float64{math.Inf(1)}, math.NaN(), "den"},
+		{nil, nil, math.NaN(), "num"},
+		{[]float64{math.NaN()}, nil, math.NaN(), "num"},
+		{[]float64{1}, nil, math.NaN(), "den"},
+		{[]float64{1}, []float64{math.Inf(1)}, math.NaN(), "den"},
 		{[]float64{1}, []float64{1}, math.NaN(), "x"},
 	} {
 		_, err := PadeEval(tc.num, tc.den, tc.x)
@@ -217,7 +220,8 @@ func TestPadeEvalChecksPolesAndOverflow(t *testing.T) {
 		num, den []float64
 		x        float64
 	}{
-		{[]float64{1}, []float64{1, -1}, 1}, {[]float64{1}, []float64{math.Copysign(0, -1)}, 0},
+		{[]float64{1}, []float64{1, -1}, 1},
+		{[]float64{1}, []float64{math.Copysign(0, -1)}, 0},
 		{[]float64{math.MaxFloat64, math.MaxFloat64}, []float64{1}, 2},
 	} {
 		_, err := PadeEval(tc.num, tc.den, tc.x)
