@@ -51,11 +51,8 @@ fn replay<T: Float>(data: &str) {
 }
 
 #[test]
-fn replay_f64() {
+fn replay_f64_and_f32() {
     replay::<f64>(include_str!("data/series.tsv"));
-}
-#[test]
-fn replay_f32() {
     replay::<f32>(include_str!("data/series_f32.tsv"));
 }
 

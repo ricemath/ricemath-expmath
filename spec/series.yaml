@@ -17,10 +17,10 @@ citations:
     read: none
 validation:
   - route: O
-    what: "exact Fraction power composition; mpmath 60 digit exp/log constant; generated f64 and f32 rows and error rows; replay_f64 and replay_f32"
+    what: "exact Fraction power composition; mpmath 60 digit exp/log constant; generated f64 and f32 rows and error rows; replay_f64_and_f32"
     test: tests/series.rs
   - route: X
-    what: "scipy.linalg inv, expm, logm of lower triangular Toeplitz f, first column; replay_f64 and replay_f32"
+    what: "scipy.linalg inv, expm, logm of lower triangular Toeplitz f, first column; replay_f64_and_f32"
     test: tests/series.rs
   - route: P
     what: "route_p_exact: reciprocal geometric series all one bits, exp zero constant one, log identity all zero bits; unused_tail_and_validation_before_output"

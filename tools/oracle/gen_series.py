@@ -1,18 +1,15 @@
 """Generate series data using exact composition, SciPy matrices, and a rounding model."""
 
 import argparse
-import importlib
 import math
 import platform
 from fractions import Fraction
 from pathlib import Path
 
+import mpmath as mp
 import numpy as np
-
-# Oracle packages live in the separate oracle Python environment.
-mp = importlib.import_module("mpmath")
-scipy = importlib.import_module("scipy")
-linalg = importlib.import_module("scipy.linalg")
+import scipy
+from scipy import linalg
 
 
 def oracle(f: list[float], kind: str) -> list:
@@ -23,12 +20,9 @@ def oracle(f: list[float], kind: str) -> list:
     power = [Fraction(1), *[Fraction(0)] * (n - 1)]
     result = [Fraction(0)] * n
     for j in range(n):
-        if kind == "exp":
-            weight = Fraction(1, math.factorial(j))
-        elif kind == "reciprocal":
-            weight = Fraction((-1) ** j)
-        else:
-            weight = Fraction((-1) ** (j + 1), j) if j else Fraction(0)
+        weight = Fraction(1, math.factorial(j)) if kind == "exp" else Fraction((-1) ** j)
+        if kind == "log":
+            weight = -weight / j if j else Fraction(0)
         result = [v + weight * p for v, p in zip(result, power, strict=True)]
         power = [
             sum((power[k] * h[i - k] for k in range(i + 1)), Fraction(0))
@@ -126,24 +120,16 @@ if __name__ == "__main__":
                     ("negative_infinity", 1, [-math.inf], "invalid:f"),
                 ]
                 tiny = float(np.nextafter(t(0), t(1)))
+                overflow = [1000.0] if kind == "exp" else [tiny] if kind == "reciprocal" else [tiny, 1.0]
+                errors.append(("overflow", len(overflow), overflow, "no_value"))
                 if kind == "exp":
-                    errors += [
-                        ("overflow", 1, [1000.0], "no_value"),
-                        ("later_overflow", 2, [1.0, float(np.finfo(t).max)], "no_value"),
-                    ]
+                    errors.append(("later_overflow", 2, [1.0, float(np.finfo(t).max)], "no_value"))
                 else:
-                    errors += [
-                        ("zero", 1, [0.0], "invalid:f"),
-                        ("negative_zero", 1, [-0.0], "invalid:f"),
-                    ]
-                    errors += (
-                        [("overflow", 1, [tiny], "no_value")]
-                        if kind == "reciprocal"
-                        else [
-                            ("negative", 1, [-1.0], "invalid:f"),
-                            ("overflow", 2, [tiny, 1.0], "no_value"),
-                        ]
-                    )
+                    errors.extend((label, 1, [v], "invalid:f") for label, v in (
+                        ("zero", 0.0), ("negative_zero", -0.0),
+                    ))
+                    if kind == "log":
+                        errors.append(("negative", 1, [-1.0], "invalid:f"))
                 for case, n, f, error in errors:
                     args = ",".join(map(repr, [n, *f]))
                     rows.append(f"{fn}\t{case}\t{args}\t0\t{error}\t-\t-\t-\t-")
