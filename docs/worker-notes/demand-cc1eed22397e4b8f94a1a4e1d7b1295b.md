@@ -9,3 +9,4 @@ Focused race tests now pass, including all fixture rows and every requested Rust
 Scope review confirms only the four new Go files plus this required notes file differ from the dependency head. Fixed a test-variable redeclaration introduced while tightening uint32 parsing; focused tests and lint are being rechecked.
 Final focused race tests pass and golangci-lint reports 0 issues. Full gate passed fixture/spec/doc checks, Rust clippy, workspace tests, and validation-report comparison; waiting for no_std and Go stages.
 Rust no_std tests also pass; gate is generating documentation before the Go build, lint, race, and cross-build checks. No requested properties were omitted; source and test changes total 500 lines.
+Gate stopped at staticcheck because its default cache is read-only. Rerunning the declared gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp; repository configuration remains unchanged.
