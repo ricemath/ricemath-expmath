@@ -354,7 +354,7 @@ fn min_in_col(
 /// use ricemath_expmath::lll::hermite_normal_form;
 /// let mut a = [2, 4, 4, -6];
 /// assert_eq!(hermite_normal_form(&mut a, 2), Ok(2));
-/// assert_eq!(a, [2, 0, 0, 10]);
+/// assert_eq!(a, [2, 4, 0, 14]);
 /// ```
 ///
 /// # See also
@@ -477,7 +477,7 @@ fn bad_row(a: &[i64], cols: usize, t: usize) -> Result<Option<usize>, Error> {
 /// let mut a = [2, 4, 4, -6];
 /// let mut d = [0; 2];
 /// assert_eq!(smith_normal_form(&mut a, 2, &mut d), Ok(2));
-/// assert_eq!(d, [2, 10]);
+/// assert_eq!(d, [2, 14]);
 /// ```
 ///
 /// # See also
