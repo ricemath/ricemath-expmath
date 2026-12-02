@@ -545,11 +545,8 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
     )?;
     let mut rank = 0;
     for i in 0..cols {
-        for j in 0..rows {
-            if rd(&m, ix(width, i, j))? != 0 {
-                rank += 1;
-                break;
-            }
+        if row(&m, width, i)?.iter().take(rows).any(|&v| v != 0) {
+            rank += 1;
         }
     }
     Ok((m, rank))
@@ -621,10 +618,7 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result<(), Error> {
     let rows = check_system(a, cols)?;
     if b.len() != rows || b.iter().any(|v| !(-(1 << 20)..=1 << 20).contains(v)) {
-        return Err(invalid(
-            "b",
-            "requires rows entries of magnitude at most 2^20",
-        ));
+        return Err(invalid("b", "wrong length or entry above 2^20"));
     }
     if x.len() < cols {
         return Err(invalid("x", "length must be at least cols"));

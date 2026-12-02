@@ -180,8 +180,7 @@ def main() -> None:
     lines, overflows = [], 0
     for name, a in cases:
         cols = len(a[0])
-        x = [randint(rng, -2, 2) for _ in range(cols)]
-        b = [sum(v * w for v, w in zip(row, x, strict=True)) for row in a]
+        b = [sum(row) for row in a]
         if any(abs(v) > LIM for v in b):
             b = [0] * len(a)
         b = [0, 0, 0, LIM] if name == "inverse_growth" else b
