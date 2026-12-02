@@ -270,7 +270,7 @@ mod tests {
     macro_rules! call {
         ($f:ident($($arg:expr),* $(,)?)) => {{
             // SAFETY: test buffers are live, aligned and disjoint; nulls exercise rejection.
-            unsafe { $f($($arg),*) }
+            unsafe { $f($($arg),*, null_mut()) }
         }};
     }
     macro_rules! floats {
@@ -370,6 +370,139 @@ mod tests {
     #[cfg(feature = "std")]
     #[test]
     fn catches_panic() {
-        check! { finish(&[], || { assert!(core::hint::black_box(false)); Ok(()) }), 4 };
+        let mut d = marked_detail();
+        check!(finish(run(&[], || { assert!(core::hint::black_box(false)); Ok(()) }), &raw mut d), 4);
+        assert_detail(&d, 4, "", "the library had an internal error");
     }
+    fn marked_detail() -> RmExpmathErrorDetail {
+        RmExpmathErrorDetail { code: 99, set: 99, expected: 99, found: 99, index: 99,
+            expected_value: 99.0, found_value: 99.0, field: [99; 32], reason: [99; 128] }
+    }
+    fn assert_text<const N: usize>(text: &[c_char; N], expected: &str) {
+        let bytes = text.map(|c| c.to_ne_bytes()[0]);
+        let end = bytes.iter().position(|b| *b == 0).unwrap_or(N);
+        let (prefix, tail) = bytes.split_at(end);
+        check!(core::str::from_utf8(prefix), Ok(expected));
+        assert!(!tail.is_empty() && tail.iter().all(|b| *b == 0));
+    }
+    fn assert_detail(d: &RmExpmathErrorDetail, code: i32, field: &str, reason: &str) {
+        check!((d.code, d.set, d.expected, d.found, d.index), (code, 0, 0, 0, 0));
+        check!((d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0));
+        assert_text(&d.field, field);
+        assert_text(&d.reason, reason);
+    }
+    macro_rules! detailed {
+        ($d:ident, $f:ident($($arg:expr),* $(,)?)) => {{
+            // SAFETY: test arguments and detail are aligned, live, disjoint buffers or null.
+            unsafe { $f($($arg),*, &raw mut $d) }
+        }};
+    }
+    #[test]
+    fn detail_layout() {
+        use core::mem::{offset_of, size_of};
+        check!(size_of::<RmExpmathErrorDetail>(), 208);
+        check!([offset_of!(RmExpmathErrorDetail, code), offset_of!(RmExpmathErrorDetail, set),
+            offset_of!(RmExpmathErrorDetail, expected), offset_of!(RmExpmathErrorDetail, found),
+            offset_of!(RmExpmathErrorDetail, index), offset_of!(RmExpmathErrorDetail, expected_value),
+            offset_of!(RmExpmathErrorDetail, found_value), offset_of!(RmExpmathErrorDetail, field),
+            offset_of!(RmExpmathErrorDetail, reason)], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
+        check!([RM_EXPMATH_DETAIL_EXPECTED, RM_EXPMATH_DETAIL_FOUND, RM_EXPMATH_DETAIL_INDEX,
+            RM_EXPMATH_DETAIL_EXPECTED_VALUE, RM_EXPMATH_DETAIL_FOUND_VALUE], [1, 2, 4, 8, 16]);
+    }
+    macro_rules! float_details {
+        ($test:ident, $t:ty, $constant:ident, $terms:ident, $value:ident) => {
+            #[test]
+            fn $test() {
+                let mut d = marked_detail();
+                let mut out: $t = 19.0;
+                check!(detailed!(d, $constant(12, &raw mut out)), 257);
+                assert_detail(&d, 257, "c", "must be 0 to 11 (an RM_EXPMATH_CONSTANT_* code)");
+                check!(call!($constant(12, &raw mut out)), 257);
+                check!(out.to_bits(), <$t>::from(19_u16).to_bits());
+                for (x, code, field, reason) in [
+                    (<$t>::NAN, 257, "x", "must be finite"),
+                    (1e-30, 2, "", "x is outside the range 2^-62 <= |x| < 2^62"),
+                ] {
+                    let mut buf = [91; 4];
+                    let (mut n, mut complete) = (99, 99);
+                    d = marked_detail();
+                    check!(detailed!(d, $terms(x, buf.as_mut_ptr(), 4, &raw mut n, &raw mut complete)), code);
+                    assert_detail(&d, code, field, reason);
+                    check!(call!($terms(x, buf.as_mut_ptr(), 4, &raw mut n, &raw mut complete)), code);
+                    check!((n, complete, buf), (99, 99, [91; 4]));
+                }
+                let mut buf = [91; 4];
+                let mut complete = 99;
+                d = marked_detail();
+                check!(detailed!(d, $terms(1.0, buf.as_mut_ptr(), 4, null_mut(), &raw mut complete)), 1027);
+                assert_detail(&d, 1027, "out_n", "the pointer is null");
+                check!(call!($terms(1.0, buf.as_mut_ptr(), 4, null_mut(), &raw mut complete)), 1027);
+                check!((complete, buf), (99, [91; 4]));
+                check!(detailed!(d, $constant(0, &raw mut out)), 0);
+                assert_detail(&d, 0, "", "");
+                d = marked_detail();
+                check!(detailed!(d, $value(buf.as_ptr(), 0, &raw mut out)), 0);
+                assert_detail(&d, 0, "", "");
+            }
+        };
+    }
+    float_details!(f64_details, f64, rm_expmath_constant, rm_expmath_cf_terms, rm_expmath_cf_value);
+    float_details!(f32_details, f32, rm_expmath_constant_f32, rm_expmath_cf_terms_f32, rm_expmath_cf_value_f32);
+    #[test]
+    fn integer_and_dd_details() {
+        let mut d = marked_detail();
+        let terms = [3, 7, 15, 1];
+        let (mut p, mut q) = ([91; 4], [91; 3]);
+        check!(detailed!(d, rm_expmath_convergents(terms.as_ptr(), 4, p.as_mut_ptr(), 4, q.as_mut_ptr(), 3)), 1281);
+        assert_detail(&d, 1281, "q", "must have one entry for each term");
+        check!(call!(rm_expmath_convergents(terms.as_ptr(), 4, p.as_mut_ptr(), 4, q.as_mut_ptr(), 3)), 1281);
+        check!((p, q), ([91; 4], [91; 3]));
+        let (mut hi, mut lo) = (19.0_f64, 19.0_f64);
+        d = marked_detail();
+        check!(detailed!(d, rm_expmath_constant_dd(12, &raw mut hi, &raw mut lo)), 257);
+        assert_detail(&d, 257, "c", "must be 0 to 11 (an RM_EXPMATH_CONSTANT_* code)");
+        check!(call!(rm_expmath_constant_dd(12, &raw mut hi, &raw mut lo)), 257);
+        check!((hi.to_bits(), lo.to_bits()), (19.0_f64.to_bits(), 19.0_f64.to_bits()));
+        check!(detailed!(d, rm_expmath_constant_dd(0, &raw mut hi, &raw mut lo)), 0);
+        assert_detail(&d, 0, "", "");
+    }
+    #[test]
+    fn fault_text_and_numbers() {
+        assert_detail(&fault_of(&Error::InvalidInput { name: "tol", reason: "r" }, &["x", "tol"]).detail(), 513, "tol", "r");
+        assert_detail(&fault_of(&Error::NoValue { reason: "r" }, &[]).detail(), 2, "", "r");
+        for text in ["a".repeat(31), "a".repeat(32), "a".repeat(40), "a".repeat(30) + "é"] {
+            let mut field = [99; 32];
+            copy_text(&mut field, &text);
+            let len = if text.ends_with('é') { 30 } else { 31 };
+            assert_text(&field, &"a".repeat(len));
+        }
+        for len in [127, 128, 140] {
+            let mut reason = [99; 128];
+            copy_text(&mut reason, &"b".repeat(len));
+            assert_text(&reason, &"b".repeat(127));
+        }
+    }
+    #[cfg(feature = "std")]
+    #[test]
+    fn thread_details_are_independent() {
+        std::thread::scope(|scope| {
+            for (code, field) in [(257, "c"), (515, "out"), (771, "out_lo"), (1027, "out_n")] {
+                scope.spawn(move || {
+                    let mut d = marked_detail();
+                    let mut out = 19.0;
+                    let result = match code {
+                        257 => detailed!(d, rm_expmath_constant(12, &raw mut out)),
+                        515 => detailed!(d, rm_expmath_constant_f32(0, null_mut())),
+                        771 => detailed!(d, rm_expmath_constant_dd(0, &raw mut out, null_mut())),
+                        _ => { let mut buf = [0; 4]; let mut complete = 99;
+                            detailed!(d, rm_expmath_cf_terms_f32(1.0, buf.as_mut_ptr(), 4, null_mut(), &raw mut complete)) }
+                    };
+                    check!(result, code);
+                    check!(d.code, code);
+                    assert_text(&d.field, field);
+                });
+            }
+        });
+    }
+
 }
