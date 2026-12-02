@@ -60,7 +60,9 @@ func termsOut(n int, done bool, terms []int64, err error) result {
 	return result{ints: append([]int64{int64(n), flag}, terms[:n]...), err: err}
 }
 
-func convOut(p, q []int64, err error) result { return result{ints: append(append([]int64{}, p...), q...), err: err} }
+func convOut(p, q []int64, err error) result {
+	return result{ints: append(append([]int64{}, p...), q...), err: err}
+}
 
 func maxDen(s string) uint32 { return uint32(num(s)) }
 
@@ -233,7 +235,11 @@ func TestConcurrentCalls(t *testing.T) {
 		func() string { return fmt.Sprint(CfValue([]int64{3, 7, 15, 1})) },
 		func() string { return fmt.Sprint(CfValue([]int64{1, 0})) },
 		func() string { t := make([]int64, 8); n, d, err := CfTerms(math.E, t); return fmt.Sprint(n, d, err, t) },
-		func() string { t := make([]int64, 8); n, d, err := CfTerms(math.Inf(1), t); return fmt.Sprint(n, d, err, t) },
+		func() string {
+			t := make([]int64, 8)
+			n, d, err := CfTerms(math.Inf(1), t)
+			return fmt.Sprint(n, d, err, t)
+		},
 	}
 	want := make([]string, len(calls))
 	for i, c := range calls {
@@ -285,8 +291,8 @@ func bench(b *testing.B, function string, useCgo bool) {
 	}
 }
 
-func BenchmarkCfTermsGo(b *testing.B)   { bench(b, "cf_terms", false) }
-func BenchmarkCfTermsCgo(b *testing.B)  { bench(b, "cf_terms", true) }
+func BenchmarkCfTermsGo(b *testing.B)  { bench(b, "cf_terms", false) }
+func BenchmarkCfTermsCgo(b *testing.B) { bench(b, "cf_terms", true) }
 
 // The C library has no farey_neighbors function: the Farey benchmarks run
 // best_rational, the nearest fraction with a bounded denominator, which
