@@ -553,10 +553,9 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
 
 /// Return a canonical row basis of the integer kernel of `a`.
 /// # Usage
-/// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
-/// entries of magnitude at most `2^20`. Supply at least `cols * cols` output entries.
-/// The first `d * cols` entries hold the basis; all remaining entries are zero.
-/// Uses the zero-left rows of the Hermite form of `[A^T | I]`, with checked arithmetic.
+/// Row-major `a`: `cols >= 1`, `rows >= 1`, `rows + cols <= 8`, magnitudes <= `2^20`.
+/// Supply `cols * cols` output entries; the first `d * cols` hold the basis, the rest zero.
+/// Uses the zero-left rows of `HNF([A^T | I])` with checked arithmetic.
 /// # Errors
 /// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
 /// or entries; `invalid("kernel")` for a short output. Returns `NoValue` on overflow.
@@ -587,11 +586,10 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 
 /// Find one canonical integer solution of `A x = b`.
 /// # Usage
-/// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
-/// entries of magnitude at most `2^20`. Supply `rows` entries of `b` with the same bound
-/// and at least `cols` entries of `x`; entries beyond `cols` are zeroed on success.
-/// Uses `[H | U] = HNF([A^T | I])`, exact forward substitution at the pivots of `H`,
-/// then `x = z U` with free coordinates zero. Checks every equation and arithmetic step.
+/// `a` has the shape and bounds of [`integer_kernel`]; `b` has `rows` entries bounded
+/// by `2^20`. Supply at least `cols` entries of `x`; remaining entries are zeroed.
+/// Uses checked forward substitution on `[H | U] = HNF([A^T | I])`, then `x = z U`.
+/// Free coordinates are zero; every equation is checked.
 /// # Errors
 /// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
 /// or entries; `invalid("b")` for wrong length or entries; `invalid("x")` for short output.
@@ -616,22 +614,19 @@ pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result
     let (m, rank) = system_form(a, cols, rows)?;
     let width = rows + cols;
     let mut z = [0_i64; MAXN];
-    for i in 0..rank {
-        let h = row(&m, width, i)?;
+    for (i, h) in m.chunks_exact(width).take(rank).enumerate() {
         let j = h
             .iter()
-            .take(rows)
             .position(|&v| v != 0)
             .ok_or_else(|| no_value("pivot"))?;
         let pivot = rd(h, j)?;
-        let residual = z
-            .iter()
-            .take(i)
-            .enumerate()
-            .try_fold(rd(b, j)?, |v, (l, &z)| {
-                let product = mul_add_i64(z, rd(&m, ix(width, l, j))?, 0)?;
-                v.checked_sub(product).ok_or_else(|| no_value("overflow"))
-            })?;
+        let mut residual = rd(b, j)?;
+        for (l, &v) in z.iter().enumerate().take(i) {
+            let product = mul_add_i64(v, rd(&m, ix(width, l, j))?, 0)?;
+            residual = residual
+                .checked_sub(product)
+                .ok_or_else(|| no_value("overflow"))?;
+        }
         if residual.checked_rem(pivot) != Some(0) {
             return Err(no_value("no integer solution"));
         }

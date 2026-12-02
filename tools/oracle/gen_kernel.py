@@ -112,9 +112,9 @@ def main() -> None:
                                  [0, 0, 1, -LIM], [0, 0, 0, 1]])]
     for rows, cols in ((1, 1), (2, 2), (2, 4), (4, 2), (3, 3), (4, 4)):
         cases.extend((f"random{rows}x{cols}_{i}",
-                      [[rng.randint(-8, 8) for _ in range(cols)] for _ in range(rows)])
+                      nf.rnd(rng, rows, cols, 8))
                      for i in range(2))
-    cases.extend((f"overflow{i}", [[rng.randint(-LIM, LIM) for _ in range(4)] for _ in range(4)])
+    cases.extend((f"overflow{i}", nf.rnd(rng, 4, 4, LIM))
                  for i in range(3))
     lines, overflows = [], 0
     for name, a in cases:
