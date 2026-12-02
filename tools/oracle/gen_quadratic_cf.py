@@ -38,15 +38,21 @@ def fundamental(n: int, sign: int) -> list[int] | None:
             p2, p1, q2, q1 = p1, a * p1 + p2, q1, a * q1 + q2
         assert p1 * p1 - n * q1 * q1 == sign
         result = [p1, q1]
-    brute = None
+    brute = brute_pell(n, sign, 1)
+    assert brute == result if brute is not None else result is None or result[1] > 100000
+    return result
+
+
+def brute_pell(n: int, sign: int, k: int) -> list[int] | None:
+    """Route X: enumerate positive solutions independently, in increasing y."""
     for y in range(1, 100001):
         square = n * y * y + sign
         x = math.isqrt(square)
         if x * x == square:
-            brute = [x, y]
-            break
-    assert brute == result if brute is not None else result is None or result[1] > 100000
-    return result
+            k -= 1
+            if k == 0:
+                return [x, y]
+    return None
 
 
 def quadratic(args: tuple[int, ...]) -> tuple[str, list[int]]:
@@ -84,12 +90,15 @@ def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
     if pair is None or max(pair) > LIMIT:
         return "no_value", []
     if fn == "pell_nth":
+        brute = brute_pell(n, 1, args[1])
         x1, y1 = pair
         x, y = 1, 0
         for _ in range(args[1]):
             x, y = x1 * x + n * y1 * y, x1 * y + y1 * x
             if max(x, y) > LIMIT:
+                assert brute is None
                 return "no_value", []
+        assert brute == [x, y] if brute is not None else y > 100000
         assert x * x - n * y * y == 1
         pair = [x, y]
     return "-", pair
