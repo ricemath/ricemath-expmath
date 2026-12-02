@@ -18,5 +18,5 @@ citations:
 validation:
   - {route: O, what: "exact augmented HNF and checked substitution; replay_every_row", test: tests/kernel.rs}
   - {route: X, what: "Fraction rank, residuals, dimension, saturation and solvability by determinantal divisors; replay_every_row", test: tests/kernel.rs}
-  - {route: P, what: "residuals_translates_and_permuted_equations: A k = 0, A x = b, x + k solves, equation permutation invariance", test: tests/kernel.rs}
+  - {route: P, what: "replay_every_row: A k = 0, A x = b, x + k solves, equation permutation invariance", test: tests/kernel.rs}
 types: []

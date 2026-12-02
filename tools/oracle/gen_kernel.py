@@ -20,10 +20,7 @@ def form(a: list[list[int]]) -> list[list[int]]:
     m = [[a[j][i] for j in range(rows)] + [int(i == j) for j in range(cols)] for i in range(cols)]
     p = 0
     for c in range(rows + cols):
-        while p < cols:
-            candidates = [(abs(m[i][c]), i) for i in range(p, cols) if m[i][c]]
-            if not candidates:
-                break
+        while p < cols and (candidates := [(abs(m[i][c]), i) for i in range(p, cols) if m[i][c]]):
             s = min(candidates)[1]
             m[p], m[s] = m[s], m[p]
             v = m[p][c]
@@ -49,10 +46,8 @@ def rank(a: list[list[int]]) -> int:
         if s is None:
             continue
         m[p], m[s] = m[s], m[p]
-        pivot = m[p][c]
-        m[p] = [v / pivot for v in m[p]]
         for i in range(p + 1, len(m)):
-            factor = m[i][c]
+            factor = m[i][c] / m[p][c]
             m[i] = [x - factor * y for x, y in zip(m[i], m[p], strict=True)]
         p += 1
     return p
