@@ -250,22 +250,15 @@ fn horner<T: Float>(coefficients: &[T], x: T) -> T {
 }
 
 /// Computes the first `out.len()` coefficients of `1 / f`, in increasing powers.
-///
 /// # Usage
-///
-/// Give Taylor coefficients and an output slice of length 1 through 32. Only the
-/// first `out.len()` inputs are read. The result can be passed to [`pade`].
+/// Give Taylor coefficients and 1 through 32 output entries for [`pade`]; extra inputs are ignored.
 /// The recurrence is `g_0 = 1/f_0`, `g_i = -sum(f_k g_(i-k))/f_0`,
 /// summing in increasing `k` from 1 through `i`.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for an output length outside 1 through 32 (`"out"`),
 /// then too few or nonfinite used inputs (`"f"`), then a zero constant (`"f"`).
 /// [`Error::NoValue`] for nonfinite output. Output may be partial on this error.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_expmath::pade::series_reciprocal;
 /// let mut out = [0.0_f64; 3];
@@ -273,30 +266,22 @@ fn horner<T: Float>(coefficients: &[T], x: T) -> T {
 /// assert_eq!(out, [1.0; 3]);
 /// # Ok::<(), ricemath_expmath::Error>(())
 /// ```
-///
 /// # See also
-///
 /// [`series_exp`], [`series_log`], [`pade`].
 pub fn series_reciprocal<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
     series(f, out, Series::Reciprocal)
 }
 
 /// Computes the first `out.len()` coefficients of `exp(f)`, in increasing powers.
-///
 /// # Usage
-///
 /// Give Taylor coefficients and 1 through 32 output entries. Extra inputs are
 /// ignored. Uses `g_0 = exp(f_0)`, then `g_i = sum((k f_k) g_(i-k))/i`,
 /// summing in increasing `k` from 1 through `i`.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for an output length outside 1 through 32 (`"out"`),
 /// then too few or nonfinite used inputs (`"f"`). [`Error::NoValue`] for
 /// nonfinite output. Output may be partial on this error.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_expmath::pade::series_exp;
 /// let mut out = [0.0_f64; 3];
@@ -304,31 +289,23 @@ pub fn series_reciprocal<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> 
 /// assert_eq!(out, [1.0, 1.0, 0.5]);
 /// # Ok::<(), ricemath_expmath::Error>(())
 /// ```
-///
 /// # See also
-///
 /// [`series_log`], [`series_reciprocal`], [`pade`].
 pub fn series_exp<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
     series(f, out, Series::Exp)
 }
 
 /// Computes the first `out.len()` coefficients of `log(f)`, in increasing powers.
-///
 /// # Usage
-///
 /// Give Taylor coefficients with a positive constant and 1 through 32 output
 /// entries. Extra inputs are ignored. Uses `g_0 = ln(f_0)`, then
 /// `g_i = (f_i - sum((k g_k) f_(i-k))/i)/f_0`, summing in increasing
 /// `k` from 1 through `i-1`. Integer factors are converted through `u16`.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for an output length outside 1 through 32 (`"out"`),
 /// then too few or nonfinite used inputs (`"f"`), then a nonpositive constant
 /// (`"f"`). [`Error::NoValue`] for nonfinite output. Output may be partial.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_expmath::pade::series_log;
 /// let mut out = [0.0_f64; 3];
@@ -336,9 +313,7 @@ pub fn series_exp<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
 /// assert_eq!(out, [0.0, 1.0, -0.5]);
 /// # Ok::<(), ricemath_expmath::Error>(())
 /// ```
-///
 /// # See also
-///
 /// [`series_exp`], [`series_reciprocal`], [`pade`].
 pub fn series_log<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
     series(f, out, Series::Log)
@@ -367,11 +342,7 @@ fn series<T: Float>(f: &[T], out: &mut [T], method: Series) -> Result<(), Error>
     {
         return Err(invalid("f", "constant outside the series domain"));
     }
-    for i in 0_u16..32 {
-        let index = usize::from(i);
-        if index == out.len() {
-            break;
-        }
+    for (i, index) in (0_u16..32).zip(0..out.len()) {
         let value = if i == 0 {
             match method {
                 Series::Reciprocal => T::ONE / f0,
@@ -386,15 +357,14 @@ fn series<T: Float>(f: &[T], out: &mut [T], method: Series) -> Result<(), Error>
                 i
             };
             for k in 1..=end {
-                let fk = coefficient(f, usize::from(k));
-                let g = coefficient(out, usize::from(i - k));
+                let (k_index, previous) = (usize::from(k), usize::from(i - k));
+                let (fk, g) = (coefficient(f, k_index), coefficient(out, previous));
                 sum = sum
                     + match method {
                         Series::Reciprocal => fk * g,
                         Series::Exp => (T::from(k) * fk) * g,
                         Series::Log => {
-                            (T::from(k) * coefficient(out, usize::from(k)))
-                                * coefficient(f, usize::from(i - k))
+                            (T::from(k) * coefficient(out, k_index)) * coefficient(f, previous)
                         }
                     };
             }

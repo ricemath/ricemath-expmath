@@ -23,15 +23,12 @@ def oracle(f: list[float], kind: str) -> list:
     power = [Fraction(1), *[Fraction(0)] * (n - 1)]
     result = [Fraction(0)] * n
     for j in range(n):
-        weight = (
-            Fraction(1, math.factorial(j))
-            if kind == "exp"
-            else Fraction((-1) ** j)
-            if kind == "reciprocal"
-            else Fraction((-1) ** (j + 1), j)
-            if j
-            else Fraction(0)
-        )
+        if kind == "exp":
+            weight = Fraction(1, math.factorial(j))
+        elif kind == "reciprocal":
+            weight = Fraction((-1) ** j)
+        else:
+            weight = Fraction((-1) ** (j + 1), j) if j else Fraction(0)
         result = [v + weight * p for v, p in zip(result, power, strict=True)]
         power = [
             sum((power[k] * h[i - k] for k in range(i + 1)), Fraction(0))
@@ -130,24 +127,8 @@ if __name__ == "__main__":
                         k = 16
                         while k < 4 * err:
                             k *= 2
-                        rows.append(
-                            "\t".join(
-                                map(
-                                    str,
-                                    [
-                                        fn,
-                                        case,
-                                        args,
-                                        i,
-                                        "-",
-                                        float(value),
-                                        scale,
-                                        k,
-                                        float(x[i]),
-                                    ],
-                                )
-                            )
-                        )
+                        fields = [fn, case, args, i, "-", float(value), scale, k, float(x[i])]
+                        rows.append("\t".join(map(str, fields)))
                 errors = [
                     ("empty_out", 0, [], "invalid:out"),
                     ("long_out", 33, [], "invalid:out"),
@@ -161,12 +142,7 @@ if __name__ == "__main__":
                 if kind == "exp":
                     errors += [
                         ("overflow", 1, [1000.0], "no_value"),
-                        (
-                            "later_overflow",
-                            2,
-                            [1.0, float(np.finfo(t).max)],
-                            "no_value",
-                        ),
+                        ("later_overflow", 2, [1.0, float(np.finfo(t).max)], "no_value"),
                     ]
                 else:
                     errors += [
