@@ -3,11 +3,10 @@ use ricemath_expmath::Error;
 use ricemath_expmath::lll::{integer_kernel, solve_integer};
 
 fn ints(s: &str) -> Vec<i64> {
-    if s == "-" {
-        Vec::new()
-    } else {
-        s.split(',').map(|v| v.parse().unwrap()).collect()
-    }
+    s.split(',')
+        .filter(|v| *v != "-")
+        .map(|v| v.parse().unwrap())
+        .collect()
 }
 
 fn rows() -> impl Iterator<Item = [&'static str; 5]> {

@@ -22,15 +22,6 @@ class CheckedRows(list[list[int]]):
         super().__setitem__(key, [nf.chk(v) for v in value])
 
 
-def form(a: list[list[int]]) -> list[list[int]]:
-    """Reuse the exact Euclidean HNF oracle on the augmented transpose."""
-    rows, cols = len(a), len(a[0])
-    m = CheckedRows([[a[j][i] for j in range(rows)] + [int(i == j) for j in range(cols)]
-                     for i in range(cols)])
-    nf.hnf_o(m, rows + cols)
-    return m
-
-
 def rank(a: list[list[int]]) -> int:
     """Independent rational Gaussian rank, eliminating one pivot row at a time."""
     m = [[Fraction(v) for v in row] for row in a]
@@ -47,7 +38,9 @@ def rank(a: list[list[int]]) -> int:
 def oracle(a: list[list[int]], b: list[int], *, solve: bool) -> list[int] | None:
     """Route O, checked against independent route X; None means insoluble."""
     rows, cols = len(a), len(a[0])
-    h = form(a)
+    h = CheckedRows([[a[j][i] for j in range(rows)] + [int(i == j) for j in range(cols)]
+                     for i in range(cols)])
+    nf.hnf_o(h, rows + cols)
     rho = sum(any(row[:rows]) for row in h)
     assert rho == rank(a)
     k = [row[rows:] for row in h[rho:]]
@@ -125,7 +118,8 @@ def main() -> None:
                     result, error = None, "no_value"
                     overflows += 1
                 fn = "solve_integer" if solve else "integer_kernel"
-                lines.append("\t".join((fn, name + suffix, nf.fmt(args), error, nf.fmt(result or []) or "-")))
+                result_text = nf.fmt(result or []) or "-"
+                lines.append("\t".join((fn, name + suffix, nf.fmt(args), error, result_text)))
     assert overflows
     errors = [("cols0", [0, 0, 0], "cols"), ("huge_cols", [(1 << 63) - 1, 0, 0], "a"),
               ("empty", [2, 0, 0], "a"), ("shape", [2, 1, 0, 1], "a"),
