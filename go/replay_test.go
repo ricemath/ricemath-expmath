@@ -69,10 +69,7 @@ func (c replayCase) ints(from, to int) []int64 {
 
 // cases selects the type's fixture. Integers retain their text, never float64.
 func cases[T Float]() ([]replayCase, error) {
-	name := "cases.tsv"
-	if is32[T]() {
-		name = "cases_f32.tsv"
-	}
+	name := choose(is32[T](), "cases_f32.tsv", "cases.tsv")
 	table, err := fixture.Read("../tests/fixtures/" + name)
 	if err != nil {
 		return nil, err
@@ -105,43 +102,31 @@ func integerText(s string) bool {
 
 // checkValue preserves O: |y-o| <= k*eps*scale, exact bits at scale +0,
 // and X: |y-x| <= k*eps*scale + |x-o|. Integer rows require integer outputs.
-func checkValue[T Float](c replayCase, values []out, r *report) string {
-	if parsed(strconv.Atoi(c.fields[3])) < 0 || parsed(strconv.Atoi(c.fields[3])) >= len(values) {
-		return fmt.Sprintf("no value %d", parsed(strconv.Atoi(c.fields[3])))
+func checkValue[T Float](c replayCase, values []out, r *report) bool {
+	index, err := strconv.Atoi(c.fields[3])
+	if err != nil || index < 0 || index >= len(values) {
+		return false
 	}
-	got := values[parsed(strconv.Atoi(c.fields[3]))]
+	got := values[index]
 	if integerText(c.fields[5]) {
 		_, float := got.(float64)
-		if float || fmt.Sprint(got) != c.fields[5] {
-			return fmt.Sprintf("integer row: got %v, oracle %s", got, c.fields[5])
-		}
-		return ""
+		return !float && fmt.Sprint(got) == c.fields[5]
 	}
 	y, ok := got.(float64)
-	if !ok {
-		return fmt.Sprintf("float row: got %v", got)
+	o, scale, k := number(c.fields[5]), number(c.fields[6]), number(c.fields[7])
+	unit := float64(epsilon[T]()) * scale
+	bound, delta := k*unit, math.Abs(y-o)
+	if unit > 0 {
+		r.worst = math.Max(r.worst, delta/unit)
 	}
-	o := number(c.fields[5])
-	unit := float64(epsilon[T]()) * number(c.fields[6])
-	bound := number(c.fields[7]) * unit
-	delta := math.Abs(y - o)
-	if unit > 0 && delta/unit > r.worst {
-		r.worst = delta / unit
-	}
-	exactRow := math.Float64bits(number(c.fields[6])) == 0
-	exact := exactRow && math.Float64bits(y) == math.Float64bits(o)
-	failures := make([]string, 0, 2)
-	if !exact && (math.IsNaN(delta) || delta > bound || exactRow) {
-		failures = append(failures, fmt.Sprintf("route O: got %g, oracle %g, error %g, bound %g", y, o, delta, bound))
-	}
+	exact := math.Float64bits(scale) == 0
+	pass := ok && choose(exact, math.Float64bits(y) == math.Float64bits(o), delta <= bound)
 	if c.fields[8] != "-" {
 		r.xRows++
-		dx := math.Abs(y - number(c.fields[8]))
-		if math.IsNaN(dx) || dx > bound+math.Abs(number(c.fields[8])-o) {
-			failures = append(failures, fmt.Sprintf("route X: got %g, x %g", y, number(c.fields[8])))
-		}
+		x := number(c.fields[8])
+		pass = pass && math.Abs(y-x) <= bound+math.Abs(x-o)
 	}
-	return strings.Join(failures, "; ")
+	return pass
 }
 
 // runReplay computes each case once, collecting every failure. Error rows match
@@ -165,20 +150,15 @@ func runReplay[T Float](function string, f func(replayCase) ([]out, error)) (rep
 			values, got = f(c)
 			last = c.fields[1]
 		}
-		failure := ""
-		switch {
-		case c.fields[4] != "-":
+		pass := false
+		if c.fields[4] != "-" {
 			r.errorRows++
-			if !errorMatches(c.fields[4], got) {
-				failure = fmt.Sprintf("expected %s, got %v", c.fields[4], got)
-			}
-		case got != nil:
-			failure = fmt.Sprintf("expected %s, got %v", c.fields[5], got)
-		default:
-			failure = checkValue[T](c, values, &r)
+			pass = errorMatches(c.fields[4], got)
+		} else {
+			pass = got == nil && checkValue[T](c, values, &r)
 		}
-		if failure != "" {
-			failures = append(failures, fmt.Sprintf("%s %s index=%d: %s", function, c.fields[1], parsed(strconv.Atoi(c.fields[3])), failure))
+		if !pass {
+			failures = append(failures, fmt.Sprintf("%v: got %v, error %v", c.fields, values, got))
 		}
 	}
 	if r.rows == 0 {
@@ -211,10 +191,7 @@ func replayTerms[T Float](t *testing.T, f func(T, []int64) (int, bool, error)) r
 	return replay[T](t, "cf_terms", func(c replayCase) ([]out, error) {
 		terms := make([]int64, c.size(1))
 		n, done, err := f(arg[T](c, 0), terms)
-		complete := int64(0)
-		if done {
-			complete = 1
-		}
+		complete := choose(done, int64(1), int64(0))
 		return integerOutputs(append([]int64{int64(n), complete}, terms[:n]...)), err
 	})
 }
