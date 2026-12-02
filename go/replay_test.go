@@ -78,8 +78,7 @@ func checkValue[T Float](c replayCase, values any, r *report) bool {
 	pass := ok && choose(exact, math.Float64bits(y) == math.Float64bits(o), delta <= bound)
 	if c[8] != "-" {
 		r.xRows++
-		x := number(c[8])
-		pass = pass && math.Abs(y-x) <= bound+math.Abs(x-o)
+		pass = pass && math.Abs(y-number(c[8])) <= bound+math.Abs(number(c[8])-o)
 	}
 	return pass
 }
