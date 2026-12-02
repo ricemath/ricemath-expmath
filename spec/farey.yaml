@@ -24,3 +24,4 @@ validation:
   - route: P
     what: "determinant identities, denominator minimality, strict interval and negated endpoint symmetry"
     test: tests/farey.rs
+types: [i64, u32]
