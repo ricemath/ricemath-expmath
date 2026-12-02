@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -61,12 +62,13 @@ func integerText(s string) bool {
 
 // checkValue preserves O: |y-o| <= k*eps*scale, exact bits at scale +0,
 // and X: |y-x| <= k*eps*scale + |x-o|. Integer rows require integer outputs.
-func checkValue[T Float](c replayCase, values []any, r *report) bool {
+func checkValue[T Float](c replayCase, values any, r *report) bool {
+	v := reflect.ValueOf(values)
 	index, err := strconv.Atoi(c[3])
-	if err != nil || index < 0 || index >= len(values) {
+	if err != nil || index < 0 || index >= v.Len() {
 		return false
 	}
-	got := values[index]
+	got := v.Index(index).Interface()
 	if integerText(c[5]) {
 		return fmt.Sprintf("%d", got) == c[5]
 	}
@@ -74,9 +76,7 @@ func checkValue[T Float](c replayCase, values []any, r *report) bool {
 	o, scale, k := number(c[5]), number(c[6]), number(c[7])
 	unit := float64(epsilon[T]()) * scale
 	bound, delta := k*unit, math.Abs(y-o)
-	if unit > 0 {
-		r.worst = math.Max(r.worst, delta/unit)
-	}
+	r.worst = math.Max(r.worst, choose(unit > 0, delta/unit, 0))
 	exact := math.Float64bits(scale) == 0
 	pass := ok && choose(exact, math.Float64bits(y) == math.Float64bits(o), delta <= bound)
 	if c[8] != "-" {
@@ -96,7 +96,7 @@ func runReplay[T Float](function string, f any) (report, string) {
 		return r, err.Error()
 	}
 	failures, last := "", ""
-	var values []any
+	var values any
 	var got error
 	for _, row := range all.Rows {
 		c := replayCase(row)
@@ -128,7 +128,7 @@ func replay[T Float](t *testing.T, name string, f any) report {
 }
 
 // callCase adapts each buffer shape while preserving integer outputs exactly.
-func callCase[T Float](f any, c replayCase) ([]any, error) {
+func callCase[T Float](f any, c replayCase) (any, error) {
 	args := c.arguments()
 	switch fn := f.(type) {
 	case func([]int64) (T, error):
@@ -137,21 +137,13 @@ func callCase[T Float](f any, c replayCase) ([]any, error) {
 	case func(T, []int64) (int, bool, error):
 		terms := make([]int64, parsed(strconv.Atoi(args[1])))
 		n, done, err := fn(fromF64[T](number(args[0])), terms)
-		return integerOutputs(append([]int64{int64(n), choose(done, int64(1), int64(0))}, terms[:n]...)), err
+		return append([]int64{int64(n), choose(done, int64(1), int64(0))}, terms[:n]...), err
 	case func([]int64, []int64, []int64) error:
 		np, nq := parsed(strconv.Atoi(args[0])), parsed(strconv.Atoi(args[1]))
 		p, q := make([]int64, np, np+nq), make([]int64, nq)
 		err := fn(c.ints(2), p, q)
-		return integerOutputs(append(p, q...)), err
+		return append(p, q...), err
 	default:
 		return nil, fmt.Errorf("unsupported replay shape %T", f)
 	}
-}
-
-func integerOutputs(v []int64) []any {
-	r := make([]any, len(v))
-	for i, n := range v {
-		r[i] = n
-	}
-	return r
 }
