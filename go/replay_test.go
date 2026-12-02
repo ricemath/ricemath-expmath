@@ -43,45 +43,25 @@ func number(s string) float64 {
 	return v
 }
 
-func (c replayCase) arg(i int) float64 {
-	if i < 0 || i >= len(c.args) {
-		return math.NaN()
+func (c replayCase) field(i int) string {
+	if i >= 0 && i < len(c.args) {
+		return c.args[i]
 	}
-	return number(c.args[i])
+	return ""
 }
 
-func (c replayCase) int(i int) int64 {
-	if i < 0 || i >= len(c.args) {
-		return 0
-	}
-	v, e := strconv.ParseInt(c.args[i], 10, 64)
-	if e != nil {
-		return 0
-	}
-	return v
-}
-
-// Missing or unparseable arguments use the Rust accessors' fallback values.
-func (c replayCase) uint(i int) uint64 {
-	if i < 0 || i >= len(c.args) {
-		return 0
-	}
-	v, err := strconv.ParseUint(c.args[i], 10, 64)
+func parsed[V any](v V, err error) V {
 	if err != nil {
-		return 0
+		var zero V
+		return zero
 	}
 	return v
 }
-
+func (c replayCase) arg(i int) float64 { return number(c.field(i)) }
+func (c replayCase) int(i int) int64   { return parsed(strconv.ParseInt(c.field(i), 10, 64)) }
+func (c replayCase) uint(i int) uint64 { return parsed(strconv.ParseUint(c.field(i), 10, 64)) }
 func (c replayCase) size(i int) int {
-	if i < 0 || i >= len(c.args) {
-		return 0
-	}
-	v, err := strconv.ParseUint(c.args[i], 10, strconv.IntSize-1)
-	if err != nil {
-		return 0
-	}
-	return int(v)
+	return int(parsed(strconv.ParseUint(c.field(i), 10, strconv.IntSize-1)))
 }
 func arg[T Float](c replayCase, i int) T { return fromF64[T](c.arg(i)) }
 func floats[T Float](c replayCase, from, to int) []T {
@@ -141,15 +121,7 @@ func errorMatches(want string, got error) bool {
 
 func integerText(s string) bool {
 	s = strings.TrimPrefix(s, "-")
-	if s == "" {
-		return false
-	}
-	for _, r := range s {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
+	return s != "" && strings.Trim(s, "0123456789") == ""
 }
 
 // checkValue preserves O: |y-o| <= k*eps*scale, exact bits at scale +0,
