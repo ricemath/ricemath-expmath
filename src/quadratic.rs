@@ -97,8 +97,8 @@ fn pell_pair(x: u128, y: u128) -> Result<(u64, u64), Error> {
 /// Unused slots stay unchanged. Even an empty slice returns both full lengths.
 /// Uses exact `i128` complete quotients and Floyd cycle detection without allocation.
 /// # Errors
-/// Checks, in order: nonsquare `d <= 2^40` (name `"d"`), nonzero bounded
-/// `q` (`"q"`), bounded `p` (`"p"`), then divisibility (`"q"`).
+/// Checks, in order: nonsquare `d <= 2^40` (`"d"`), nonzero `|q| <= 2^20`
+/// (`"q"`), `|p| <= 2^20` (`"p"`), then `q` dividing `d - p*p` (`"q"`).
 /// Violations give [`Error::InvalidInput`].
 /// # Examples
 /// ```
