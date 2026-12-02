@@ -129,7 +129,28 @@ fn bezout_right(p: i64, q: u32) -> (i128, i128) {
 }
 
 fn simplest_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    simplest_between_cf(lo, ld, hi, hd)
+    // An integer strictly inside the interval has denominator one.
+    let ceil_lo = -(-lo).div_euclid(ld);
+    let floor_hi = hi.div_euclid(hd);
+    if ceil_lo <= floor_hi {
+        let value = if ceil_lo <= 0 && floor_hi >= 0 {
+            0
+        } else if floor_hi < 0 {
+            floor_hi
+        } else {
+            ceil_lo
+        };
+        return output(value, 1);
+    }
+    if hi <= 0 {
+        let (p, q) = simplest_open(-hi, hd, -lo, ld)?;
+        return output(-i128::from(p), i128::from(q));
+    }
+    let fl = lo.div_euclid(ld);
+    let rl = lo.rem_euclid(ld);
+    let rh = hi.rem_euclid(hd);
+    let reciprocal = simplest_open(hd, rh, ld, rl)?;
+    output(fl * i128::from(reciprocal.1) + i128::from(reciprocal.0), i128::from(reciprocal.1))
 }
 
 /// The upper magnitude bound, `2^30`, exactly representable in both float types.
@@ -302,8 +323,10 @@ fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u
         let fl = l.div_euclid(ld);
         let fh = h.div_euclid(hd);
         if fl != fh {
-            let a = if h.rem_euclid(hd) == 0 { fh - 1 } else { fh };
-            return output(a * p1 + p0, a * q1 + q0);
+            if fl + 1 < fh || (fl + 1 == fh && h.rem_euclid(hd) != 0) {
+                return output((fl + 1) * p1 + p0, (fl + 1) * q1 + q0);
+            }
+            return output((2 * fl + 1) * p1 + p0, (2 * fl + 1) * q1 + q0);
         }
         let rem_l = l.rem_euclid(ld);
         let rem_h = h.rem_euclid(hd);
