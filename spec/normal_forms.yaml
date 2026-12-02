@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: normal_forms
+module: lll
+status: implemented
+row: EXPMATH-HERMITE-AND-SMITH-NORMAL-FORMS
+functions: [hermite_normal_form, smith_normal_form]
+signatures: |
+  pub fn hermite_normal_form(a: &mut [i64], cols: usize) -> Result<usize, Error>
+  pub fn smith_normal_form(a: &mut [i64], cols: usize, diag: &mut [i64]) -> Result<usize, Error>
+summary: "the Hermite normal form (in place) and the Smith normal form diagonal of a small integer matrix, and the rank"
+fixture: ../data/normal_forms.tsv hermite_normal_form
+formula: "Hermite: Euclid steps on row pairs per column, positive pivot, floor reduction of the rows above; Smith: pivot on the smallest |entry|, row and column reduction, divisibility fix"
+range_note: "1 <= cols <= 8, 1 <= rows <= 8, |entries| <= 2^20; NoValue for an i64 overflow"
+citations:
+  - source: "mpmath 1.4.1, Python standard library (math.gcd, itertools)"
+    locator: "route O and X values only (exact integers); no source read"
+    read: none
+validation:
+  - route: O
+    what: "the stated method in exact Python integers with the i64 bound checked"
+    test: tests/normal_forms.rs
+  - route: X
+    what: "Smith d_k = D_k / D_(k-1) with D_k the gcd of the k x k minors; Hermite by a second loop with the extended gcd"
+    test: tests/normal_forms.rs
+  - route: P
+    what: "square nonsingular: product of Hermite pivots = product of d_i = |det A|; Hermite is idempotent and unchanged by a row permutation"
+    test: tests/normal_forms.rs
+types: []

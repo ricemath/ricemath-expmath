@@ -222,3 +222,293 @@ pub fn lll_reduce(basis: &mut [i64], dim: usize) -> Result<u32, Error> {
     }
     Ok(swaps)
 }
+
+/// Index of entry `(r, c)` of a row-major matrix with `cols` columns.
+fn ix(cols: usize, r: usize, c: usize) -> usize {
+    r * cols + c
+}
+
+fn rd(a: &[i64], i: usize) -> Result<i64, Error> {
+    a.get(i).copied().ok_or_else(|| no_value("index"))
+}
+
+/// `a[d] -= q * a[s]` with checked steps.
+fn sub_mul(a: &mut [i64], d: usize, s: usize, q: i64) -> Result<(), Error> {
+    let nq = q.checked_neg().ok_or_else(|| no_value("overflow"))?;
+    let v = mul_add_i64(nq, rd(a, s)?, rd(a, d)?)?;
+    *a.get_mut(d).ok_or_else(|| no_value("index"))? = v;
+    Ok(())
+}
+
+fn row_sub(a: &mut [i64], cols: usize, d: usize, s: usize, q: i64) -> Result<(), Error> {
+    for c in 0..cols {
+        sub_mul(a, ix(cols, d, c), ix(cols, s, c), q)?;
+    }
+    Ok(())
+}
+
+fn col_sub(a: &mut [i64], cols: usize, d: usize, s: usize, q: i64) -> Result<(), Error> {
+    for r in 0..a.len() / cols {
+        sub_mul(a, ix(cols, r, d), ix(cols, r, s), q)?;
+    }
+    Ok(())
+}
+
+fn swap_at(a: &mut [i64], i: usize, j: usize) -> Result<(), Error> {
+    if i.max(j) >= a.len() {
+        return Err(no_value("index"));
+    }
+    a.swap(i, j);
+    Ok(())
+}
+
+fn swap_row_pair(a: &mut [i64], cols: usize, i: usize, j: usize) -> Result<(), Error> {
+    for c in 0..cols {
+        swap_at(a, ix(cols, i, c), ix(cols, j, c))?;
+    }
+    Ok(())
+}
+
+fn swap_col_pair(a: &mut [i64], cols: usize, i: usize, j: usize) -> Result<(), Error> {
+    for r in 0..a.len() / cols {
+        swap_at(a, ix(cols, r, i), ix(cols, r, j))?;
+    }
+    Ok(())
+}
+
+fn neg_row(a: &mut [i64], cols: usize, r: usize) -> Result<(), Error> {
+    for c in 0..cols {
+        let i = ix(cols, r, c);
+        let v = rd(a, i)?
+            .checked_neg()
+            .ok_or_else(|| no_value("overflow"))?;
+        *a.get_mut(i).ok_or_else(|| no_value("index"))? = v;
+    }
+    Ok(())
+}
+
+fn check_matrix(a: &[i64], cols: usize) -> Result<usize, Error> {
+    if !(1..=MAXN).contains(&cols) {
+        return Err(invalid("cols", "must be in 1..=8"));
+    }
+    if a.len() % cols != 0 || !(1..=MAXN).contains(&(a.len() / cols)) {
+        return Err(invalid("a", "length must be cols times 1..=8"));
+    }
+    if a.iter().any(|&x| x.abs() > (1 << 20)) {
+        return Err(invalid("a", "entry above 2^20"));
+    }
+    Ok(a.len() / cols)
+}
+
+/// The row of smallest nonzero `|a[r][col]|` among the rows `from..rows`, or `None`.
+fn min_in_col(
+    a: &[i64],
+    cols: usize,
+    rows: usize,
+    from: usize,
+    col: usize,
+) -> Result<Option<usize>, Error> {
+    let mut best: Option<(usize, i64)> = None;
+    for r in from..rows {
+        let v = rd(a, ix(cols, r, col))?
+            .checked_abs()
+            .ok_or_else(|| no_value("overflow"))?;
+        if v != 0 && best.is_none_or(|(_, b)| v < b) {
+            best = Some((r, v));
+        }
+    }
+    Ok(best.map(|(r, _)| r))
+}
+
+/// Hermite normal form `H = U A` of a small integer matrix, in place; returns the rank.
+///
+/// `a` is row-major with `cols` columns and `rows = a.len() / cols`. The result is a row echelon
+/// form with the nonzero rows first, every pivot positive and every entry above a pivot in
+/// `[0, pivot)`. `U` is unimodular, so `H` is unique. Method: for each column, Euclid steps on
+/// row pairs leave one nonzero entry (the pivot), a sign fix makes it positive, and a floor
+/// reduction of the rows above it follows. Integer steps are checked.
+///
+/// # Usage
+///
+/// Use for the canonical row form of a small integer matrix (lattice of the rows).
+/// Inputs: `cols` in `1..=8`; `a` row-major with `1..=8` rows; each `|entry| <= 2^20`.
+/// Integer input: no float type. The matrix is overwritten.
+/// Common mistakes: column-major data; a `cols` that is not the row length.
+///
+/// # Usage
+///
+/// Use for the invariant factors of a small integer matrix; `a` is overwritten as work space.
+/// Inputs: `cols` in `1..=8`; `a` row-major with `1..=8` rows; each `|entry| <= 2^20`.
+/// Integer input: no float type. The matrix is overwritten.
+/// Common mistakes: column-major data; a `cols` that is not the row length.
+///
+/// # Errors
+///
+/// `invalid("cols")` when `cols` is not in `1..=8`; `invalid("a")` when the length is not a
+/// multiple of `cols`, the rows are not in `1..=8`, or an entry has `|x| > 2^20`;
+/// `no_value` on an `i64` overflow.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_expmath::lll::hermite_normal_form;
+/// let mut a = [2, 4, 4, -6];
+/// assert_eq!(hermite_normal_form(&mut a, 2), Ok(2));
+/// assert_eq!(a, [2, 4, 0, 14]);
+/// ```
+///
+/// # See also
+///
+/// - [`smith_normal_form`]: the invariant factors.
+/// - [`lll_reduce`]: short lattice vectors.
+pub fn hermite_normal_form(a: &mut [i64], cols: usize) -> Result<usize, Error> {
+    let rows = check_matrix(a, cols)?;
+    let mut row = 0_usize;
+    for col in 0..cols {
+        if row >= rows {
+            break;
+        }
+        while let Some(p) = min_in_col(a, cols, rows, row, col)? {
+            swap_row_pair(a, cols, row, p)?;
+            let pv = rd(a, ix(cols, row, col))?;
+            let mut clean = true;
+            for r in row + 1..rows {
+                let v = rd(a, ix(cols, r, col))?;
+                let q = v.checked_div(pv).ok_or_else(|| no_value("overflow"))?;
+                row_sub(a, cols, r, row, q)?;
+                clean &= rd(a, ix(cols, r, col))? == 0;
+            }
+            if clean {
+                if pv < 0 {
+                    neg_row(a, cols, row)?;
+                }
+                let pv = pv.checked_abs().ok_or_else(|| no_value("overflow"))?;
+                for r in 0..row {
+                    let q = rd(a, ix(cols, r, col))?.div_euclid(pv);
+                    row_sub(a, cols, r, row, q)?;
+                }
+                row += 1;
+                break;
+            }
+        }
+    }
+    Ok(row)
+}
+
+/// The smallest nonzero `|entry|` of the block `t.., t..`, as `(row, col)`.
+fn min_block(a: &[i64], cols: usize, t: usize) -> Result<Option<(usize, usize)>, Error> {
+    let mut best: Option<(usize, usize, i64)> = None;
+    for r in t..a.len() / cols {
+        for c in t..cols {
+            let v = rd(a, ix(cols, r, c))?
+                .checked_abs()
+                .ok_or_else(|| no_value("overflow"))?;
+            if v != 0 && best.is_none_or(|(_, _, b)| v < b) {
+                best = Some((r, c, v));
+            }
+        }
+    }
+    Ok(best.map(|(r, c, _)| (r, c)))
+}
+
+/// Clears row `t` and column `t` against the pivot; `true` when both are clean.
+fn clear_cross(a: &mut [i64], cols: usize, t: usize) -> Result<bool, Error> {
+    let pv = rd(a, ix(cols, t, t))?;
+    let mut clean = true;
+    for r in t + 1..a.len() / cols {
+        let q = rd(a, ix(cols, r, t))?
+            .checked_div(pv)
+            .ok_or_else(|| no_value("overflow"))?;
+        row_sub(a, cols, r, t, q)?;
+        clean &= rd(a, ix(cols, r, t))? == 0;
+    }
+    for c in t + 1..cols {
+        let q = rd(a, ix(cols, t, c))?
+            .checked_div(pv)
+            .ok_or_else(|| no_value("overflow"))?;
+        col_sub(a, cols, c, t, q)?;
+        clean &= rd(a, ix(cols, t, c))? == 0;
+    }
+    Ok(clean)
+}
+
+/// A row of the block below `t` with an entry not divisible by the pivot.
+fn bad_row(a: &[i64], cols: usize, t: usize) -> Result<Option<usize>, Error> {
+    let pv = rd(a, ix(cols, t, t))?;
+    for r in t + 1..a.len() / cols {
+        for c in t + 1..cols {
+            if rd(a, ix(cols, r, c))?
+                .checked_rem(pv)
+                .ok_or_else(|| no_value("overflow"))?
+                != 0
+            {
+                return Ok(Some(r));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Smith normal form diagonal of a small integer matrix; returns the rank.
+///
+/// `a` is row-major with `cols` columns and is used as work space. `diag` receives
+/// `d_1 .. d_min(rows, cols)` with `d_i > 0` for `i <= rank`, `d_i | d_(i+1)`, and `d_i = 0`
+/// after the rank. The form is unique. Method: pivot on the smallest `|entry|` of the block,
+/// reduce its row and column by Euclid steps, then add a row with an entry not divisible by the
+/// pivot and repeat. Integer steps are checked.
+///
+/// # Usage
+///
+/// Use for the invariant factors of a small integer matrix; `a` is overwritten as work space.
+/// Inputs: `cols` in `1..=8`; `a` row-major with `1..=8` rows; each `|entry| <= 2^20`;
+/// `diag` of length at least `min(rows, cols)`. Integer input: no float type.
+/// Common mistakes: column-major data; a `diag` that is too short.
+///
+/// # Errors
+///
+/// `invalid("cols")` when `cols` is not in `1..=8`; `invalid("a")` when the length is not a
+/// multiple of `cols`, the rows are not in `1..=8`, or an entry has `|x| > 2^20`;
+/// `invalid("diag")` when `diag.len() < min(rows, cols)`; `no_value` on an `i64` overflow.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_expmath::lll::smith_normal_form;
+/// let mut a = [2, 4, 4, -6];
+/// let mut d = [0; 2];
+/// assert_eq!(smith_normal_form(&mut a, 2, &mut d), Ok(2));
+/// assert_eq!(d, [2, 14]);
+/// ```
+///
+/// # See also
+///
+/// - [`hermite_normal_form`]: the row echelon form.
+/// - [`lll_reduce`]: short lattice vectors.
+pub fn smith_normal_form(a: &mut [i64], cols: usize, diag: &mut [i64]) -> Result<usize, Error> {
+    let rows = check_matrix(a, cols)?;
+    let m = rows.min(cols);
+    if diag.len() < m {
+        return Err(invalid("diag", "length must be at least min(rows, cols)"));
+    }
+    let mut rank = 0_usize;
+    for t in 0..m {
+        while let Some((r, c)) = min_block(a, cols, t)? {
+            swap_row_pair(a, cols, t, r)?;
+            swap_col_pair(a, cols, t, c)?;
+            if !clear_cross(a, cols, t)? {
+                continue;
+            }
+            let Some(r) = bad_row(a, cols, t)? else {
+                rank += 1;
+                break;
+            };
+            row_sub(a, cols, t, r, -1)?;
+        }
+    }
+    for (t, d) in diag.iter_mut().take(m).enumerate() {
+        *d = rd(a, ix(cols, t, t))?
+            .checked_abs()
+            .ok_or_else(|| no_value("overflow"))?;
+    }
+    Ok(rank)
+}
