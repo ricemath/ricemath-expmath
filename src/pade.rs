@@ -319,6 +319,7 @@ pub fn series_log<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
     series(f, out, Series::Log)
 }
 
+#[derive(Clone, Copy)]
 enum Series {
     Reciprocal,
     Exp,
