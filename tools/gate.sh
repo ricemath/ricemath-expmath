@@ -117,4 +117,12 @@ if have_go "cross builds"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+step "C library: the header is generated and valid C99"
+python3 -I tools/gen_capi.py --check
+if command -v cc >/dev/null 2>&1; then
+  printf '#include "ricemath_expmath.h"\n' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
+else
+  echo "SKIPPED: cc is not installed; C library header check"
+fi
+
 printf '\nGATE GREEN\n'
