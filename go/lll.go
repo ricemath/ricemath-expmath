@@ -28,6 +28,10 @@ func latticeShape(a []int64, cols int, system, lll bool) (int, error) {
 
 // axis selects contiguous rows or strided columns.
 func (m *latticeMatrix) axis(d, s int, q int64, column, swap bool) {
+	if !swap && q == math.MinInt64 {
+		m.err = &NoValueError{"overflow"}
+		return
+	}
 	count, stride, step := m.cols, m.cols, 1
 	if column {
 		count, stride, step = len(m.a)/m.cols, 1, m.cols
@@ -38,7 +42,7 @@ func (m *latticeMatrix) axis(d, s int, q int64, column, swap bool) {
 			m.a[x], m.a[y] = m.a[y], m.a[x]
 		} else {
 			v, err := mulAddI64(-q, m.a[y], m.a[x])
-			m.err = choose[error](q == math.MinInt64, &NoValueError{"overflow"}, err)
+			m.err = err
 			if m.err == nil {
 				m.a[x] = v
 			}
@@ -258,7 +262,7 @@ func SolveInteger(a []int64, cols int, b []int64, x []int64) error {
 	}
 	rows := len(b)
 	width := rows + cols
-	z, err := latticeCoordinates(m[:], width, rank, b)
+	z, err := latticeCoordinates(m, width, rank, b)
 	if err != nil {
 		return err
 	}
