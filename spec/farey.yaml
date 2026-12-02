@@ -7,7 +7,7 @@ signatures: |
   pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<((i64, u32), (i64, u32)), Error>
   pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32), Error>
 summary: "Farey neighbors with denominator bound and simplest fraction strictly between endpoints"
-fixture: ../data/farey.tsv farey_neighbors
+fixture: farey.tsv farey_neighbors
 formula: "Extended Euclid determinant-one neighbors; simplest fraction by integer interval and reciprocal descent"
 range_note: "reduced p/q, |p| <= 2^31, q <= n <= 2^31; endpoints ordered, magnitudes <= 2^31"
 citations:
