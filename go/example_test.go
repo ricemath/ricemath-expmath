@@ -20,7 +20,8 @@ func ExampleCfTerms() {
 	// docs:end
 
 	// Output:
-	// pending
+	// count=27 complete=true
+	// terms=[3 7 15 1 292 1 1 1 2 1 3 1 14 3 3 2 1 3 3 7 2 1 1 3 2 42 2]
 }
 
 func ExampleLllReduce() {
@@ -75,5 +76,7 @@ func Example_errors() {
 	// docs:end
 
 	// Output:
-	// pending
+	// invalid input: true
+	// argument=x reason=must be finite
+	// invalid input x: must be finite
 }
