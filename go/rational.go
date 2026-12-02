@@ -2,8 +2,7 @@ package expmath
 
 import "math/big"
 
-// FareyNeighbors returns a/b and c/d adjacent to dimensionless reduced p/q
-// with denominators at most n: p*b-q*a = q*c-p*d = 1.
+// FareyNeighbors returns dimensionless neighbors a/b, c/d of reduced p/q: p*b-q*a = q*c-p*d = 1, with b,d<=n.
 // Errors: InvalidInput for q=0, then unreduced p or |p|>2^31, then n outside [q,2^31].
 func FareyNeighbors(p int64, q, n uint32) (a int64, b uint32, c int64, d uint32, err error) {
 	if q == 0 {
@@ -40,10 +39,8 @@ func fareyLeft(p, q, n int64) (int64, uint32) {
 	return a + t*p, uint32((b + t*q) & (1<<32 - 1))
 }
 
-// SimplestBetween returns dimensionless reduced p/q strictly inside (p1/q1,p2/q2),
-// minimizing q; when integers occur it chooses the integer nearest zero.
-// Errors: InvalidInput for zero q1, zero q2, |p1|>2^31, then |p2|>2^31 or unordered endpoints;
-// NoValue if the result numerator or denominator exceeds int64 or uint32.
+// SimplestBetween minimizes q for dimensionless reduced p/q in (p1/q1,p2/q2); integer ties choose nearest zero.
+// Errors: InvalidInput for q1=0, q2=0, |p1|>2^31, then |p2|>2^31 or unordered endpoints; NoValue for result overflow.
 func SimplestBetween(p1 int64, q1 uint32, p2 int64, q2 uint32) (int64, uint32, error) {
 	switch {
 	case q1 == 0:
@@ -124,10 +121,8 @@ func rationalExact[T Float](x T, parameterError error) (*big.Rat, error) {
 	return new(big.Rat).SetFloat64(float64(x)), nil
 }
 
-// BestRational returns dimensionless reduced p/q nearest to exact binary x,
-// 1<=q<=maxDen; ties choose smaller q, then smaller p.
-// Errors: InvalidInput for nonfinite x, then max_den outside [1,2^31];
-// NoValue for nonzero |x| outside [2^-30,2^30) or an unrepresentable result.
+// BestRational returns dimensionless reduced p/q nearest to exact binary x, q<=maxDen; ties choose smaller q, then p.
+// Errors: InvalidInput for nonfinite x, then max_den outside [1,2^31]; NoValue for nonzero |x| outside [2^-30,2^30) or result overflow.
 func BestRational[T Float](x T, maxDen uint32) (int64, uint32, error) {
 	parameterError := choose[error](maxDen >= 1 && maxDen <= 1<<31, nil, &InvalidInputError{"max_den", "must be in 1..=2^31"})
 	exact, err := rationalExact(x, parameterError)
@@ -163,10 +158,8 @@ func BestRational[T Float](x T, maxDen uint32) (int64, uint32, error) {
 	return rationalOutput(p1, q1)
 }
 
-// RationalWithin returns dimensionless reduced p/q with smallest q in the exact
-// closed interval [x-tol,x+tol]; integer ties choose nearest x, then smaller p.
-// Errors: InvalidInput for nonfinite x, then nonfinite tol or tol outside [2^-30,2^30];
-// NoValue for nonzero |x| outside [2^-30,2^30) or an unrepresentable result.
+// RationalWithin minimizes q for dimensionless reduced p/q in exact [x-tol,x+tol]; integer ties choose nearest x, then smaller p.
+// Errors: InvalidInput for nonfinite x, then nonfinite tol or tol outside [2^-30,2^30]; NoValue for nonzero |x| outside [2^-30,2^30) or result overflow.
 func RationalWithin[T Float](x, tol T) (int64, uint32, error) {
 	parameterError := checkFinite("tol", tol)
 	if parameterError == nil && (tol < 0x1p-30 || tol > 0x1p30) {

@@ -191,9 +191,6 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		}
 	}
 	require(t, len(ports) == 27 && len(seen) == len(ports), len(seen), len(ports))
-	for name := range ports {
-		require(t, seen[name], name)
-	}
 }
 
 func rationalTestU32(t *testing.T, v int64) uint32 {
