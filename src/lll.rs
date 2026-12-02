@@ -535,12 +535,9 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
         for (v, a) in r.iter_mut().zip(a.chunks_exact(cols)) {
             *v = rd(a, i)?;
         }
-        *r.get_mut(rows + i).ok_or_else(|| no_value("index"))? = 1;
+        *r.get_mut(rows + i).ok_or(no_value("index"))? = 1;
     }
-    hermite_normal_form(
-        m.get_mut(..cols * width).ok_or_else(|| no_value("index"))?,
-        width,
-    )?;
+    hermite_normal_form(m.get_mut(..cols * width).ok_or(no_value("index"))?, width)?;
     let rank = m
         .chunks_exact(width)
         .take(cols)
@@ -576,7 +573,7 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
         .chunks_exact_mut(cols)
         .zip(m.chunks_exact(rows + cols).take(cols).skip(rank))
     {
-        out.copy_from_slice(r.get(rows..).ok_or_else(|| no_value("index"))?);
+        out.copy_from_slice(r.get(rows..).ok_or(no_value("index"))?);
     }
     Ok(cols - rank)
 }
@@ -611,24 +608,18 @@ pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result
     let width = rows + cols;
     let mut z = [0_i64; MAXN];
     for (i, h) in m.chunks_exact(width).take(rank).enumerate() {
-        let j = h
-            .iter()
-            .position(|&v| v != 0)
-            .ok_or_else(|| no_value("pivot"))?;
+        let j = h.iter().position(|&v| v != 0).ok_or(no_value("pivot"))?;
         let pivot = rd(h, j)?;
         let mut residual = rd(b, j)?;
         for (l, &v) in z.iter().enumerate().take(i) {
             let product = mul_add_i64(v, rd(&m, ix(width, l, j))?, 0)?;
-            residual = residual
-                .checked_sub(product)
-                .ok_or_else(|| no_value("overflow"))?;
+            residual = residual.checked_sub(product).ok_or(no_value("overflow"))?;
         }
         if residual.checked_rem(pivot) != Some(0) {
             return Err(no_value("no integer solution"));
         }
-        *z.get_mut(i).ok_or_else(|| no_value("index"))? = residual
-            .checked_div(pivot)
-            .ok_or_else(|| no_value("overflow"))?;
+        *z.get_mut(i).ok_or(no_value("index"))? =
+            residual.checked_div(pivot).ok_or(no_value("overflow"))?;
     }
     for j in 0..width {
         let mut value = 0;
@@ -640,9 +631,9 @@ pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result
                 return Err(no_value("no integer solution"));
             }
         } else {
-            *x.get_mut(j - rows).ok_or_else(|| no_value("index"))? = value;
+            *x.get_mut(j - rows).ok_or(no_value("index"))? = value;
         }
     }
-    x.get_mut(cols..).ok_or_else(|| no_value("index"))?.fill(0);
+    x.get_mut(cols..).ok_or(no_value("index"))?.fill(0);
     Ok(())
 }
