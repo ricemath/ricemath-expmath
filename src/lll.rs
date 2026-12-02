@@ -556,19 +556,16 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
 }
 
 /// Return a canonical row basis of the integer kernel of `a`.
-///
 /// # Usage
 ///
 /// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
 /// entries of magnitude at most `2^20`. Supply at least `cols * cols` output entries.
 /// The first `d * cols` entries hold the basis; all remaining entries are zero.
 /// Uses the zero-left rows of the Hermite form of `[A^T | I]`, with checked arithmetic.
-///
 /// # Errors
 ///
 /// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
 /// or entries; `invalid("kernel")` for a short output. Returns `NoValue` on overflow.
-///
 /// # Examples
 ///
 /// ```
@@ -577,7 +574,6 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
 /// assert_eq!(integer_kernel(&[2, 3], 2, &mut k), Ok(1));
 /// assert_eq!(2 * k[0] + 3 * k[1], 0);
 /// ```
-///
 /// # See also
 ///
 /// [`solve_integer`], [`hermite_normal_form`].
@@ -599,7 +595,6 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 }
 
 /// Find one canonical integer solution of `A x = b`.
-///
 /// # Usage
 ///
 /// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
@@ -607,13 +602,11 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 /// and at least `cols` entries of `x`; entries beyond `cols` are zeroed on success.
 /// Uses `[H | U] = HNF([A^T | I])`, exact forward substitution at the pivots of `H`,
 /// then `x = z U` with free coordinates zero. Checks every equation and arithmetic step.
-///
 /// # Errors
 ///
 /// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
 /// or entries; `invalid("b")` for wrong length or entries; `invalid("x")` for short output.
 /// Returns `NoValue` on overflow or when no integer solution exists.
-///
 /// # Examples
 ///
 /// ```
@@ -622,7 +615,6 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 /// solve_integer(&[2, 3], 2, &[1], &mut x).unwrap();
 /// assert_eq!(2 * x[0] + 3 * x[1], 1);
 /// ```
-///
 /// # See also
 ///
 /// [`integer_kernel`], [`hermite_normal_form`].
