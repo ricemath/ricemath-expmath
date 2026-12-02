@@ -129,20 +129,18 @@ fn bezout_right(p: i64, q: u32) -> (i128, i128) {
 }
 
 fn simplest_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let f = lo.div_euclid(ld);
-    let remainder = lo.rem_euclid(ld);
-    if remainder == 0 {
-        // lo is excluded: next branch lies above this integer unless interval spans another integer.
-        let next = f + 1;
-        if i128::from(next) * hd < hi { return output(next, 1); }
-        let (p, q) = simplest_open(hd, hi - f * hd, ld, remainder.max(1))?;
-        return output(f * i128::from(q) + i128::from(p), i128::from(q));
+    let fl = lo.div_euclid(ld);
+    let fh = hi.div_euclid(hd);
+    if fl != fh {
+        return output(fl + 1, 1);
     }
-    if hi.div_euclid(hd) > f {
-        return output(f + 1, 1);
+    let rl = lo.rem_euclid(ld);
+    let rh = hi.rem_euclid(hd);
+    if rl == 0 || rh == 0 {
+        return output(lo + hi, ld + hd);
     }
-    let (p, q) = simplest_open(hd, hi - f * hd, ld, remainder)?;
-    output(f * i128::from(q) + i128::from(p), i128::from(q))
+    let (p, q) = simplest_open(hd, rh, ld, rl)?;
+    output(fl * i128::from(q) + i128::from(p), i128::from(q))
 }
 
 /// The upper magnitude bound, `2^30`, exactly representable in both float types.
