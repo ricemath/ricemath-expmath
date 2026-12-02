@@ -23,6 +23,19 @@ func TestVersion(t *testing.T) {
 	}
 }
 
+func TestModule(t *testing.T) {
+	data, err := os.ReadFile("go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "module github.com/ricemath/ricemath-expmath-rust/go\n\ngo 1.24\n" {
+		t.Fatal("unexpected module declaration or dependency")
+	}
+	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("go.sum must not exist: %v", err)
+	}
+}
+
 func TestErrors(t *testing.T) {
 	invalid := &InvalidInputError{Name: "x", Reason: "must be finite"}
 	missing := &NoValueError{Reason: "no relation"}
