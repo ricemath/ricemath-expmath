@@ -11,10 +11,7 @@ import (
 	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
 )
 
-type out = any
-
-func fl[T Float](v T) out { return float64(v) }
-func integer(v int64) out { return v }
+func fl[T Float](v T) any { return float64(v) }
 
 type report struct {
 	rows, errorRows, xRows int
@@ -63,8 +60,8 @@ func integerText(s string) bool {
 }
 
 // checkValue preserves O: |y-o| <= k*eps*scale, exact bits at scale +0,
-// and X: |y-x| <= k*eps*scale + |x-o|. Integer rows require integer outputs.
-func checkValue[T Float](c replayCase, values []out, r *report) bool {
+// and X: |y-x| <= k*eps*scale + |x-o|. Integer rows require integer anyputs.
+func checkValue[T Float](c replayCase, values []any, r *report) bool {
 	index, err := strconv.Atoi(c[3])
 	if err != nil || index < 0 || index >= len(values) {
 		return false
@@ -99,9 +96,9 @@ func runReplay[T Float](function string, f any) (report, string) {
 	if err != nil {
 		return r, err.Error()
 	}
-	failures := make([]string, 0)
+	failures := ""
 	last := ""
-	var values []out
+	var values []any
 	var got error
 	for _, row := range all.Rows {
 		c := replayCase(row)
@@ -113,18 +110,17 @@ func runReplay[T Float](function string, f any) (report, string) {
 			values, got = callCase[T](f, c)
 			last = c[1]
 		}
-		pass := false
-		if c[4] != "-" {
-			r.errorRows++
-			pass = errorMatches(c[4], got)
-		} else {
+		pass := errorMatches(c[4], got)
+		if c[4] == "-" {
 			pass = got == nil && checkValue[T](c, values, &r)
+		} else {
+			r.errorRows++
 		}
 		if !pass {
-			failures = append(failures, fmt.Sprintf("%v: got %v, error %v", c, values, got))
+			failures += fmt.Sprintf("%v: got %v, error %v\n", c, values, got)
 		}
 	}
-	summary := choose(len(failures) > 0, fmt.Sprintf("failed rows (%d):\n%s", len(failures), strings.Join(failures, "\n")), "")
+	summary := choose(failures != "", "failed rows:\n"+failures, "")
 	return r, choose(r.rows == 0, "no rows of "+function, summary)
 }
 
@@ -137,13 +133,13 @@ func replay[T Float](t *testing.T, name string, f any) report {
 	return r
 }
 
-// callCase adapts each buffer shape while preserving integer outputs exactly.
-func callCase[T Float](f any, c replayCase) ([]out, error) {
+// callCase adapts each buffer shape while preserving integer anyputs exactly.
+func callCase[T Float](f any, c replayCase) ([]any, error) {
 	args := c.arguments()
 	switch fn := f.(type) {
 	case func([]int64) (T, error):
 		v, err := fn(c.ints(0))
-		return []out{fl(v)}, err
+		return []any{fl(v)}, err
 	case func(T, []int64) (int, bool, error):
 		terms := make([]int64, parsed(strconv.Atoi(args[1])))
 		n, done, err := fn(fromF64[T](number(args[0])), terms)
@@ -158,10 +154,10 @@ func callCase[T Float](f any, c replayCase) ([]out, error) {
 	}
 }
 
-func integerOutputs(v []int64) []out {
-	r := make([]out, len(v))
+func integerOutputs(v []int64) []any {
+	r := make([]any, len(v))
 	for i, n := range v {
-		r[i] = integer(n)
+		r[i] = n
 	}
 	return r
 }
