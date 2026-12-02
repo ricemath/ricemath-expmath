@@ -36,7 +36,6 @@ func relationCall[T Float](c replayCase) ([]int64, error) {
 		width++
 	}
 	out := make([]int64, width)
-	var err error
 	if c[0] == "find_poly" {
 		err = FindPoly(values[3], bound, iterations, out)
 	} else {
