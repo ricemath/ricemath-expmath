@@ -294,25 +294,27 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
 }
 
 fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let fl = lo.div_euclid(ld);
-    let fh = hi.div_euclid(hd);
-    if fl < fh {
-        let ceil_lo = fl + i128::from(lo.rem_euclid(ld) != 0);
-        let candidate = if ceil_lo <= 0 && fh >= 0 { 0 } else if fh < 0 { fh } else { ceil_lo };
-        return output(candidate, 1);
+    let floor = lo.div_euclid(ld);
+    let ceil = floor + i128::from(lo.rem_euclid(ld) != 0);
+    let high_floor = hi.div_euclid(hd);
+    if ceil <= high_floor {
+        let integer = if ceil <= 0 && high_floor >= 0 { 0 } else if high_floor < 0 { high_floor } else { ceil };
+        return output(integer, 1);
     }
-    let rl = lo.rem_euclid(ld);
-    let rh = hi.rem_euclid(hd);
-    if rl == 0 {
-        return output(fl, 1);
+    if floor != hi.div_euclid(hd) {
+        return output(ceil, 1);
     }
-    let reciprocal_hi = if rh == 0 { None } else { Some((hd, rh)) };
-    let lower = (hd, rh);
-    let reciprocal = match reciprocal_hi {
-        Some((n, d)) => simplest_positive_open(n, d, ld, rl)?,
-        None => simplest_positive_unbounded(lower.0, lower.1)?,
+    if lo.rem_euclid(ld) == 0 {
+        return output(floor, 1);
+    }
+    let lo_rem = lo.rem_euclid(ld);
+    let hi_rem = hi.rem_euclid(hd);
+    let inner = if hi_rem == 0 {
+        simplest_positive_unbounded(hd, 1)?
+    } else {
+        simplest_positive_open(hd, hi_rem, ld, lo_rem)?
     };
-    output(fl * i128::from(reciprocal.1) + i128::from(reciprocal.0), i128::from(reciprocal.1))
+    output(floor * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
 }
 
 fn simplest_positive_unbounded(n: i128, d: i128) -> Result<(i64, u32), Error> {
