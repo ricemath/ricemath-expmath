@@ -46,12 +46,7 @@ def oracle(f: list[float], kind: str) -> list:
 def model(f: list[float], kind: str, t: type) -> list:
     """Measure rounding in the prescribed recurrence, using numpy scalars throughout."""
     a = [t(v) for v in f]
-    if kind == "reciprocal":
-        g = [t(1) / a[0]]
-    elif kind == "exp":
-        g = [t(np.exp(a[0]))]
-    else:
-        g = [t(np.log(a[0]))]
+    g = [t(1) / a[0] if kind == "reciprocal" else t(np.exp(a[0]) if kind == "exp" else np.log(a[0]))]
     for i in range(1, len(f)):
         s = t(0)
         for k in range(1, i if kind == "log" else i + 1):
@@ -62,12 +57,8 @@ def model(f: list[float], kind: str, t: type) -> list:
             else:
                 term = (t(k) * g[k]) * a[i - k]
             s = s + term
-        if kind == "reciprocal":
-            g.append(-s / a[0])
-        elif kind == "exp":
-            g.append(s / t(i))
-        else:
-            g.append((a[i] - s / t(i)) / a[0])
+        value = -s / a[0] if kind == "reciprocal" else s / t(i)
+        g.append((a[i] - s / t(i)) / a[0] if kind == "log" else value)
     return g
 
 
@@ -108,11 +99,7 @@ if __name__ == "__main__":
                     o = oracle(f, kind)
                     g = model(f, kind, t)
                     matrix = linalg.toeplitz(f, [f[0], *[0.0] * (len(f) - 1)])
-                    operation = {
-                        "reciprocal": linalg.inv,
-                        "exp": linalg.expm,
-                        "log": linalg.logm,
-                    }[kind]
+                    operation = {"reciprocal": linalg.inv, "exp": linalg.expm, "log": linalg.logm}[kind]
                     x = operation(matrix)[:, 0]
                     assert np.all(np.isfinite(x))
                     assert not np.iscomplexobj(x)
