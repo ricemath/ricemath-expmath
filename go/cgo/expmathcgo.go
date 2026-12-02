@@ -29,8 +29,9 @@ func ptr[T any](s []T) *T {
 }
 
 // cptr converts a Go element pointer to the C pointer type of the same layout.
+// This is the only unsafe use: the C boundary, same size and layout.
 func cptr[D, T any](p *T) *D {
-	return (*D)(unsafe.Pointer(p)) //nolint:gosec // C boundary: same size and layout
+	return (*D)(unsafe.Pointer(p))
 }
 
 // convert maps a C result code and detail record to an error of package expmath.
