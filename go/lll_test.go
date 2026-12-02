@@ -14,36 +14,31 @@ func latticeInts(s string) []int64 { return (replayCase{"", "", s}).ints(0) }
 
 func latticeCall(name, label string, args []int64) ([]int64, error) {
 	cols, a := int(args[0]), slices.Clone(args[1:])
+	n, err := 0, error(nil)
 	switch name {
 	case "lll_reduce":
-		n, err := LllReduce(a, cols)
-		return append([]int64{int64(n)}, a...), err
+		var swaps uint32
+		swaps, err = LllReduce(a, cols)
+		n = int(swaps)
 	case "hermite_normal_form":
-		n, err := HermiteNormalForm(a, cols)
-		return append([]int64{int64(n)}, a...), err
+		n, err = HermiteNormalForm(a, cols)
 	case "smith_normal_form":
-		rows := 0
-		if cols > 0 {
-			rows = len(a) / cols
-		}
+		rows := len(a) / max(cols, 1)
 		d := make([]int64, max(0, min(rows, cols)-choose(label == "diag_short", 1, 0)))
-		n, err := SmithNormalForm(a, cols, d)
-		return append([]int64{int64(n)}, d...), err
+		n, err = SmithNormalForm(a, cols, d)
+		a = d
 	default:
-		rows, size := int(args[1]), int(args[2])
-		end := min(3+rows*cols, len(args))
-		a = args[3:end]
-		out := make([]int64, size)
-		for i := range out {
-			out[i] = 99
+		end := min(3+int(args[1])*cols, len(args))
+		a = make([]int64, int(args[2]))
+		for i := range a {
+			a[i] = 99
 		}
-		if name == "integer_kernel" {
-			n, err := IntegerKernel(a, cols, out)
-			return append([]int64{int64(n)}, out...), err
+		if name == "solve_integer" {
+			return a, SolveInteger(args[3:end], cols, args[end:], a)
 		}
-		err := SolveInteger(a, cols, args[end:], out)
-		return out, err
+		n, err = IntegerKernel(args[3:end], cols, a)
 	}
+	return append([]int64{int64(n)}, a...), err
 }
 
 func TestLllReduceReplayF64AndF32(t *testing.T) {
@@ -199,20 +194,13 @@ func latticeDet(a []int64, n int) *big.Int {
 	}
 	sum := new(big.Int)
 	for c := range n {
-		minor := make([]int64, 0, (n-1)*(n-1))
-		for r := 1; r < n; r++ {
-			for j := range n {
-				if j != c {
-					minor = append(minor, a[r*n+j])
-				}
-			}
+		minor := slices.Clone(a[n:])
+		for r := n - 2; r >= 0; r-- {
+			minor = slices.Delete(minor, r*n+c, r*n+c+1)
 		}
 		term := new(big.Int).Mul(big.NewInt(a[c]), latticeDet(minor, n-1))
-		if c%2 == 0 {
-			sum.Add(sum, term)
-		} else {
-			sum.Sub(sum, term)
-		}
+		term.Mul(term, big.NewInt(int64(1-2*(c%2))))
+		sum.Add(sum, term)
 	}
 	return sum
 }
