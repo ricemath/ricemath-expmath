@@ -12,10 +12,7 @@ fixture: ../data/series.tsv series_exp
 formula: "g0 = 1/f0, exp(f0), ln(f0); reciprocal gi = -sum(fk g(i-k))/f0; exp gi = sum((k fk) g(i-k))/i; log gi = (fi - sum((k gk) f(i-k))/i)/f0; increasing k"
 range_note: "out length 1..=32 checked first; then f length and finite prefix; reciprocal nonzero f0, log positive f0; NoValue for nonfinite output; unused inputs ignored"
 citations:
-  - source: "formal power series identities f g = 1, g' = f' g, f g' = f'; no source text read"
-    locator: "missing"
-    read: none
-  - source: "Python fractions, mpmath, numpy, scipy; reference values only"
+  - source: "formal power series identities f g = 1, g' = f' g, f g' = f'; Python fractions, mpmath, numpy, scipy reference values only; no source text read"
     locator: "missing"
     read: none
 validation:
