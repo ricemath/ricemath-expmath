@@ -332,39 +332,32 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
 }
 
 fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let low_floor = lo.div_euclid(ld);
-    let high_floor = hi.div_euclid(hd);
-    if low_floor < high_floor {
-        let first = low_floor + i128::from(lo.rem_euclid(ld) != 0);
-        return output(if lo < 0 && hi > 0 { 0 } else if high_floor < 0 { high_floor } else { first }, 1);
+    let lf = lo.div_euclid(ld);
+    let hf = hi.div_euclid(hd);
+    if lf < hf {
+        let ceil = lf + i128::from(lo.rem_euclid(ld) != 0);
+        let integer = if lo < 0 && hi > 0 { 0 } else if hf < 0 { hf } else { ceil };
+        return output(integer, 1);
     }
-    let low_rem = lo.rem_euclid(ld);
-    let high_rem = hi.rem_euclid(hd);
-    if low_rem == 0 { return Err(no_value("open interval has no simplest fraction")); }
-    if high_rem == 0 { return output(low_floor + 1, 1); }
-    let inner = simplest_positive_open(hd, high_rem, ld, low_rem)?;
-    output(low_floor * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
+    let lr = lo.rem_euclid(ld);
+    let hr = hi.rem_euclid(hd);
+    if lr == 0 { return Err(no_value("open interval has no simplest fraction")); }
+    if hr == 0 { return output(lf + 1, 1); }
+    let inner = simplest_positive_open(hd, hr, ld, lr)?;
+    output(lf * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
 }
 
-fn simplest_positive_open(
-    mut lo: i128,
-    mut ld: i128,
-    mut hi: i128,
-    mut hd: i128,
-) -> Result<(i64, u32), Error> {
+fn simplest_positive_open(mut lo: i128, mut ld: i128, mut hi: i128, mut hd: i128) -> Result<(i64, u32), Error> {
     let (mut p0, mut q0, mut p1, mut q1) = (0_i128, 1_i128, 1_i128, 0_i128);
     loop {
-        let fl = lo.div_euclid(ld);
-        let fh = hi.div_euclid(hd);
-        if fl < fh {
-            return output((fl + 1) * p1 + p0, (fl + 1) * q1 + q0);
-        }
+        let lf = lo.div_euclid(ld);
+        let hf = hi.div_euclid(hd);
+        if lf < hf { return output((lf + 1) * p1 + p0, (lf + 1) * q1 + q0); }
         let lr = lo.rem_euclid(ld);
         let hr = hi.rem_euclid(hd);
-        if lr == 0 {
-            return output(fl * p1 + p0, fl * q1 + q0);
-        }
-        (p0, q0, p1, q1) = (p1, q1, fl * p1 + p0, fl * q1 + q0);
-        (lo, ld, hi, hd) = (hd * lr, hr * ld, ld * hr, lr * hd);
+        if lr == 0 { return output(lf * p1 + p0, lf * q1 + q0); }
+        if hr == 0 { return output((lf + 1) * p1 + p0, (lf + 1) * q1 + q0); }
+        (p0, q0, p1, q1) = (p1, q1, lf * p1 + p0, lf * q1 + q0);
+        (lo, ld, hi, hd) = (hd, hr, ld, lr);
     }
 }
