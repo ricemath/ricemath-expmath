@@ -544,27 +544,22 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
         width,
     )?;
     let mut rank = 0;
-    for i in 0..cols {
-        if row(&m, width, i)?.iter().take(rows).any(|&v| v != 0) {
-            rank += 1;
-        }
+    for r in m.chunks_exact(width).take(cols) {
+        rank += usize::from(r.iter().take(rows).any(|&v| v != 0));
     }
     Ok((m, rank))
 }
 
 /// Return a canonical row basis of the integer kernel of `a`.
 /// # Usage
-///
 /// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
 /// entries of magnitude at most `2^20`. Supply at least `cols * cols` output entries.
 /// The first `d * cols` entries hold the basis; all remaining entries are zero.
 /// Uses the zero-left rows of the Hermite form of `[A^T | I]`, with checked arithmetic.
 /// # Errors
-///
 /// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
 /// or entries; `invalid("kernel")` for a short output. Returns `NoValue` on overflow.
 /// # Examples
-///
 /// ```
 /// use ricemath_expmath::lll::integer_kernel;
 /// let mut k = [0; 4];
@@ -572,7 +567,6 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
 /// assert_eq!(2 * k[0] + 3 * k[1], 0);
 /// ```
 /// # See also
-///
 /// [`solve_integer`], [`hermite_normal_form`].
 pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usize, Error> {
     let rows = check_system(a, cols)?;
@@ -581,31 +575,26 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
     }
     let (m, rank) = system_form(a, cols, rows)?;
     kernel.fill(0);
-    for i in rank..cols {
-        for j in 0..cols {
-            *kernel
-                .get_mut(ix(cols, i - rank, j))
-                .ok_or_else(|| no_value("index"))? = rd(&m, ix(rows + cols, i, rows + j))?;
-        }
+    for (out, r) in kernel.chunks_exact_mut(cols).zip(
+        m.chunks_exact(rows + cols).take(cols).skip(rank),
+    ) {
+        out.copy_from_slice(r.get(rows..).ok_or_else(|| no_value("index"))?);
     }
     Ok(cols - rank)
 }
 
 /// Find one canonical integer solution of `A x = b`.
 /// # Usage
-///
 /// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
 /// entries of magnitude at most `2^20`. Supply `rows` entries of `b` with the same bound
 /// and at least `cols` entries of `x`; entries beyond `cols` are zeroed on success.
 /// Uses `[H | U] = HNF([A^T | I])`, exact forward substitution at the pivots of `H`,
 /// then `x = z U` with free coordinates zero. Checks every equation and arithmetic step.
 /// # Errors
-///
 /// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
 /// or entries; `invalid("b")` for wrong length or entries; `invalid("x")` for short output.
 /// Returns `NoValue` on overflow or when no integer solution exists.
 /// # Examples
-///
 /// ```
 /// use ricemath_expmath::lll::solve_integer;
 /// let mut x = [0; 2];
@@ -613,7 +602,6 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 /// assert_eq!(2 * x[0] + 3 * x[1], 1);
 /// ```
 /// # See also
-///
 /// [`integer_kernel`], [`hermite_normal_form`].
 pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result<(), Error> {
     let rows = check_system(a, cols)?;
@@ -632,15 +620,10 @@ pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result
             if pivot == 0 {
                 continue;
             }
-            let mut residual = rd(b, j)?;
-            for (l, &v) in z.iter().enumerate().take(i) {
-                let product = v
-                    .checked_mul(rd(&m, ix(width, l, j))?)
-                    .ok_or_else(|| no_value("overflow"))?;
-                residual = residual
-                    .checked_sub(product)
-                    .ok_or_else(|| no_value("overflow"))?;
-            }
+            let residual = z.iter().take(i).enumerate().try_fold(rd(b, j)?, |v, (l, &z)| {
+                let product = mul_add_i64(z, rd(&m, ix(width, l, j))?, 0)?;
+                v.checked_sub(product).ok_or_else(|| no_value("overflow"))
+            })?;
             if residual.checked_rem(pivot) != Some(0) {
                 return Err(no_value("no integer solution"));
             }
