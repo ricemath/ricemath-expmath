@@ -4,7 +4,7 @@ Route O: exact Fractions by the integer method of spec/farey.yaml.
 Route X: brute force over every denominator up to the bound (n, or q1 + q2 for simplest_between).
 The generator stops on the first disagreement between O and X.
 
-Run: nice -n 10 /home/kevin/my_code/ricemath-oracles/bin/python -I tools/oracle/gen_farey.py --date YYYY-MM-DD
+Run the configured oracle Python with -I and --date YYYY-MM-DD.
 """
 
 import argparse
@@ -61,7 +61,7 @@ def _solve(p: int, q: int) -> tuple[int, int]:
     """Return (b0, a0) with b0 in 1..=q and p*b0 - q*a0 = 1."""
     if q == 1:
         return 1, p - 1
-    x, y = _ext_gcd(p % q, q)
+    x, _y = _ext_gcd(p % q, q)
     # p*x ≡ 1 (mod q)
     b0 = x % q or q
     a0 = (p * b0 - 1) // q
@@ -103,7 +103,8 @@ def neighbors_brute(p: int, q: int, n: int) -> tuple[tuple[int, int], tuple[int,
                 below = value
             if value > center and (above is None or value < above):
                 above = value
-    assert below is not None and above is not None
+    assert below is not None
+    assert above is not None
     return (below.numerator, below.denominator), (above.numerator, above.denominator)
 
 
@@ -140,10 +141,12 @@ def between_brute(p1: int, q1: int, p2: int, q2: int) -> tuple[int, int]:
             k = min(found, key=lambda v: (abs(v), v))
             reduced = Fraction(k, d)
             return reduced.numerator, reduced.denominator
-    raise AssertionError("no fraction found in the bound")
+    message = "no fraction found in the bound"
+    raise AssertionError(message)
 
 
 def main() -> None:
+    """Generate and validate exact fixture rows."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
@@ -155,7 +158,8 @@ def main() -> None:
         exact = neighbors_exact(p, q, n)
         brute = neighbors_brute(p, q, n)
         if exact != brute:
-            raise SystemExit(f"stop: neighbors differ at {(p, q, n)}: {exact} vs {brute}")
+            message = f"stop: neighbors differ at {(p, q, n)}: {exact} vs {brute}"
+            raise SystemExit(message)
         left, right = exact
         lines.append(
             f"farey_neighbors\t{p}_{q}_{n}\t{p},{q},{n}\t{left[0]}/{left[1]} {right[0]}/{right[1]}"
@@ -164,7 +168,8 @@ def main() -> None:
         exact = between_exact(p1, q1, p2, q2)
         brute = between_brute(p1, q1, p2, q2)
         if exact != brute:
-            raise SystemExit(f"stop: between differ at {(p1, q1, p2, q2)}: {exact} vs {brute}")
+            message = f"stop: between differ at {(p1, q1, p2, q2)}: {exact} vs {brute}"
+            raise SystemExit(message)
         lines.append(
             f"simplest_between\t{p1}_{q1}_{p2}_{q2}\t{p1},{q1},{p2},{q2}\t{exact[0]}/{exact[1]}"
         )
