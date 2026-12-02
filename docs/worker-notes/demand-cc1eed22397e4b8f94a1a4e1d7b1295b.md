@@ -7,3 +7,4 @@ Confirmed tests fail on missing Pslq, FindPoly, and IdentifyLinear. Implemented 
 All 159 fixture rows pass. Removed an extra float32 pi-unit success assertion absent from Rust coverage: the prescribed operation order produces NoValue there; retained the Rust float64 unit test. Running lint and focused tests.
 Focused race tests now pass, including all fixture rows and every requested Rust property. Lint found a fixture uint conversion and a boolean-style issue; fixed both without lint exceptions. Full gate is running.
 Scope review confirms only the four new Go files plus this required notes file differ from the dependency head. Fixed a test-variable redeclaration introduced while tightening uint32 parsing; focused tests and lint are being rechecked.
+Final focused race tests pass and golangci-lint reports 0 issues. Full gate passed fixture/spec/doc checks, Rust clippy, workspace tests, and validation-report comparison; waiting for no_std and Go stages.
