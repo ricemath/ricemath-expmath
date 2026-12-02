@@ -1,54 +1,121 @@
 package expmath
 
 import (
- "errors"
- "math"
- "math/big"
- "reflect"
- "strings"
- "testing"
+	"errors"
+	"math"
+	"math/big"
+	"reflect"
+	"strings"
+	"testing"
 )
 
 func TestReplayF64AndF32(t *testing.T) {
- replayContfrac[float64](t,273)
- replayContfrac[float32](t,166)
+	replayContfrac[float64](t, 273)
+	replayContfrac[float32](t, 166)
 }
+
 func replayContfrac[T Float](t *testing.T, terms int) {
- t.Helper()
- reports := []report{replayTerms(t,CfTerms[T]),replayConvergents[T](t,Convergents),replayValue(t,CfValue[T])}
- for i,r := range reports { t.Logf("replay %d: %+v",i,r) }
- if reports[0].rows!=terms || reports[0].errorRows!=6 || reports[1].rows!=221 || reports[1].errorRows!=7 || reports[2].rows!=11 || reports[2].errorRows!=3 || reports[2].xRows!=8 { t.Fatal(reports) }
+	t.Helper()
+	reports := []report{replayTerms(t, CfTerms[T]), replayConvergents[T](t, Convergents), replayValue(t, CfValue[T])}
+	for i, r := range reports {
+		t.Logf("replay %d: %+v", i, r)
+	}
+	if reports[0].rows != terms || reports[0].errorRows != 6 || reports[1].rows != 221 || reports[1].errorRows != 7 || reports[2].rows != 11 || reports[2].errorRows != 3 || reports[2].xRows != 8 {
+		t.Fatal(reports)
+	}
 }
+
 func TestCfTermsRoundTripAndDeterminant(t *testing.T) {
- for _,x:=range []float64{math.Pi,math.E,math.Sqrt2,0.1,-0.3,123456.789,-2.75} {
-  terms:=make([]int64,80); n,done,err:=CfTerms(x,terms)
-  if err!=nil || !done { t.Fatalf("%g: %v",x,err) }
-  terms=terms[:n]; p,q:=make([]int64,n),make([]int64,n)
-  if err:=Convergents(terms,p,q);err!=nil {t.Fatal(err)}
-  if math.Float64bits(float64(p[n-1])/float64(q[n-1]))!=math.Float64bits(x) || q[n-1]&(q[n-1]-1)!=0 {t.Fatal(x,p,q)}
-  for k:=1;k<n;k++ {d:=new(big.Int).Mul(big.NewInt(p[k]),big.NewInt(q[k-1]));d.Sub(d,new(big.Int).Mul(big.NewInt(p[k-1]),big.NewInt(q[k])));want:=int64(-1);if k%2==1 {want=1};if d.Cmp(big.NewInt(want))!=0 {t.Fatal(x,k,d)}}
-  v,err:=CfValue[float64](terms);if err!=nil || math.Abs(v-x)>4*epsilon[float64]()*math.Abs(x) {t.Fatal(x,v,err)}
- }
+	for _, x := range []float64{math.Pi, math.E, math.Sqrt2, 0.1, -0.3, 123456.789, -2.75} {
+		terms := make([]int64, 80)
+		n, done, err := CfTerms(x, terms)
+		if err != nil || !done {
+			t.Fatalf("%g: %v", x, err)
+		}
+		terms = terms[:n]
+		p, q := make([]int64, n), make([]int64, n)
+		if err := Convergents(terms, p, q); err != nil {
+			t.Fatal(err)
+		}
+		if math.Float64bits(float64(p[n-1])/float64(q[n-1])) != math.Float64bits(x) || q[n-1]&(q[n-1]-1) != 0 {
+			t.Fatal(x, p, q)
+		}
+		for k := 1; k < n; k++ {
+			d := new(big.Int).Mul(big.NewInt(p[k]), big.NewInt(q[k-1]))
+			d.Sub(d, new(big.Int).Mul(big.NewInt(p[k-1]), big.NewInt(q[k])))
+			want := int64(-1)
+			if k%2 == 1 {
+				want = 1
+			}
+			if d.Cmp(big.NewInt(want)) != 0 {
+				t.Fatal(x, k, d)
+			}
+		}
+		v, err := CfValue[float64](terms)
+		if err != nil || math.Abs(v-x) > 4*epsilon[float64]()*math.Abs(x) {
+			t.Fatal(x, v, err)
+		}
+	}
 }
+
 func TestCfTermsPrefixesTypesAndLastTerm(t *testing.T) {
- full,short:=make([]int64,40),make([]int64,5);n,_,err:=CfTerms(math.Pi,full);if err!=nil {t.Fatal(err)}
- m,done,err:=CfTerms(math.Pi,short);if err!=nil || m!=5 || done || !reflect.DeepEqual(short,full[:5]) || full[n-1]<2 {t.Fatal(short,err)}
- a,b:=make([]int64,40),make([]int64,40);x:=float32(0.1);na,da,ea:=CfTerms(x,a);nb,db,eb:=CfTerms(float64(x),b)
- if ea!=nil || eb!=nil || na!=nb || da!=db || !reflect.DeepEqual(a,b) {t.Fatal(a,b,ea,eb)}
- v,err:=CfValue[float32]([]int64{1,2,2,2,2,2,2,2,2,2,2,2});if err!=nil || math.Abs(float64(v)-math.Sqrt2)>=1e-6 {t.Fatal(v,err)}
+	full, short := make([]int64, 40), make([]int64, 5)
+	n, _, err := CfTerms(math.Pi, full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, done, err := CfTerms(math.Pi, short)
+	if err != nil || m != 5 || done || !reflect.DeepEqual(short, full[:5]) || full[n-1] < 2 {
+		t.Fatal(short, err)
+	}
+	a, b := make([]int64, 40), make([]int64, 40)
+	x := float32(0.1)
+	na, da, ea := CfTerms(x, a)
+	nb, db, eb := CfTerms(float64(x), b)
+	if ea != nil || eb != nil || na != nb || da != db || !reflect.DeepEqual(a, b) {
+		t.Fatal(a, b, ea, eb)
+	}
+	v, err := CfValue[float32]([]int64{1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2})
+	if err != nil || math.Abs(float64(v)-math.Sqrt2) >= 1e-6 {
+		t.Fatal(v, err)
+	}
 }
+
 func TestCfTermsBinaryFractionsAndEdges(t *testing.T) {
- for _,c:=range []struct{x float64;p string;s uint;ok bool}{{0,"0",0,true},{math.Copysign(0,-1),"0",0,true},{0.375,"3",3,true},{-6,"-6",0,true},{0x1p62,"4611686018427387904",0,true},{0x1p-62,"1",62,true},{0x1p-1022,"",0,false},{math.MaxFloat64,"",0,false}} {
-  p,s,ok:=binaryFraction(c.x);if ok!=c.ok || (ok && (p.String()!=c.p || s!=c.s)) {t.Fatal(c,p,s,ok)}
- }
- terms:=make([]int64,3);n,done,err:=CfTerms(0x1p-62,terms);if err!=nil || n!=2 || !done || terms[1]!=1<<62 {t.Fatal(terms,err)}
- if _,_,err:=CfTerms(0x1p62,terms);!errors.Is(err,ErrNoValue) {t.Fatal(err)}
- n,done,err=CfTerms(float32(math.Copysign(0,-1)),terms);if err!=nil || n!=1 || !done {t.Fatal(n,done,err)}
+	for _, c := range []struct {
+		x  float64
+		p  string
+		s  uint
+		ok bool
+	}{{0, "0", 0, true}, {math.Copysign(0, -1), "0", 0, true}, {0.375, "3", 3, true}, {-6, "-6", 0, true}, {0x1p62, "4611686018427387904", 0, true}, {0x1p-62, "1", 62, true}, {0x1p-1022, "", 0, false}, {math.MaxFloat64, "", 0, false}} {
+		p, s, ok := binaryFraction(c.x)
+		if ok != c.ok || (ok && (p.String() != c.p || s != c.s)) {
+			t.Fatal(c, p, s, ok)
+		}
+	}
+	terms := make([]int64, 3)
+	n, done, err := CfTerms(0x1p-62, terms)
+	if err != nil || n != 2 || !done || terms[1] != 1<<62 {
+		t.Fatal(terms, err)
+	}
+	if _, _, err := CfTerms(0x1p62, terms); !errors.Is(err, ErrNoValue) {
+		t.Fatal(err)
+	}
+	n, done, err = CfTerms(float32(math.Copysign(0, -1)), terms)
+	if err != nil || n != 1 || !done {
+		t.Fatal(n, done, err)
+	}
 }
+
 func TestReplayRejectsWrongValues(t *testing.T) {
- for _,factor:=range []float64{1+1e-6,1+0x1p-40} {
-  _,failures:=runReplay[float64]("cf_value",valueCase(func(a []int64)(float64,error){v,e:=CfValue[float64](a);return v*factor,e}))
-  if !strings.HasPrefix(failures,"failed rows") {t.Fatal("perturbation accepted",failures)}
- }
- _,failures:=runReplay[float64]("missing",valueCase(CfValue[float64]));if !strings.Contains(failures,"no rows") {t.Fatal(failures)}
+	for _, factor := range []float64{1 + 1e-6, 1 + 0x1p-40} {
+		_, failures := runReplay[float64]("cf_value", valueCase(func(a []int64) (float64, error) { v, e := CfValue[float64](a); return v * factor, e }))
+		if !strings.HasPrefix(failures, "failed rows") {
+			t.Fatal("perturbation accepted", failures)
+		}
+	}
+	_, failures := runReplay[float64]("missing", valueCase(CfValue[float64]))
+	if !strings.Contains(failures, "no rows") {
+		t.Fatal(failures)
+	}
 }
