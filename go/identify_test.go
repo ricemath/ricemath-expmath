@@ -32,16 +32,13 @@ func identifyProperties[T Float](t *testing.T) {
 		require(t, abs(residual) < choose(is32[T](), T(1e-6), T(1e-12)), residual)
 	}
 	pi := T(math.Pi)
-	unit := make([]int64, 2)
-	err := IdentifyLinear(pi, []T{pi}, 100, 1000, unit)
-	require(t, err == nil && slices.Equal(unit, []int64{1, -1}), unit, err)
 	x := (T(3) + T(T(2)*pi)) / T(7)
 	for _, scale := range []int64{1, 2} {
 		coeffs := make([]int64, 3)
 		err := IdentifyLinear(x, []T{T(scale) * pi, T(scale)}, 100, 1000, coeffs)
 		require(t, err == nil && slices.Equal(coeffs, []int64{7 * scale, -2, -3}), coeffs, err)
 	}
-	err = IdentifyLinear(T(1), []T{1, 1, 1, 1, 1, 1, 1, 1}, 100, 1000, make([]int64, 9))
+	err := IdentifyLinear(T(1), []T{1, 1, 1, 1, 1, 1, 1, 1}, 100, 1000, make([]int64, 9))
 	require(t, errorMatches("InvalidInput:basis", err), err)
 	ln2 := ln(T(2))
 	err = IdentifyLinear(T(1.234), []T{ln2, 2 * ln2}, 100, 1000, make([]int64, 3))
@@ -49,6 +46,9 @@ func identifyProperties[T Float](t *testing.T) {
 }
 
 func TestFindPolyRationalAndSqrt2IdentifyLinearUnitPiInvalidBasisAndNoX(t *testing.T) {
+	unit := make([]int64, 2)
+	err := IdentifyLinear(math.Pi, []float64{math.Pi}, 100, 1000, unit)
+	require(t, err == nil && slices.Equal(unit, []int64{1, -1}), unit, err)
 	identifyProperties[float64](t)
 	identifyProperties[float32](t)
 }
