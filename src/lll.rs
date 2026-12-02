@@ -553,7 +553,6 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
 /// # Usage
 /// Row-major `a`: `cols >= 1`, `rows >= 1`, `rows + cols <= 8`, magnitudes <= `2^20`.
 /// Supply `cols * cols` output entries; the first `d * cols` hold the basis, the rest zero.
-/// Uses the zero-left rows of `HNF([A^T | I])` with checked arithmetic.
 /// # Errors
 /// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
 /// or entries; `invalid("kernel")` for a short output. Returns `NoValue` on overflow.
@@ -586,8 +585,7 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 /// # Usage
 /// `a` has the shape and bounds of [`integer_kernel`]; `b` has `rows` entries bounded
 /// by `2^20`. Supply at least `cols` entries of `x`; remaining entries are zeroed.
-/// Uses checked forward substitution on `[H | U] = HNF([A^T | I])`, then `x = z U`.
-/// Free coordinates are zero; every equation is checked.
+/// Uses checked substitution on `[H | U] = HNF([A^T | I])`, then `x = z U`; free coordinates zero.
 /// # Errors
 /// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
 /// or entries; `invalid("b")` for wrong length or entries; `invalid("x")` for short output.
