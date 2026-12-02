@@ -3,7 +3,6 @@
 import argparse
 import itertools
 import math
-import random
 import sys
 from fractions import Fraction
 from pathlib import Path
@@ -81,7 +80,7 @@ def divisor(a: list[list[int]], k: int) -> int:
     return g
 
 
-def oracle(a: list[list[int]], b: list[int], solve: bool) -> list[int] | None:
+def oracle(a: list[list[int]], b: list[int], *, solve: bool) -> list[int] | None:
     """Route O, checked against independent route X; None means insoluble."""
     rows, cols = len(a), len(a[0])
     h = form(a)
@@ -98,8 +97,8 @@ def oracle(a: list[list[int]], b: list[int], solve: bool) -> list[int] | None:
     for i in range(rho):
         c = next(j for j in range(rows) if h[i][j])
         v = b[c]
-        for l in range(i):
-            v = checked(v - checked(z[l] * h[l][c]))
+        for prev in range(i):
+            v = checked(v - checked(z[prev] * h[prev][c]))
         if v % h[i][c]:
             possible = False
             break
@@ -112,14 +111,15 @@ def oracle(a: list[list[int]], b: list[int], solve: bool) -> list[int] | None:
                 v = checked(v + checked(z[i] * h[i][j]))
             values.append(v)
         possible = values[:rows] == b
-    augmented = [row + [v] for row, v in zip(a, b, strict=True)]
+    augmented = [[*row, v] for row, v in zip(a, b, strict=True)]
     exists = rank(augmented) == rho and divisor(a, rho) == divisor(augmented, rho)
     assert possible == exists, (a, b)
     if not possible:
         return None
     x = values[rows:]
-    assert all(sum(v * w for v, w in zip(row, x, strict=True)) == v for row, v in zip(a, b, strict=True))
-    return x + [0, 0]
+    assert all(sum(v * w for v, w in zip(row, x, strict=True)) == rhs
+               for row, rhs in zip(a, b, strict=True))
+    return [*x, 0, 0]
 
 
 def fmt(v: list[int]) -> str:
@@ -127,42 +127,9 @@ def fmt(v: list[int]) -> str:
     return ",".join(map(str, v)) or "-"
 
 
-def main() -> None:
-    """Generate deterministic cases and input-error rows."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--date", required=True)
-    opt = parser.parse_args()
-    rng = random.Random(20261201)
-    cases = [("zero", [[0, 0], [0, 0]]), ("zero_scalar", [[0]]), ("scalar", [[-7]]),
-             ("divisible", [[2, 4], [0, 6]]), ("dependent", [[2, 4, 6], [-1, -2, -3]]),
-             ("wide", [[rng.randint(-9, 9) for _ in range(7)]]),
-             ("tall", [[i - 3] for i in range(7)]), ("limit", [[LIM, -LIM], [0, LIM]]),
-             ("skip_pivot", [[0, 0, 0], [0, 2, 3]])]
-    for rows, cols in [(1, 1), (2, 2), (2, 4), (4, 2), (3, 3), (4, 4)]:
-        for i in range(2):
-            cases.append((f"random{rows}x{cols}_{i}", [[rng.randint(-8, 8) for _ in range(cols)] for _ in range(rows)]))
-    for i in range(3):
-        cases.append((f"overflow{i}", [[rng.randint(-LIM, LIM) for _ in range(4)] for _ in range(4)]))
-    lines, overflows = [], 0
-    for name, a in cases:
-        cols = len(a[0])
-        x = [rng.randint(-2, 2) for _ in range(cols)]
-        b = [sum(v * w for v, w in zip(row, x, strict=True)) for row in a]
-        if any(abs(v) > LIM for v in b):
-            b = [0] * len(a)
-        for solve in (False, True):
-            for suffix, rhs in [("", b), ("_probe", [1] * len(a))] if solve else [("", b)]:
-                args = [cols, len(a), cols + 2 if solve else cols * cols + 2,
-                        *(v for row in a for v in row), *(rhs if solve else [])]
-                try:
-                    result = oracle(a, rhs, solve)
-                    error = "-" if result is not None else "no_value"
-                except OverflowError:
-                    result, error = None, "no_value"
-                    overflows += 1
-                fn = "solve_integer" if solve else "integer_kernel"
-                lines.append(f"{fn}\t{name}{suffix}\t{fmt(args)}\t{error}\t{fmt(result or [])}")
-    assert overflows
+def error_rows() -> list[str]:
+    """Generate the validation-order cases."""
+    lines = []
     errors = [("cols0", [0, 0, 0], "cols"), ("huge_cols", [(1 << 63) - 1, 0, 0], "a"),
               ("empty", [2, 0, 0], "a"), ("shape", [2, 1, 0, 1], "a"),
               ("size", [4, 5, 0] + [0] * 20, "a"),
@@ -176,10 +143,64 @@ def main() -> None:
                                   ("solve_integer", "b_min", [1, 1, 0, 1, -(1 << 63)], "b"),
                                   ("solve_integer", "x_short", [1, 1, 0, 1, 1], "x")]:
         lines.append(f"{fn}\t{name}\t{fmt(args)}\tinvalid:{error}\t-")
+    return lines
+
+
+class Lcg:
+    """Deterministic fixture inputs, with a fixed seed."""
+
+    def __init__(self) -> None:
+        """Set the seed."""
+        self.state = 20261201
+    def randint(self, lo: int, hi: int) -> int:
+        """Return the next bounded input."""
+        self.state = (self.state * 6364136223846793005 + 1442695040888963407) % (1 << 64)
+        return lo + (self.state >> 20) % (hi - lo + 1)
+
+
+def main() -> None:
+    """Generate deterministic cases and input-error rows."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--date", required=True)
+    opt = parser.parse_args()
+    rng = Lcg()
+    cases = [("zero", [[0, 0], [0, 0]]), ("zero_scalar", [[0]]), ("scalar", [[-7]]),
+             ("divisible", [[2, 4], [0, 6]]), ("dependent", [[2, 4, 6], [-1, -2, -3]]),
+             ("wide", [[rng.randint(-9, 9) for _ in range(7)]]),
+             ("tall", [[i - 3] for i in range(7)]), ("limit", [[LIM, -LIM], [0, LIM]]),
+             ("skip_pivot", [[0, 0, 0], [0, 2, 3]])]
+    for rows, cols in [(1, 1), (2, 2), (2, 4), (4, 2), (3, 3), (4, 4)]:
+        cases.extend((f"random{rows}x{cols}_{i}",
+                      [[rng.randint(-8, 8) for _ in range(cols)] for _ in range(rows)])
+                     for i in range(2))
+    cases.extend((f"overflow{i}", [[rng.randint(-LIM, LIM) for _ in range(4)] for _ in range(4)])
+                 for i in range(3))
+    lines, overflows = [], 0
+    for name, a in cases:
+        cols = len(a[0])
+        x = [rng.randint(-2, 2) for _ in range(cols)]
+        b = [sum(v * w for v, w in zip(row, x, strict=True)) for row in a]
+        if any(abs(v) > LIM for v in b):
+            b = [0] * len(a)
+        for solve in (False, True):
+            for suffix, rhs in [("", b), ("_probe", [1] * len(a))] if solve else [("", b)]:
+                args = [cols, len(a), cols + 2 if solve else cols * cols + 2,
+                        *(v for row in a for v in row), *(rhs if solve else [])]
+                try:
+                    result = oracle(a, rhs, solve=solve)
+                    error = "-" if result is not None else "no_value"
+                except OverflowError:
+                    result, error = None, "no_value"
+                    overflows += 1
+                fn = "solve_integer" if solve else "integer_kernel"
+                lines.append(f"{fn}\t{name}{suffix}\t{fmt(args)}\t{error}\t{fmt(result or [])}")
+    assert overflows
+    lines.extend(error_rows())
     header = [f"# generator: gen_kernel.py 1.0; python {sys.version.split()[0]}; date {opt.date}",
               "# precision: exact integers; mpmath/numpy/scipy: not used; tolerance: exact",
               "# routes O: augmented HNF; X: Fraction rank, residuals, gcd of minors",
-              "# args: cols, rows, output length, A row-major, b (solver only); result: d then full kernel output, or full x",
+              "# args: cols, rows, output length, A row-major, b (solver only)",
+              "# result: d then full kernel output, or full x",
               "function\tcase\targs\terror\tresult"]
     Path("tests/data/kernel.tsv").write_text("\n".join(header + lines) + "\n", encoding="utf-8")
     print(f"wrote {len(lines)} rows; {overflows} overflows")
