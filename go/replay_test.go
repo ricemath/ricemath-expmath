@@ -30,7 +30,12 @@ func number(s string) float64 {
 	return v
 }
 
-func (c replayCase) arguments() []string { return strings.Split(choose(c[2] == "-", "", c[2]), ",") }
+func (c replayCase) arguments() []string {
+	if c[2] == "-" {
+		return nil
+	}
+	return strings.Split(c[2], ",")
+}
 
 func (c replayCase) field(i int) string {
 	if i >= 0 && i < len(c.arguments()) {
@@ -50,7 +55,8 @@ func (c replayCase) arg(i int) float64 { return number(c.field(i)) }
 func (c replayCase) int(i int) int64   { return parsed(strconv.ParseInt(c.field(i), 10, 64)) }
 func (c replayCase) uint(i int) uint64 { return parsed(strconv.ParseUint(c.field(i), 10, 64)) }
 func (c replayCase) size(i int) int {
-	return int(parsed(strconv.ParseUint(c.field(i), 10, strconv.IntSize-1)))
+	v := parsed(strconv.Atoi(c.field(i)))
+	return choose(v >= 0, v, 0)
 }
 func arg[T Float](c replayCase, i int) T { return fromF64[T](c.arg(i)) }
 func mapRange[V any](from, to int, f func(int) V) []V {
@@ -180,7 +186,7 @@ func replayTerms[T Float](t *testing.T, f func(T, []int64) (int, bool, error)) r
 
 func replayConvergents[T Float](t *testing.T, f func([]int64, []int64, []int64) error) report {
 	return replay[T](t, "convergents", func(c replayCase) ([]out, error) {
-		p, q := make([]int64, c.size(0)), make([]int64, c.size(1))
+		p, q := make([]int64, c.size(0), c.size(0)+c.size(1)), make([]int64, c.size(1))
 		err := f(c.ints(2, len(c.arguments())), p, q)
 		return integerOutputs(append(p, q...)), err
 	})
