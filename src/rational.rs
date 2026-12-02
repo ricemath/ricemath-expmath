@@ -53,6 +53,11 @@ type FareyPair = (Fraction, Fraction);
 
 /// Left and right neighbors of reduced `p / q` among fractions with denominator at most `n`.
 ///
+/// # Usage
+///
+/// Use to find the adjacent fractions in a Farey sequence of order `n`. The input must be
+/// reduced and `n` must be at least `q`.
+///
 /// # Errors
 /// Checks `q`, `p`, then `n` in that order. Invalid arguments return `InvalidInput`.
 ///
@@ -61,6 +66,10 @@ type FareyPair = (Fraction, Fraction);
 /// use ricemath_expmath::rational::farey_neighbors;
 /// assert_eq!(farey_neighbors(2, 5, 10), Ok(((3, 7), (1, 2))));
 /// ```
+///
+/// # See also
+///
+/// - [`simplest_between`]: the simplest fraction strictly inside an interval.
 pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
     if q == 0 {
         return Err(invalid("q", "must be positive"));
@@ -86,6 +95,11 @@ pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
 /// Simplest reduced fraction strictly between two fractions; minimizes denominator.
 /// For an interval containing integers, chooses integer nearest zero.
 ///
+/// # Usage
+///
+/// Use to find the fraction with the smallest denominator strictly between ordered endpoints.
+/// If an integer is inside the interval, the integer nearest zero is returned.
+///
 /// # Errors
 /// Checks denominators, numerator ranges, then interval order as documented by argument names.
 ///
@@ -94,6 +108,10 @@ pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
 /// use ricemath_expmath::rational::simplest_between;
 /// assert_eq!(simplest_between(1, 3, 1, 2), Ok((2, 5)));
 /// ```
+///
+/// # See also
+///
+/// - [`farey_neighbors`]: adjacent fractions around a reduced fraction.
 pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32), Error> {
     if q1 == 0 {
         return Err(invalid("q1", "must be positive"));
