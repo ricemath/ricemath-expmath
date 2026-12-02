@@ -796,6 +796,14 @@ mod tests {
             let result = ricemath_expmath::quadratic::sqrt_cf(n, &mut expected[..len]);
             check! { call!(rm_expmath_sqrt_cf(n, terms.as_mut_ptr(), len, &raw mut a0, &raw mut period)), 0 };
             check! { ((a0, period), terms), (result, expected) };
+            if n == 3 {
+                check! { (a0, period), (1, 2) };
+                if len == 4 {
+                    check! { terms, [1, 2, 0, 0] };
+                }
+            } else {
+                check! { ((a0, period), terms), ((2, 0), [0; 4]) };
+            }
         }
         let (mut a0, mut period, mut detail) = (91, 91, marked_detail());
         check! { detailed!(detail, rm_expmath_sqrt_cf(3, null_mut(), 0, &raw mut a0, &raw mut period)), 515 };
@@ -806,6 +814,9 @@ mod tests {
             let (mut x, mut y) = (91, 91);
             check! { call!(rm_expmath_pell(n, &raw mut x, &raw mut y)), code };
             check! { (x, y), ricemath_expmath::quadratic::pell(n).unwrap_or((91, 91)) };
+            if n == 3 {
+                check! { (x, y), (2, 1) };
+            }
         }
         let (mut x, mut y) = (91, 91);
         check! { detailed!(detail, rm_expmath_pell(4, &raw mut x, &raw mut y)), 257 };
@@ -815,6 +826,9 @@ mod tests {
             let result = ricemath_expmath::lll::lll_reduce(&mut expected, dim);
             check! { call!(rm_expmath_lll_reduce(basis.as_mut_ptr(), 4, dim, &raw mut out)), code };
             check! { (basis, out), (expected, result.unwrap_or(91)) };
+            if dim == 2 {
+                check! { (basis, out), ([1, 0, 0, 1], 0) };
+            }
         }
     }
     #[test]
