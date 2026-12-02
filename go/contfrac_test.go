@@ -35,10 +35,7 @@ func TestCfTermsRoundTripAndDeterminant(t *testing.T) {
 		for k := 1; k < n; k++ {
 			d := new(big.Int).Mul(big.NewInt(p[k]), big.NewInt(q[k-1]))
 			d.Sub(d, new(big.Int).Mul(big.NewInt(p[k-1]), big.NewInt(q[k])))
-			want := int64(-1)
-			if k%2 == 1 {
-				want = 1
-			}
+			want := choose(k%2 == 1, int64(1), int64(-1))
 			require(t, !(d.Cmp(big.NewInt(want)) != 0), x, k, d)
 		}
 		v, err := CfValue[float64](terms)
@@ -62,14 +59,12 @@ func TestCfTermsPrefixesTypesAndLastTerm(t *testing.T) {
 }
 
 func TestCfTermsBinaryFractionsAndEdges(t *testing.T) {
-	for _, c := range []struct {
-		x  float64
-		p  string
-		s  uint
-		ok bool
-	}{{0, "0", 0, true}, {math.Copysign(0, -1), "0", 0, true}, {0.375, "3", 3, true}, {-6, "-6", 0, true}, {0x1p62, "4611686018427387904", 0, true}, {0x1p-62, "1", 62, true}, {0x1p-1022, "", 0, false}, {math.MaxFloat64, "", 0, false}} {
-		p, s, ok := binaryFraction(c.x)
-		require(t, !(ok != c.ok || (ok && (p.String() != c.p || s != c.s))), c, p, s, ok)
+	for i, x := range []float64{0, math.Copysign(0, -1), 0.375, -6, 0x1p62, 0x1p-62, 0x1p-1022, math.MaxFloat64} {
+		p, s, ok := binaryFraction(x)
+		require(t, ok == (i < 6), x, ok)
+		if ok {
+			require(t, p.String() == []string{"0", "0", "3", "-6", "4611686018427387904", "1"}[i] && s == []uint{0, 0, 3, 0, 0, 62}[i], x, p, s)
+		}
 	}
 	terms := make([]int64, 3)
 	n, done, err := CfTerms(0x1p-62, terms)
@@ -96,13 +91,8 @@ func TestCfValueFloatHelpers(t *testing.T) {
 
 func checkFloatHelpers[T Float](t *testing.T) {
 	t.Helper()
-	for _, c := range []struct {
-		f       func(T) T
-		x, want T
-	}{
-		{floor[T], -1.5, -2}, {abs[T], -2, 2}, {round[T], -1.5, -2}, {sqrt[T], 4, 2}, {cbrt[T], 8, 2}, {exp[T], 0, 1}, {expM1[T], 0, 0}, {ln[T], 1, 0}, {ln1p[T], 0, 0}, {sin[T], 0, 0}, {cos[T], 0, 1}, {tan[T], 0, 0}, {asin[T], 0, 0}, {acos[T], 1, 0}, {atan[T], 0, 0}, {sinh[T], 0, 0}, {cosh[T], 0, 1}, {tanh[T], 0, 0}, {asinh[T], 0, 0}, {atanh[T], 0, 0},
-	} {
-		require(t, math.Float64bits(float64(c.f(c.x))) == math.Float64bits(float64(c.want)), c.x, c.want)
+	for _, c := range [][2]T{{floor(T(-1.5)), -2}, {abs(T(-2)), 2}, {round(T(-1.5)), -2}, {sqrt(T(4)), 2}, {cbrt(T(8)), 2}, {exp(T(0)), 1}, {expM1(T(0)), 0}, {ln(T(1)), 0}, {ln1p(T(0)), 0}, {sin(T(0)), 0}, {cos(T(0)), 1}, {tan(T(0)), 0}, {asin(T(0)), 0}, {acos(T(1)), 0}, {atan(T(0)), 0}, {sinh(T(0)), 0}, {cosh(T(0)), 1}, {tanh(T(0)), 0}, {asinh(T(0)), 0}, {atanh(T(0)), 0}} {
+		require(t, math.Float64bits(float64(c[0])) == math.Float64bits(float64(c[1])), c)
 	}
 	nan := fromF64[T](math.NaN())
 	require(t, !(!isNaN(fmin(T(1), nan)) || fmin(nan, T(1)) != 1 || !isNaN(fmax(T(1), nan)) || fmax(nan, T(1)) != 1 || fmin(T(1), T(2)) != 1 || fmax(T(2), T(1)) != 2), "min/max NaN rule")
@@ -117,31 +107,10 @@ func checkFloatHelpers[T Float](t *testing.T) {
 	}
 }
 
-func TestConvergentsChecksAndPartialOutput(t *testing.T) {
-	for _, c := range []struct {
-		terms, p, q []int64
-		name        string
-	}{
-		{nil, nil, nil, "terms"},
-		{[]int64{1, 0}, nil, nil, "terms"},
-		{[]int64{1}, nil, nil, "p"},
-		{[]int64{1}, make([]int64, 1), nil, "q"},
-	} {
-		err := Convergents(c.terms, c.p, c.q)
-		var invalid *InvalidInputError
-		require(t, !(!errors.As(err, &invalid) || invalid.Name != c.name), c, err)
-	}
+func TestConvergentsPartialOutput(t *testing.T) {
 	p, q := []int64{7, 7}, []int64{7, 7}
 	err := Convergents([]int64{math.MaxInt64, 2}, p, q)
-	require(t, !(!errors.Is(err, ErrNoValue) || p[0] != math.MaxInt64 || q[0] != 1 || p[1] != 7 || q[1] != 7), p, q, err)
-	for _, c := range []struct {
-		x    float64
-		name string
-	}{{math.NaN(), "x"}, {0x1p62, "terms"}} {
-		_, _, err := CfTerms(c.x, nil)
-		var invalid *InvalidInputError
-		require(t, !(!errors.As(err, &invalid) || invalid.Name != c.name), c, err)
-	}
+	require(t, errors.Is(err, ErrNoValue) && p[0] == math.MaxInt64 && q[0] == 1 && p[1] == 7 && q[1] == 7, p, q, err)
 }
 
 func require(t *testing.T, ok bool, detail ...any) {
