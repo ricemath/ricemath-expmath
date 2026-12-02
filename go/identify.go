@@ -18,10 +18,8 @@ func FindPoly[T Float](x T, maxCoeff int64, maxIter uint32, coeffs []int64) erro
 	}
 	var v [8]T
 	v[0] = 1
-	p := T(1)
 	for k := 1; k < n; k++ {
-		p *= x
-		v[k] = p
+		v[k] = v[k-1] * x
 	}
 	if _, err := Pslq(v[:n], maxCoeff, maxIter, coeffs); err != nil {
 		return err
@@ -69,8 +67,5 @@ func IdentifyLinear[T Float](x T, basis []T, maxCoeff int64, maxIter uint32, coe
 	if _, err := Pslq(v[:len(coeffs)], maxCoeff, maxIter, coeffs); err != nil {
 		return err
 	}
-	if coeffs[0] == 0 {
-		return &NoValueError{"the relation does not involve x"}
-	}
-	return nil
+	return choose[error](coeffs[0] == 0, &NoValueError{"the relation does not involve x"}, nil)
 }

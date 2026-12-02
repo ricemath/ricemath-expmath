@@ -10,7 +10,8 @@ import (
 func relationCall[T Float](c replayCase) ([]int64, error) {
 	a := c.arguments()
 	bound := parsed(strconv.ParseInt(a[0], 10, 64))
-	iterations := uint32(parsed(strconv.ParseUint(a[1], 10, 32)))
+	steps := parsed(strconv.ParseUint(a[1], 10, 32))
+	iterations := uint32(min(steps, math.MaxUint32))
 	values := make([]T, len(a))
 	for i, s := range a {
 		values[i] = T(number(s))
@@ -43,20 +44,12 @@ func relationReplay[T Float](t *testing.T, name string, rows, errors int) {
 		}
 		out, got := relationCall[T](c)
 		r.rows++
-		if c[4] != "-" {
-			r.errorRows++
-			require(t, errorMatches(c[4], got), row, got)
-		} else {
-			require(t, got == nil && checkValue[T](c, out, &r), row, out, got)
-		}
+		r.errorRows += choose(c[4] != "-", 1, 0)
+		pass := (c[4] != "-" && errorMatches(c[4], got)) || (c[4] == "-" && got == nil && checkValue[T](c, out, &r))
+		require(t, pass, row, out, got)
 	}
 	t.Logf("%s float32=%v: %+v", name, is32[T](), r)
 	require(t, r.rows == rows && r.errorRows == errors, r)
-}
-
-func TestPslqReplay(t *testing.T) {
-	relationReplay[float64](t, "pslq", 41, 8)
-	relationReplay[float32](t, "pslq", 29, 8)
 }
 
 func TestPslqLogsPermutationAndScale(t *testing.T) {
@@ -96,7 +89,9 @@ func pslqProperties[T Float](t *testing.T) {
 	require(t, errorMatches("NoValue", err), err)
 }
 
-func TestPslqSmallIntegersZeroEntryInvalidCoeffAndNoRelation(t *testing.T) {
+func TestPslqReplaySmallIntegersZeroEntryInvalidCoeffAndNoRelation(t *testing.T) {
+	relationReplay[float64](t, "pslq", 41, 8)
+	relationReplay[float32](t, "pslq", 29, 8)
 	pslqProperties[float64](t)
 	pslqProperties[float32](t)
 }

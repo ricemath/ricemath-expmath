@@ -1,7 +1,5 @@
 package expmath
 
-import "math"
-
 type relationState[T Float] struct {
 	n int
 	y [8]T
@@ -115,7 +113,7 @@ func (s *relationState[T]) rotate(r int) {
 }
 
 func (s *relationState[T]) relation(maxCoeff int64, rel []int64) (bool, error) {
-	m, smallest := 0, fromF64[T](choose(is32[T](), float64(math.MaxFloat32), math.MaxFloat64))
+	m, smallest := 0, abs(s.y[0])
 	for j := 0; j < s.n; j++ {
 		if v := abs(s.y[j]); v < smallest {
 			m, smallest = j, v
@@ -128,7 +126,7 @@ func (s *relationState[T]) relation(maxCoeff int64, rel []int64) (bool, error) {
 	sign := int64(0)
 	for i := 0; i < s.n; i++ {
 		v := s.b[i][m]
-		if v == math.MinInt64 || v > maxCoeff || v < -maxCoeff {
+		if v > maxCoeff || v < -maxCoeff {
 			return false, &NoValueError{"relation exceeds max_coeff"}
 		}
 		if sign == 0 && v != 0 {
