@@ -146,7 +146,10 @@ def exports(text: str, line: int, names: set[str]) -> list[str]:
             fail(line, text)
         claim(parsed[1], parameters, line, text)
         arguments.append((parsed[1], TYPES[parsed[2]]))
-    sentence = json.loads(doc).replace("*/", "* /")
+    try:
+        sentence = json.loads(doc).replace("*/", "* /")
+    except ValueError:
+        fail(line, text)
     output = [f"/* {sentence} */"]
     for name, num in [(first, "double"), *([(second, "float")] if second else [])]:
         if not re.fullmatch(r"rm_expmath_\w+", name):
@@ -189,18 +192,18 @@ def generate(source: str) -> str:
                 claim(match[1], macros, number, text)
                 macro(lines, index, end, match[1])
             index = end
-        elif text.startswith("pub const RM_"):
+        elif text.lstrip().startswith("pub const RM_"):
             match = re.fullmatch(r"pub const (RM_\w+): (i32|u32) = (\d+);", text)
             if not match or (match[2] == "u32" and not match[1].startswith("RM_EXPMATH_DETAIL_")):
                 fail(number, text)
             claim(match[1], names, number, text)
             constants.append(f"#define {match[1]} {match[3]}{'u' if match[2] == 'u32' else ''}")
-        elif text.startswith("#[repr(C)]"):
+        elif text.lstrip().startswith("#[repr(C)]"):
             end = block(lines, index)
             claim("rm_expmath_error_detail", names, number, text)
             structs = structure(lines, index, end)
             index = end
-        elif re.match(r"(?:\w+::)*\w+\s*!", text):
+        elif re.match(r"(?:\w+::)*\w+\s*!", text.lstrip()):
             declarations.extend(exports(text, number, names))
         elif text.strip() == "#[unsafe(no_mangle)]":
             signature = lines[index + 1] if index + 1 < len(lines) else ""
