@@ -46,16 +46,9 @@ func padeCall[T Float](c replayCase) ([]any, error) {
 }
 
 func seriesFunction[T Float](name string) func([]T, []T) error {
-	switch name {
-	case "series_reciprocal":
-		return SeriesReciprocal[T]
-	case "series_exp":
-		return SeriesExp[T]
-	case "series_log":
-		return SeriesLog[T]
-	default:
-		panic("unknown series function: " + name)
-	}
+	return map[string]func([]T, []T) error{
+		"series_reciprocal": SeriesReciprocal[T], "series_exp": SeriesExp[T], "series_log": SeriesLog[T],
+	}[name]
 }
 
 func padeReplay[T Float](t *testing.T, file string, want int) {
@@ -63,20 +56,13 @@ func padeReplay[T Float](t *testing.T, file string, want int) {
 	table, err := fixture.Read("../tests/" + file)
 	require(t, err == nil, err)
 	counts := map[string]report{}
-	var values []any
-	var got error
-	last := ""
 	total := 0
 	for _, row := range table.Rows {
 		if row[0] != "pade" && row[0] != "pade_eval" && !strings.HasPrefix(row[0], "series_") {
 			continue
 		}
 		c := replayCase(row)
-		key := c[0] + ":" + c[1]
-		if key != last {
-			values, got = padeCall[T](c)
-			last = key
-		}
+		values, got := padeCall[T](c)
 		r := counts[c[0]]
 		r.rows++
 		total++
@@ -107,15 +93,6 @@ func TestPadePadeEvalSeriesReciprocalSeriesExpSeriesLogReplay(t *testing.T) {
 	padeReplay[float32](t, "data/series_f32.tsv", 423)
 }
 
-func padeExpSeries() []float64 {
-	c := make([]float64, 7)
-	c[0] = 1
-	for k := 1; k < len(c); k++ {
-		c[k] = c[k-1] / float64(k)
-	}
-	return c
-}
-
 func padeResidual(t *testing.T, c, num, den []float64) {
 	t.Helper()
 	for i := range c {
@@ -131,18 +108,33 @@ func padeResidual(t *testing.T, c, num, den []float64) {
 }
 
 func TestPadePolynomialGeometricResidualAndValue(t *testing.T) {
-	c := padeExpSeries()
-	num, den := make([]float64, 5), make([]float64, 1)
-	require(t, Pade(c, num, den, nil) == nil, num, den)
-	require(t, slices.Equal(num, c[:5]) && den[0] == 1, num, den)
-	num, den = make([]float64, 1), make([]float64, 2)
-	require(t, Pade([]float64{1, 1}, num, den, make([]float64, 2)) == nil, num, den)
-	require(t, num[0] == 1 && slices.Equal(den, []float64{1, -1}), num, den)
-	num, den = make([]float64, 4), make([]float64, 4)
-	require(t, Pade(c, num, den, make([]float64, 12)) == nil, num, den)
-	padeResidual(t, c, num, den)
-	y, err := PadeEval(num, den, 0.1)
-	require(t, err == nil && math.Abs(y-math.Exp(0.1)) < 1e-9, y, err)
+	c := make([]float64, 7)
+	c[0] = 1
+	for k := 1; k < len(c); k++ {
+		c[k] = c[k-1] / float64(k)
+	}
+	for _, tc := range []struct {
+		c    []float64
+		n, d int
+	}{{c, 5, 1}, {[]float64{1, 1}, 1, 2}, {c, 4, 4}, {[]float64{1, 0, 1, 2, 3, math.NaN()}, 3, 3}} {
+		num, den := make([]float64, tc.n), make([]float64, tc.d)
+		size := (tc.d - 1) * tc.d
+		work := make([]float64, size+2)
+		work[size], work[size+1] = math.NaN(), math.NaN()
+		require(t, Pade(tc.c, num, den, work) == nil, num, den)
+		padeResidual(t, tc.c[:tc.n+tc.d-1], num, den)
+		require(t, math.IsNaN(work[size]) && math.IsNaN(work[size+1]), work)
+		if tc.d == 1 {
+			require(t, slices.Equal(num, c[:5]) && den[0] == 1, num, den)
+		}
+		if tc.d == 2 {
+			require(t, num[0] == 1 && slices.Equal(den, []float64{1, -1}), num, den)
+		}
+		if tc.d == 4 {
+			y, err := PadeEval(num, den, 0.1)
+			require(t, err == nil && math.Abs(y-math.Exp(0.1)) < 1e-9, y, err)
+		}
+	}
 }
 
 func TestPadeLog1pTypesAgree(t *testing.T) {
@@ -155,14 +147,9 @@ func TestPadeLog1pTypesAgree(t *testing.T) {
 	n32, d32 := make([]float32, 3), make([]float32, 3)
 	require(t, Pade(c, n64, d64, make([]float64, 6)) == nil, n64, d64)
 	require(t, Pade(c32, n32, d32, make([]float32, 6)) == nil, n32, d32)
-	for _, pair := range []struct {
-		a []float64
-		b []float32
-	}{{n64, n32}, {d64, d32}} {
-		for i, a := range pair.a {
-			b := pair.b[i]
-			require(t, math.Abs(a-float64(b)) <= 1e-5*math.Abs(a), a, b)
-		}
+	for i, a := range append(n64, d64...) {
+		b := append(n32, d32...)[i]
+		require(t, math.Abs(a-float64(b)) <= 1e-5*math.Abs(a), a, b)
 	}
 	for _, x := range []float32{-0.25, 0.125, 0.5} {
 		a, e := PadeEval(n64, d64, float64(x))
@@ -185,26 +172,11 @@ func TestPadeInputChecksPrecedeWrites(t *testing.T) {
 	} {
 		num, den, work := []float64{7, 7}, []float64{8, 8}, []float64{9, 9}
 		err := Pade(tc.c, num[:tc.n], den[:tc.d], work[:tc.w])
-		var invalid *InvalidInputError
-		require(t, errors.As(err, &invalid) && invalid.Name == tc.name, tc.name, err)
+		require(t, errorMatches("InvalidInput:"+tc.name, err), tc.name, err)
 		require(t, slices.Equal(num, []float64{7, 7}) && slices.Equal(den, []float64{8, 8}) && slices.Equal(work, []float64{9, 9}), num, den, work)
 	}
 	num, den := make([]float64, 2), make([]float64, 2)
 	require(t, errors.Is(Pade([]float64{1, 0, -0.5}, num, den, make([]float64, 2)), ErrNoValue), num, den)
-}
-
-func TestPadePivotSwapAndUnusedTails(t *testing.T) {
-	c := []float64{1, 0, 1, 2, 3, math.NaN()}
-	num, den := make([]float64, 3), make([]float64, 3)
-	work := make([]float64, 8)
-	for i := range work {
-		work[i] = math.NaN()
-	}
-	require(t, Pade(c, num, den, work) == nil, num, den)
-	padeResidual(t, c[:5], num, den)
-	for _, v := range work[6:] {
-		require(t, math.Float64bits(v) == math.Float64bits(math.NaN()), v)
-	}
 }
 
 func TestPadeEvalChecksPolesAndOverflow(t *testing.T) {
@@ -218,21 +190,12 @@ func TestPadeEvalChecksPolesAndOverflow(t *testing.T) {
 		{[]float64{1}, nil, math.NaN(), "den"},
 		{[]float64{1}, []float64{math.Inf(1)}, math.NaN(), "den"},
 		{[]float64{1}, []float64{1}, math.NaN(), "x"},
+		{[]float64{1}, []float64{1, -1}, 1, "NoValue"},
+		{[]float64{1}, []float64{math.Copysign(0, -1)}, 0, "NoValue"},
+		{[]float64{math.MaxFloat64, math.MaxFloat64}, []float64{1}, 2, "NoValue"},
 	} {
 		_, err := PadeEval(tc.num, tc.den, tc.x)
-		require(t, errorMatches("InvalidInput:"+tc.name, err), tc, err)
-	}
-	for _, tc := range []struct {
-		num, den []float64
-		x        float64
-	}{
-		{[]float64{1}, []float64{1, -1}, 1},
-		{[]float64{1}, []float64{math.Copysign(0, -1)}, 0},
-		{[]float64{math.MaxFloat64, math.MaxFloat64}, []float64{1}, 2},
-	} {
-		_, err := PadeEval(tc.num, tc.den, tc.x)
-		var noValue *NoValueError
-		require(t, errors.As(err, &noValue), tc, err)
+		require(t, errorMatches(choose(tc.name == "NoValue", tc.name, "InvalidInput:"+tc.name), err), tc, err)
 	}
 	err := Pade([]float64{0x1p-1022, math.MaxFloat64}, make([]float64, 1), make([]float64, 2), make([]float64, 2))
 	require(t, errors.Is(err, ErrNoValue), err)
