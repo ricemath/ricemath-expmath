@@ -28,9 +28,7 @@ func quadraticCall(t *testing.T, c replayCase) (any, error) {
 	size := func(i int) int { v, err := strconv.Atoi(args[i]); require(t, err == nil, args, err); return v }
 	switch c[0] {
 	case "sqrt_cf":
-		terms := make([]uint64, size(1))
-		a, n := SqrtCf(u(0), terms)
-		return append([]uint64{a, uint64(n)}, terms[:min(n, len(terms))]...), nil
+		return quadraticSqrt(u(0), size(1)), nil
 	case "quadratic_cf":
 		terms := make([]int64, size(3))
 		for i := range terms {
@@ -49,33 +47,51 @@ func quadraticCall(t *testing.T, c replayCase) (any, error) {
 			out[i] = [2]uint64{math.MaxUint64, math.MaxUint64}
 		}
 		n, err := PellGeneral(u(0), s(1), out)
-		values := []uint64{uint64(n)}
+		values := []any{n}
 		for i, pair := range out {
 			if i < n {
-				values = append(values, pair[:]...)
+				values = append(values, pair[0], pair[1])
 			} else if err == nil {
 				require(t, pair == [2]uint64{math.MaxUint64, math.MaxUint64}, c, out)
 			}
 		}
 		return values, err
 	default:
-		x, y, err := uint64(0), uint64(0), error(nil)
-		switch c[0] {
-		case "pell":
-			x, y, err = Pell(u(0))
-		case "pell_negative":
-			x, y, err = PellNegative(u(0))
-		case "pell_nth":
-			k := u(1)
-			require(t, k <= math.MaxUint32, c)
-			x, y, err = PellNth(u(0), uint32(k))
-		case "pell_general_next":
-			x, y, err = PellGeneralNext(u(0), u(1), u(2))
-		default:
-			t.Fatalf("unknown quadratic function: %s", c[0])
-		}
-		return []uint64{x, y}, err
+		return quadraticPairCall(t, c, u)
 	}
+}
+
+func quadraticSqrt(n uint64, slots int) []any {
+	terms := make([]uint64, slots)
+	a, period := SqrtCf(n, terms)
+	values := make([]any, 2, 2+min(period, len(terms)))
+	values[0], values[1] = a, period
+	for _, term := range terms[:min(period, len(terms))] {
+		values = append(values, term)
+	}
+	return values
+}
+
+func quadraticPairCall(t *testing.T, c replayCase, u func(int) uint64) (any, error) {
+	t.Helper()
+	x, y, err := uint64(0), uint64(0), error(nil)
+	switch c[0] {
+	case "pell":
+		x, y, err = Pell(u(0))
+	case "pell_negative":
+		x, y, err = PellNegative(u(0))
+	case "pell_nth":
+		k, parseErr := strconv.ParseUint(c.arguments()[1], 10, 32)
+		require(t, parseErr == nil, c, parseErr)
+		if k <= math.MaxUint32 {
+			x, y, err = PellNth(u(0), uint32(k))
+		}
+	case "pell_general_next":
+		x, y, err = PellGeneralNext(u(0), u(1), u(2))
+	default:
+		t.Fatalf("unknown quadratic function: %s", c[0])
+	}
+	return []uint64{x, y}, err
 }
 
 func quadraticReplay(t *testing.T, file string, want int) {
@@ -132,14 +148,19 @@ func TestSqrtCfPellResidualsPeriodsAndSquareRootExpansionsMatch(t *testing.T) {
 		}
 		old, general := make([]uint64, 300), make([]int64, 301)
 		root, period := SqrtCf(n, old)
-		require(t, period > 0 && period <= len(old) && old[period-1] == 2*root, n, old)
+		require(t, period > 0 && period <= len(old), n, period)
+		for i, term := range old {
+			if i == period-1 {
+				require(t, term == 2*root, n, old)
+			}
+		}
 		for i := 0; i < period-1; i++ {
 			require(t, old[i] == old[period-2-i], n, old)
 		}
 		pre, per, err := QuadraticCf(0, 1, n, general)
-		require(t, err == nil && pre == 1 && per == period && general[0] == int64(root), n, pre, per, err)
+		require(t, err == nil && pre == 1 && per == period && general[0] == new(big.Int).SetUint64(root).Int64(), n, pre, per, err)
 		for i := range period {
-			require(t, general[i+1] == int64(old[i]), n, i)
+			require(t, general[i+1] == new(big.Int).SetUint64(old[i]).Int64(), n, i)
 		}
 		pre, per, err = QuadraticCf(0, 1, n, nil)
 		require(t, err == nil && pre == 1 && per == period, n, err)
@@ -186,19 +207,22 @@ func TestSqrtCfPellSquaresOverflowAndLargestInput(t *testing.T) {
 }
 
 func TestQuadraticCfSignedPrefixesAndUnusedSlots(t *testing.T) {
-	for _, input := range [][3]int64{{1, -2, 5}, {-5, -3, 7}, {7, -1, 2}, {0, 1, 151}} {
+	for _, input := range []struct {
+		p, q int64
+		d    uint64
+	}{{1, -2, 5}, {-5, -3, 7}, {7, -1, 2}, {0, 1, 151}} {
 		long := make([]int64, 100)
 		for i := range long {
 			long[i] = math.MinInt64
 		}
-		pre, per, err := QuadraticCf(input[0], input[1], uint64(input[2]), long)
+		pre, per, err := QuadraticCf(input.p, input.q, input.d, long)
 		require(t, err == nil, input, err)
 		for size := 0; size <= len(long); size++ {
 			short := make([]int64, size)
 			for i := range short {
 				short[i] = math.MinInt64
 			}
-			p, q, err := QuadraticCf(input[0], input[1], uint64(input[2]), short)
+			p, q, err := QuadraticCf(input.p, input.q, input.d, short)
 			require(t, err == nil && p == pre && q == per && slices.Equal(short, long[:size]), input, size, short, err)
 		}
 	}
@@ -264,40 +288,46 @@ func TestPellGeneralPrimitiveSolutionsAndClassSuccessors(t *testing.T) {
 		fx, fy, err := Pell(n)
 		require(t, err == nil, err)
 		for c := int64(-8); c <= 8; c++ {
-			if c == 0 || uint64(c*c) >= n {
+			if c == 0 || new(big.Int).Mul(big.NewInt(c), big.NewInt(c)).Cmp(new(big.Int).SetUint64(n)) >= 0 {
 				continue
 			}
-			out := make([][2]uint64, 32)
-			count, err := PellGeneral(n, c, out)
-			require(t, err == nil, n, c, err)
-			for i, pair := range out[:count] {
-				x, y := pair[0], pair[1]
-				require(t, x > 0 && y > 0 && y <= fy && quadraticGCD(x, y) == 1 && (i == 0 || out[max(0, i-1)][1] < y), n, c, pair)
-				quadraticResidual(t, n, x, y, c)
-				nx, ny, err := PellGeneralNext(n, x, y)
-				if err == nil {
-					require(t, ny > y, n, c, ny)
-					quadraticResidual(t, n, nx, ny, c)
-				}
-			}
-			if c == 1 {
-				require(t, count > 0 && out[count-1] == [2]uint64{fx, fy}, n, out)
-			}
-			if c == -1 {
-				x, y, err := PellNegative(n)
-				require(t, (err != nil && count == 0) || (err == nil && count > 0 && out[0] == [2]uint64{x, y}), n, out, err)
-			}
-			for size := 0; size <= count+1; size++ {
-				short := make([][2]uint64, size)
-				for i := range short {
-					short[i] = [2]uint64{math.MaxUint64, math.MaxUint64}
-				}
-				got, err := PellGeneral(n, c, short)
-				require(t, err == nil && got == count && slices.Equal(short[:min(count, size)], out[:min(count, size)]), n, c, size, err)
-				if size > count {
-					require(t, short[count] == [2]uint64{math.MaxUint64, math.MaxUint64}, short)
-				}
-			}
+			quadraticGeneralCase(t, n, c, fx, fy)
+		}
+	}
+}
+
+func quadraticGeneralCase(t *testing.T, n uint64, c int64, fx, fy uint64) {
+	t.Helper()
+
+	out := make([][2]uint64, 32)
+	count, err := PellGeneral(n, c, out)
+	require(t, err == nil, n, c, err)
+	for i, pair := range out[:count] {
+		x, y := pair[0], pair[1]
+		require(t, x > 0 && y > 0 && y <= fy && quadraticGCD(x, y) == 1 && (i == 0 || out[max(0, i-1)][1] < y), n, c, pair)
+		quadraticResidual(t, n, x, y, c)
+		nx, ny, err := PellGeneralNext(n, x, y)
+		if err == nil {
+			require(t, ny > y, n, c, ny)
+			quadraticResidual(t, n, nx, ny, c)
+		}
+	}
+	if c == 1 {
+		require(t, count > 0 && out[count-1] == [2]uint64{fx, fy}, n, out)
+	}
+	if c == -1 {
+		x, y, err := PellNegative(n)
+		require(t, (err != nil && count == 0) || (err == nil && count > 0 && out[0] == [2]uint64{x, y}), n, out, err)
+	}
+	for size := 0; size <= count+1; size++ {
+		short := make([][2]uint64, size)
+		for i := range short {
+			short[i] = [2]uint64{math.MaxUint64, math.MaxUint64}
+		}
+		got, err := PellGeneral(n, c, short)
+		require(t, err == nil && got == count && slices.Equal(short[:min(count, size)], out[:min(count, size)]), n, c, size, err)
+		if size > count {
+			require(t, short[count] == [2]uint64{math.MaxUint64, math.MaxUint64}, short)
 		}
 	}
 }
@@ -318,12 +348,12 @@ func TestPellGeneralCompleteSmallSolutionSets(t *testing.T) {
 		_, bound, err := Pell(n)
 		require(t, err == nil, err)
 		for c := int64(-5); c <= 5; c++ {
-			if c == 0 || uint64(c*c) >= n {
+			if c == 0 || new(big.Int).Mul(big.NewInt(c), big.NewInt(c)).Cmp(new(big.Int).SetUint64(n)) >= 0 {
 				continue
 			}
 			expected := make([][2]uint64, 0, 16)
 			for y := uint64(1); y <= bound; y++ {
-				value := uint64(int64(n*y*y) + c)
+				value := new(big.Int).Add(new(big.Int).SetUint64(n*y*y), big.NewInt(c)).Uint64()
 				x := uint64(math.Sqrt(float64(value)))
 				if x*x == value && quadraticGCD(x, y) == 1 {
 					expected = append(expected, [2]uint64{x, y})
