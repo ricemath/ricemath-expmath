@@ -292,35 +292,32 @@ type latticeGSWork struct {
 	err   error
 }
 
+func latticeDot[A, B Float | int64](a []A, b []B) float64 {
+	sum := 0.0
+	for i, x := range a {
+		sum += float64(float64(x) * float64(b[i]))
+	}
+	return sum
+}
 func latticeGram(b []int64, dim int) latticeGSWork {
 	var g latticeGSWork
 	for i := range len(b) / dim {
-		var v [8]float64
-		own := 0.0
-		for t := range dim {
-			v[t] = float64(b[i*dim+t])
-			own += float64(v[t] * v[t])
+		bi, v := b[i*dim:(i+1)*dim], &g.v[i]
+		for t, x := range bi {
+			v[t] = float64(x)
 		}
 		for j := range i {
-			dot := 0.0
-			for t := range dim {
-				dot += float64(float64(b[i*dim+t]) * g.v[j][t])
-			}
-			m := dot / g.bb[j]
+			m := latticeDot(bi, g.v[j][:dim]) / g.bb[j]
 			g.mu[i][j] = m
 			for t := range 8 {
 				v[t] -= float64(m * g.v[j][t])
 			}
 		}
-		bn := 0.0
-		for _, x := range v {
-			bn += float64(x * x)
-		}
-		if math.IsNaN(bn) || bn <= 0x1p-40*own {
+		g.bb[i] = latticeDot(v[:], v[:])
+		if math.IsNaN(g.bb[i]) || g.bb[i] <= 0x1p-40*latticeDot(bi, bi) {
 			g.err = &NoValueError{"dependent vectors"}
-			return g
+			break
 		}
-		g.v[i], g.bb[i] = v, bn
 	}
 	return g
 }
