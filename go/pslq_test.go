@@ -54,20 +54,15 @@ func relationReplay[T Float](t *testing.T, name string, rows, errors int) {
 
 func TestPslqLogsPermutationAndScale(t *testing.T) {
 	a, b, c := math.Log(2), math.Log(3), math.Log(6)
-	for _, tc := range []struct {
-		x    []float64
-		want []int64
-	}{
-		{[]float64{a, b, c}, []int64{1, 1, -1}},
-		{[]float64{c, a, b}, []int64{1, -1, -1}},
-		{[]float64{a * 4, b * 4, c * 4}, []int64{1, 1, -1}},
+	for x, want := range map[[3]float64][3]int64{
+		{a, b, c}: {1, 1, -1}, {c, a, b}: {1, -1, -1}, {a * 4, b * 4, c * 4}: {1, 1, -1},
 	} {
 		rel := make([]int64, 3)
-		_, err := Pslq(tc.x, 100, 200, rel)
-		require(t, err == nil && slices.Equal(rel, tc.want), rel, err)
+		_, err := Pslq(x[:], 100, 200, rel)
+		require(t, err == nil && slices.Equal(rel, want[:]), rel, err)
 		residual := 0.0
 		for i, v := range rel {
-			residual += float64(v) * tc.x[i]
+			residual += float64(v) * x[i]
 		}
 		require(t, math.Abs(residual) < 0x1p-30, residual)
 	}
