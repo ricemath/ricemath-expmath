@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: kernel
+module: lll
+status: implemented
+row: EXPMATH-INTEGER-KERNEL-AND-DIOPHANTINE-SOLVE
+functions: [integer_kernel, solve_integer]
+signatures: |
+  pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usize, Error>
+  pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result<(), Error>
+summary: "canonical integer kernel basis and one integer solution of A x = b"
+fixture: ../data/kernel.tsv integer_kernel
+formula: "Hermite form of [A^T | I]; zero-left rows give the kernel; exact forward substitution gives z, x = z U with free coordinates zero"
+range_note: "cols >= 1, rows >= 1, rows + cols <= 8, |entries of A and b| <= 2^20; NoValue for checked i64 overflow or no integer solution; unused output entries zero on success"
+citations:
+  - source: "mathematical construction in the task; Python standard library fractions and math for reference values"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "own exact integer augmented HNF and substitution, every i64 step checked; replay_every_row"
+    test: tests/kernel.rs
+  - route: X
+    what: "Fraction rank; kernel residual, dimension and gcd of maximal minors = 1; solvability by rank and determinantal divisors of A and [A | b]; replay_every_row"
+    test: tests/kernel.rs
+  - route: P
+    what: "residuals_translates_and_permuted_equations: A k = 0, A x = b, x + k solves, permuted equations have the same canonical kernel"
+    test: tests/kernel.rs
+types: []

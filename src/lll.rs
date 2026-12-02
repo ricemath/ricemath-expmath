@@ -533,12 +533,16 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
     let mut m = [0; 64];
     for i in 0..cols {
         for j in 0..rows {
-            *m.get_mut(ix(width, i, j)).ok_or_else(|| no_value("index"))? =
-                rd(a, ix(cols, j, i))?;
+            *m.get_mut(ix(width, i, j))
+                .ok_or_else(|| no_value("index"))? = rd(a, ix(cols, j, i))?;
         }
-        *m.get_mut(ix(width, i, rows + i)).ok_or_else(|| no_value("index"))? = 1;
+        *m.get_mut(ix(width, i, rows + i))
+            .ok_or_else(|| no_value("index"))? = 1;
     }
-    hermite_normal_form(m.get_mut(..cols * width).ok_or_else(|| no_value("index"))?, width)?;
+    hermite_normal_form(
+        m.get_mut(..cols * width).ok_or_else(|| no_value("index"))?,
+        width,
+    )?;
     let mut rank = 0;
     for i in 0..cols {
         if (0..rows).any(|j| rd(&m, ix(width, i, j)).is_ok_and(|v| v != 0)) {
@@ -585,8 +589,9 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
     kernel.fill(0);
     for i in rank..cols {
         for j in 0..cols {
-            *kernel.get_mut(ix(cols, i - rank, j)).ok_or_else(|| no_value("index"))? =
-                rd(&m, ix(rows + cols, i, rows + j))?;
+            *kernel
+                .get_mut(ix(cols, i - rank, j))
+                .ok_or_else(|| no_value("index"))? = rd(&m, ix(rows + cols, i, rows + j))?;
         }
     }
     Ok(cols - rank)
@@ -624,7 +629,10 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result<(), Error> {
     let rows = check_system(a, cols)?;
     if b.len() != rows || b.iter().any(|v| !(-(1 << 20)..=1 << 20).contains(v)) {
-        return Err(invalid("b", "requires rows entries of magnitude at most 2^20"));
+        return Err(invalid(
+            "b",
+            "requires rows entries of magnitude at most 2^20",
+        ));
     }
     if x.len() < cols {
         return Err(invalid("x", "length must be at least cols"));
@@ -640,14 +648,18 @@ pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result
             }
             let mut residual = rd(b, j)?;
             for (l, &v) in z.iter().enumerate().take(i) {
-                let product = v.checked_mul(rd(&m, ix(width, l, j))?)
+                let product = v
+                    .checked_mul(rd(&m, ix(width, l, j))?)
                     .ok_or_else(|| no_value("overflow"))?;
-                residual = residual.checked_sub(product).ok_or_else(|| no_value("overflow"))?;
+                residual = residual
+                    .checked_sub(product)
+                    .ok_or_else(|| no_value("overflow"))?;
             }
             if residual.checked_rem(pivot) != Some(0) {
                 return Err(no_value("no integer solution"));
             }
-            *z.get_mut(i).ok_or_else(|| no_value("index"))? = residual.checked_div(pivot)
+            *z.get_mut(i).ok_or_else(|| no_value("index"))? = residual
+                .checked_div(pivot)
                 .ok_or_else(|| no_value("overflow"))?;
             break;
         }
