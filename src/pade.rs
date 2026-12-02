@@ -297,8 +297,8 @@ pub fn series_exp<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
 
 /// Computes the first `out.len()` coefficients of `log(f)`, in increasing powers.
 /// # Usage
-/// Give Taylor coefficients with a positive constant and 1 through 32 output
-/// entries. Extra inputs are ignored. Uses `g_0 = ln(f_0)`, then
+/// Give 1 through 32 output entries and Taylor inputs with positive constant; extras are ignored.
+/// Uses `g_0 = ln(f_0)`, then
 /// `g_i = (f_i - sum((k g_k) f_(i-k))/i)/f_0`, summing in increasing
 /// `k` from 1 through `i-1`. Integer factors are converted through `u16`.
 /// # Errors
@@ -351,21 +351,15 @@ fn series<T: Float>(f: &[T], out: &mut [T], method: Series) -> Result<(), Error>
             }
         } else {
             let mut sum = T::ZERO;
-            let end = if matches!(method, Series::Log) {
-                i - 1
-            } else {
-                i
-            };
+            let end = i - u16::from(matches!(method, Series::Log));
             for k in 1..=end {
-                let (k_index, previous) = (usize::from(k), usize::from(i - k));
-                let (fk, g) = (coefficient(f, k_index), coefficient(out, previous));
+                let (j, h) = (usize::from(k), usize::from(i - k));
+                let (fk, g) = (coefficient(f, j), coefficient(out, h));
                 sum = sum
                     + match method {
                         Series::Reciprocal => fk * g,
                         Series::Exp => (T::from(k) * fk) * g,
-                        Series::Log => {
-                            (T::from(k) * coefficient(out, k_index)) * coefficient(f, previous)
-                        }
+                        Series::Log => (T::from(k) * coefficient(out, j)) * coefficient(f, h),
                     };
             }
             match method {
