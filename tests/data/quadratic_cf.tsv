@@ -1,5 +1,5 @@
 # generator: tools/oracle/gen_quadratic_cf.py 1.0; python 3.14.4, mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1; date 2026-12-01
-# precision: 3000 bits; O exact integers; X mpmath terms and brute-force Pell y <= 1e5
+# precision: 3000 bits; O exact integers; X mpmath and brute-force Pell y <= 1e5
 # all integer rows exact; scale=0, k=0; x absent after generator cross-check
 function	case	args	index	error	o	scale	k	x
 quadratic_cf	c0	0,1,2,30	0	-	1	0	0	-
