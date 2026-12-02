@@ -25,8 +25,7 @@ func rationalReplay[T Float](t *testing.T) {
 			if !ok {
 				continue
 			}
-			v := c.ints(0)
-			args := c.arguments()
+			v, args := c.ints(0), c.arguments()
 			var p int64
 			var q uint32
 			var got string
@@ -195,6 +194,9 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 
 func rationalTestU32(t *testing.T, v int64) uint32 {
 	t.Helper()
-	require(t, v >= 0 && v <= math.MaxUint32, "outside uint32", v)
+	if v < 0 || v > math.MaxUint32 {
+		t.Fatalf("outside uint32: %d", v)
+		return 0
+	}
 	return uint32(v)
 }
