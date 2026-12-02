@@ -186,7 +186,7 @@ func Pslq[T Float](x []T, maxCoeff int64, maxIter uint32, rel []int64) (uint32, 
 			return it + 1, nil
 		}
 		_, hmax := state.diagonalMax(false)
-		if !(hmax > 0) || T(1)/hmax > bound {
+		if hmax <= 0 || isNaN(hmax) || T(1)/hmax > bound {
 			return 0, &NoValueError{"no relation within the norm bound"}
 		}
 	}

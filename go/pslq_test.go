@@ -10,7 +10,14 @@ import (
 func relationCall[T Float](c replayCase) ([]int64, error) {
 	a := c.arguments()
 	bound := parsed(strconv.ParseInt(a[0], 10, 64))
-	iterations := uint32(parsed(strconv.ParseUint(a[1], 10, 32)))
+	steps, err := strconv.ParseUint(a[1], 10, 32)
+	if err != nil {
+		return nil, err
+	}
+	if steps > math.MaxUint32 {
+		return nil, &NoValueError{"fixture iteration count outside uint32"}
+	}
+	iterations := uint32(steps)
 	values := make([]T, len(a))
 	for i, s := range a {
 		values[i] = T(number(s))
