@@ -24,18 +24,10 @@ type replayCase []string
 
 func number(s string) float64 {
 	v, ok, e := fixture.Float(s)
-	if e != nil || !ok {
-		return math.NaN()
-	}
-	return v
+	return choose(e == nil && ok, v, math.NaN())
 }
 
-func (c replayCase) arguments() []string {
-	if c[2] == "-" {
-		return nil
-	}
-	return strings.Split(c[2], ",")
-}
+func (c replayCase) arguments() []string { return choose(c[2] == "-", nil, strings.Split(c[2], ",")) }
 
 func (c replayCase) field(i int) string {
 	if i >= 0 && i < len(c.arguments()) {
@@ -45,11 +37,8 @@ func (c replayCase) field(i int) string {
 }
 
 func parsed[V any](v V, err error) V {
-	if err != nil {
-		var zero V
-		return zero
-	}
-	return v
+	var zero V
+	return choose(err == nil, v, zero)
 }
 func (c replayCase) arg(i int) float64 { return number(c.field(i)) }
 func (c replayCase) int(i int) int64   { return parsed(strconv.ParseInt(c.field(i), 10, 64)) }
@@ -88,8 +77,7 @@ func errorMatches(want string, got error) bool {
 }
 
 func integerText(s string) bool {
-	s = strings.TrimPrefix(s, "-")
-	return s != "" && strings.Trim(s, "0123456789") == ""
+	return s != "" && s != "-" && strings.Trim(strings.TrimPrefix(s, "-"), "0123456789") == ""
 }
 
 // checkValue preserves O: |y-o| <= k*eps*scale, exact bits at scale +0,
@@ -156,10 +144,8 @@ func runReplay[T Float](function string, f func(replayCase) ([]out, error)) (rep
 			failures = append(failures, fmt.Sprintf("%v: got %v, error %v", c, values, got))
 		}
 	}
-	if r.rows == 0 {
-		return r, "no rows of " + function
-	}
-	return r, choose(len(failures) > 0, fmt.Sprintf("failed rows (%d):\n%s", len(failures), strings.Join(failures, "\n")), "")
+	summary := choose(len(failures) > 0, fmt.Sprintf("failed rows (%d):\n%s", len(failures), strings.Join(failures, "\n")), "")
+	return r, choose(r.rows == 0, "no rows of "+function, summary)
 }
 
 func replay[T Float](t *testing.T, name string, f func(replayCase) ([]out, error)) report {
