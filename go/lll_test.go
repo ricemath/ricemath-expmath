@@ -41,44 +41,33 @@ func latticeCall(name, label string, args []int64) ([]int64, error) {
 	return append([]int64{int64(n)}, a...), err
 }
 
-func TestLllReduceReplayF64AndF32(t *testing.T) {
-	latticeReplay(t, "fixtures/cases.tsv")
-	latticeReplay(t, "fixtures/cases_f32.tsv")
-}
-
-func TestIntegerKernelSolveIntegerReplayEveryRow(t *testing.T) {
-	latticeReplay(t, "data/kernel.tsv")
-}
-
-func TestHermiteNormalFormSmithNormalFormReplayEveryRow(t *testing.T) {
-	latticeReplay(t, "data/normal_forms.tsv")
+func TestLllReduceHermiteNormalFormSmithNormalFormIntegerKernelSolveIntegerReplay(t *testing.T) {
+	for _, file := range []string{"fixtures/cases.tsv", "fixtures/cases_f32.tsv", "data/kernel.tsv", "data/normal_forms.tsv"} {
+		latticeReplay(t, file)
+	}
 }
 
 func latticeReplay(t *testing.T, file string) {
 	t.Helper()
 	table, err := fixture.Read("../tests/" + file)
 	require(t, err == nil, err)
-	counts := map[string]report{}
+	counts := map[string]report{"lll_reduce": {}, "hermite_normal_form": {}, "smith_normal_form": {}, "integer_kernel": {}, "solve_integer": {}}
 	for _, row := range table.Rows {
-		if !slices.Contains([]string{"lll_reduce", "hermite_normal_form", "smith_normal_form", "integer_kernel", "solve_integer"}, row[0]) {
+		r, ok := counts[row[0]]
+		if !ok {
 			continue
 		}
 		args := latticeInts(row[2])
 		got, e := latticeCall(row[0], row[1], args)
-		c := replayCase(row)
-		r := counts[row[0]]
 		r.rows++
-		expected := strings.Replace(row[3], "invalid:", "InvalidInput:", 1)
-		if len(row) == 9 {
-			expected = row[4]
-		}
+		expected := strings.Replace(row[choose(len(row) == 9, 4, 3)], "invalid:", "InvalidInput:", 1)
 		if expected != "-" {
 			require(t, errorMatches(choose(expected == "no_value", "NoValue", expected), e), row, e)
 			r.errorRows++
 		} else {
 			require(t, e == nil, row, e)
 			if len(row) == 9 {
-				require(t, checkValue[float64](c, got, &r), row, got)
+				require(t, checkValue[float64](replayCase(row), got, &r), row, got)
 			} else {
 				require(t, slices.Equal(got, latticeInts(row[4])), row, got)
 			}
@@ -88,17 +77,13 @@ func latticeReplay(t *testing.T, file string) {
 		}
 		counts[row[0]] = r
 	}
-	if strings.Contains(file, "cases") {
-		require(t, counts["lll_reduce"].rows == 212 && counts["lll_reduce"].errorRows == 8, counts)
-	} else {
-		require(t, len(table.Rows) == choose(strings.Contains(file, "kernel"), 98, 91), counts)
+	rows, errors := 0, 0
+	for _, r := range counts {
+		rows += r.rows
+		errors += r.errorRows
 	}
-	if strings.Contains(file, "kernel") {
-		require(t, counts["integer_kernel"].rows-counts["integer_kernel"].errorRows >= 15, counts)
-	}
-	if strings.Contains(file, "normal_forms") {
-		require(t, counts["hermite_normal_form"].errorRows+counts["smith_normal_form"].errorRows >= 16, counts)
-	}
+	want := map[string][2]int{"fixtures/cases.tsv": {212, 8}, "fixtures/cases_f32.tsv": {212, 8}, "data/kernel.tsv": {98, 51}, "data/normal_forms.tsv": {91, 23}}[file]
+	require(t, rows == want[0] && errors == want[1], file, counts)
 	t.Logf("%s: %+v", file, counts)
 }
 
