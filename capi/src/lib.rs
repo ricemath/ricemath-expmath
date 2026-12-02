@@ -450,6 +450,66 @@ mod tests {
             check! { (p, q), ([3, 22, 333, 355], [1, 7, 106, 113]) };
         }
     }
+    #[test]
+    fn codes_and_text() {
+        check! { error_code( &Error::InvalidInput { name: "none", reason: "r" }, &["x"] ), 1 };
+        check! { error_code(&Error::NoValue { reason: "r" }, &["x"]), 2 };
+        check! { rm_expmath_error_kind(1281), 1 };
+        for (code, name) in [
+            (0, c"ok"),
+            (1, c"invalid_input"),
+            (2, c"no_value"),
+            (3, c"null_pointer"),
+            (4, c"panic"),
+            (5, c"unknown_error"),
+            (1281, c"invalid_input"),
+            (99, c"unknown"),
+        ] {
+            // SAFETY: kind names are static NUL-terminated strings.
+            check! { unsafe { CStr::from_ptr(rm_expmath_error_kind_name(code)) }, name };
+        }
+        // SAFETY: the version is a static NUL-terminated array.
+        check! { unsafe { CStr::from_ptr(rm_expmath_version()) }.to_bytes(), ricemath_expmath::VERSION.as_bytes() };
+    }
+    #[cfg(feature = "std")]
+    #[test]
+    fn catches_panic() {
+        let mut d = marked_detail();
+        check! { finish( run(&[], || { assert!(core::hint::black_box(false)); Ok(()) }), &raw mut d ), 4 };
+        assert_detail(&d, 4, "", "the library had an internal error");
+    }
+    fn marked_detail() -> RmExpmathErrorDetail {
+        RmExpmathErrorDetail {
+            code: 99,
+            set: 99,
+            expected: 99,
+            found: 99,
+            index: 99,
+            expected_value: 99.0,
+            found_value: 99.0,
+            field: [99; 32],
+            reason: [99; 128],
+        }
+    }
+    fn assert_text<const N: usize>(text: &[c_char; N], expected: &str) {
+        let bytes = text.map(|c| c.to_ne_bytes()[0]);
+        let end = bytes.iter().position(|b| *b == 0).unwrap_or(N);
+        let (prefix, tail) = bytes.split_at(end);
+        check! { core::str::from_utf8(prefix), Ok(expected) };
+        assert!(!tail.is_empty() && tail.iter().all(|b| *b == 0));
+    }
+    fn assert_detail(d: &RmExpmathErrorDetail, code: i32, field: &str, reason: &str) {
+        check! { (d.code, d.set, d.expected, d.found, d.index), (code, 0, 0, 0, 0) };
+        check! { (d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0) };
+        assert_text(&d.field, field);
+        assert_text(&d.reason, reason);
+    }
+    macro_rules! detailed {
+        ($d:ident, $f:ident($($arg:expr),* $(,)?)) => {{
+            // SAFETY: test arguments and detail are aligned, live, disjoint buffers or null.
+            unsafe { $f($($arg),*, &raw mut $d) }
+        }};
+    }
     macro_rules! chain_tests {
         ($module:ident, $t:ty, $best:ident, $within:ident, $pade:ident, $eval:ident, $pslq:ident, $poly:ident, $linear:ident) => {
             mod $module {
@@ -549,66 +609,6 @@ mod tests {
             check! { call!(rm_expmath_lll_reduce(basis.as_mut_ptr(), 4, dim, &raw mut out)), code };
             check! { (basis, out), (expected, result.unwrap_or(91)) };
         }
-    }
-    #[test]
-    fn codes_and_text() {
-        check! { error_code( &Error::InvalidInput { name: "none", reason: "r" }, &["x"] ), 1 };
-        check! { error_code(&Error::NoValue { reason: "r" }, &["x"]), 2 };
-        check! { rm_expmath_error_kind(1281), 1 };
-        for (code, name) in [
-            (0, c"ok"),
-            (1, c"invalid_input"),
-            (2, c"no_value"),
-            (3, c"null_pointer"),
-            (4, c"panic"),
-            (5, c"unknown_error"),
-            (1281, c"invalid_input"),
-            (99, c"unknown"),
-        ] {
-            // SAFETY: kind names are static NUL-terminated strings.
-            check! { unsafe { CStr::from_ptr(rm_expmath_error_kind_name(code)) }, name };
-        }
-        // SAFETY: the version is a static NUL-terminated array.
-        check! { unsafe { CStr::from_ptr(rm_expmath_version()) }.to_bytes(), ricemath_expmath::VERSION.as_bytes() };
-    }
-    #[cfg(feature = "std")]
-    #[test]
-    fn catches_panic() {
-        let mut d = marked_detail();
-        check! { finish( run(&[], || { assert!(core::hint::black_box(false)); Ok(()) }), &raw mut d ), 4 };
-        assert_detail(&d, 4, "", "the library had an internal error");
-    }
-    fn marked_detail() -> RmExpmathErrorDetail {
-        RmExpmathErrorDetail {
-            code: 99,
-            set: 99,
-            expected: 99,
-            found: 99,
-            index: 99,
-            expected_value: 99.0,
-            found_value: 99.0,
-            field: [99; 32],
-            reason: [99; 128],
-        }
-    }
-    fn assert_text<const N: usize>(text: &[c_char; N], expected: &str) {
-        let bytes = text.map(|c| c.to_ne_bytes()[0]);
-        let end = bytes.iter().position(|b| *b == 0).unwrap_or(N);
-        let (prefix, tail) = bytes.split_at(end);
-        check! { core::str::from_utf8(prefix), Ok(expected) };
-        assert!(!tail.is_empty() && tail.iter().all(|b| *b == 0));
-    }
-    fn assert_detail(d: &RmExpmathErrorDetail, code: i32, field: &str, reason: &str) {
-        check! { (d.code, d.set, d.expected, d.found, d.index), (code, 0, 0, 0, 0) };
-        check! { (d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0) };
-        assert_text(&d.field, field);
-        assert_text(&d.reason, reason);
-    }
-    macro_rules! detailed {
-        ($d:ident, $f:ident($($arg:expr),* $(,)?)) => {{
-            // SAFETY: test arguments and detail are aligned, live, disjoint buffers or null.
-            unsafe { $f($($arg),*, &raw mut $d) }
-        }};
     }
     #[test]
     fn detail_layout() {
