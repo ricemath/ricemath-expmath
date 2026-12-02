@@ -8,19 +8,14 @@ import (
 
 func identifyProperties[T Float](t *testing.T) {
 	t.Helper()
-	for _, tc := range []struct {
-		x    T
-		want []int64
-	}{
-		{T(0.75), []int64{-3, 4}}, {T(math.Sqrt2), []int64{-2, 0, 1}},
-	} {
-		poly := make([]int64, len(tc.want))
-		err := FindPoly(tc.x, 100, 1000, poly)
-		require(t, err == nil && slices.Equal(poly, tc.want), poly, err)
+	for x, want := range map[T][]int64{T(0.75): {-3, 4}, T(math.Sqrt2): {-2, 0, 1}} {
+		poly := make([]int64, len(want))
+		err := FindPoly(x, 100, 1000, poly)
+		require(t, err == nil && slices.Equal(poly, want), poly, err)
 		residual, power := T(0), T(1)
 		for _, c := range poly {
 			residual = T(T(c)*power) + residual
-			power *= tc.x
+			power *= x
 		}
 		require(t, abs(residual) < choose(is32[T](), T(1e-6), T(1e-12)), residual)
 	}

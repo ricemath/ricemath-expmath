@@ -1,5 +1,7 @@
 package expmath
 
+import "math"
+
 type relationState[T Float] struct {
 	n int
 	y [8]T
@@ -74,9 +76,7 @@ func (s *relationState[T]) diagonalMax(weighted bool) (int, T) {
 		if v > largest {
 			r, largest = j, v
 		}
-		if weighted {
-			g *= gamma
-		}
+		g *= choose(weighted, gamma, T(1))
 	}
 	return r, largest
 }
@@ -113,7 +113,7 @@ func (s *relationState[T]) rotate(r int) {
 }
 
 func (s *relationState[T]) relation(maxCoeff int64, rel []int64) (bool, error) {
-	m, smallest := 0, abs(s.y[0])
+	m, smallest := 0, fromF64[T](choose(is32[T](), float64(math.MaxFloat32), math.MaxFloat64))
 	for j := 0; j < s.n; j++ {
 		if v := abs(s.y[j]); v < smallest {
 			m, smallest = j, v
@@ -141,8 +141,8 @@ func (s *relationState[T]) relation(maxCoeff int64, rel []int64) (bool, error) {
 
 // Pslq writes dimensionless integers m_i with sum(m_i*x_i) approximately zero,
 // first nonzero m_i positive and |m_i| <= maxCoeff; it returns the iteration count.
-// The relative tolerance is 2^-39 for float64 and 2^-17 for float32: a candidate, not a proof.
-// A zero input gives its unit vector with zero iterations, even with maxIter zero.
+// Tolerance: 2^-39 (float64), 2^-17 (float32); a candidate, not a proof. Zero inputs
+// give their unit vector with zero iterations, even with maxIter zero.
 // Errors: InvalidInput x (2 to 8 finite values), rel (matching length), then max_coeff
 // (at least 1); NoValue for norm or integer overflow, coefficient/norm bound, or iteration limit.
 func Pslq[T Float](x []T, maxCoeff int64, maxIter uint32, rel []int64) (uint32, error) {
