@@ -33,7 +33,7 @@ BETWEEN_CASES = [
 
 ERROR_CASES = [
     ("farey_neighbors", (2, 0, 5), "q"),
-    ("farey_neighbors", (3, 4, 9), "p"),
+    ("farey_neighbors", (2, 4, 9), "p"),
     ("farey_neighbors", (2, 5, 4), "n"),
     ("farey_neighbors", (1, 2, LIMIT + 1), "n"),
     ("simplest_between", (1, 0, 1, 2), "q1"),
