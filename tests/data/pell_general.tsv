@@ -114,10 +114,11 @@ pell_general	c43	0,0,8	0	invalid:n	0	0	0	-
 pell_general	c44	1,1,8	0	invalid:n	0	0	0	-
 pell_general	c45	4,1,8	0	invalid:n	0	0	0	-
 pell_general	c46	2,0,8	0	invalid:c	0	0	0	-
-pell_general	c47	2,2,8	0	invalid:c	0	0	0	-
-pell_general	c48	2,-2,8	0	invalid:c	0	0	0	-
-pell_general	c49	13,-9223372036854775808,8	0	invalid:c	0	0	0	-
-pell_general	c50	13,9223372036854775807,8	0	invalid:c	0	0	0	-
+pell_general	c47	18446744065119617025,0,8	0	invalid:n	0	0	0	-
+pell_general	c48	2,2,8	0	invalid:c	0	0	0	-
+pell_general	c49	2,-2,8	0	invalid:c	0	0	0	-
+pell_general	c50	13,-9223372036854775808,8	0	invalid:c	0	0	0	-
+pell_general	c51	13,9223372036854775807,8	0	invalid:c	0	0	0	-
 pell_general_next	c0	2,3,2	0	-	17	0	0	-
 pell_general_next	c0	2,3,2	1	-	12	0	0	-
 pell_general_next	c1	2,17,12	0	-	99	0	0	-
