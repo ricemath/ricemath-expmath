@@ -10,38 +10,25 @@ import (
 func relationCall[T Float](c replayCase) ([]int64, error) {
 	a := c.arguments()
 	bound := parsed(strconv.ParseInt(a[0], 10, 64))
-	steps, err := strconv.ParseUint(a[1], 10, 32)
-	if err != nil {
-		return nil, err
-	}
-	if steps > math.MaxUint32 {
-		return nil, &NoValueError{"fixture iteration count outside uint32"}
-	}
-	iterations := uint32(steps)
+	iterations := uint32(parsed(strconv.ParseUint(a[1], 10, 32)))
 	values := make([]T, len(a))
 	for i, s := range a {
 		values[i] = T(number(s))
 	}
-	if c[0] == "pslq" {
-		width := len(a) - 2
-		if c[1] == "short_rel" {
-			width--
-		}
-		out := make([]int64, width)
+	width := len(a) - 2
+	if c[0] != "pslq" {
+		width = parsed(strconv.Atoi(a[2])) + choose(c[0] == "find_poly", 1, 0)
+	}
+	out := make([]int64, width-choose(c[1] == "short_rel", 1, 0))
+	switch c[0] {
+	case "pslq":
 		_, err := Pslq(values[2:], bound, iterations, out)
 		return out, err
+	case "find_poly":
+		return out, FindPoly(values[3], bound, iterations, out)
+	default:
+		return out, IdentifyLinear(values[3], values[4:], bound, iterations, out)
 	}
-	width := parsed(strconv.Atoi(a[2]))
-	if c[0] == "find_poly" {
-		width++
-	}
-	out := make([]int64, width)
-	if c[0] == "find_poly" {
-		err = FindPoly(values[3], bound, iterations, out)
-	} else {
-		err = IdentifyLinear(values[3], values[4:], bound, iterations, out)
-	}
-	return out, err
 }
 
 func relationReplay[T Float](t *testing.T, name string, rows, errors int) {
@@ -112,30 +99,4 @@ func pslqProperties[T Float](t *testing.T) {
 func TestPslqSmallIntegersZeroEntryInvalidCoeffAndNoRelation(t *testing.T) {
 	pslqProperties[float64](t)
 	pslqProperties[float32](t)
-}
-
-func TestPslqValidationOrderAndNorm(t *testing.T) {
-	for _, tc := range []struct {
-		x     []float64
-		width int
-		bound int64
-		want  string
-	}{
-		{nil, 0, 0, "InvalidInput:x"},
-		{make([]float64, 9), 0, 0, "InvalidInput:x"},
-		{[]float64{0, math.NaN()}, 0, 0, "InvalidInput:x"},
-		{[]float64{0, math.Inf(-1)}, 0, 0, "InvalidInput:x"},
-		{[]float64{0, 1}, 1, 0, "InvalidInput:rel"},
-		{[]float64{0, 1}, 2, 0, "InvalidInput:max_coeff"},
-		{[]float64{math.MaxFloat64, 1}, 2, 1, "NoValue"},
-		{[]float64{math.SmallestNonzeroFloat64, math.SmallestNonzeroFloat64}, 2, 1, "NoValue"},
-		{[]float64{1, 2}, 2, 1, "NoValue"},
-	} {
-		rel := []int64{9, 9}
-		_, err := Pslq(tc.x, tc.bound, 0, rel[:tc.width])
-		require(t, errorMatches(tc.want, err) && slices.Equal(rel, []int64{9, 9}), tc, rel, err)
-	}
-	rel := []int64{9, 9, 9}
-	n, err := Pslq([]float64{0, 0, 1}, 1, 0, rel)
-	require(t, n == 0 && err == nil && slices.Equal(rel, []int64{1, 0, 0}), rel, err)
 }

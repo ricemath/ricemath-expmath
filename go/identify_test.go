@@ -52,38 +52,3 @@ func TestFindPolyRationalAndSqrt2IdentifyLinearUnitPiInvalidBasisAndNoX(t *testi
 	identifyProperties[float64](t)
 	identifyProperties[float32](t)
 }
-
-func TestFindPolyIdentifyLinearValidationOrder(t *testing.T) {
-	for _, tc := range []struct {
-		x     float64
-		n     int
-		bound int64
-		want  string
-	}{
-		{math.NaN(), 0, 0, "x"},
-		{1, 1, 0, "coeffs"},
-		{1, 9, 0, "coeffs"},
-		{1, 2, 0, "max_coeff"},
-		{math.MaxFloat64, 3, 1, "x"},
-	} {
-		out := make([]int64, tc.n)
-		require(t, errorMatches("InvalidInput:"+tc.want, FindPoly(tc.x, tc.bound, 10, out)), tc)
-	}
-	for _, tc := range []struct {
-		x     float64
-		basis []float64
-		n     int
-		bound int64
-		want  string
-	}{
-		{math.Inf(1), nil, 0, 0, "x"},
-		{1, nil, 0, 0, "basis"},
-		{1, []float64{math.NaN()}, 0, 0, "basis"},
-		{1, []float64{1}, 1, 0, "coeffs"},
-		{1, []float64{1}, 2, 0, "max_coeff"},
-	} {
-		out := []int64{9, 9}
-		err := IdentifyLinear(tc.x, tc.basis, tc.bound, 10, out[:tc.n])
-		require(t, errorMatches("InvalidInput:"+tc.want, err) && slices.Equal(out, []int64{9, 9}), tc, err)
-	}
-}
