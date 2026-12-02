@@ -75,7 +75,7 @@ func TestCfTermsBinaryFractionsAndEdges(t *testing.T) {
 	n, done, err := CfTerms(0x1p-62, terms)
 	require(t, !(err != nil || n != 2 || !done || terms[1] != 1<<62), terms, err)
 	_, _, err = CfTerms(0x1p62, terms)
- require(t, errors.Is(err, ErrNoValue), err)
+	require(t, errors.Is(err, ErrNoValue), err)
 	n, done, err = CfTerms(float32(math.Copysign(0, -1)), terms)
 	require(t, !(err != nil || n != 1 || !done), n, done, err)
 }
@@ -99,7 +99,8 @@ func checkFloatHelpers[T Float](t *testing.T) {
 	for _, c := range []struct {
 		f       func(T) T
 		x, want T
-	}{ {floor[T], -1.5, -2}, {abs[T], -2, 2}, {round[T], -1.5, -2}, {sqrt[T], 4, 2}, {cbrt[T], 8, 2}, {exp[T], 0, 1}, {expM1[T], 0, 0}, {ln[T], 1, 0}, {ln1p[T], 0, 0}, {sin[T], 0, 0}, {cos[T], 0, 1}, {tan[T], 0, 0}, {asin[T], 0, 0}, {acos[T], 1, 0}, {atan[T], 0, 0}, {sinh[T], 0, 0}, {cosh[T], 0, 1}, {tanh[T], 0, 0}, {asinh[T], 0, 0}, {atanh[T], 0, 0},
+	}{
+		{floor[T], -1.5, -2}, {abs[T], -2, 2}, {round[T], -1.5, -2}, {sqrt[T], 4, 2}, {cbrt[T], 8, 2}, {exp[T], 0, 1}, {expM1[T], 0, 0}, {ln[T], 1, 0}, {ln1p[T], 0, 0}, {sin[T], 0, 0}, {cos[T], 0, 1}, {tan[T], 0, 0}, {asin[T], 0, 0}, {acos[T], 1, 0}, {atan[T], 0, 0}, {sinh[T], 0, 0}, {cosh[T], 0, 1}, {tanh[T], 0, 0}, {asinh[T], 0, 0}, {atanh[T], 0, 0},
 	} {
 		require(t, math.Float64bits(float64(c.f(c.x))) == math.Float64bits(float64(c.want)), c.x, c.want)
 	}
@@ -144,6 +145,8 @@ func TestConvergentsChecksAndPartialOutput(t *testing.T) {
 }
 
 func require(t *testing.T, ok bool, detail ...any) {
- t.Helper()
- if !ok { t.Fatal(detail...) }
+	t.Helper()
+	if !ok {
+		t.Fatal(detail...)
+	}
 }
