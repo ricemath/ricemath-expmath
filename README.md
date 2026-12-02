@@ -2,6 +2,8 @@
 
 Compute continued fractions, rational approximations, Pell equation solutions, Padé approximants, PSLQ integer relations and LLL lattice reductions in Rust for engineering and scientific calculations.
 
+A pure Go port of every function is in `go/` (package `expmath`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## What you can compute
 
 - [Expand continued fractions and compute convergents](docs/guide/continued-fractions-and-convergents.md) of the exact binary float value.
