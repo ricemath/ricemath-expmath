@@ -360,11 +360,9 @@ func (g *latticeGSWork) reduce(b []int64, dim, k, j int) {
 	}
 	m := latticeMatrix{a: b, cols: dim}
 	m.axis(k, j, q, false, false)
-	if m.err != nil {
-		g.err = m.err
-		return
+	if g.err = m.err; g.err == nil {
+		*g = latticeGram(b, dim)
 	}
-	*g = latticeGram(b, dim)
 }
 
 // LllReduce reduces dimensionless row vectors with delta = 3/4; returns swaps.
