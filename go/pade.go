@@ -3,11 +3,10 @@ package expmath
 import "slices"
 
 // Pade builds P_L/Q_M with Q_M(0)=1 and Q_M*c-P_L=O(x^(L+M+1)).
-// Coefficients use increasing powers; inputs and outputs have no units.
-// L=len(num)-1, M=len(den)-1; work needs M*(M+1) entries.
+// Unitless coefficients use increasing powers; L=len(num)-1, M=len(den)-1.
+// Work needs M*(M+1) entries; extra c and work entries are ignored.
 // InvalidInputError checks num, den, the used c prefix, then work, before writes.
-// Extra c and work entries are ignored. NoValueError reports a singular system
-// or nonfinite output coefficients; output may be partial on that error.
+// NoValueError reports singular systems or nonfinite coefficients; output may be partial.
 func Pade[T Float](c []T, num []T, den []T, work []T) error {
 	if len(num) == 0 {
 		return &InvalidInputError{"num", "must not be empty"}
@@ -68,15 +67,13 @@ func padeCoefficients[T Float](c, num, den, matrix []T, m, width int) error {
 
 func padeMatrix[T Float](c, matrix []T, l, m, width int) {
 	for i := range m {
-		for j := range width {
-			value := T(0)
-			if j == m {
-				value = -c[l+i+1]
-			} else if j <= l+i {
-				value = c[l+i-j]
+		for j := range m {
+			matrix[i*width+j] = 0
+			if j <= l+i {
+				matrix[i*width+j] = c[l+i-j]
 			}
-			matrix[i*width+j] = value
 		}
+		matrix[i*width+m] = -c[l+i+1]
 	}
 }
 
@@ -108,19 +105,16 @@ func padeEliminate[T Float](matrix []T, m, width int) error {
 }
 
 // PadeEval evaluates P(x)/Q(x) by Horner with increasing-power coefficients.
-// Inputs and result have no units. InvalidInputError checks nonempty finite num,
-// nonempty finite den, then finite x. NoValueError reports a zero or undefined
-// denominator or a nonfinite quotient.
+// Unitless. InvalidInputError checks nonempty finite num, then den, then finite x.
+// NoValueError reports a zero/undefined denominator or nonfinite quotient.
 func PadeEval[T Float](num []T, den []T, x T) (T, error) {
-	for _, input := range []struct {
-		name         string
-		coefficients []T
-	}{{"num", num}, {"den", den}} {
-		if len(input.coefficients) == 0 {
-			return 0, &InvalidInputError{input.name, "must not be empty"}
+	for i, coefficients := range [][]T{num, den} {
+		name := choose(i == 0, "num", "den")
+		if len(coefficients) == 0 {
+			return 0, &InvalidInputError{name, "must not be empty"}
 		}
-		if slices.ContainsFunc(input.coefficients, func(v T) bool { return !isFinite(v) }) {
-			return 0, &InvalidInputError{input.name, "must be finite"}
+		if slices.ContainsFunc(coefficients, func(v T) bool { return !isFinite(v) }) {
+			return 0, &InvalidInputError{name, "must be finite"}
 		}
 	}
 	if err := checkFinite("x", x); err != nil {
@@ -147,30 +141,26 @@ func padeHorner[T Float](c []T, x T) T {
 
 // SeriesReciprocal computes g=1/f: g_0=1/f_0 and
 // g_i=-sum(f_k*g_(i-k))/f_0, summing in increasing k from 1 through i.
-// Coefficients use increasing powers and have no units; extra f entries are ignored.
-// InvalidInputError checks out length 1..32, then sufficient finite used f,
-// then nonzero f_0. NoValueError reports nonfinite output; output may be partial.
+// Unitless, increasing powers; extra f entries ignored.
+// InvalidInputError: out length 1..32, then enough finite used f, then nonzero f_0.
+// NoValueError: nonfinite output; output may be partial.
 func SeriesReciprocal[T Float](f []T, out []T) error {
 	return seriesCoefficients(f, out, seriesReciprocal)
 }
 
 // SeriesExp computes g=exp(f): g_0=exp(f_0) and
 // g_i=sum((k*f_k)*g_(i-k))/i, summing in increasing k from 1 through i.
-// Coefficients use increasing powers and have no units; extra f entries are ignored.
+// Unitless, increasing powers; extra f entries ignored.
 // InvalidInputError checks out length 1..32, then sufficient finite used f.
 // NoValueError reports nonfinite output; output may be partial.
-func SeriesExp[T Float](f []T, out []T) error {
-	return seriesCoefficients(f, out, seriesExponential)
-}
+func SeriesExp[T Float](f []T, out []T) error { return seriesCoefficients(f, out, seriesExponential) }
 
 // SeriesLog computes g=log(f): g_0=log(f_0) and
 // g_i=(f_i-sum(k*g_k*f_(i-k))/i)/f_0, summing k=1..i-1 in order.
-// Coefficients use increasing powers and have no units; extra f entries are ignored.
-// InvalidInputError checks out length 1..32, then sufficient finite used f,
-// then positive f_0. NoValueError reports nonfinite output; output may be partial.
-func SeriesLog[T Float](f []T, out []T) error {
-	return seriesCoefficients(f, out, seriesLogarithm)
-}
+// Unitless, increasing powers; extra f entries ignored.
+// InvalidInputError: out length 1..32, then enough finite used f, then positive f_0.
+// NoValueError: nonfinite output; output may be partial.
+func SeriesLog[T Float](f []T, out []T) error { return seriesCoefficients(f, out, seriesLogarithm) }
 
 type seriesMethod uint8
 

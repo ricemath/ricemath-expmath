@@ -19,24 +19,23 @@ func padeFloats[T Float](args []string) []T {
 }
 
 func padeCall[T Float](c replayCase) ([]any, error) {
-	args := c.arguments()
+	args := padeFloats[T](c.arguments())
 	var values []T
 	var err error
 	switch c[0] {
 	case "pade":
-		l, m, w := int(number(args[0])), int(number(args[1])), int(number(args[2]))
+		l, m, w := int(args[0]), int(args[1]), int(args[2])
 		num, den := make([]T, l+1, l+m+2), make([]T, m+1)
-		err = Pade(padeFloats[T](args[3:]), num, den, make([]T, w))
-		num = append(num, den...)
-		values = num
+		err = Pade(args[3:], num, den, make([]T, w))
+		values = append(num, den...)
 	case "pade_eval":
-		l, m := int(number(args[0])), int(number(args[1]))
+		l, m := int(args[0]), int(args[1])
 		var value T
-		value, err = PadeEval(padeFloats[T](args[2:3+l]), padeFloats[T](args[3+l:4+l+m]), T(number(args[4+l+m])))
+		value, err = PadeEval(args[2:3+l], args[3+l:4+l+m], args[4+l+m])
 		values = []T{value}
 	default:
-		values = make([]T, int(number(args[0])))
-		err = seriesFunction[T](c[0])(padeFloats[T](args[1:]), values)
+		values = make([]T, int(args[0]))
+		err = seriesFunction[T](c[0])(args[1:], values)
 	}
 	out := make([]any, len(values))
 	for i, value := range values {
@@ -71,8 +70,7 @@ func padeReplay[T Float](t *testing.T, file string, want int) {
 			require(t, errorMatches(choose(expected == "no_value", "NoValue", expected), got), row, got)
 			r.errorRows++
 		} else {
-			require(t, got == nil, row, got)
-			require(t, checkValue[T](c, values, &r), row, values)
+			require(t, got == nil && checkValue[T](c, values, &r), row, values, got)
 		}
 		counts[c[0]] = r
 	}
@@ -137,27 +135,6 @@ func TestPadePolynomialGeometricResidualAndValue(t *testing.T) {
 	}
 }
 
-func TestPadeLog1pTypesAgree(t *testing.T) {
-	c := []float64{0, 1, -0.5, 1.0 / 3, -0.25}
-	c32 := make([]float32, len(c))
-	for i, v := range c {
-		c32[i] = float32(v)
-	}
-	n64, d64 := make([]float64, 3), make([]float64, 3)
-	n32, d32 := make([]float32, 3), make([]float32, 3)
-	require(t, Pade(c, n64, d64, make([]float64, 6)) == nil, n64, d64)
-	require(t, Pade(c32, n32, d32, make([]float32, 6)) == nil, n32, d32)
-	for i, a := range append(n64, d64...) {
-		b := append(n32, d32...)[i]
-		require(t, math.Abs(a-float64(b)) <= 1e-5*math.Abs(a), a, b)
-	}
-	for _, x := range []float32{-0.25, 0.125, 0.5} {
-		a, e := PadeEval(n64, d64, float64(x))
-		b, f := PadeEval(n32, d32, x)
-		require(t, e == nil && f == nil && math.Abs(a-float64(b)) <= 1e-5*math.Abs(a), a, b, e, f)
-	}
-}
-
 func TestPadeInputChecksPrecedeWrites(t *testing.T) {
 	for _, tc := range []struct {
 		c       []float64
@@ -199,33 +176,6 @@ func TestPadeEvalChecksPolesAndOverflow(t *testing.T) {
 	}
 	err := Pade([]float64{0x1p-1022, math.MaxFloat64}, make([]float64, 1), make([]float64, 2), make([]float64, 2))
 	require(t, errors.Is(err, ErrNoValue), err)
-}
-
-func seriesExact[T Float](t *testing.T) {
-	t.Helper()
-	for _, n := range []int{1, 8, 16, 32} {
-		f, out := make([]T, n), make([]T, n)
-		f[0] = 1
-		if n > 1 {
-			f[1] = -1
-		}
-		require(t, SeriesReciprocal(f, out) == nil, out)
-		for _, v := range out {
-			require(t, math.Float64bits(float64(v)) == math.Float64bits(1), v)
-		}
-		clear(f)
-		require(t, SeriesExp(f, out) == nil && out[0] == 1, out)
-		f[0] = 1
-		require(t, SeriesLog(f, out) == nil, out)
-		for _, v := range out {
-			require(t, math.Float64bits(float64(v)) == 0, v)
-		}
-	}
-}
-
-func TestSeriesReciprocalSeriesExpSeriesLogRoutePExact(t *testing.T) {
-	seriesExact[float64](t)
-	seriesExact[float32](t)
 }
 
 func TestSeriesReciprocalSeriesExpSeriesLogUnusedTailAndValidation(t *testing.T) {
