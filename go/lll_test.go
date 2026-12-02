@@ -174,13 +174,19 @@ func latticeGS(b []int64, dim int) ([][]float64, []float64) {
 			v[c] = float64(b[i*dim+c])
 		}
 		for j := range i {
-			m := latticeDot(b[i*dim:(i+1)*dim], vs[j]) / norms[j]
+			m := 0.0
+			for c := range dim {
+				m += float64(b[i*dim+c]) * vs[j][c]
+			}
+			m /= norms[j]
 			mu[i][j] = m
 			for c := range dim {
 				v[c] -= m * vs[j][c]
 			}
 		}
-		norms[i] = latticeDot(v, v)
+		for _, x := range v {
+			norms[i] += x * x
+		}
 		vs[i] = v
 	}
 	return mu, norms
