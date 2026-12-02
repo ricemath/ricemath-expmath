@@ -46,31 +46,28 @@ def oracle(f: list[float], kind: str) -> list:
 def model(f: list[float], kind: str, t: type) -> list:
     """Measure rounding in the prescribed recurrence, using numpy scalars throughout."""
     a = [t(v) for v in f]
-    g = [
-        t(1) / a[0]
-        if kind == "reciprocal"
-        else t(np.exp(a[0]))
-        if kind == "exp"
-        else t(np.log(a[0]))
-    ]
+    first = {
+        "reciprocal": lambda: t(1) / a[0],
+        "exp": lambda: t(np.exp(a[0])),
+        "log": lambda: t(np.log(a[0])),
+    }
+    g = [first[kind]()]
     for i in range(1, len(f)):
         s = t(0)
         for k in range(1, i if kind == "log" else i + 1):
-            term = (
-                a[k] * g[i - k]
-                if kind == "reciprocal"
-                else (t(k) * a[k]) * g[i - k]
-                if kind == "exp"
-                else (t(k) * g[k]) * a[i - k]
-            )
+            if kind == "reciprocal":
+                term = a[k] * g[i - k]
+            elif kind == "exp":
+                term = (t(k) * a[k]) * g[i - k]
+            else:
+                term = (t(k) * g[k]) * a[i - k]
             s = s + term
-        g.append(
-            -s / a[0]
-            if kind == "reciprocal"
-            else s / t(i)
-            if kind == "exp"
-            else (a[i] - s / t(i)) / a[0]
-        )
+        if kind == "reciprocal":
+            g.append(-s / a[0])
+        elif kind == "exp":
+            g.append(s / t(i))
+        else:
+            g.append((a[i] - s / t(i)) / a[0])
     return g
 
 
