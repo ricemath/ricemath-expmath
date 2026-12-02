@@ -220,7 +220,7 @@ fn quadratic_step((p, q): (i128, i128), d: i128, s: i128) -> (i128, (i128, i128)
     let a = if q > 0 {
         numerator.div_euclid(q)
     } else {
-        -(-numerator).div_euclid(-q)
+        (-numerator).div_euclid(-q)
     };
     let p = a * q - p;
     (a, (p, (d - p * p) / q))
