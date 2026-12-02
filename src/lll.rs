@@ -575,9 +575,10 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
     }
     let (m, rank) = system_form(a, cols, rows)?;
     kernel.fill(0);
-    for (out, r) in kernel.chunks_exact_mut(cols).zip(
-        m.chunks_exact(rows + cols).take(cols).skip(rank),
-    ) {
+    for (out, r) in kernel
+        .chunks_exact_mut(cols)
+        .zip(m.chunks_exact(rows + cols).take(cols).skip(rank))
+    {
         out.copy_from_slice(r.get(rows..).ok_or_else(|| no_value("index"))?);
     }
     Ok(cols - rank)
@@ -620,10 +621,14 @@ pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result
             if pivot == 0 {
                 continue;
             }
-            let residual = z.iter().take(i).enumerate().try_fold(rd(b, j)?, |v, (l, &z)| {
-                let product = mul_add_i64(z, rd(&m, ix(width, l, j))?, 0)?;
-                v.checked_sub(product).ok_or_else(|| no_value("overflow"))
-            })?;
+            let residual = z
+                .iter()
+                .take(i)
+                .enumerate()
+                .try_fold(rd(b, j)?, |v, (l, &z)| {
+                    let product = mul_add_i64(z, rd(&m, ix(width, l, j))?, 0)?;
+                    v.checked_sub(product).ok_or_else(|| no_value("overflow"))
+                })?;
             if residual.checked_rem(pivot) != Some(0) {
                 return Err(no_value("no integer solution"));
             }
