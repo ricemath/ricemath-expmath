@@ -15,9 +15,9 @@ fn panic_handler(_: &core::panic::PanicInfo<'_>) -> ! {
 }
 /// Success.
 pub const RM_EXPMATH_OK: i32 = 0;
-/// An Error::InvalidInput.
+/// An `Error::InvalidInput`.
 pub const RM_EXPMATH_INVALID_INPUT: i32 = 1;
-/// An Error::NoValue.
+/// An `Error::NoValue`.
 pub const RM_EXPMATH_NO_VALUE: i32 = 2;
 /// A null caller pointer.
 pub const RM_EXPMATH_NULL_POINTER: i32 = 3;
@@ -37,9 +37,9 @@ pub const RM_EXPMATH_CONSTANT_LN10: i32 = 3;
 pub const RM_EXPMATH_CONSTANT_SQRT2: i32 = 4;
 /// Constant code for SQRT3.
 pub const RM_EXPMATH_CONSTANT_SQRT3: i32 = 5;
-/// Constant code for GOLDEN_RATIO.
+/// Constant code for `GOLDEN_RATIO`.
 pub const RM_EXPMATH_CONSTANT_GOLDEN_RATIO: i32 = 6;
-/// Constant code for EULER_GAMMA.
+/// Constant code for `EULER_GAMMA`.
 pub const RM_EXPMATH_CONSTANT_EULER_GAMMA: i32 = 7;
 /// Constant code for CATALAN.
 pub const RM_EXPMATH_CONSTANT_CATALAN: i32 = 8;
@@ -101,9 +101,8 @@ fn not_null<T>(name: &'static str, pointer: *const T) -> Result<(), Fail> {
 }
 fn finish(params: &[&str], body: impl FnOnce() -> Result<(), Fail>) -> i32 {
     #[cfg(feature = "std")]
-    let result = match std::panic::catch_unwind(core::panic::AssertUnwindSafe(body)) {
-        Ok(result) => result,
-        Err(_) => return RM_EXPMATH_PANIC,
+    let Ok(result) = std::panic::catch_unwind(core::panic::AssertUnwindSafe(body)) else {
+        return RM_EXPMATH_PANIC;
     };
     #[cfg(not(feature = "std"))]
     let result = body();
@@ -274,7 +273,7 @@ pub extern "C" fn rm_expmath_version() -> *const c_char {
     static VERSION: [u8; ricemath_expmath::VERSION.len() + 1] = const {
         let mut result = [0; ricemath_expmath::VERSION.len() + 1];
         let mut input = ricemath_expmath::VERSION.as_bytes();
-        let mut output = result.as_mut_slice();
+        let mut output: &mut [u8] = &mut result;
         while let (Some((&byte, rest)), Some((slot, tail))) =
             (input.split_first(), output.split_first_mut())
         {
@@ -294,6 +293,11 @@ mod tests {
         ffi::CStr,
         ptr::{null, null_mut},
     };
+    macro_rules! check {
+        ($actual:expr, $expected:expr $(,)?) => {
+            assert_eq!($actual, $expected);
+        };
+    }
     macro_rules! call {
         ($f:ident($($arg:expr),* $(,)?)) => {{
             // SAFETY: test buffers are live, aligned and disjoint; nulls exercise rejection.
@@ -306,96 +310,46 @@ mod tests {
             fn $test() {
                 let mut out: $t = 19.0;
                 for (c, expected) in (0..12).zip(Constant::ALL) {
-                    assert_eq!(call!($constant(c, &raw mut out)), 0);
-                    assert_eq!(out.to_bits(), constants::constant::<$t>(expected).to_bits());
+                    check! { call!($constant(c, &raw mut out)), 0 };
+                    check! { out.to_bits(), constants::constant::<$t>(expected).to_bits() };
                 }
                 for c in [-1, 12] {
                     out = 19.0;
-                    assert_eq!(call!($constant(c, &raw mut out)), 257);
-                    assert_eq!(out.to_bits(), <$t>::from(19_u16).to_bits());
-                    assert_eq!(call!($constant(c, null_mut())), 515);
+                    check! { call!($constant(c, &raw mut out)), 257 };
+                    check! { out.to_bits(), <$t>::from(19_u16).to_bits() };
+                    check! { call!($constant(c, null_mut())), 515 };
                 }
-                assert_eq!(call!($constant(0, null_mut())), 515);
+                check! { call!($constant(0, null_mut())), 515 };
                 let mut buf = [91; 8];
                 let mut expected = buf;
                 let (mut n, mut complete) = (99, 99);
                 let result = contfrac::cf_terms(<$t>::PI, &mut expected);
-                assert_eq!(
-                    call!($terms(
-                        <$t>::PI,
-                        buf.as_mut_ptr(),
-                        8,
-                        &raw mut n,
-                        &raw mut complete
-                    )),
-                    0
-                );
-                assert_eq!(result, Ok((n, complete == 1)));
-                assert_eq!(buf, expected);
-                assert_eq!(
-                    call!($terms(
-                        -2.75,
-                        buf.as_mut_ptr(),
-                        8,
-                        &raw mut n,
-                        &raw mut complete
-                    )),
-                    0
-                );
-                assert_eq!((n, complete), (2, 1));
-                assert_eq!(buf.get(..2), Some([-3, 4].as_slice()));
+                check! { call!($terms( <$t>::PI, buf.as_mut_ptr(), 8, &raw mut n, &raw mut complete )), 0 };
+                check! { result, Ok((n, complete == 1)) };
+                check! { buf, expected };
+                check! { call!($terms( -2.75, buf.as_mut_ptr(), 8, &raw mut n, &raw mut complete )), 0 };
+                check! { (n, complete), (2, 1) };
+                check! { buf.get(..2), Some([-3, 4].as_slice()) };
                 for (x, len, code) in [(<$t>::NAN, 8, 257), (1.0, 0, 513), (1e-30, 8, 2)] {
                     (n, complete) = (99, 99);
-                    assert_eq!(
-                        call!($terms(
-                            x,
-                            buf.as_mut_ptr(),
-                            len,
-                            &raw mut n,
-                            &raw mut complete
-                        )),
-                        code
-                    );
-                    assert_eq!((n, complete), (99, 99));
+                    check! { call!($terms( x, buf.as_mut_ptr(), len, &raw mut n, &raw mut complete )), code };
+                    check! { (n, complete), (99, 99) };
                 }
-                assert_eq!(
-                    call!($terms(1.0, null_mut(), 0, &raw mut n, &raw mut complete)),
-                    515
-                );
-                assert_eq!(
-                    call!($terms(
-                        1.0,
-                        buf.as_mut_ptr(),
-                        8,
-                        null_mut(),
-                        &raw mut complete
-                    )),
-                    1027
-                );
-                assert_eq!(
-                    call!($terms(1.0, buf.as_mut_ptr(), 8, &raw mut n, null_mut())),
-                    1283
-                );
-                assert_eq!(
-                    call!($terms(1.0, null_mut(), 8, null_mut(), &raw mut complete)),
-                    515
-                );
-                assert_eq!((n, complete), (99, 99));
+                check! { call!($terms(1.0, null_mut(), 0, &raw mut n, &raw mut complete)), 515 };
+                check! { call!($terms( 1.0, buf.as_mut_ptr(), 8, null_mut(), &raw mut complete )), 1027 };
+                check! { call!($terms(1.0, buf.as_mut_ptr(), 8, &raw mut n, null_mut())), 1283 };
+                check! { call!($terms(1.0, null_mut(), 8, null_mut(), &raw mut complete)), 515 };
+                check! { (n, complete), (99, 99) };
                 let terms = [-3, 4];
-                assert_eq!(call!($value(terms.as_ptr(), 2, &raw mut out)), 0);
-                assert_eq!(out.to_bits(), <$t>::from_f64(-2.75).to_bits());
-                assert_eq!(
-                    out.to_bits(),
-                    contfrac::cf_value::<$t>(&terms)
-                        .map(<$t>::to_bits)
-                        .unwrap_or_default()
-                );
+                check! { call!($value(terms.as_ptr(), 2, &raw mut out)), 0 };
+                check! { out.to_bits(), <$t>::from_f64(-2.75).to_bits() };
+                check! { out.to_bits(), contfrac::cf_value::<$t>(&terms) .map(<$t>::to_bits) .unwrap_or_default() };
                 for (ptr, len, code) in
                     [(terms.as_ptr(), 0, 257), (null(), 0, 259), (null(), 2, 259)]
                 {
                     out = 19.0;
-                    assert_eq!(call!($value(ptr, len, &raw mut out)), code);
-                    assert_eq!(out.to_bits(), <$t>::from(19_u16).to_bits());
+                    check! { call!($value(ptr, len, &raw mut out)), code };
+                    check! { out.to_bits(), <$t>::from(19_u16).to_bits() };
                 }
             }
         };
@@ -406,69 +360,28 @@ mod tests {
     fn integer_and_dd_boundary() {
         let (mut hi, mut lo) = (19.0_f64, 19.0_f64);
         for (c, expected) in (0..12).zip(Constant::ALL) {
-            assert_eq!(
-                call!(rm_expmath_constant_dd(c, &raw mut hi, &raw mut lo)),
-                0
-            );
+            check! { call!(rm_expmath_constant_dd(c, &raw mut hi, &raw mut lo)), 0 };
             let (a, b) = constants::constant_dd(expected);
-            assert_eq!((hi.to_bits(), lo.to_bits()), (a.to_bits(), b.to_bits()));
+            check! { (hi.to_bits(), lo.to_bits()), (a.to_bits(), b.to_bits()) };
         }
         (hi, lo) = (19.0, 19.0);
-        assert_eq!(
-            call!(rm_expmath_constant_dd(0, null_mut(), &raw mut lo)),
-            515
-        );
-        assert_eq!(
-            call!(rm_expmath_constant_dd(0, &raw mut hi, null_mut())),
-            771
-        );
-        assert_eq!(
-            (hi.to_bits(), lo.to_bits()),
-            (19.0_f64.to_bits(), 19.0_f64.to_bits())
-        );
+        check! { call!(rm_expmath_constant_dd(0, null_mut(), &raw mut lo)), 515 };
+        check! { call!(rm_expmath_constant_dd(0, &raw mut hi, null_mut())), 771 };
+        check! { (hi.to_bits(), lo.to_bits()), (19.0_f64.to_bits(), 19.0_f64.to_bits()) };
         let terms = [3, 7, 15, 1];
         let (mut p, mut q) = ([0; 4], [0; 4]);
-        assert_eq!(
-            call!(rm_expmath_convergents(
-                terms.as_ptr(),
-                4,
-                p.as_mut_ptr(),
-                4,
-                q.as_mut_ptr(),
-                4
-            )),
-            0
-        );
-        assert_eq!((p, q), ([3, 22, 333, 355], [1, 7, 106, 113]));
+        check! { call!(rm_expmath_convergents( terms.as_ptr(), 4, p.as_mut_ptr(), 4, q.as_mut_ptr(), 4 )), 0 };
+        check! { (p, q), ([3, 22, 333, 355], [1, 7, 106, 113]) };
         for (pl, ql, code) in [(3, 4, 769), (4, 3, 1281)] {
-            assert_eq!(
-                call!(rm_expmath_convergents(
-                    terms.as_ptr(),
-                    4,
-                    p.as_mut_ptr(),
-                    pl,
-                    q.as_mut_ptr(),
-                    ql
-                )),
-                code
-            );
-            assert_eq!((p, q), ([3, 22, 333, 355], [1, 7, 106, 113]));
+            check! { call!(rm_expmath_convergents( terms.as_ptr(), 4, p.as_mut_ptr(), pl, q.as_mut_ptr(), ql )), code };
+            check! { (p, q), ([3, 22, 333, 355], [1, 7, 106, 113]) };
         }
     }
     #[test]
     fn codes_and_text() {
-        assert_eq!(
-            error_code(
-                &Error::InvalidInput {
-                    name: "none",
-                    reason: "r"
-                },
-                &["x"]
-            ),
-            1
-        );
-        assert_eq!(error_code(&Error::NoValue { reason: "r" }, &["x"]), 2);
-        assert_eq!(rm_expmath_error_kind(1281), 1);
+        check! { error_code( &Error::InvalidInput { name: "none", reason: "r" }, &["x"] ), 1 };
+        check! { error_code(&Error::NoValue { reason: "r" }, &["x"]), 2 };
+        check! { rm_expmath_error_kind(1281), 1 };
         for (code, name) in [
             (0, c"ok"),
             (1, c"invalid_input"),
@@ -480,26 +393,14 @@ mod tests {
             (99, c"unknown"),
         ] {
             // SAFETY: kind names are static NUL-terminated strings.
-            assert_eq!(
-                unsafe { CStr::from_ptr(rm_expmath_error_kind_name(code)) },
-                name
-            );
+            check! { unsafe { CStr::from_ptr(rm_expmath_error_kind_name(code)) }, name };
         }
         // SAFETY: the version is a static NUL-terminated array.
-        assert_eq!(
-            unsafe { CStr::from_ptr(rm_expmath_version()) }.to_bytes(),
-            ricemath_expmath::VERSION.as_bytes()
-        );
+        check! { unsafe { CStr::from_ptr(rm_expmath_version()) }.to_bytes(), ricemath_expmath::VERSION.as_bytes() };
     }
     #[cfg(feature = "std")]
     #[test]
     fn catches_panic() {
-        assert_eq!(
-            finish(&[], || {
-                assert!(core::hint::black_box(false));
-                Ok(())
-            }),
-            4
-        );
+        check! { finish(&[], || { assert!(core::hint::black_box(false)); Ok(()) }), 4 };
     }
 }
