@@ -30,8 +30,8 @@ func rationalReplay[T Float](t *testing.T) {
 		var p int64
 		var q uint32
 		if c[0] == "best_rational" {
-			bound := parsed(strconv.ParseUint(a[1], 10, 32))
-			p, q, err = BestRational(x, rationalTestU32(t, int64(bound)))
+			bound := parsed(strconv.ParseInt(a[1], 10, 64))
+			p, q, err = BestRational(x, rationalTestU32(t, bound))
 		} else {
 			p, q, err = RationalWithin(x, T(number(a[1])))
 		}
