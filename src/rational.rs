@@ -48,6 +48,110 @@ use crate::contfrac::binary_fraction;
 use crate::error::{Error, check_finite, invalid, no_value};
 use crate::float::Float;
 
+/// Left and right neighbors of reduced `p / q` among fractions with denominator at most `n`.
+///
+/// # Errors
+/// Checks `q`, `p`, then `n` in that order. Invalid arguments return `InvalidInput`.
+///
+/// # Examples
+/// ```
+/// use ricemath_expmath::rational::farey_neighbors;
+/// assert_eq!(farey_neighbors(2, 5, 10), Ok(((3, 7), (1, 2))));
+/// ```
+pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<((i64, u32), (i64, u32)), Error> {
+    if q == 0 { return Err(invalid("q", "must be positive")); }
+    if p.unsigned_abs() > (1_u64 << 31) || gcd(i128::from(p), i128::from(q)) != 1 {
+        return Err(invalid("p", "must be reduced and have magnitude at most 2^31"));
+    }
+    if n < q || n > (1 << 31) { return Err(invalid("n", "must be in q..=2^31")); }
+    let (a, b) = bezout_left(p, q);
+    let t = (i128::from(n) - b) / i128::from(q);
+    let left = output(a + t * i128::from(p), b + t * i128::from(q))?;
+    let (c, d) = bezout_right(p, q);
+    let t = (i128::from(n) - d) / i128::from(q);
+    let right = output(c + t * i128::from(p), d + t * i128::from(q))?;
+    Ok((left, right))
+}
+
+/// Simplest reduced fraction strictly between two fractions; minimizes denominator.
+/// For an interval containing integers, chooses integer nearest zero.
+///
+/// # Errors
+/// Checks denominators, numerator ranges, then interval order as documented by argument names.
+///
+/// # Examples
+/// ```
+/// use ricemath_expmath::rational::simplest_between;
+/// assert_eq!(simplest_between(1, 3, 1, 2), Ok((2, 5)));
+/// ```
+pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32), Error> {
+    if q1 == 0 { return Err(invalid("q1", "must be positive")); }
+    if q2 == 0 { return Err(invalid("q2", "must be positive")); }
+    if p1.unsigned_abs() > (1_u64 << 31) { return Err(invalid("p1", "magnitude must be at most 2^31")); }
+    if p2.unsigned_abs() > (1_u64 << 31) || i128::from(p1) * i128::from(q2) >= i128::from(p2) * i128::from(q1) {
+        return Err(invalid("p2", "must define a larger endpoint and magnitude at most 2^31"));
+    }
+    let q1 = i128::from(q1);
+    let q2 = i128::from(q2);
+    let p1 = i128::from(p1);
+    let p2 = i128::from(p2);
+    let den = q1 * q2;
+    simplest_open(p1 * q2, den, p2 * q1, den)
+}
+
+fn gcd(mut a: i128, mut b: i128) -> i128 {
+    a = a.abs();
+    while b != 0 { (a, b) = (b, a.rem_euclid(b)); }
+    a
+}
+
+fn bezout_left(p: i64, q: u32) -> (i128, i128) {
+    let (mut old_r, mut r) = (i128::from(p), i128::from(q));
+    let (mut old_s, mut s) = (1_i128, 0_i128);
+    let (mut old_t, mut t) = (0_i128, 1_i128);
+    while r != 0 {
+        let k = old_r.div_euclid(r);
+        (old_r, r) = (r, old_r - k * r);
+        (old_s, s) = (s, old_s - k * s);
+        (old_t, t) = (t, old_t - k * t);
+    }
+    let sign = if old_r < 0 { -1 } else { 1 };
+    let b = (old_s * sign).rem_euclid(i128::from(q));
+    let b = if b == 0 { i128::from(q) } else { b };
+    let a = (i128::from(p) * b - 1) / i128::from(q);
+    (a, b)
+}
+
+fn bezout_right(p: i64, q: u32) -> (i128, i128) {
+    // Obtain q*c - p*d = 1 by applying left-neighbor construction to -p/q.
+    let (a, b) = bezout_left(-p, q);
+    (-a, b)
+}
+
+fn simplest_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
+    let first = lo.div_euclid(ld) + 1;
+    let last = -(-hi).div_euclid(hd) - 1;
+    if first <= last {
+        let chosen = if first > 0 { first } else if last < 0 { last } else { 0 };
+        return output(chosen, 1);
+    }
+    simplest_closed(lo, ld, hi, hd)
+}
+
+fn simplest_closed(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
+    let (mut p0, mut q0, mut p1, mut q1) = (0_i128, 1_i128, 1_i128, 0_i128);
+    let (mut lo, mut ld, mut hi, mut hd) = (lo, ld, hi, hd);
+    loop {
+        let f = lo.div_euclid(ld);
+        let rem = lo.rem_euclid(ld);
+        if rem == 0 { return output(f * p1 + p0, f * q1 + q0); }
+        let upper_floor = hi.div_euclid(hd);
+        if f < upper_floor { return output((f + 1) * p1 + p0, (f + 1) * q1 + q0); }
+        (p0, q0, p1, q1) = (p1, q1, f * p1 + p0, f * q1 + q0);
+        (lo, ld, hi, hd) = (hd, hi - f * hd, ld, rem);
+    }
+}
+
 /// The upper magnitude bound, `2^30`, exactly representable in both float types.
 const LIMIT: f64 = 1_073_741_824.0;
 
