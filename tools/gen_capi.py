@@ -203,7 +203,7 @@ def generate(source: str) -> str:
             claim("rm_expmath_error_detail", names, number, text)
             structs = structure(lines, index, end)
             index = end
-        elif re.match(r"(?:\w+::)*\w+\s*!", text.lstrip()):
+        elif re.match(r"(?:\w+::)*\w+\s*!", text) or re.match(r"\s+export(?:_single)?\s*!", text):
             declarations.extend(exports(text, number, names))
         elif text.strip() == "#[unsafe(no_mangle)]":
             signature = lines[index + 1] if index + 1 < len(lines) else ""
