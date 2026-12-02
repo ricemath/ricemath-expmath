@@ -104,26 +104,6 @@ func TestSimplestBetweenIntervalAndSymmetry(t *testing.T) {
 	}
 }
 
-func TestBestRationalKnownValuesAndSymmetry(t *testing.T) {
-	for _, v := range []struct {
-		x     float64
-		bound uint32
-		p     int64
-		q     uint32
-	}{{math.Pi, 113, 355, 113}, {math.Pi, 7, 22, 7}} {
-		p, q, err := BestRational(v.x, v.bound)
-		require(t, err == nil && p == v.p && q == v.q, v, p, q, err)
-	}
-	p, q, err := BestRational(math.E, 1000)
-	require(t, err == nil, err)
-	n, d, err := BestRational(-math.E, 1000)
-	require(t, err == nil && n == -p && d == q, n, d, err)
-	p, q, err = BestRational(float32(0.1), 1<<31)
-	require(t, err == nil && p == 13421773 && q == 134217728, p, q, err)
-	_, _, err = BestRational(1.5, 0)
-	require(t, errorMatches("InvalidInput:max_den", err), err)
-}
-
 func TestBestRationalBoundedBestAgainstBruteForce(t *testing.T) {
 	for _, x := range []float64{7071.0 / 10000, 2.3456, -1.618} {
 		for bound := uint32(1); bound <= 60; bound++ {
@@ -138,30 +118,52 @@ func TestBestRationalBoundedBestAgainstBruteForce(t *testing.T) {
 	}
 }
 
-func TestBestRationalRationalWithinExactTiesEndpointsAndSignedZero(t *testing.T) {
-	for _, x := range []float64{0, math.Copysign(0, -1)} {
-		p, q, err := BestRational(x, 1)
-		require(t, err == nil && p == 0 && q == 1, p, q, err)
-		p, q, err = RationalWithin(x, 1)
-		require(t, err == nil && p == 0 && q == 1, p, q, err)
-	}
+// One table checks both APIs' values, tie rules, signed zero and validation order.
+func TestBestRationalRationalWithinKnownValuesTiesEndpointsAndInputOrder(t *testing.T) {
 	for _, v := range []struct {
-		x     float64
-		bound uint32
-		p     int64
-		q     uint32
-	}{{0.5, 1, 0, 1}, {-1.5, 1, -2, 1}, {0.25, 1, 0, 1}, {0.25, 2, 0, 1}, {-0.25, 2, 0, 1}, {0x1p-30, 1 << 30, 1, 1 << 30}} {
-		p, q, err := BestRational(v.x, v.bound)
-		require(t, err == nil && p == v.p && q == v.q, v, p, q, err)
-	}
-	for _, v := range []struct {
-		x, tol float64
+		x, arg float64
+		within bool
 		p      int64
 		q      uint32
-	}{{1.5, 0.5, 1, 1}, {-1.5, 0.5, -2, 1}, {0.375, 0.125, 1, 2}, {-0.375, 0.125, -1, 2}, {0x1p-30, 0x1p-30, 0, 1}, {-0x1p-30, 0x1p-30, 0, 1}} {
-		p, q, err := RationalWithin(v.x, v.tol)
-		require(t, err == nil && p == v.p && q == v.q, v, p, q, err)
+		want   string
+	}{
+		{math.Pi, 113, false, 355, 113, ""}, {math.Pi, 7, false, 22, 7, ""},
+		{0, 1, false, 0, 1, ""}, {math.Copysign(0, -1), 1, false, 0, 1, ""},
+		{0, 1, true, 0, 1, ""}, {math.Copysign(0, -1), 1, true, 0, 1, ""},
+		{0.5, 1, false, 0, 1, ""}, {-1.5, 1, false, -2, 1, ""},
+		{0.25, 1, false, 0, 1, ""}, {0.25, 2, false, 0, 1, ""}, {-0.25, 2, false, 0, 1, ""},
+		{0x1p-30, 1 << 30, false, 1, 1 << 30, ""},
+		{1.5, 0.5, true, 1, 1, ""}, {-1.5, 0.5, true, -2, 1, ""},
+		{0.375, 0.125, true, 1, 2, ""}, {-0.375, 0.125, true, -1, 2, ""},
+		{0x1p-30, 0x1p-30, true, 0, 1, ""}, {-0x1p-30, 0x1p-30, true, 0, 1, ""},
+		{1.5, 0, false, 0, 0, "InvalidInput:max_den"}, {math.NaN(), 0, false, 0, 0, "InvalidInput:x"},
+		{math.SmallestNonzeroFloat64, 0, false, 0, 0, "InvalidInput:max_den"},
+		{0, 1<<31 + 1, false, 0, 0, "InvalidInput:max_den"},
+		{math.SmallestNonzeroFloat64, 1, false, 0, 0, "NoValue"}, {1 << 30, 1, false, 0, 0, "NoValue"},
+		{math.Inf(1), math.NaN(), true, 0, 0, "InvalidInput:x"},
+		{math.SmallestNonzeroFloat64, 0, true, 0, 0, "InvalidInput:tol"},
+		{math.SmallestNonzeroFloat64, -1, true, 0, 0, "InvalidInput:tol"},
+		{math.SmallestNonzeroFloat64, math.NaN(), true, 0, 0, "InvalidInput:tol"},
+		{math.SmallestNonzeroFloat64, math.Inf(1), true, 0, 0, "InvalidInput:tol"},
+		{math.SmallestNonzeroFloat64, math.SmallestNonzeroFloat64, true, 0, 0, "InvalidInput:tol"},
+		{math.SmallestNonzeroFloat64, 1, true, 0, 0, "NoValue"}, {1 << 30, 1, true, 0, 0, "NoValue"},
+	} {
+		var p int64
+		var q uint32
+		var err error
+		if v.within {
+			p, q, err = RationalWithin(v.x, v.arg)
+		} else {
+			p, q, err = BestRational(v.x, uint32(v.arg))
+		}
+		require(t, (v.want != "" && errorMatches(v.want, err)) || (v.want == "" && err == nil && p == v.p && q == v.q), v, p, q, err)
 	}
+	p, q, err := BestRational(math.E, 1000)
+	require(t, err == nil, err)
+	n, d, err := BestRational(-math.E, 1000)
+	require(t, err == nil && n == -p && d == q, n, d, err)
+	p, q, err = BestRational(float32(0.1), 1<<31)
+	require(t, err == nil && p == 13421773 && q == 134217728, p, q, err)
 }
 
 func TestFareyNeighborsSimplestBetweenInvalidArgumentOrder(t *testing.T) {
@@ -182,27 +184,6 @@ func TestFareyNeighborsSimplestBetweenInvalidArgumentOrder(t *testing.T) {
 	}{{1, 0, 2, 0, "q1"}, {1, 2, 2, 0, "q2"}, {math.MaxInt64, 2, 2, 1, "p1"}, {2, 1, 1, 1, "p2"}, {0, 1, math.MinInt64, 1, "p2"}} {
 		_, _, err := SimplestBetween(v.p1, v.q1, v.p2, v.q2)
 		require(t, errorMatches("InvalidInput:"+v.name, err), v, err)
-	}
-}
-
-func TestBestRationalRationalWithinInputChecksFollowDeclaredOrder(t *testing.T) {
-	for _, v := range []struct {
-		x     float64
-		bound uint32
-		want  string
-	}{{math.NaN(), 0, "InvalidInput:x"}, {math.SmallestNonzeroFloat64, 0, "InvalidInput:max_den"}, {0, 1<<31 + 1, "InvalidInput:max_den"}, {math.SmallestNonzeroFloat64, 1, "NoValue"}, {1 << 30, 1, "NoValue"}} {
-		_, _, err := BestRational(v.x, v.bound)
-		require(t, errorMatches(v.want, err), v, err)
-	}
-	_, _, err := RationalWithin(math.Inf(1), math.NaN())
-	require(t, errorMatches("InvalidInput:x", err), err)
-	for _, tol := range []float64{0, -1, math.NaN(), math.Inf(1), math.SmallestNonzeroFloat64} {
-		_, _, err = RationalWithin(math.SmallestNonzeroFloat64, tol)
-		require(t, errorMatches("InvalidInput:tol", err), tol, err)
-	}
-	for _, x := range []float64{math.SmallestNonzeroFloat64, 1 << 30} {
-		_, _, err = RationalWithin(x, 1)
-		require(t, errorMatches("NoValue", err), x, err)
 	}
 }
 

@@ -211,4 +211,3 @@ func RationalWithin[T Float](x, tol T) (int64, uint32, error) {
 	}
 	return simplestInterval(lo, d, hi, d, false)
 }
-
