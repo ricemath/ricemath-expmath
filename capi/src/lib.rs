@@ -700,7 +700,7 @@ mod tests {
                 use super::*;
                 #[test]
                 fn rationals() {
-                    for (x, bound, code) in [(<$t>::PI, 113, 0), (1.0, 0, 513), (1073741824.0, 10, 2)] {
+                    for (x, bound, code) in [(<$t>::PI, 113, 0), (1.0, 0, 513), (<$t>::from_f64(1_073_741_824.0), 10, 2)] {
                         let (mut p, mut q) = (91, 91);
                         let expected = ricemath_expmath::rational::best_rational(x, bound);
                         check! { call!($best(x, bound, &raw mut p, &raw mut q)), code };
