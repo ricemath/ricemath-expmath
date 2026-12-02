@@ -112,7 +112,7 @@ fn neighbors_satisfy_determinant_identities() {
 fn simplest_interval_and_symmetry() {
     assert_eq!(simplest_between(1, 3, 1, 2), Ok((2, 5)));
     assert_eq!(simplest_between(-1, 3, 1, 4), Ok((0, 1)));
-    assert_eq!(simplest_between(3, 2, 2, 1), Ok((2, 1)));
+    assert_eq!(simplest_between(3, 2, 2, 1), Ok((5, 3)));
     assert_eq!(simplest_between(1, 3, 2, 3), Ok((1, 2)));
     let value = simplest_between(2, 7, 1, 2).unwrap();
     assert_eq!(simplest_between(-1, 2, -2, 7), Ok((-value.0, value.1)));

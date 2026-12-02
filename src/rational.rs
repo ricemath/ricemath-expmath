@@ -331,62 +331,52 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
 }
 
 fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let low_floor = lo.div_euclid(ld);
-    let high_floor = hi.div_euclid(hd);
-    if low_floor < high_floor {
-        let low_ceil = low_floor + i128::from(lo.rem_euclid(ld) != 0);
-        let integer = if lo < 0 && hi > 0 {
+    if hi <= 0 {
+        let value = simplest_between_cf(-hi, hd, -lo, ld)?;
+        return output(-i128::from(value.0), i128::from(value.1));
+    }
+    let first_integer = lo.div_euclid(ld) + 1;
+    let last_integer = hi.div_euclid(hd) - i128::from(hi.rem_euclid(hd) == 0);
+    if first_integer <= last_integer {
+        let integer = if first_integer <= 0 && last_integer >= 0 {
             0
-        } else if high_floor < 0 {
-            high_floor
+        } else if last_integer < 0 {
+            last_integer
         } else {
-            low_ceil
+            first_integer
         };
         return output(integer, 1);
     }
-    let low_rem = lo.rem_euclid(ld);
-    let high_rem = hi.rem_euclid(hd);
-    let reciprocal_lo = hd;
-    let reciprocal_lo_den = high_rem;
-    let reciprocal_hi = ld;
-    let reciprocal_hi_den = low_rem;
-    let inner = if high_rem == 0 {
-        output(ld.div_euclid(low_rem) + 1, 1)?
-    } else {
-        simplest_positive_open(
-            reciprocal_lo,
-            reciprocal_lo_den,
-            reciprocal_hi,
-            reciprocal_hi_den,
-        )?
-    };
-    output(
-        low_floor * i128::from(inner.1) + i128::from(inner.0),
-        i128::from(inner.1),
-    )
+    simplest_positive_open(lo, ld, hi, hd)
 }
 
 fn simplest_positive_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let mut p0 = 0_i128;
-    let mut q0 = 1_i128;
-    let mut p1 = 1_i128;
-    let mut q1 = 0_i128;
-    let mut lower = (lo, ld);
-    let mut upper = (hi, hd);
-    loop {
-        let lf = lower.0.div_euclid(lower.1);
-        let hf = upper.0.div_euclid(upper.1);
-        if lf < hf {
-            let term = lf + 1;
-            return output(term * p1 + p0, term * q1 + q0);
-        }
-        let lr = lower.0.rem_euclid(lower.1);
-        let hr = upper.0.rem_euclid(upper.1);
-        if lr == 0 {
-            return output(lf * p1 + p0, lf * q1 + q0);
-        }
-        (p0, q0, p1, q1) = (p1, q1, lf * p1 + p0, lf * q1 + q0);
-        lower = (upper.1, hr);
-        upper = (lower.1, lr);
+    if hd == 0 {
+        return output(lo.div_euclid(ld) + 1, 1);
     }
+    let lf = lo.div_euclid(ld);
+    let hf = hi.div_euclid(hd);
+    let first_integer = lf + 1;
+    let last_integer = hf - i128::from(hi.rem_euclid(hd) == 0);
+    if first_integer <= last_integer {
+        return output(first_integer, 1);
+    }
+    let upper_remainder = hi - lf * hd;
+    let lower_remainder = lo - lf * ld;
+    let reciprocal_lower = (hd, upper_remainder);
+    let reciprocal_upper = if lower_remainder == 0 {
+        (1, 0)
+    } else {
+        (ld, lower_remainder)
+    };
+    let inner = simplest_positive_open(
+        reciprocal_lower.0,
+        reciprocal_lower.1,
+        reciprocal_upper.0,
+        reciprocal_upper.1,
+    )?;
+    output(
+        lf * i128::from(inner.0) + i128::from(inner.1),
+        i128::from(inner.0),
+    )
 }
