@@ -1,4 +1,4 @@
-//! Stateless C boundary for constants and continued fractions; buffers belong to the caller.
+//! Stateless C boundary for experimental mathematics; buffers belong to the caller.
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::c_char;
 use ricemath_expmath::{Constant, Error, Float, constants, contfrac};
@@ -218,6 +218,9 @@ unsafe fn write<'a, T>(name: &'static str, ptr: *mut T, len: usize) -> Result<&'
     Ok(unsafe { core::slice::from_raw_parts_mut(ptr, len) })
 }
 macro_rules! ty {
+    (num_in, $t:ty) => { *const $t };
+    (i64, $t:ty) => { i64 }; (u32, $t:ty) => { u32 }; (u32_out, $t:ty) => { *mut u32 };
+    (u64, $t:ty) => { u64 }; (u64_out, $t:ty) => { *mut u64 };
     (num, $t:ty) => { $t }; (num_out, $t:ty) => { *mut $t };
     (i32, $t:ty) => { i32 }; (i32_out, $t:ty) => { *mut i32 };
     (i64_in, $t:ty) => { *const i64 }; (i64_out, $t:ty) => { *mut i64 };
@@ -321,6 +324,187 @@ export_single! { "Return a double-double constant.", rm_expmath_constant_dd, con
 export! { "Expand a float into continued fraction terms.", rm_expmath_cf_terms, rm_expmath_cf_terms_f32, cf_terms, x: num, terms: i64_out, terms_len: size, out_n: size_out, out_complete: i32_out }
 export_single! { "Compute integer convergents.", rm_expmath_convergents, convergents, terms: i64_in, terms_len: size, p: i64_out, p_len: size, q: i64_out, q_len: size }
 export! { "Evaluate continued fraction terms.", rm_expmath_cf_value, rm_expmath_cf_value_f32, cf_value, terms: i64_in, terms_len: size, out: num_out }
+unsafe fn best_rational<T: Float>(
+    x: T,
+    max_den: u32,
+    out_p: *mut i64,
+    out_q: *mut u32,
+) -> Result<(), Fail> {
+    not_null("out_p", out_p)?;
+    not_null("out_q", out_q)?;
+    let (p, q) = ricemath_expmath::rational::best_rational(x, max_den)?;
+    // SAFETY: out_p was checked; caller guarantees disjoint writable storage.
+    unsafe { out_p.write(p) };
+    // SAFETY: out_q was checked; caller guarantees disjoint writable storage.
+    unsafe { out_q.write(q) };
+    Ok(())
+}
+export! { "Return the nearest fraction with bounded denominator.", rm_expmath_best_rational, rm_expmath_best_rational_f32, best_rational, x: num, max_den: u32, out_p: i64_out, out_q: u32_out }
+unsafe fn rational_within<T: Float>(
+    x: T,
+    tol: T,
+    out_p: *mut i64,
+    out_q: *mut u32,
+) -> Result<(), Fail> {
+    not_null("out_p", out_p)?;
+    not_null("out_q", out_q)?;
+    let (p, q) = ricemath_expmath::rational::rational_within(x, tol)?;
+    // SAFETY: out_p was checked; caller guarantees disjoint writable storage.
+    unsafe { out_p.write(p) };
+    // SAFETY: out_q was checked; caller guarantees disjoint writable storage.
+    unsafe { out_q.write(q) };
+    Ok(())
+}
+export! { "Return the fraction of smallest denominator within tolerance.", rm_expmath_rational_within, rm_expmath_rational_within_f32, rational_within, x: num, tol: num, out_p: i64_out, out_q: u32_out }
+unsafe fn sqrt_cf(
+    n: u64,
+    terms: *mut u64,
+    terms_len: usize,
+    out_a0: *mut u64,
+    out_period: *mut usize,
+) -> Result<(), Fail> {
+    not_null("terms", terms)?;
+    not_null("out_a0", out_a0)?;
+    not_null("out_period", out_period)?;
+    // SAFETY: caller guarantees live, aligned, disjoint storage of terms_len entries.
+    let terms = unsafe { write("terms", terms, terms_len)? };
+    let (a0, period) = ricemath_expmath::quadratic::sqrt_cf(n, terms);
+    // SAFETY: out_a0 was checked; caller guarantees disjoint writable storage.
+    unsafe { out_a0.write(a0) };
+    // SAFETY: out_period was checked; caller guarantees disjoint writable storage.
+    unsafe { out_period.write(period) };
+    Ok(())
+}
+export_single! { "Return the integer part and period of sqrt(n), writing at most one period.", rm_expmath_sqrt_cf, sqrt_cf, n: u64, terms: u64_out, terms_len: size, out_a0: u64_out, out_period: size_out }
+unsafe fn pell(n: u64, out_x: *mut u64, out_y: *mut u64) -> Result<(), Fail> {
+    not_null("out_x", out_x)?;
+    not_null("out_y", out_y)?;
+    let (x, y) = ricemath_expmath::quadratic::pell(n)?;
+    // SAFETY: out_x was checked; caller guarantees disjoint writable storage.
+    unsafe { out_x.write(x) };
+    // SAFETY: out_y was checked; caller guarantees disjoint writable storage.
+    unsafe { out_y.write(y) };
+    Ok(())
+}
+export_single! { "Return the fundamental positive integer Pell solution.", rm_expmath_pell, pell, n: u64, out_x: u64_out, out_y: u64_out }
+unsafe fn pade<T: Float>(
+    c: *const T,
+    c_len: usize,
+    num: *mut T,
+    num_len: usize,
+    den: *mut T,
+    den_len: usize,
+    work: *mut T,
+    work_len: usize,
+) -> Result<(), Fail> {
+    not_null("c", c)?;
+    not_null("num", num)?;
+    not_null("den", den)?;
+    not_null("work", work)?;
+    // SAFETY: caller guarantees live, aligned, disjoint storage of c_len entries.
+    let c = unsafe { read("c", c, c_len)? };
+    // SAFETY: caller guarantees live, aligned, disjoint storage of num_len entries.
+    let num = unsafe { write("num", num, num_len)? };
+    // SAFETY: caller guarantees live, aligned, disjoint storage of den_len entries.
+    let den = unsafe { write("den", den, den_len)? };
+    // SAFETY: caller guarantees live, aligned, disjoint storage of work_len entries.
+    let work = unsafe { write("work", work, work_len)? };
+    let () = ricemath_expmath::pade::pade(c, num, den, work)?;
+    Ok(())
+}
+export! { "Build a Pade approximant with denominator constant coefficient one.", rm_expmath_pade, rm_expmath_pade_f32, pade, c: num_in, c_len: size, num: num_out, num_len: size, den: num_out, den_len: size, work: num_out, work_len: size }
+unsafe fn pade_eval<T: Float>(
+    num: *const T,
+    num_len: usize,
+    den: *const T,
+    den_len: usize,
+    x: T,
+    out: *mut T,
+) -> Result<(), Fail> {
+    not_null("num", num)?;
+    not_null("den", den)?;
+    not_null("out", out)?;
+    // SAFETY: caller guarantees live, aligned, disjoint storage of num_len entries.
+    let num = unsafe { read("num", num, num_len)? };
+    // SAFETY: caller guarantees live, aligned, disjoint storage of den_len entries.
+    let den = unsafe { read("den", den, den_len)? };
+    let value = ricemath_expmath::pade::pade_eval(num, den, x)?;
+    // SAFETY: out was checked; caller guarantees disjoint writable storage.
+    unsafe { out.write(value) };
+    Ok(())
+}
+export! { "Evaluate the rational function given by numerator and denominator coefficients.", rm_expmath_pade_eval, rm_expmath_pade_eval_f32, pade_eval, num: num_in, num_len: size, den: num_in, den_len: size, x: num, out: num_out }
+unsafe fn pslq<T: Float>(
+    x: *const T,
+    x_len: usize,
+    max_coeff: i64,
+    max_iter: u32,
+    rel: *mut i64,
+    rel_len: usize,
+    out: *mut u32,
+) -> Result<(), Fail> {
+    not_null("x", x)?;
+    not_null("rel", rel)?;
+    not_null("out", out)?;
+    // SAFETY: caller guarantees live, aligned, disjoint storage of x_len entries.
+    let x = unsafe { read("x", x, x_len)? };
+    // SAFETY: caller guarantees live, aligned, disjoint storage of rel_len entries.
+    let rel = unsafe { write("rel", rel, rel_len)? };
+    let value = ricemath_expmath::pslq::pslq(x, max_coeff, max_iter, rel)?;
+    // SAFETY: out was checked; caller guarantees disjoint writable storage.
+    unsafe { out.write(value) };
+    Ok(())
+}
+export! { "Find an integer relation, returning the iteration count.", rm_expmath_pslq, rm_expmath_pslq_f32, pslq, x: num_in, x_len: size, max_coeff: i64, max_iter: u32, rel: i64_out, rel_len: size, out: u32_out }
+unsafe fn lll_reduce(
+    basis: *mut i64,
+    basis_len: usize,
+    dim: usize,
+    out: *mut u32,
+) -> Result<(), Fail> {
+    not_null("basis", basis)?;
+    not_null("out", out)?;
+    // SAFETY: caller guarantees live, aligned, disjoint storage of basis_len entries.
+    let basis = unsafe { write("basis", basis, basis_len)? };
+    let value = ricemath_expmath::lll::lll_reduce(basis, dim)?;
+    // SAFETY: out was checked; caller guarantees disjoint writable storage.
+    unsafe { out.write(value) };
+    Ok(())
+}
+export_single! { "Read and reduce an integer basis in place, returning the swap count.", rm_expmath_lll_reduce, lll_reduce, basis: i64_out, basis_len: size, dim: size, out: u32_out }
+unsafe fn find_poly<T: Float>(
+    x: T,
+    max_coeff: i64,
+    max_iter: u32,
+    coeffs: *mut i64,
+    coeffs_len: usize,
+) -> Result<(), Fail> {
+    not_null("coeffs", coeffs)?;
+    // SAFETY: caller guarantees live, aligned, disjoint storage of coeffs_len entries.
+    let coeffs = unsafe { write("coeffs", coeffs, coeffs_len)? };
+    let () = ricemath_expmath::identify::find_poly(x, max_coeff, max_iter, coeffs)?;
+    Ok(())
+}
+export! { "Find an integer polynomial with the given root.", rm_expmath_find_poly, rm_expmath_find_poly_f32, find_poly, x: num, max_coeff: i64, max_iter: u32, coeffs: i64_out, coeffs_len: size }
+unsafe fn identify_linear<T: Float>(
+    x: T,
+    basis: *const T,
+    basis_len: usize,
+    max_coeff: i64,
+    max_iter: u32,
+    coeffs: *mut i64,
+    coeffs_len: usize,
+) -> Result<(), Fail> {
+    not_null("basis", basis)?;
+    not_null("coeffs", coeffs)?;
+    // SAFETY: caller guarantees live, aligned, disjoint storage of basis_len entries.
+    let basis = unsafe { read("basis", basis, basis_len)? };
+    // SAFETY: caller guarantees live, aligned, disjoint storage of coeffs_len entries.
+    let coeffs = unsafe { write("coeffs", coeffs, coeffs_len)? };
+    let () = ricemath_expmath::identify::identify_linear(x, basis, max_coeff, max_iter, coeffs)?;
+    Ok(())
+}
+export! { "Find an integer relation between x and the caller basis.", rm_expmath_identify_linear, rm_expmath_identify_linear_f32, identify_linear, x: num, basis: num_in, basis_len: size, max_coeff: i64, max_iter: u32, coeffs: i64_out, coeffs_len: size }
 /// Extract the error kind from a complete result code.
 #[must_use]
 #[unsafe(no_mangle)]
