@@ -512,3 +512,159 @@ pub fn smith_normal_form(a: &mut [i64], cols: usize, diag: &mut [i64]) -> Result
     }
     Ok(rank)
 }
+
+fn check_system(a: &[i64], cols: usize) -> Result<usize, Error> {
+    if cols == 0 {
+        return Err(invalid("cols", "must be positive"));
+    }
+    let rows = a.len() / cols;
+    if a.len() % cols != 0 || rows == 0 || cols > MAXN || rows > MAXN - cols {
+        return Err(invalid("a", "requires rows >= 1 and rows + cols <= 8"));
+    }
+    if a.iter().any(|v| !(-(1 << 20)..=1 << 20).contains(v)) {
+        return Err(invalid("a", "entry above 2^20"));
+    }
+    Ok(rows)
+}
+
+/// Canonical Hermite form of `[A^T | I]`; rank refers only to the first `rows` columns.
+fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize), Error> {
+    let width = rows + cols;
+    let mut m = [0; 64];
+    for i in 0..cols {
+        for j in 0..rows {
+            *m.get_mut(ix(width, i, j)).ok_or_else(|| no_value("index"))? =
+                rd(a, ix(cols, j, i))?;
+        }
+        *m.get_mut(ix(width, i, rows + i)).ok_or_else(|| no_value("index"))? = 1;
+    }
+    hermite_normal_form(m.get_mut(..cols * width).ok_or_else(|| no_value("index"))?, width)?;
+    let mut rank = 0;
+    for i in 0..cols {
+        if (0..rows).any(|j| rd(&m, ix(width, i, j)).is_ok_and(|v| v != 0)) {
+            rank += 1;
+        }
+    }
+    Ok((m, rank))
+}
+
+/// Return a canonical row basis of the integer kernel of `a`.
+///
+/// # Usage
+///
+/// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
+/// entries of magnitude at most `2^20`. Supply at least `cols * cols` output entries.
+/// The first `d * cols` entries hold the basis; all remaining entries are zero.
+/// The Hermite form of `[A^T | I]` supplies the zero-left rows, including their canonical
+/// right parts. All arithmetic is checked and no allocation is performed.
+///
+/// # Errors
+///
+/// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
+/// or entries; `invalid("kernel")` for a short output. Returns `NoValue` on overflow.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_expmath::lll::integer_kernel;
+/// let mut k = [0; 4];
+/// let d = integer_kernel(&[2, 3], 2, &mut k).unwrap();
+/// assert_eq!(d, 1);
+/// assert_eq!(2 * k[0] + 3 * k[1], 0);
+/// ```
+///
+/// # See also
+///
+/// [`solve_integer`], [`hermite_normal_form`].
+pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usize, Error> {
+    let rows = check_system(a, cols)?;
+    if kernel.len() < cols * cols {
+        return Err(invalid("kernel", "length must be at least cols squared"));
+    }
+    let (m, rank) = system_form(a, cols, rows)?;
+    kernel.fill(0);
+    for i in rank..cols {
+        for j in 0..cols {
+            *kernel.get_mut(ix(cols, i - rank, j)).ok_or_else(|| no_value("index"))? =
+                rd(&m, ix(rows + cols, i, rows + j))?;
+        }
+    }
+    Ok(cols - rank)
+}
+
+/// Find one canonical integer solution of `A x = b`.
+///
+/// # Usage
+///
+/// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
+/// entries of magnitude at most `2^20`. Supply `rows` entries of `b` with the same bound
+/// and at least `cols` entries of `x`; entries beyond `cols` are zeroed on success.
+/// The Hermite form `[H | U]` of `[A^T | I]` gives the solution by exact forward
+/// substitution at the pivots of `H`, followed by `x = z U`. Free coordinates of `z`
+/// are zero. Each equation is checked before returning. No allocation is performed.
+///
+/// # Errors
+///
+/// Checks, in order: `invalid("cols")` for zero columns; `invalid("a")` for bad shape
+/// or entries; `invalid("b")` for wrong length or entries; `invalid("x")` for short output.
+/// Returns `NoValue` on overflow or when no integer solution exists.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_expmath::lll::solve_integer;
+/// let mut x = [0; 2];
+/// solve_integer(&[2, 3], 2, &[1], &mut x).unwrap();
+/// assert_eq!(2 * x[0] + 3 * x[1], 1);
+/// ```
+///
+/// # See also
+///
+/// [`integer_kernel`], [`hermite_normal_form`].
+pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result<(), Error> {
+    let rows = check_system(a, cols)?;
+    if b.len() != rows || b.iter().any(|v| !(-(1 << 20)..=1 << 20).contains(v)) {
+        return Err(invalid("b", "requires rows entries of magnitude at most 2^20"));
+    }
+    if x.len() < cols {
+        return Err(invalid("x", "length must be at least cols"));
+    }
+    let (m, rank) = system_form(a, cols, rows)?;
+    let width = rows + cols;
+    let mut z = [0; MAXN];
+    for i in 0..rank {
+        for j in 0..rows {
+            let pivot = rd(&m, ix(width, i, j))?;
+            if pivot == 0 {
+                continue;
+            }
+            let mut residual = rd(b, j)?;
+            for (l, &v) in z.iter().enumerate().take(i) {
+                let product = v.checked_mul(rd(&m, ix(width, l, j))?)
+                    .ok_or_else(|| no_value("overflow"))?;
+                residual = residual.checked_sub(product).ok_or_else(|| no_value("overflow"))?;
+            }
+            if residual.checked_rem(pivot) != Some(0) {
+                return Err(no_value("no integer solution"));
+            }
+            *z.get_mut(i).ok_or_else(|| no_value("index"))? = residual.checked_div(pivot)
+                .ok_or_else(|| no_value("overflow"))?;
+            break;
+        }
+    }
+    for j in 0..width {
+        let mut value = 0;
+        for (i, &v) in z.iter().enumerate().take(rank) {
+            value = mul_add_i64(v, rd(&m, ix(width, i, j))?, value)?;
+        }
+        if j < rows {
+            if value != rd(b, j)? {
+                return Err(no_value("no integer solution"));
+            }
+        } else {
+            *x.get_mut(j - rows).ok_or_else(|| no_value("index"))? = value;
+        }
+    }
+    x.get_mut(cols..).ok_or_else(|| no_value("index"))?.fill(0);
+    Ok(())
+}
