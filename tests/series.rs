@@ -19,35 +19,33 @@ fn replay<T: Float>(data: &str) {
         .filter(|s| !s.starts_with('#') && !s.starts_with("function"))
     {
         let fields: Vec<_> = line.split('\t').collect();
-        assert_eq!(fields.len(), 9);
-        let args: Vec<_> = fields[2].split(',').collect();
+        let [function, case, args, index, error, o, scale, k, x] = fields.as_slice() else {
+            panic!("expected nine columns: {line}");
+        };
+        let args: Vec<_> = args.split(',').collect();
         let n: usize = args[0].parse().unwrap();
         let f: Vec<T> = args[1..]
             .iter()
             .map(|s| T::from_f64(s.parse().unwrap()))
             .collect();
         let mut out = vec![T::from_f64(7.0); n];
-        let result = run(fields[0], &f, &mut out);
-        match (fields[4], result) {
+        let result = run(function, &f, &mut out);
+        match (*error, result) {
             ("-", Ok(())) => {
-                let index: usize = fields[3].parse().unwrap();
-                let o: f64 = fields[5].parse().unwrap();
-                let scale: f64 = fields[6].parse().unwrap();
-                let k: f64 = fields[7].parse().unwrap();
-                let x: f64 = fields[8].parse().unwrap();
+                let index: usize = index.parse().unwrap();
+                let o: f64 = o.parse().unwrap();
+                let scale: f64 = scale.parse().unwrap();
+                let k: f64 = k.parse().unwrap();
+                let x: f64 = x.parse().unwrap();
                 let bound = k * T::EPSILON.to_f64() * scale;
                 let y = out[index].to_f64();
                 assert!(
                     (y - o).abs() <= bound,
-                    "{} {} index {index}: {y} vs {o}, bound {bound}",
-                    fields[0],
-                    fields[1]
+                    "{function} {case}[{index}]: {y} vs {o}"
                 );
                 assert!(
                     (y - x).abs() <= bound + (x - o).abs(),
-                    "route X {} {}",
-                    fields[0],
-                    fields[1]
+                    "route X {function} {case}"
                 );
             }
             ("no_value", Err(Error::NoValue { .. })) => errors += 1,
@@ -55,7 +53,7 @@ fn replay<T: Float>(data: &str) {
                 assert_eq!(e, format!("invalid:{name}"));
                 errors += 1;
             }
-            (e, got) => panic!("{} {}: expected {e}, got {got:?}", fields[0], fields[1]),
+            (e, got) => panic!("{function} {case}: expected {e}, got {got:?}"),
         }
         count += 1;
     }
