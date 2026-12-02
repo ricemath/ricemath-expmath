@@ -48,6 +48,9 @@ use crate::contfrac::binary_fraction;
 use crate::error::{Error, check_finite, invalid, no_value};
 use crate::float::Float;
 
+type Fraction = (i64, u32);
+type FareyPair = (Fraction, Fraction);
+
 /// Left and right neighbors of reduced `p / q` among fractions with denominator at most `n`.
 ///
 /// # Errors
@@ -58,7 +61,7 @@ use crate::float::Float;
 /// use ricemath_expmath::rational::farey_neighbors;
 /// assert_eq!(farey_neighbors(2, 5, 10), Ok(((3, 7), (1, 2))));
 /// ```
-pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<((i64, u32), (i64, u32)), Error> {
+pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
     if q == 0 { return Err(invalid("q", "must be positive")); }
     if p.unsigned_abs() > (1_u64 << 31) || gcd(i128::from(p), i128::from(q)) != 1 {
         return Err(invalid("p", "must be reduced and have magnitude at most 2^31"));
