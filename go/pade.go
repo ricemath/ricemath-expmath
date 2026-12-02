@@ -1,5 +1,7 @@
 package expmath
 
+import "slices"
+
 // Pade builds P_L/Q_M with Q_M(0)=1 and Q_M*c-P_L=O(x^(L+M+1)).
 // Coefficients use increasing powers; inputs and outputs have no units.
 // L=len(num)-1, M=len(den)-1; work needs M*(M+1) entries.
@@ -23,10 +25,8 @@ func Pade[T Float](c []T, num []T, den []T, work []T) error {
 		return &InvalidInputError{"c", "too few coefficients"}
 	}
 	c = c[:count]
-	for _, value := range c {
-		if err := checkFinite("c", value); err != nil {
-			return err
-		}
+	if slices.ContainsFunc(c, func(v T) bool { return !isFinite(v) }) {
+		return &InvalidInputError{"c", "must be finite"}
 	}
 	width := len(den)
 	if m > maxInt/width {
@@ -60,12 +60,8 @@ func padeCoefficients[T Float](c, num, den, matrix []T, m, width int) error {
 		}
 		num[i] = s
 	}
-	for _, coefficients := range [][]T{num, den} {
-		for _, value := range coefficients {
-			if !isFinite(value) {
-				return &NoValueError{"nonfinite output coefficient"}
-			}
-		}
+	if slices.ContainsFunc(num, func(v T) bool { return !isFinite(v) }) || slices.ContainsFunc(den, func(v T) bool { return !isFinite(v) }) {
+		return &NoValueError{"nonfinite output coefficient"}
 	}
 	return nil
 }
@@ -123,10 +119,8 @@ func PadeEval[T Float](num []T, den []T, x T) (T, error) {
 		if len(input.coefficients) == 0 {
 			return 0, &InvalidInputError{input.name, "must not be empty"}
 		}
-		for _, value := range input.coefficients {
-			if err := checkFinite(input.name, value); err != nil {
-				return 0, err
-			}
+		if slices.ContainsFunc(input.coefficients, func(v T) bool { return !isFinite(v) }) {
+			return 0, &InvalidInputError{input.name, "must be finite"}
 		}
 	}
 	if err := checkFinite("x", x); err != nil {
@@ -194,10 +188,8 @@ func seriesCoefficients[T Float](f, out []T, method seriesMethod) error {
 		return &InvalidInputError{"f", "too few coefficients"}
 	}
 	f = f[:len(out)]
-	for _, value := range f {
-		if err := checkFinite("f", value); err != nil {
-			return err
-		}
+	if slices.ContainsFunc(f, func(v T) bool { return !isFinite(v) }) {
+		return &InvalidInputError{"f", "must be finite"}
 	}
 	f0 := f[0]
 	if (method == seriesReciprocal && abs(f0) <= 0) || (method == seriesLogarithm && f0 <= 0) {
@@ -216,12 +208,12 @@ func seriesCoefficients[T Float](f, out []T, method seriesMethod) error {
 func seriesCoefficient[T Float](f, out []T, i int, method seriesMethod) T {
 	if i == 0 {
 		switch method {
-		case seriesReciprocal:
-			return 1 / f[0]
 		case seriesExponential:
 			return exp(f[0])
 		case seriesLogarithm:
 			return ln(f[0])
+		default:
+			return 1 / f[0]
 		}
 	}
 	sum := T(0)
@@ -232,22 +224,21 @@ func seriesCoefficient[T Float](f, out []T, i int, method seriesMethod) T {
 	for k := 1; k <= end; k++ {
 		var term T
 		switch method {
-		case seriesReciprocal:
-			term = T(f[k] * out[i-k])
 		case seriesExponential:
 			term = T(T(T(k)*f[k]) * out[i-k])
 		case seriesLogarithm:
 			term = T(T(T(k)*out[k]) * f[i-k])
+		default:
+			term = T(f[k] * out[i-k])
 		}
 		sum += term
 	}
 	switch method {
-	case seriesReciprocal:
-		return -sum / f[0]
 	case seriesExponential:
 		return sum / T(i)
 	case seriesLogarithm:
 		return (f[i] - T(sum/T(i))) / f[0]
+	default:
+		return -sum / f[0]
 	}
-	return 0
 }
