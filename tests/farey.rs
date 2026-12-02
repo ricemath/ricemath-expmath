@@ -7,6 +7,7 @@ use ricemath_expmath::rational::{farey_neighbors, simplest_between};
 fn farey_basic_and_properties() {
     for (p, q, n) in [(2, 5, 5), (2, 5, 10), (-2, 5, 8), (0, 1, 20), (1, 1, 1)] {
         let ((a,b),(c,d)) = farey_neighbors(p,q,n).unwrap();
+        eprintln!("p={p} q={q} n={n} neighbors={a}/{b},{c}/{d}");
         assert_eq!(i128::from(p)*i128::from(b)-i128::from(q)*i128::from(a), 1);
         assert_eq!(i128::from(q)*i128::from(c)-i128::from(p)*i128::from(d), 1);
         assert!(b + q > n && d + q > n);
