@@ -139,10 +139,12 @@ def exports(text: str, line: int, names: set[str]) -> list[str]:
     if (shape == "export") != (second is not None):
         fail(line, text)
     arguments = []
+    parameters = {"detail"}
     for param in params.split(", "):
         parsed = re.fullmatch(r"(\w+): (\w+)", param)
         if not parsed or parsed[2] not in TYPES:
             fail(line, text)
+        claim(parsed[1], parameters, line, text)
         arguments.append((parsed[1], TYPES[parsed[2]]))
     sentence = json.loads(doc).replace("*/", "* /")
     output = [f"/* {sentence} */"]
@@ -198,7 +200,7 @@ def generate(source: str) -> str:
             claim("rm_expmath_error_detail", names, number, text)
             structs = structure(lines, index, end)
             index = end
-        elif re.match(r"\w+!", text):
+        elif re.match(r"(?:\w+::)*\w+\s*!", text):
             declarations.extend(exports(text, number, names))
         elif text.strip() == "#[unsafe(no_mangle)]":
             signature = lines[index + 1] if index + 1 < len(lines) else ""
