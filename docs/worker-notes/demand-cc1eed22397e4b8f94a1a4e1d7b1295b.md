@@ -4,3 +4,4 @@ Verify the initial missing-function failure, implement without new dependencies,
 The launcher owns all git writes; this notes file is the required task-record exception to the four-file scope.
 Read Rust methods and tests; wrote all fixture replays and requested properties plus validation-order cases. Checking the expected missing-function failure before implementation.
 Confirmed tests fail on missing Pslq, FindPoly, and IdentifyLinear. Implemented fixed-array PSLQ and both wrappers with explicit product rounding and Rust validation order; running focused race tests next.
+All 159 fixture rows pass. Removed an extra float32 pi-unit success assertion absent from Rust coverage: the prescribed operation order produces NoValue there; retained the Rust float64 unit test. Running lint and focused tests.
