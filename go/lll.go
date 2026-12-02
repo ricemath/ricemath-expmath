@@ -56,35 +56,19 @@ func (m *latticeMatrix) sub(d, s int, q int64) {
 	m.a[d] = v
 }
 
-func (m *latticeMatrix) rowSub(d, s int, q int64) {
-	for c := range m.cols {
-		m.sub(d*m.cols+c, s*m.cols+c, q)
+// axis selects contiguous rows or strided columns.
+func (m *latticeMatrix) axis(d, s int, q int64, column, swap bool) {
+	count, stride, step := m.cols, m.cols, 1
+	if column {
+		count, stride, step = len(m.a)/m.cols, 1, m.cols
 	}
-}
-
-func (m *latticeMatrix) colSub(d, s int, q int64) {
-	for r := range len(m.a) / m.cols {
-		m.sub(r*m.cols+d, r*m.cols+s, q)
-	}
-}
-
-func (m *latticeMatrix) swapRows(i, j int) {
-	if m.err != nil {
-		return
-	}
-	for c := range m.cols {
-		x, y := i*m.cols+c, j*m.cols+c
-		m.a[x], m.a[y] = m.a[y], m.a[x]
-	}
-}
-
-func (m *latticeMatrix) swapCols(i, j int) {
-	if m.err != nil {
-		return
-	}
-	for r := range len(m.a) / m.cols {
-		x, y := r*m.cols+i, r*m.cols+j
-		m.a[x], m.a[y] = m.a[y], m.a[x]
+	for i := 0; i < count && m.err == nil; i++ {
+		x, y := d*stride+i*step, s*stride+i*step
+		if swap {
+			m.a[x], m.a[y] = m.a[y], m.a[x]
+		} else {
+			m.sub(x, y, q)
+		}
 	}
 }
 
@@ -97,6 +81,17 @@ func (m *latticeMatrix) magnitude(v int64) int64 {
 		return -v
 	}
 	return v
+}
+
+func (m *latticeMatrix) negateRow(row int) {
+	for c := 0; c < m.cols && m.err == nil; c++ {
+		i := row*m.cols + c
+		if m.a[i] == math.MinInt64 {
+			m.err = &NoValueError{"overflow"}
+			return
+		}
+		m.a[i] = -m.a[i]
+	}
 }
 
 func (m *latticeMatrix) quotient(a, b int64) int64 {
@@ -139,27 +134,17 @@ func HermiteNormalForm(a []int64, cols int) (int, error) {
 			if p < 0 || m.err != nil {
 				break
 			}
-			m.swapRows(row, p)
+			m.axis(row, p, 0, false, true)
 			pv, clean := a[row*cols+col], true
 			for r := row + 1; r < rows; r++ {
-				m.rowSub(r, row, m.quotient(a[r*cols+col], pv))
+				m.axis(r, row, m.quotient(a[r*cols+col], pv), false, false)
 				clean = clean && a[r*cols+col] == 0
 			}
 			if !clean || m.err != nil {
 				continue
 			}
 			if pv < 0 {
-				for c := range cols {
-					i := row*cols + c
-					v := m.magnitude(a[i])
-					if m.err != nil {
-						break
-					}
-					if a[i] > 0 {
-						v = -v
-					}
-					a[i] = v
-				}
+				m.negateRow(row)
 			}
 			pv = m.magnitude(pv)
 			for r := 0; r < row && m.err == nil; r++ {
@@ -168,7 +153,7 @@ func HermiteNormalForm(a []int64, cols int) (int, error) {
 				if v%pv < 0 {
 					q--
 				}
-				m.rowSub(r, row, q)
+				m.axis(r, row, q, false, false)
 			}
 			row++
 			break
@@ -180,11 +165,11 @@ func HermiteNormalForm(a []int64, cols int) (int, error) {
 func (m *latticeMatrix) clearCross(t int) bool {
 	pv, clean := m.a[t*m.cols+t], true
 	for r := t + 1; r < len(m.a)/m.cols; r++ {
-		m.rowSub(r, t, m.quotient(m.a[r*m.cols+t], pv))
+		m.axis(r, t, m.quotient(m.a[r*m.cols+t], pv), false, false)
 		clean = clean && m.a[r*m.cols+t] == 0
 	}
 	for c := t + 1; c < m.cols; c++ {
-		m.colSub(c, t, m.quotient(m.a[t*m.cols+c], pv))
+		m.axis(c, t, m.quotient(m.a[t*m.cols+c], pv), true, false)
 		clean = clean && m.a[t*m.cols+c] == 0
 	}
 	return clean
@@ -226,8 +211,8 @@ func SmithNormalForm(a []int64, cols int, diag []int64) (int, error) {
 			if r < 0 || m.err != nil {
 				break
 			}
-			m.swapRows(t, r)
-			m.swapCols(t, c)
+			m.axis(t, r, 0, false, true)
+			m.axis(t, c, 0, true, true)
 			if !m.clearCross(t) || m.err != nil {
 				continue
 			}
@@ -239,7 +224,7 @@ func SmithNormalForm(a []int64, cols int, diag []int64) (int, error) {
 				rank++
 				break
 			}
-			m.rowSub(t, r, -1)
+			m.axis(t, r, -1, false, false)
 		}
 	}
 	if m.err != nil {
@@ -379,9 +364,10 @@ func SolveInteger(a []int64, cols int, b []int64, x []int64) error {
 type latticeGSWork struct {
 	mu, v [8][8]float64
 	bb    [8]float64
+	err   error
 }
 
-func latticeGram(b []int64, dim int) (latticeGSWork, error) {
+func latticeGram(b []int64, dim int) latticeGSWork {
 	var g latticeGSWork
 	for i := range len(b) / dim {
 		var v [8]float64
@@ -406,24 +392,30 @@ func latticeGram(b []int64, dim int) (latticeGSWork, error) {
 			bn += float64(x * x)
 		}
 		if math.IsNaN(bn) || bn <= 0x1p-40*own {
-			return g, &NoValueError{"dependent vectors"}
+			g.err = &NoValueError{"dependent vectors"}
+			return g
 		}
 		g.v[i], g.bb[i] = v, bn
 	}
-	return g, nil
+	return g
 }
 
-func latticeReduceRow(b []int64, dim, k, j int, mu float64) error {
-	q, ok := roundToI64(mu)
+func (g *latticeGSWork) reduce(b []int64, dim, k, j int) {
+	q, ok := roundToI64(g.mu[k][j])
 	if !ok {
-		return &NoValueError{"overflow"}
+		g.err = &NoValueError{"overflow"}
+		return
 	}
 	if q == 0 {
-		return nil
+		return
 	}
 	m := latticeMatrix{a: b, cols: dim}
-	m.rowSub(k, j, q)
-	return m.err
+	m.axis(k, j, q, false, false)
+	if m.err != nil {
+		g.err = m.err
+		return
+	}
+	*g = latticeGram(b, dim)
 }
 
 // LllReduce reduces dimensionless row vectors in place with delta = 3/4, returning
@@ -440,46 +432,29 @@ func LllReduce(basis []int64, dim int) (uint32, error) {
 	if !latticeBound(basis) {
 		return 0, &InvalidInputError{"basis", "entry above 2^20"}
 	}
-	g, err := latticeGram(basis, dim)
-	if err != nil {
-		return 0, err
-	}
+	g := latticeGram(basis, dim)
 	swaps := uint32(0)
-	for k := 1; k < len(basis)/dim; {
-		err = latticeReduceRow(basis, dim, k, k-1, g.mu[k][k-1])
-		if err != nil {
-			return 0, err
-		}
-		g, err = latticeGram(basis, dim)
-		if err != nil {
-			return 0, err
+	for k := 1; k < len(basis)/dim && g.err == nil; {
+		g.reduce(basis, dim, k, k-1)
+		if g.err != nil {
+			break
 		}
 		mu := g.mu[k][k-1]
 		if g.bb[k] < float64(0.75-float64(mu*mu))*g.bb[k-1] {
 			m := latticeMatrix{a: basis, cols: dim}
-			m.swapRows(k, k-1)
+			m.axis(k, k-1, 0, false, true)
 			if swaps == math.MaxUint32 {
 				return 0, &NoValueError{"overflow"}
 			}
 			swaps++
-			g, err = latticeGram(basis, dim)
-			if err != nil {
-				return 0, err
-			}
+			g = latticeGram(basis, dim)
 			k = max(k-1, 1)
 		} else {
-			for j := k - 2; j >= 0; j-- {
-				err = latticeReduceRow(basis, dim, k, j, g.mu[k][j])
-				if err != nil {
-					return 0, err
-				}
-				g, err = latticeGram(basis, dim)
-				if err != nil {
-					return 0, err
-				}
+			for j := k - 2; j >= 0 && g.err == nil; j-- {
+				g.reduce(basis, dim, k, j)
 			}
 			k++
 		}
 	}
-	return swaps, nil
+	return swaps, g.err
 }
