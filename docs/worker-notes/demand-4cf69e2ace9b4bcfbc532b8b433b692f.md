@@ -1,0 +1,4 @@
+Implement the C ABI frame for constants and continued fractions, with stateless positional error codes.
+Read the plan, provenance rules and existing core signatures before writing boundary tests.
+Keep changes within the named task paths plus this required worker note; preserve core code and fixtures.
+Run focused unit tests, the host no_std rlib check and the project gate; leave git writes to the launcher.
