@@ -157,7 +157,10 @@ func latticeNormal(a []int64, cols int, diag []int64, smith bool) (int, error) {
 	}
 	if smith {
 		for t := 0; t < min(rows, cols) && m.err == nil; t++ {
-			diag[t] = m.magnitude(a[t*cols+t])
+			v := m.magnitude(a[t*cols+t])
+			if m.err == nil {
+				diag[t] = v
+			}
 		}
 	}
 	return rank, m.err
