@@ -48,16 +48,22 @@ func latticeCall(name, label string, args []int64) ([]int64, error) {
 }
 
 func TestLllReduceReplayF64AndF32(t *testing.T) {
-	for _, file := range []string{"fixtures/cases.tsv", "fixtures/cases_f32.tsv", "data/kernel.tsv", "data/normal_forms.tsv"} {
+	for _, file := range []string{"fixtures/cases.tsv", "fixtures/cases_f32.tsv"} {
 		latticeReplay(t, file)
 	}
+}
+
+func TestIntegerKernelSolveIntegerReplayEveryRow(t *testing.T) { latticeReplay(t, "data/kernel.tsv") }
+
+func TestHermiteNormalFormSmithNormalFormReplayEveryRow(t *testing.T) {
+	latticeReplay(t, "data/normal_forms.tsv")
 }
 
 func latticeReplay(t *testing.T, file string) {
 	t.Helper()
 	table, err := fixture.Read("../tests/" + file)
 	require(t, err == nil, err)
-	counts := map[string]report{}
+	counts, properties := map[string]report{}, 0
 	for _, row := range table.Rows {
 		if !slices.Contains([]string{"lll_reduce", "hermite_normal_form", "smith_normal_form", "integer_kernel", "solve_integer"}, row[0]) {
 			continue
@@ -83,6 +89,7 @@ func latticeReplay(t *testing.T, file string) {
 			}
 			if row[0] == "integer_kernel" {
 				kernelProperties(t, args, got)
+				properties++
 			}
 		}
 		counts[row[0]] = r
@@ -92,7 +99,13 @@ func latticeReplay(t *testing.T, file string) {
 	} else {
 		require(t, len(table.Rows) == choose(strings.Contains(file, "kernel"), 98, 91), counts)
 	}
-	t.Logf("%s: %+v", file, counts)
+	if strings.Contains(file, "kernel") {
+		require(t, properties >= 15, properties)
+	}
+	if strings.Contains(file, "normal_forms") {
+		require(t, counts["hermite_normal_form"].errorRows+counts["smith_normal_form"].errorRows >= 16, counts)
+	}
+	t.Logf("%s: %+v; kernel properties=%d", file, counts, properties)
 }
 
 // Accumulate exact residuals so integer overflow cannot hide a failed identity.
