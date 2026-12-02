@@ -49,27 +49,32 @@ def fundamental(n: int, sign: int) -> list[int] | None:
     return result
 
 
+def quadratic(args: tuple[int, ...]) -> tuple[str, list[int]]:
+    """Exact complete quotients checked against high-precision reciprocals."""
+    p, q, d, slots = args
+    if math.isqrt(d) ** 2 == d or d > 1 << 40:
+        return "invalid:d", []
+    if q == 0 or abs(q) > 1 << 20:
+        return "invalid:q", []
+    if abs(p) > 1 << 20:
+        return "invalid:p", []
+    if (d - p * p) % q:
+        return "invalid:q", []
+    pre, terms = expansion(p, q, d)
+    period = len(terms) - pre
+    value = (mp.mpf(p) + mp.sqrt(d)) / q
+    for i in range(len(terms) + period):
+        a = int(mp.floor(value))
+        expected = terms[i] if i < len(terms) else terms[pre + (i - pre) % period]
+        assert a == expected, (args, i, a, expected)
+        value = 1 / (value - a)
+    return "-", [pre, period, *terms[:slots]]
+
+
 def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
     """Validate in public order, compute O and stop immediately on X disagreement."""
     if fn == "quadratic_cf":
-        p, q, d, slots = args
-        if math.isqrt(d) ** 2 == d or d > 1 << 40:
-            return "invalid:d", []
-        if q == 0 or abs(q) > 1 << 20:
-            return "invalid:q", []
-        if abs(p) > 1 << 20:
-            return "invalid:p", []
-        if (d - p * p) % q:
-            return "invalid:q", []
-        pre, terms = expansion(p, q, d)
-        period = len(terms) - pre
-        value = (mp.mpf(p) + mp.sqrt(d)) / q
-        for i in range(len(terms) + period):
-            a = int(mp.floor(value))
-            expected = terms[i] if i < len(terms) else terms[pre + (i - pre) % period]
-            assert a == expected, (args, i, a, expected)
-            value = 1 / (value - a)
-        return "-", [pre, period, *terms[:slots]]
+        return quadratic(args)
     n = args[0]
     if math.isqrt(n) ** 2 == n:
         return "invalid:n", []
@@ -117,16 +122,18 @@ def main() -> None:
                               (2, 25), (2, 26), (3, 3), (5, 4), (7, 2), (13, 2),
                               (61, 2), (61, 3), (661, 1), (2, (1 << 32) - 1),
                               ((1 << 62) + 1, 2))]
-    lines = [f"# generator: tools/oracle/gen_quadratic_cf.py 1.0; python {platform.python_version()}, "
-             f"mpmath {mp.__version__}, numpy {np.__version__}, scipy {scipy.__version__}; date {date}",
-             "# precision: 3000 bits; O exact integers; X mpmath terms and brute-force Pell y <= 1e5",
+    lines = [(f"# generator: tools/oracle/gen_quadratic_cf.py 1.0; "
+              f"python {platform.python_version()}, mpmath {mp.__version__}, "
+              f"numpy {np.__version__}, scipy {scipy.__version__}; date {date}"),
+             "# precision: 3000 bits; O exact integers; X mpmath and brute-force Pell y <= 1e5",
              "# all integer rows exact; scale=0, k=0; x absent after generator cross-check",
              "function\tcase\targs\tindex\terror\to\tscale\tk\tx"]
     for fn, cases in (("quadratic_cf", cf), ("pell_negative", negative), ("pell_nth", nth)):
         for case, args in enumerate(cases):
             error, values = evaluate(fn, args)
             for index, value in enumerate(values if error == "-" else [0]):
-                lines.append(f"{fn}\tc{case}\t{','.join(map(str, args))}\t{index}\t{error}\t{value}\t0\t0\t-")
+                encoded = ",".join(map(str, args))
+                lines.append(f"{fn}\tc{case}\t{encoded}\t{index}\t{error}\t{value}\t0\t0\t-")
     path = Path(__file__).resolve().parents[2] / "tests/data/quadratic_cf.tsv"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
