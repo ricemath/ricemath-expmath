@@ -56,10 +56,6 @@ func errorMatches(want string, got error) bool {
 	return (strings.HasPrefix(want, "InvalidInput:") && errors.As(got, &invalid) && invalid.Name == strings.TrimPrefix(want, "InvalidInput:")) || (want == "NoValue" && errors.Is(got, ErrNoValue))
 }
 
-func integerText(s string) bool {
-	return s != "" && s != "-" && strings.Trim(strings.TrimPrefix(s, "-"), "0123456789") == ""
-}
-
 // checkValue preserves O: |y-o| <= k*eps*scale, exact bits at scale +0,
 // and X: |y-x| <= k*eps*scale + |x-o|. Integer rows require integer outputs.
 func checkValue[T Float](c replayCase, values any, r *report) bool {
@@ -69,7 +65,8 @@ func checkValue[T Float](c replayCase, values any, r *report) bool {
 		return false
 	}
 	got := v.Index(index).Interface()
-	if integerText(c[5]) {
+	text := c[5]
+	if text != "" && text != "-" && strings.Trim(strings.TrimPrefix(text, "-"), "0123456789") == "" {
 		return fmt.Sprintf("%d", got) == c[5]
 	}
 	y, ok := got.(float64)
@@ -123,6 +120,7 @@ func replay[T Float](t *testing.T, name string, f any) report {
 	if failures != "" {
 		t.Errorf("%s", failures)
 	}
+	t.Logf("%s: %+v", name, r)
 	return r
 }
 

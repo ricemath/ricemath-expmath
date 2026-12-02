@@ -27,9 +27,6 @@ func replayContfrac[T Float](t *testing.T, terms int) {
 		require(t, ok == (c[2] == 1) && v == int64(c[1]), c, v, ok)
 	}
 	reports := []report{replay[T](t, "cf_terms", CfTerms[T]), replay[T](t, "convergents", Convergents), replay[T](t, "cf_value", CfValue[T])}
-	for i, r := range reports {
-		t.Logf("replay %d: %+v", i, r)
-	}
 	require(t, reports[0].rows == terms && reports[0].errorRows == 6 && reports[1].rows == 221 && reports[1].errorRows == 7 && reports[2].rows == 11 && reports[2].errorRows == 3 && reports[2].xRows == 8, reports)
 }
 
@@ -59,9 +56,8 @@ func TestCfTermsPrefixesTypesAndLastTerm(t *testing.T) {
 	m, done, err := CfTerms(math.Pi, short)
 	require(t, err == nil && m == 5 && !done && slices.Equal(short, full[:5]) && full[n-1] >= 2, short, err)
 	a, b := make([]int64, 40), make([]int64, 40)
-	x := float32(0.1)
-	na, da, ea := CfTerms(x, a)
-	nb, db, eb := CfTerms(float64(x), b)
+	na, da, ea := CfTerms(float32(0.1), a)
+	nb, db, eb := CfTerms(float64(float32(0.1)), b)
 	require(t, ea == nil && eb == nil && na == nb && da == db && slices.Equal(a, b), a, b, ea, eb)
 	v, err := CfValue[float32]([]int64{1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2})
 	require(t, err == nil && math.Abs(float64(v)-math.Sqrt2) < 1e-6, v, err)
@@ -71,9 +67,7 @@ func TestCfTermsBinaryFractionsAndEdges(t *testing.T) {
 	for i, x := range []float64{0, math.Copysign(0, -1), 0.375, -6, 0x1p62, 0x1p-62, 0x1p-1022, math.MaxFloat64} {
 		p, s, ok := binaryFraction(x)
 		require(t, ok == (i < 6), x, ok)
-		if ok {
-			require(t, p.String() == []string{"0", "0", "3", "-6", "4611686018427387904", "1"}[i] && s == []uint{0, 0, 3, 0, 0, 62}[i], x, p, s)
-		}
+		require(t, !ok || (p.String() == []string{"0", "0", "3", "-6", "4611686018427387904", "1"}[i] && s == []uint{0, 0, 3, 0, 0, 62}[i]), x, p, s)
 	}
 	terms := make([]int64, 3)
 	n, done, err := CfTerms(0x1p-62, terms)
