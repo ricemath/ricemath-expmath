@@ -23,6 +23,92 @@ pub const RM_EXPMATH_NULL_POINTER: i32 = 3;
 pub const RM_EXPMATH_PANIC: i32 = 4;
 /// An error variant unknown to this version.
 pub const RM_EXPMATH_UNKNOWN_ERROR: i32 = 5;
+/// The expected count is valid.
+pub const RM_EXPMATH_DETAIL_EXPECTED: u32 = 1;
+/// The found count is valid.
+pub const RM_EXPMATH_DETAIL_FOUND: u32 = 2;
+/// The index is valid.
+pub const RM_EXPMATH_DETAIL_INDEX: u32 = 4;
+/// The expected value is valid.
+pub const RM_EXPMATH_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// The found value is valid.
+pub const RM_EXPMATH_DETAIL_FOUND_VALUE: u32 = 16;
+/// Caller-owned error detail shared by both floating-point interfaces.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmExpmathErrorDetail {
+    /// Complete result code, including the C argument position.
+    pub code: i32,
+    /// Validity bits for numeric fields; always zero for this crate.
+    pub set: u32,
+    /// Expected count, or zero when unset.
+    pub expected: u64,
+    /// Found count, or zero when unset.
+    pub found: u64,
+    /// Error index, or zero when unset.
+    pub index: u64,
+    /// Expected value, or zero when unset.
+    pub expected_value: f64,
+    /// Found value, or zero when unset.
+    pub found_value: f64,
+    /// Core field name as NUL-terminated UTF-8, with zero-filled trailing bytes.
+    pub field: [c_char; 32],
+    /// Error reason as NUL-terminated UTF-8, with zero-filled trailing bytes.
+    pub reason: [c_char; 128],
+}
+const EMPTY_DETAIL: RmExpmathErrorDetail = RmExpmathErrorDetail {
+    code: 0,
+    set: 0,
+    expected: 0,
+    found: 0,
+    index: 0,
+    expected_value: 0.0,
+    found_value: 0.0,
+    field: [0; 32],
+    reason: [0; 128],
+};
+/// Small error carrier; expanded only when writing the caller's detail.
+#[derive(Clone, Copy, Debug)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+}
+/// Preserve the result code and the core error's field and reason.
+#[must_use]
+pub fn fault_of(e: &Error, inputs: &[&str]) -> Fault {
+    let (field, reason) = match e {
+        Error::InvalidInput { name, reason } => (*name, *reason),
+        Error::NoValue { reason } => ("", *reason),
+        _ => ("", ""),
+    };
+    Fault {
+        code: error_code(e, inputs),
+        field,
+        reason,
+    }
+}
+fn copy_text(output: &mut [c_char], text: &str) {
+    output.fill(0);
+    let mut len = text.len().min(output.len().saturating_sub(1));
+    while !text.is_char_boundary(len) {
+        len = len.saturating_sub(1);
+    }
+    for (slot, byte) in output.iter_mut().zip(text.bytes().take(len)) {
+        *slot = c_char::from_ne_bytes([byte]);
+    }
+}
+impl Fault {
+    /// Expand this fault into a zero-filled C detail with bounded UTF-8 texts.
+    #[must_use]
+    pub fn detail(&self) -> RmExpmathErrorDetail {
+        let mut detail = EMPTY_DETAIL;
+        detail.code = self.code;
+        copy_text(&mut detail.field, self.field);
+        copy_text(&mut detail.reason, self.reason);
+        detail
+    }
+}
 /// Constant code for PI.
 pub const RM_EXPMATH_CONSTANT_PI: i32 = 0;
 /// Constant code for E.
@@ -92,18 +178,34 @@ fn not_null<T>(name: &'static str, pointer: *const T) -> Result<(), Fail> {
         Ok(())
     }
 }
-fn finish(params: &[&str], body: impl FnOnce() -> Result<(), Fail>) -> i32 {
+fn run(params: &[&str], body: impl FnOnce() -> Result<(), Fail>) -> Result<(), Fault> {
     #[cfg(feature = "std")]
     let Ok(result) = std::panic::catch_unwind(core::panic::AssertUnwindSafe(body)) else {
-        return RM_EXPMATH_PANIC;
+        return Err(Fault {
+            code: RM_EXPMATH_PANIC,
+            field: "",
+            reason: "the library had an internal error",
+        });
     };
     #[cfg(not(feature = "std"))]
     let result = body();
     match result {
-        Ok(()) => RM_EXPMATH_OK,
-        Err(Fail::Null(name)) => code(RM_EXPMATH_NULL_POINTER, name, params),
-        Err(Fail::Core(e)) => error_code(&e, params),
+        Ok(()) => Ok(()),
+        Err(Fail::Null(name)) => Err(Fault {
+            code: code(RM_EXPMATH_NULL_POINTER, name, params),
+            field: name,
+            reason: "the pointer is null",
+        }),
+        Err(Fail::Core(e)) => Err(fault_of(&e, params)),
     }
+}
+fn finish(result: Result<(), Fault>, detail: *mut RmExpmathErrorDetail) -> i32 {
+    let value = result.map_or_else(|fault| fault.detail(), |()| EMPTY_DETAIL);
+    if !detail.is_null() {
+        // SAFETY: the C caller guarantees aligned, disjoint storage for one detail struct.
+        unsafe { detail.write(value) };
+    }
+    value.code
 }
 unsafe fn read<'a, T>(name: &'static str, ptr: *const T, len: usize) -> Result<&'a [T], Fail> {
     not_null(name, ptr)?;
@@ -132,12 +234,14 @@ macro_rules! export_single {
         /// Buffers and output values must not overlap, and their sizes must fit in `isize`.
         /// Null pointers are rejected, including for zero lengths. No concurrent access to outputs.
         /// Output buffers may contain a prefix after a core error; scalar outputs stay unchanged.
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument. Use one struct for each call in progress.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name($($param: ty!($ty, $t)),*) -> i32 {
-            finish(&[$(stringify!($param)),*], || {
+        pub unsafe extern "C" fn $name($($param: ty!($ty, $t)),*, detail: *mut RmExpmathErrorDetail) -> i32 {
+            finish(run(&[$(stringify!($param)),*], || {
                 // SAFETY: the exported caller contract is passed through to the boundary body.
                 unsafe { $body($($param),*) }
-            })
+            }), detail)
         }
     };
 }
@@ -371,12 +475,30 @@ mod tests {
     #[test]
     fn catches_panic() {
         let mut d = marked_detail();
-        check!(finish(run(&[], || { assert!(core::hint::black_box(false)); Ok(()) }), &raw mut d), 4);
+        check!(
+            finish(
+                run(&[], || {
+                    assert!(core::hint::black_box(false));
+                    Ok(())
+                }),
+                &raw mut d
+            ),
+            4
+        );
         assert_detail(&d, 4, "", "the library had an internal error");
     }
     fn marked_detail() -> RmExpmathErrorDetail {
-        RmExpmathErrorDetail { code: 99, set: 99, expected: 99, found: 99, index: 99,
-            expected_value: 99.0, found_value: 99.0, field: [99; 32], reason: [99; 128] }
+        RmExpmathErrorDetail {
+            code: 99,
+            set: 99,
+            expected: 99,
+            found: 99,
+            index: 99,
+            expected_value: 99.0,
+            found_value: 99.0,
+            field: [99; 32],
+            reason: [99; 128],
+        }
     }
     fn assert_text<const N: usize>(text: &[c_char; N], expected: &str) {
         let bytes = text.map(|c| c.to_ne_bytes()[0]);
@@ -386,8 +508,14 @@ mod tests {
         assert!(!tail.is_empty() && tail.iter().all(|b| *b == 0));
     }
     fn assert_detail(d: &RmExpmathErrorDetail, code: i32, field: &str, reason: &str) {
-        check!((d.code, d.set, d.expected, d.found, d.index), (code, 0, 0, 0, 0));
-        check!((d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0));
+        check!(
+            (d.code, d.set, d.expected, d.found, d.index),
+            (code, 0, 0, 0, 0)
+        );
+        check!(
+            (d.expected_value.to_bits(), d.found_value.to_bits()),
+            (0, 0)
+        );
         assert_text(&d.field, field);
         assert_text(&d.reason, reason);
     }
@@ -401,13 +529,30 @@ mod tests {
     fn detail_layout() {
         use core::mem::{offset_of, size_of};
         check!(size_of::<RmExpmathErrorDetail>(), 208);
-        check!([offset_of!(RmExpmathErrorDetail, code), offset_of!(RmExpmathErrorDetail, set),
-            offset_of!(RmExpmathErrorDetail, expected), offset_of!(RmExpmathErrorDetail, found),
-            offset_of!(RmExpmathErrorDetail, index), offset_of!(RmExpmathErrorDetail, expected_value),
-            offset_of!(RmExpmathErrorDetail, found_value), offset_of!(RmExpmathErrorDetail, field),
-            offset_of!(RmExpmathErrorDetail, reason)], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
-        check!([RM_EXPMATH_DETAIL_EXPECTED, RM_EXPMATH_DETAIL_FOUND, RM_EXPMATH_DETAIL_INDEX,
-            RM_EXPMATH_DETAIL_EXPECTED_VALUE, RM_EXPMATH_DETAIL_FOUND_VALUE], [1, 2, 4, 8, 16]);
+        check!(
+            [
+                offset_of!(RmExpmathErrorDetail, code),
+                offset_of!(RmExpmathErrorDetail, set),
+                offset_of!(RmExpmathErrorDetail, expected),
+                offset_of!(RmExpmathErrorDetail, found),
+                offset_of!(RmExpmathErrorDetail, index),
+                offset_of!(RmExpmathErrorDetail, expected_value),
+                offset_of!(RmExpmathErrorDetail, found_value),
+                offset_of!(RmExpmathErrorDetail, field),
+                offset_of!(RmExpmathErrorDetail, reason)
+            ],
+            [0, 4, 8, 16, 24, 32, 40, 48, 80]
+        );
+        check!(
+            [
+                RM_EXPMATH_DETAIL_EXPECTED,
+                RM_EXPMATH_DETAIL_FOUND,
+                RM_EXPMATH_DETAIL_INDEX,
+                RM_EXPMATH_DETAIL_EXPECTED_VALUE,
+                RM_EXPMATH_DETAIL_FOUND_VALUE
+            ],
+            [1, 2, 4, 8, 16]
+        );
     }
     macro_rules! float_details {
         ($test:ident, $t:ty, $constant:ident, $terms:ident, $value:ident) => {
@@ -416,7 +561,12 @@ mod tests {
                 let mut d = marked_detail();
                 let mut out: $t = 19.0;
                 check!(detailed!(d, $constant(12, &raw mut out)), 257);
-                assert_detail(&d, 257, "c", "must be 0 to 11 (an RM_EXPMATH_CONSTANT_* code)");
+                assert_detail(
+                    &d,
+                    257,
+                    "c",
+                    "must be 0 to 11 (an RM_EXPMATH_CONSTANT_* code)",
+                );
                 check!(call!($constant(12, &raw mut out)), 257);
                 check!(out.to_bits(), <$t>::from(19_u16).to_bits());
                 for (x, code, field, reason) in [
@@ -426,51 +576,148 @@ mod tests {
                     let mut buf = [91; 4];
                     let (mut n, mut complete) = (99, 99);
                     d = marked_detail();
-                    check!(detailed!(d, $terms(x, buf.as_mut_ptr(), 4, &raw mut n, &raw mut complete)), code);
+                    check!(
+                        detailed!(
+                            d,
+                            $terms(x, buf.as_mut_ptr(), 4, &raw mut n, &raw mut complete)
+                        ),
+                        code
+                    );
                     assert_detail(&d, code, field, reason);
-                    check!(call!($terms(x, buf.as_mut_ptr(), 4, &raw mut n, &raw mut complete)), code);
+                    check!(
+                        call!($terms(
+                            x,
+                            buf.as_mut_ptr(),
+                            4,
+                            &raw mut n,
+                            &raw mut complete
+                        )),
+                        code
+                    );
                     check!((n, complete, buf), (99, 99, [91; 4]));
                 }
                 let mut buf = [91; 4];
                 let mut complete = 99;
                 d = marked_detail();
-                check!(detailed!(d, $terms(1.0, buf.as_mut_ptr(), 4, null_mut(), &raw mut complete)), 1027);
+                check!(
+                    detailed!(
+                        d,
+                        $terms(1.0, buf.as_mut_ptr(), 4, null_mut(), &raw mut complete)
+                    ),
+                    1027
+                );
                 assert_detail(&d, 1027, "out_n", "the pointer is null");
-                check!(call!($terms(1.0, buf.as_mut_ptr(), 4, null_mut(), &raw mut complete)), 1027);
+                check!(
+                    call!($terms(
+                        1.0,
+                        buf.as_mut_ptr(),
+                        4,
+                        null_mut(),
+                        &raw mut complete
+                    )),
+                    1027
+                );
                 check!((complete, buf), (99, [91; 4]));
                 check!(detailed!(d, $constant(0, &raw mut out)), 0);
                 assert_detail(&d, 0, "", "");
                 d = marked_detail();
-                check!(detailed!(d, $value(buf.as_ptr(), 0, &raw mut out)), 0);
+                check!(detailed!(d, $value(buf.as_ptr(), 1, &raw mut out)), 0);
                 assert_detail(&d, 0, "", "");
             }
         };
     }
-    float_details!(f64_details, f64, rm_expmath_constant, rm_expmath_cf_terms, rm_expmath_cf_value);
-    float_details!(f32_details, f32, rm_expmath_constant_f32, rm_expmath_cf_terms_f32, rm_expmath_cf_value_f32);
+    float_details!(
+        f64_details,
+        f64,
+        rm_expmath_constant,
+        rm_expmath_cf_terms,
+        rm_expmath_cf_value
+    );
+    float_details!(
+        f32_details,
+        f32,
+        rm_expmath_constant_f32,
+        rm_expmath_cf_terms_f32,
+        rm_expmath_cf_value_f32
+    );
     #[test]
     fn integer_and_dd_details() {
         let mut d = marked_detail();
         let terms = [3, 7, 15, 1];
         let (mut p, mut q) = ([91; 4], [91; 3]);
-        check!(detailed!(d, rm_expmath_convergents(terms.as_ptr(), 4, p.as_mut_ptr(), 4, q.as_mut_ptr(), 3)), 1281);
+        check!(
+            detailed!(
+                d,
+                rm_expmath_convergents(terms.as_ptr(), 4, p.as_mut_ptr(), 4, q.as_mut_ptr(), 3)
+            ),
+            1281
+        );
         assert_detail(&d, 1281, "q", "must have one entry for each term");
-        check!(call!(rm_expmath_convergents(terms.as_ptr(), 4, p.as_mut_ptr(), 4, q.as_mut_ptr(), 3)), 1281);
+        check!(
+            call!(rm_expmath_convergents(
+                terms.as_ptr(),
+                4,
+                p.as_mut_ptr(),
+                4,
+                q.as_mut_ptr(),
+                3
+            )),
+            1281
+        );
         check!((p, q), ([91; 4], [91; 3]));
         let (mut hi, mut lo) = (19.0_f64, 19.0_f64);
         d = marked_detail();
-        check!(detailed!(d, rm_expmath_constant_dd(12, &raw mut hi, &raw mut lo)), 257);
-        assert_detail(&d, 257, "c", "must be 0 to 11 (an RM_EXPMATH_CONSTANT_* code)");
-        check!(call!(rm_expmath_constant_dd(12, &raw mut hi, &raw mut lo)), 257);
-        check!((hi.to_bits(), lo.to_bits()), (19.0_f64.to_bits(), 19.0_f64.to_bits()));
-        check!(detailed!(d, rm_expmath_constant_dd(0, &raw mut hi, &raw mut lo)), 0);
+        check!(
+            detailed!(d, rm_expmath_constant_dd(12, &raw mut hi, &raw mut lo)),
+            257
+        );
+        assert_detail(
+            &d,
+            257,
+            "c",
+            "must be 0 to 11 (an RM_EXPMATH_CONSTANT_* code)",
+        );
+        check!(
+            call!(rm_expmath_constant_dd(12, &raw mut hi, &raw mut lo)),
+            257
+        );
+        check!(
+            (hi.to_bits(), lo.to_bits()),
+            (19.0_f64.to_bits(), 19.0_f64.to_bits())
+        );
+        check!(
+            detailed!(d, rm_expmath_constant_dd(0, &raw mut hi, &raw mut lo)),
+            0
+        );
         assert_detail(&d, 0, "", "");
     }
     #[test]
     fn fault_text_and_numbers() {
-        assert_detail(&fault_of(&Error::InvalidInput { name: "tol", reason: "r" }, &["x", "tol"]).detail(), 513, "tol", "r");
-        assert_detail(&fault_of(&Error::NoValue { reason: "r" }, &[]).detail(), 2, "", "r");
-        for text in ["a".repeat(31), "a".repeat(32), "a".repeat(40), "a".repeat(30) + "é"] {
+        assert_detail(
+            &fault_of(
+                &Error::InvalidInput {
+                    name: "tol",
+                    reason: "r",
+                },
+                &["x", "tol"],
+            )
+            .detail(),
+            513,
+            "tol",
+            "r",
+        );
+        assert_detail(
+            &fault_of(&Error::NoValue { reason: "r" }, &[]).detail(),
+            2,
+            "",
+            "r",
+        );
+        for text in [
+            "a".repeat(31),
+            "a".repeat(32),
+            "a".repeat(40),
+            "a".repeat(30) + "é",
+        ] {
             let mut field = [99; 32];
             copy_text(&mut field, &text);
             let len = if text.ends_with('é') { 30 } else { 31 };
@@ -494,8 +741,20 @@ mod tests {
                         257 => detailed!(d, rm_expmath_constant(12, &raw mut out)),
                         515 => detailed!(d, rm_expmath_constant_f32(0, null_mut())),
                         771 => detailed!(d, rm_expmath_constant_dd(0, &raw mut out, null_mut())),
-                        _ => { let mut buf = [0; 4]; let mut complete = 99;
-                            detailed!(d, rm_expmath_cf_terms_f32(1.0, buf.as_mut_ptr(), 4, null_mut(), &raw mut complete)) }
+                        _ => {
+                            let mut buf = [0; 4];
+                            let mut complete = 99;
+                            detailed!(
+                                d,
+                                rm_expmath_cf_terms_f32(
+                                    1.0,
+                                    buf.as_mut_ptr(),
+                                    4,
+                                    null_mut(),
+                                    &raw mut complete
+                                )
+                            )
+                        }
                     };
                     check!(result, code);
                     check!(d.code, code);
@@ -504,5 +763,4 @@ mod tests {
             }
         });
     }
-
 }

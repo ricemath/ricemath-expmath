@@ -116,3 +116,12 @@ or the lint tables.
 | `tools/lint/` | Lint standard v1 (do not edit) |
 | `spec/` | One spec per function module |
 | `docs/` | Generated reports (made by rows) |
+
+## C library error details
+
+Fallible C functions take a caller-owned detail pointer last; null is allowed.
+`rm_expmath_error_kind`, `rm_expmath_error_kind_name` and `rm_expmath_version` have no detail argument.
+Use `Fault` for errors, `run` for error mapping and panic catching, and `finish` for the single detail write.
+Order: null checks, conversions, core call, successful outputs, detail write, return code.
+The code identifies the C argument position; `field` gives the core name.
+No number field is used: validity bits and numeric fields stay zero. No error state is stored between calls.
