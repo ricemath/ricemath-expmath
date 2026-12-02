@@ -77,8 +77,7 @@ func padeReplay[T Float](t *testing.T, file string, want int) {
 		t.Logf("%s %s: %+v", file, name, r)
 	}
 	if want == 101 {
-		require(t, counts["pade"].rows == 89 && counts["pade"].errorRows == 4 && counts["pade"].xRows == 85, counts)
-		require(t, counts["pade_eval"].rows == 12 && counts["pade_eval"].errorRows == 4, counts)
+		require(t, counts["pade"].rows == 89 && counts["pade"].errorRows == 4 && counts["pade"].xRows == 85 && counts["pade_eval"].rows == 12 && counts["pade_eval"].errorRows == 4, counts)
 	}
 }
 

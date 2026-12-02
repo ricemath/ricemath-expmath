@@ -13,7 +13,7 @@ func Pade[T Float](c []T, num []T, den []T, work []T) error {
 	if len(den) == 0 {
 		return &InvalidInputError{"den", "must not be empty"}
 	}
-	l, m := len(num)-1, len(den)-1
+	l, m, width := len(num)-1, len(den)-1, len(den)
 	maxInt := int(^uint(0) >> 1)
 	if len(num) > maxInt-m {
 		return &InvalidInputError{"c", "required length overflows"}
@@ -26,7 +26,6 @@ func Pade[T Float](c []T, num []T, den []T, work []T) error {
 	if slices.ContainsFunc(c, func(v T) bool { return !isFinite(v) }) {
 		return &InvalidInputError{"c", "must be finite"}
 	}
-	width := len(den)
 	if m > maxInt/width {
 		return &InvalidInputError{"work", "required length overflows"}
 	}
@@ -170,8 +169,7 @@ func seriesFill[T Float](f, out []T, method seriesMethod) error {
 	if slices.ContainsFunc(f, func(v T) bool { return !isFinite(v) }) {
 		return &InvalidInputError{"f", "must be finite"}
 	}
-	f0 := f[0]
-	if (method == seriesReciprocal && abs(f0) <= 0) || (method == seriesLogarithm && f0 <= 0) {
+	if (method == seriesReciprocal && abs(f[0]) <= 0) || (method == seriesLogarithm && f[0] <= 0) {
 		return &InvalidInputError{"f", "constant outside the series domain"}
 	}
 	for i := range out {
