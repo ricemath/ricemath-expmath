@@ -151,7 +151,8 @@ unsafe fn constant<T: Float>(c: i32, out: *mut T) -> Result<(), Fail> {
     not_null("out", out)?;
     let value = constants::constant(constant_of(c)?);
     // SAFETY: out was checked non-null and the caller guarantees writable storage.
-    Ok(unsafe { out.write(value) })
+    unsafe { out.write(value) };
+    Ok(())
 }
 unsafe fn constant_dd(c: i32, out_hi: *mut f64, out_lo: *mut f64) -> Result<(), Fail> {
     not_null("out_hi", out_hi)?;
@@ -160,7 +161,8 @@ unsafe fn constant_dd(c: i32, out_hi: *mut f64, out_lo: *mut f64) -> Result<(), 
     // SAFETY: out_hi was checked non-null and the caller guarantees writable storage.
     unsafe { out_hi.write(hi) };
     // SAFETY: out_lo was checked non-null and the caller guarantees disjoint writable storage.
-    Ok(unsafe { out_lo.write(lo) })
+    unsafe { out_lo.write(lo) };
+    Ok(())
 }
 unsafe fn cf_terms<T: Float>(
     x: T,
@@ -178,7 +180,8 @@ unsafe fn cf_terms<T: Float>(
     // SAFETY: out_n was checked and caller supplies disjoint writable storage.
     unsafe { out_n.write(n) };
     // SAFETY: out_complete was checked and caller supplies disjoint writable storage.
-    Ok(unsafe { out_complete.write(i32::from(complete)) })
+    unsafe { out_complete.write(i32::from(complete)) };
+    Ok(())
 }
 unsafe fn convergents(
     terms: *const i64,
@@ -206,7 +209,8 @@ unsafe fn cf_value<T: Float>(terms: *const i64, terms_len: usize, out: *mut T) -
     let terms = unsafe { read("terms", terms, terms_len)? };
     let value = contfrac::cf_value(terms)?;
     // SAFETY: out was checked and caller supplies writable storage.
-    Ok(unsafe { out.write(value) })
+    unsafe { out.write(value) };
+    Ok(())
 }
 export! { "Return a mathematical constant.", rm_expmath_constant, rm_expmath_constant_f32, constant, c: i32, out: num_out }
 export_single! { "Return a double-double constant.", rm_expmath_constant_dd, constant_dd, c: i32, out_hi: num_out, out_lo: num_out }
