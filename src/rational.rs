@@ -332,32 +332,18 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
 }
 
 fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let low = lo.div_euclid(ld);
-    let high = hi.div_euclid(hd);
-    if low < high {
-        let ceil = low + i128::from(lo.rem_euclid(ld) != 0);
-        let candidate = if lo < 0 && hi > 0 {
-            0
-        } else if high < 0 {
-            high
-        } else {
-            ceil
-        };
-        return output(candidate, 1);
+    let low_floor = lo.div_euclid(ld);
+    let high_floor = hi.div_euclid(hd);
+    if low_floor < high_floor {
+        let first = low_floor + i128::from(lo.rem_euclid(ld) != 0);
+        return output(if lo < 0 && hi > 0 { 0 } else if high_floor < 0 { high_floor } else { first }, 1);
     }
-    let lr = lo.rem_euclid(ld);
-    let hr = hi.rem_euclid(hd);
-    if lr == 0 {
-        return Err(no_value("open interval contains no integer"));
-    }
-    if hr == 0 {
-        return output(low + 1, 1);
-    }
-    let inner = simplest_positive_open(ld, lr, hd, hr)?;
-    output(
-        low * i128::from(inner.1) + i128::from(inner.0),
-        i128::from(inner.1),
-    )
+    let low_rem = lo.rem_euclid(ld);
+    let high_rem = hi.rem_euclid(hd);
+    if low_rem == 0 { return Err(no_value("open interval has no simplest fraction")); }
+    if high_rem == 0 { return output(low_floor + 1, 1); }
+    let inner = simplest_positive_open(hd, high_rem, ld, low_rem)?;
+    output(low_floor * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
 }
 
 fn simplest_positive_open(
