@@ -3,39 +3,16 @@ package expmath
 import (
 	"math"
 	"math/big"
-	"math/bits"
 )
 
 // binaryFraction returns v = p/2^s, reduced, within the Rust i128 range.
 func binaryFraction(v float64) (*big.Int, uint, bool) {
-	b := math.Float64bits(v)
-	biased := int((b >> 52) & 0x7ff)
-	m := b & ((1 << 52) - 1)
-	e := -1074
-	if biased != 0 {
-		m |= 1 << 52
-		e = biased - 1075
-	}
-	if m == 0 {
-		return new(big.Int), 0, true
-	}
-	tz := bits.TrailingZeros64(m)
-	m >>= uint(tz)
-	e += tz
-	p := new(big.Int).SetUint64(m)
-	if v < 0 {
-		p.Neg(p)
-	}
-	if e < 0 {
-		s := uint(-e)
-		return p, s, s <= 126
-	}
-	if e > 126 {
-		return nil, 0, false
-	}
-	p.Lsh(p, uint(e))
-	limit := new(big.Int).Lsh(big.NewInt(1), 127)
-	return p, 0, p.Cmp(limit) < 0 && p.Cmp(new(big.Int).Neg(limit)) >= 0
+ r := new(big.Rat).SetFloat64(v)
+ if r == nil { return nil, 0, false }
+ p := r.Num()
+ s := uint(r.Denom().BitLen()-1)
+ limit := new(big.Int).Lsh(big.NewInt(1), 127)
+ return p, s, s <= 126 && p.Cmp(limit) < 0 && p.Cmp(new(big.Int).Neg(limit)) >= 0
 }
 
 // CfTerms writes the dimensionless expansion x = [a0; a1, ...], exactly.
