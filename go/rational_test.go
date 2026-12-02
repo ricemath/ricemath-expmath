@@ -48,12 +48,13 @@ func rationalReplay[T Float](t *testing.T) {
 				got = fmt.Sprintf("%d/%d", p, q)
 			}
 			r.rows++
-			want := c[4]
+			want := "-"
 			pass := err == nil && got == c[3]
 			if strings.HasSuffix(file, "farey.tsv") {
 				want = choose(strings.HasPrefix(c[3], "error:"), "InvalidInput:"+strings.TrimPrefix(c[3], "error:"), "-")
-			} else if err == nil {
-				pass = checkValue[T](c, []any{p, q}, &r)
+			} else {
+				want = c[4]
+				pass = err == nil && checkValue[T](c, []any{p, q}, &r)
 			}
 			r.errorRows += choose(want != "-", 1, 0)
 			require(t, (want != "-" && errorMatches(want, err)) || (want == "-" && pass), c, p, q, got, err)
@@ -94,55 +95,33 @@ func TestSimplestBetweenIntervalAndSymmetry(t *testing.T) {
 
 // One table checks both APIs' values, tie rules, signed zero and validation order.
 func TestBestRationalRationalWithinKnownValuesTiesEndpointsAndInputOrder(t *testing.T) {
-	for _, v := range []struct {
+	for _, group := range [][]struct {
 		x, arg float64
 		within bool
 		p      int64
 		q      uint32
 		want   string
 	}{
-		{math.Pi, 113, false, 355, 113, ""},
-		{math.Pi, 7, false, 22, 7, ""},
-		{0, 1, false, 0, 1, ""},
-		{math.Copysign(0, -1), 1, false, 0, 1, ""},
-		{0, 1, true, 0, 1, ""},
-		{math.Copysign(0, -1), 1, true, 0, 1, ""},
-		{0.5, 1, false, 0, 1, ""},
-		{-1.5, 1, false, -2, 1, ""},
-		{0.25, 1, false, 0, 1, ""},
-		{0.25, 2, false, 0, 1, ""},
-		{-0.25, 2, false, 0, 1, ""},
-		{0x1p-30, 1 << 30, false, 1, 1 << 30, ""},
-		{1.5, 0.5, true, 1, 1, ""},
-		{-1.5, 0.5, true, -2, 1, ""},
-		{0.375, 0.125, true, 1, 2, ""},
-		{-0.375, 0.125, true, -1, 2, ""},
-		{0x1p-30, 0x1p-30, true, 0, 1, ""},
-		{-0x1p-30, 0x1p-30, true, 0, 1, ""},
-		{1.5, 0, false, 0, 0, "InvalidInput:max_den"},
-		{math.NaN(), 0, false, 0, 0, "InvalidInput:x"},
-		{math.SmallestNonzeroFloat64, 0, false, 0, 0, "InvalidInput:max_den"},
-		{0, 1<<31 + 1, false, 0, 0, "InvalidInput:max_den"},
-		{math.SmallestNonzeroFloat64, 1, false, 0, 0, "NoValue"},
-		{1 << 30, 1, false, 0, 0, "NoValue"},
-		{math.Inf(1), math.NaN(), true, 0, 0, "InvalidInput:x"},
-		{math.SmallestNonzeroFloat64, 0, true, 0, 0, "InvalidInput:tol"},
-		{math.SmallestNonzeroFloat64, -1, true, 0, 0, "InvalidInput:tol"},
-		{math.SmallestNonzeroFloat64, math.NaN(), true, 0, 0, "InvalidInput:tol"},
-		{math.SmallestNonzeroFloat64, math.Inf(1), true, 0, 0, "InvalidInput:tol"},
-		{math.SmallestNonzeroFloat64, math.SmallestNonzeroFloat64, true, 0, 0, "InvalidInput:tol"},
-		{math.SmallestNonzeroFloat64, 1, true, 0, 0, "NoValue"},
-		{1 << 30, 1, true, 0, 0, "NoValue"},
+		{{math.Pi, 113, false, 355, 113, ""}, {math.Pi, 7, false, 22, 7, ""}},
+		{{0, 1, false, 0, 1, ""}, {math.Copysign(0, -1), 1, false, 0, 1, ""}, {0, 1, true, 0, 1, ""}, {math.Copysign(0, -1), 1, true, 0, 1, ""}},
+		{{0.5, 1, false, 0, 1, ""}, {-1.5, 1, false, -2, 1, ""}, {0.25, 1, false, 0, 1, ""}, {0.25, 2, false, 0, 1, ""}, {-0.25, 2, false, 0, 1, ""}, {0x1p-30, 1 << 30, false, 1, 1 << 30, ""}},
+		{{1.5, 0.5, true, 1, 1, ""}, {-1.5, 0.5, true, -2, 1, ""}, {0.375, 0.125, true, 1, 2, ""}, {-0.375, 0.125, true, -1, 2, ""}, {0x1p-30, 0x1p-30, true, 0, 1, ""}, {-0x1p-30, 0x1p-30, true, 0, 1, ""}},
+		{{1.5, 0, false, 0, 0, "InvalidInput:max_den"}, {math.NaN(), 0, false, 0, 0, "InvalidInput:x"}, {math.SmallestNonzeroFloat64, 0, false, 0, 0, "InvalidInput:max_den"}, {0, 1<<31 + 1, false, 0, 0, "InvalidInput:max_den"}},
+		{{math.SmallestNonzeroFloat64, 1, false, 0, 0, "NoValue"}, {1 << 30, 1, false, 0, 0, "NoValue"}, {math.Inf(1), math.NaN(), true, 0, 0, "InvalidInput:x"}},
+		{{math.SmallestNonzeroFloat64, 0, true, 0, 0, "InvalidInput:tol"}, {math.SmallestNonzeroFloat64, -1, true, 0, 0, "InvalidInput:tol"}, {math.SmallestNonzeroFloat64, math.NaN(), true, 0, 0, "InvalidInput:tol"}, {math.SmallestNonzeroFloat64, math.Inf(1), true, 0, 0, "InvalidInput:tol"}, {math.SmallestNonzeroFloat64, math.SmallestNonzeroFloat64, true, 0, 0, "InvalidInput:tol"}},
+		{{math.SmallestNonzeroFloat64, 1, true, 0, 0, "NoValue"}, {1 << 30, 1, true, 0, 0, "NoValue"}},
 	} {
-		var p int64
-		var q uint32
-		var err error
-		if v.within {
-			p, q, err = RationalWithin(v.x, v.arg)
-		} else {
-			p, q, err = BestRational(v.x, uint32(v.arg))
+		for _, v := range group {
+			var p int64
+			var q uint32
+			var err error
+			if v.within {
+				p, q, err = RationalWithin(v.x, v.arg)
+			} else {
+				p, q, err = BestRational(v.x, uint32(v.arg))
+			}
+			require(t, (v.want != "" && errorMatches(v.want, err)) || (v.want == "" && err == nil && p == v.p && q == v.q), v, p, q, err)
 		}
-		require(t, (v.want != "" && errorMatches(v.want, err)) || (v.want == "" && err == nil && p == v.p && q == v.q), v, p, q, err)
 	}
 	p, q, err := BestRational(math.E, 1000)
 	require(t, err == nil, err)
@@ -153,29 +132,20 @@ func TestBestRationalRationalWithinKnownValuesTiesEndpointsAndInputOrder(t *test
 }
 
 func TestFareyNeighborsSimplestBetweenInvalidArgumentOrder(t *testing.T) {
-	for _, v := range []struct {
-		args []int64
-		name string
-	}{
-		{[]int64{0, 0, 0}, "q"},
-		{[]int64{2, 4, 4}, "p"},
-		{[]int64{1, 2, 1}, "n"},
-		{[]int64{math.MinInt64, 1, 0}, "p"},
-		{[]int64{1, 1, 1<<31 + 1}, "n"},
-		{[]int64{1, 0, 2, 0}, "q1"},
-		{[]int64{1, 2, 2, 0}, "q2"},
-		{[]int64{math.MaxInt64, 2, 2, 1}, "p1"},
-		{[]int64{2, 1, 1, 1}, "p2"},
-		{[]int64{0, 1, math.MinInt64, 1}, "p2"},
+	for name, inputs := range map[string][][]int64{
+		"q": {{0, 0, 0}}, "p": {{2, 4, 4}, {math.MinInt64, 1, 0}}, "n": {{1, 2, 1}, {1, 1, 1<<31 + 1}},
+		"q1": {{1, 0, 2, 0}}, "q2": {{1, 2, 2, 0}}, "p1": {{math.MaxInt64, 2, 2, 1}},
+		"p2": {{2, 1, 1, 1}, {0, 1, math.MinInt64, 1}},
 	} {
-		a := v.args
-		var err error
-		if len(a) == 3 {
-			_, _, _, _, err = FareyNeighbors(a[0], rationalTestU32(t, a[1]), rationalTestU32(t, a[2]))
-		} else {
-			_, _, err = SimplestBetween(a[0], rationalTestU32(t, a[1]), a[2], rationalTestU32(t, a[3]))
+		for _, a := range inputs {
+			var err error
+			if len(a) == 3 {
+				_, _, _, _, err = FareyNeighbors(a[0], rationalTestU32(t, a[1]), rationalTestU32(t, a[2]))
+			} else {
+				_, _, err = SimplestBetween(a[0], rationalTestU32(t, a[1]), a[2], rationalTestU32(t, a[3]))
+			}
+			require(t, errorMatches("InvalidInput:"+name, err), a, err)
 		}
-		require(t, errorMatches("InvalidInput:"+v.name, err), v, err)
 	}
 }
 
