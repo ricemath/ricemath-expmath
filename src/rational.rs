@@ -134,8 +134,7 @@ pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32)
     let q2 = i128::from(q2);
     let p1 = i128::from(p1);
     let p2 = i128::from(p2);
-    let den = q1 * q2;
-    simplest_between_cf(p1 * q2, den, p2 * q1, den)
+    simplest_between_cf(p1, q1, p2, q2)
 }
 
 fn gcd(mut a: i128, mut b: i128) -> i128 {
@@ -332,33 +331,23 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
 }
 
 fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let low_floor = lo.div_euclid(ld);
-    let high_floor = hi.div_euclid(hd);
-    if low_floor < high_floor {
-        let low_ceil = low_floor + i128::from(lo.rem_euclid(ld) != 0);
-        let integer = if lo < 0 && hi > 0 { 0 } else if high_floor < 0 { high_floor } else { low_ceil };
-        return output(integer, 1);
-    }
-    let low_rem = lo.rem_euclid(ld);
-    let high_rem = hi.rem_euclid(hd);
-    if low_rem == 0 { return Err(no_value("open interval contains no simplest fraction")); }
-    if high_rem == 0 { return output(low_floor + 1, 1); }
-    // Reciprocal interval is (ld/low_rem, hd/high_rem), in reversed order.
-    let inner = simplest_positive_open(ld * high_rem, low_rem * high_rem, hd * low_rem, low_rem * high_rem)?;
-    output(low_floor * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
-}
-
-fn simplest_positive_open(mut lo: i128, mut ld: i128, mut hi: i128, mut hd: i128) -> Result<(i64, u32), Error> {
+    let mut low_num = lo;
+    let mut low_den = ld;
+    let mut high_num = hi;
+    let mut high_den = hd;
     let (mut p0, mut q0, mut p1, mut q1) = (0_i128, 1_i128, 1_i128, 0_i128);
     loop {
-        let lf = lo.div_euclid(ld);
-        let hf = hi.div_euclid(hd);
-        if lf < hf { return output((lf + 1) * p1 + p0, (lf + 1) * q1 + q0); }
-        let lr = lo.rem_euclid(ld);
-        let hr = hi.rem_euclid(hd);
-        if lr == 0 { return output(lf * p1 + p0, lf * q1 + q0); }
+        let lf = low_num.div_euclid(low_den);
+        let hf = high_num.div_euclid(high_den);
+        if lf < hf {
+            let t = lf + 1;
+            return output(t * p1 + p0, t * q1 + q0);
+        }
+        let lr = low_num.rem_euclid(low_den);
+        let hr = high_num.rem_euclid(high_den);
+        if lr == 0 { return Err(no_value("open interval has no simplest fraction")); }
         if hr == 0 { return output((lf + 1) * p1 + p0, (lf + 1) * q1 + q0); }
         (p0, q0, p1, q1) = (p1, q1, lf * p1 + p0, lf * q1 + q0);
-        (lo, ld, hi, hd) = (hd * lr, hr * ld, ld * hr, lr * hd);
+        (low_num, low_den, high_num, high_den) = (high_den, hr, low_den, lr);
     }
 }
