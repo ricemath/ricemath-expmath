@@ -35,7 +35,7 @@ func TestCfTermsRoundTripAndDeterminant(t *testing.T) {
 		for k := 1; k < n; k++ {
 			d := new(big.Int).Mul(big.NewInt(p[k]), big.NewInt(q[k-1]))
 			d.Sub(d, new(big.Int).Mul(big.NewInt(p[k-1]), big.NewInt(q[k])))
-			want := choose(k%2 == 1, int64(1), int64(-1))
+			want := int64(2*(k%2) - 1)
 			require(t, !(d.Cmp(big.NewInt(want)) != 0), x, k, d)
 		}
 		v, err := CfValue[float64](terms)
