@@ -122,15 +122,15 @@ if __name__ == "__main__":
                 tiny = float(np.nextafter(t(0), t(1)))
                 overflow = ([1000.0] if kind == "exp" else
                             [tiny] if kind == "reciprocal" else [tiny, 1.0])
-                errors.append(("overflow", len(overflow), overflow, "no_value"))
-                if kind == "exp":
-                    errors.append(("later_overflow", 2, [1.0, float(np.finfo(t).max)], "no_value"))
-                else:
+                if kind != "exp":
                     errors.extend((label, 1, [v], "invalid:f") for label, v in (
                         ("zero", 0.0), ("negative_zero", -0.0),
                     ))
                     if kind == "log":
                         errors.append(("negative", 1, [-1.0], "invalid:f"))
+                errors.append(("overflow", len(overflow), overflow, "no_value"))
+                if kind == "exp":
+                    errors.append(("later_overflow", 2, [1.0, float(np.finfo(t).max)], "no_value"))
                 for case, n, f, error in errors:
                     args = ",".join(map(repr, [n, *f]))
                     rows.append(f"{fn}\t{case}\t{args}\t0\t{error}\t-\t-\t-\t-")
