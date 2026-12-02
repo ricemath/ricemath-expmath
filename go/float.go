@@ -1,3 +1,5 @@
+// Package expmath provides experimental mathematics.
+//
 // Exact floor, abs, copysign and round operations match libm, including float32.
 // Sqrt is correctly rounded (float32 is rounded after the float64 calculation).
 // Other transcendental wrappers use Go math algorithms rather than Rust libm;
@@ -21,6 +23,7 @@ func fmin[T Float](x, y T) T {
 	}
 	return y
 }
+
 func fmax[T Float](x, y T) T {
 	if x > y {
 		return x
@@ -43,14 +46,18 @@ func roundToI64[T Float](x T) (int64, bool) {
 	}
 	return int64(r), true
 }
-func floor[T Float](x T) T       { return T(math.Floor(float64(x))) }
-func abs[T Float](x T) T         { return T(math.Abs(float64(x))) }
-func round[T Float](x T) T       { return T(math.Round(float64(x))) }
-func sqrt[T Float](x T) T        { return T(math.Sqrt(float64(x))) }
-func cbrt[T Float](x T) T        { return T(math.Cbrt(float64(x))) }
-func exp[T Float](x T) T         { return T(math.Exp(float64(x))) }
-func exp_m1[T Float](x T) T      { return T(math.Expm1(float64(x))) }
-func ln[T Float](x T) T          { return T(math.Log(float64(x))) }
+func floor[T Float](x T) T { return T(math.Floor(float64(x))) }
+func abs[T Float](x T) T   { return T(math.Abs(float64(x))) }
+func round[T Float](x T) T { return T(math.Round(float64(x))) }
+func sqrt[T Float](x T) T  { return T(math.Sqrt(float64(x))) }
+func cbrt[T Float](x T) T  { return T(math.Cbrt(float64(x))) }
+func exp[T Float](x T) T   { return T(math.Exp(float64(x))) }
+
+//nolint:revive // Preserve the Rust Float method name for the port.
+func exp_m1[T Float](x T) T { return T(math.Expm1(float64(x))) }
+func ln[T Float](x T) T     { return T(math.Log(float64(x))) }
+
+//nolint:revive // Preserve the Rust Float method name for the port.
 func ln_1p[T Float](x T) T       { return T(math.Log1p(float64(x))) }
 func sin[T Float](x T) T         { return T(math.Sin(float64(x))) }
 func cos[T Float](x T) T         { return T(math.Cos(float64(x))) }
