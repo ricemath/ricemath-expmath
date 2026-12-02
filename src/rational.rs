@@ -129,27 +129,20 @@ fn bezout_right(p: i64, q: u32) -> (i128, i128) {
 }
 
 fn simplest_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let first = lo.div_euclid(ld) + 1;
-    let last = -(-hi).div_euclid(hd) - 1;
-    if first <= last {
-        let chosen = if first > 0 { first } else if last < 0 { last } else { 0 };
-        return output(chosen, 1);
+    let f = lo.div_euclid(ld);
+    let remainder = lo.rem_euclid(ld);
+    if remainder == 0 {
+        // lo is excluded: next branch lies above this integer unless interval spans another integer.
+        let next = f + 1;
+        if i128::from(next) * hd < hi { return output(next, 1); }
+        let (p, q) = simplest_open(hd, hi - f * hd, ld, remainder.max(1))?;
+        return output(f * i128::from(q) + i128::from(p), i128::from(q));
     }
-    simplest_closed(lo, ld, hi, hd)
-}
-
-fn simplest_closed(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let (mut p0, mut q0, mut p1, mut q1) = (0_i128, 1_i128, 1_i128, 0_i128);
-    let (mut lo, mut ld, mut hi, mut hd) = (lo, ld, hi, hd);
-    loop {
-        let f = lo.div_euclid(ld);
-        let rem = lo.rem_euclid(ld);
-        if rem == 0 { return output(f * p1 + p0, f * q1 + q0); }
-        let upper_floor = hi.div_euclid(hd);
-        if f < upper_floor { return output((f + 1) * p1 + p0, (f + 1) * q1 + q0); }
-        (p0, q0, p1, q1) = (p1, q1, f * p1 + p0, f * q1 + q0);
-        (lo, ld, hi, hd) = (hd, hi - f * hd, ld, rem);
+    if hi.div_euclid(hd) > f {
+        return output(f + 1, 1);
     }
+    let (p, q) = simplest_open(hd, hi - f * hd, ld, remainder)?;
+    output(f * i128::from(q) + i128::from(p), i128::from(q))
 }
 
 /// The upper magnitude bound, `2^30`, exactly representable in both float types.
@@ -312,4 +305,26 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
         i64::try_from(p).map_err(|_| no_value("numerator is outside i64"))?,
         u32::try_from(q).map_err(|_| no_value("denominator is outside u32"))?,
     ))
+}
+
+fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
+    // Find common continued-fraction prefix; strict intervals exclude endpoint rationals.
+    let (mut p0, mut q0, mut p1, mut q1) = (0_i128, 1_i128, 1_i128, 0_i128);
+    let (mut l, mut ld, mut h, mut hd) = (lo, ld, hi, hd);
+    loop {
+        let fl = l.div_euclid(ld);
+        let fh = h.div_euclid(hd);
+        if fl != fh {
+            let a = if h.rem_euclid(hd) == 0 { fh - 1 } else { fh };
+            return output(a * p1 + p0, a * q1 + q0);
+        }
+        let rem_l = l.rem_euclid(ld);
+        let rem_h = h.rem_euclid(hd);
+        if rem_l == 0 || rem_h == 0 {
+            let a = fl;
+            return output((a + 1) * p1 + p0, (a + 1) * q1 + q0);
+        }
+        (p0, q0, p1, q1) = (p1, q1, fl * p1 + p0, fl * q1 + q0);
+        (l, ld, h, hd) = (hd, rem_h, ld, rem_l);
+    }
 }
