@@ -2,8 +2,8 @@
 
 ## Status
 
-The pure Go package ports all 27 public mathematical functions in the current
-Rust API. Nothing is published; use a local clone.
+The pure Go package implements the 27 functions tracked by
+`TestEveryRustFunctionHasAGoFunction`. Nothing is published; use a local clone.
 
 | Go part | Contents | Status |
 |---|---|---|
