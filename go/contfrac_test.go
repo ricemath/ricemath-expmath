@@ -16,7 +16,7 @@ func TestReplayF64AndF32(t *testing.T) {
 
 func replayContfrac[T Float](t *testing.T, terms int) {
 	t.Helper()
-	reports := []report{replayTerms(t, CfTerms[T]), replayConvergents[T](t, Convergents), replayValue(t, CfValue[T])}
+	reports := []report{replay[T](t, "cf_terms", CfTerms[T]), replay[T](t, "convergents", Convergents), replay[T](t, "cf_value", CfValue[T])}
 	for i, r := range reports {
 		t.Logf("replay %d: %+v", i, r)
 	}
@@ -77,10 +77,10 @@ func TestCfTermsBinaryFractionsAndEdges(t *testing.T) {
 
 func TestReplayRejectsWrongValues(t *testing.T) {
 	for _, factor := range []float64{1 + 1e-6, 1 + 0x1p-40} {
-		_, failures := runReplay[float64]("cf_value", valueCase(func(a []int64) (float64, error) { v, e := CfValue[float64](a); return v * factor, e }))
+		_, failures := runReplay[float64]("cf_value", func(a []int64) (float64, error) { v, e := CfValue[float64](a); return v * factor, e })
 		require(t, strings.HasPrefix(failures, "failed rows"), "perturbation accepted", failures)
 	}
-	_, failures := runReplay[float64]("missing", valueCase(CfValue[float64]))
+	_, failures := runReplay[float64]("missing", CfValue[float64])
 	require(t, strings.Contains(failures, "no rows"), failures)
 }
 
@@ -94,5 +94,28 @@ func require(t *testing.T, ok bool, detail ...any) {
 	t.Helper()
 	if !ok {
 		t.Fatal(detail...)
+	}
+}
+
+func TestCfValueFloatHelpers(t *testing.T) {
+	checkFloatHelpers[float32](t)
+	checkFloatHelpers[float64](t)
+}
+
+func checkFloatHelpers[T Float](t *testing.T) {
+	t.Helper()
+	for _, c := range [][2]T{{floor(T(-1.5)), -2}, {abs(T(-2)), 2}, {round(T(-1.5)), -2}, {sqrt(T(4)), 2}, {cbrt(T(8)), 2}, {exp(T(0)), 1}, {expM1(T(0)), 0}, {ln(T(1)), 0}, {ln1p(T(0)), 0}, {sin(T(0)), 0}, {cos(T(0)), 1}, {tan(T(0)), 0}, {asin(T(0)), 0}, {acos(T(1)), 0}, {atan(T(0)), 0}, {sinh(T(0)), 0}, {cosh(T(0)), 1}, {tanh(T(0)), 0}, {asinh(T(0)), 0}, {atanh(T(0)), 0}} {
+		require(t, math.Float64bits(float64(c[0])) == math.Float64bits(float64(c[1])), c)
+	}
+	nan := fromF64[T](math.NaN())
+	require(t, isNaN(fmin(T(1, nan)) || fmin(nan, T(1)) != 1 || !isNaN(fmax(T(1), nan)) || fmax(nan, T(1)) != 1 || fmin(T(1), T(2)) != 1 || fmax(T(2), T(1)) != 2), "min/max NaN rule")
+	require(t, copysign(T(1, T(-1)) != -1 || hypot(T(3), T(4)) != 5 || atan2(T(0), T(1)) != 0), "binary wrappers")
+	for _, c := range []struct {
+		x    float64
+		want int64
+		ok   bool
+	}{{-1.5, -2, true}, {1.5, 2, true}, {-0x1p63, math.MinInt64, true}, {0x1p63, 0, false}, {math.Inf(1), 0, false}, {math.NaN(), 0, false}} {
+		v, ok := roundToI64(fromF64[T](c.x))
+		require(t, ok == c.ok && v == c.want, c, v, ok)
 	}
 }
