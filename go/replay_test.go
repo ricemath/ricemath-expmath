@@ -60,7 +60,7 @@ func integerText(s string) bool {
 }
 
 // checkValue preserves O: |y-o| <= k*eps*scale, exact bits at scale +0,
-// and X: |y-x| <= k*eps*scale + |x-o|. Integer rows require integer anyputs.
+// and X: |y-x| <= k*eps*scale + |x-o|. Integer rows require integer outputs.
 func checkValue[T Float](c replayCase, values []any, r *report) bool {
 	index, err := strconv.Atoi(c[3])
 	if err != nil || index < 0 || index >= len(values) {
@@ -68,8 +68,7 @@ func checkValue[T Float](c replayCase, values []any, r *report) bool {
 	}
 	got := values[index]
 	if integerText(c[5]) {
-		_, float := got.(float64)
-		return !float && fmt.Sprint(got) == c[5]
+		return fmt.Sprintf("%d", got) == c[5]
 	}
 	y, ok := got.(float64)
 	o, scale, k := number(c[5]), number(c[6]), number(c[7])
@@ -96,8 +95,7 @@ func runReplay[T Float](function string, f any) (report, string) {
 	if err != nil {
 		return r, err.Error()
 	}
-	failures := ""
-	last := ""
+	failures, last := "", ""
 	var values []any
 	var got error
 	for _, row := range all.Rows {
@@ -110,12 +108,8 @@ func runReplay[T Float](function string, f any) (report, string) {
 			values, got = callCase[T](f, c)
 			last = c[1]
 		}
-		pass := errorMatches(c[4], got)
-		if c[4] == "-" {
-			pass = got == nil && checkValue[T](c, values, &r)
-		} else {
-			r.errorRows++
-		}
+		r.errorRows += choose(c[4] != "-", 1, 0)
+		pass := (c[4] != "-" && errorMatches(c[4], got)) || (c[4] == "-" && got == nil && checkValue[T](c, values, &r))
 		if !pass {
 			failures += fmt.Sprintf("%v: got %v, error %v\n", c, values, got)
 		}
@@ -133,7 +127,7 @@ func replay[T Float](t *testing.T, name string, f any) report {
 	return r
 }
 
-// callCase adapts each buffer shape while preserving integer anyputs exactly.
+// callCase adapts each buffer shape while preserving integer outputs exactly.
 func callCase[T Float](f any, c replayCase) ([]any, error) {
 	args := c.arguments()
 	switch fn := f.(type) {
