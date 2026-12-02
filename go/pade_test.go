@@ -24,14 +24,13 @@ func padeCall[T Float](c replayCase) ([]any, error) {
 	switch c[0] {
 	case "pade":
 		l, m, w := int(args[0]), int(args[1]), int(args[2])
-		num, den := make([]T, l+1, l+m+2), make([]T, m+1)
+		num, den := make([]T, l+1), make([]T, m+1)
 		err = Pade(args[3:], num, den, make([]T, w))
-		values = append(num, den...)
+		values = slices.Concat(num, den)
 	case "pade_eval":
 		l, m := int(args[0]), int(args[1])
-		var value T
-		value, err = PadeEval(args[2:3+l], args[3+l:4+l+m], args[4+l+m])
-		values = []T{value}
+		value, e := PadeEval(args[2:3+l], args[3+l:4+l+m], args[4+l+m])
+		values, err = []T{value}, e
 	default:
 		values = make([]T, int(args[0]))
 		err = seriesFunction[T](c[0])(args[1:], values)

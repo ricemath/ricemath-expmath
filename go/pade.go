@@ -4,8 +4,7 @@ import "slices"
 
 // Pade builds P_L/Q_M with Q_M(0)=1 and Q_M*c-P_L=O(x^(L+M+1)).
 // Unitless, increasing powers; L=len(num)-1, M=len(den)-1; work needs M*(M+1).
-// Extra c and work entries are ignored.
-// InvalidInputError checks num, den, the used c prefix, then work, before writes.
+// InvalidInputError checks num, den, used c prefix, then work before writes; extra c/work ignored.
 // NoValueError reports singular systems or nonfinite coefficients; output may be partial.
 func Pade[T Float](c []T, num []T, den []T, work []T) error {
 	if len(num) == 0 {
@@ -59,10 +58,7 @@ func padeCoefficients[T Float](c, num, den, matrix []T, m, width int) error {
 		}
 		num[i] = s
 	}
-	if slices.ContainsFunc(num, func(v T) bool { return !isFinite(v) }) || slices.ContainsFunc(den, func(v T) bool { return !isFinite(v) }) {
-		return &NoValueError{"nonfinite output coefficient"}
-	}
-	return nil
+	return choose[error](slices.ContainsFunc(num, func(v T) bool { return !isFinite(v) }) || slices.ContainsFunc(den, func(v T) bool { return !isFinite(v) }), &NoValueError{"nonfinite output coefficient"}, nil)
 }
 
 func padeMatrix[T Float](c, matrix []T, l, m, width int) {
@@ -141,23 +137,19 @@ func padeHorner[T Float](c []T, x T) T {
 
 // SeriesReciprocal computes g=1/f: g_0=1/f_0, g_i=-sum(f_k*g_(i-k))/f_0 (k=1..i).
 // Unitless, increasing powers and summation order; extra f entries ignored.
-// InvalidInputError: out length 1..32, then enough finite used f, then nonzero f_0.
-// NoValueError: nonfinite output; output may be partial.
-func SeriesReciprocal[T Float](f []T, out []T) error {
-	return seriesCoefficients(f, out, seriesReciprocal)
-}
+// InvalidInputError checks out length 1..32, enough finite used f, then nonzero f_0;
+// NoValueError reports nonfinite output, which may be partial.
+func SeriesReciprocal[T Float](f []T, out []T) error { return seriesFill(f, out, seriesReciprocal) }
 
 // SeriesExp computes g=exp(f): g_0=exp(f_0), g_i=sum((k*f_k)*g_(i-k))/i (k=1..i).
-// Unitless, increasing powers and summation order; extra f entries ignored.
-// InvalidInputError checks out length 1..32, then sufficient finite used f.
-// NoValueError reports nonfinite output; output may be partial.
-func SeriesExp[T Float](f []T, out []T) error { return seriesCoefficients(f, out, seriesExponential) }
+// Unitless, increasing powers and summation order; ignores extra f entries.
+// InvalidInputError: out length 1..32, then enough finite used f. NoValueError: nonfinite (possibly partial) output.
+func SeriesExp[T Float](f []T, out []T) error { return seriesFill(f, out, seriesExponential) }
 
 // SeriesLog computes g=log(f): g_0=log(f_0), g_i=(f_i-sum(k*g_k*f_(i-k))/i)/f_0 (k=1..i-1).
-// Unitless, increasing powers and summation order; extra f entries ignored.
-// InvalidInputError: out length 1..32, then enough finite used f, then positive f_0.
-// NoValueError: nonfinite output; output may be partial.
-func SeriesLog[T Float](f []T, out []T) error { return seriesCoefficients(f, out, seriesLogarithm) }
+// Unitless, increasing powers and summation order; ignores extra f entries.
+// InvalidInputError: out length 1..32, enough finite used f, then positive f_0; NoValueError: nonfinite (possibly partial) output.
+func SeriesLog[T Float](f []T, out []T) error { return seriesFill(f, out, seriesLogarithm) }
 
 type seriesMethod uint8
 
@@ -167,7 +159,7 @@ const (
 	seriesLogarithm
 )
 
-func seriesCoefficients[T Float](f, out []T, method seriesMethod) error {
+func seriesFill[T Float](f, out []T, method seriesMethod) error {
 	if len(out) < 1 || len(out) > 32 {
 		return &InvalidInputError{"out", "length must be in 1..=32"}
 	}
@@ -211,7 +203,7 @@ func seriesCoefficient[T Float](f, out []T, i int, method seriesMethod) T {
 			sum += T(T(T(k)*out[k]) * f[i-k])
 		}
 		return (f[i] - T(sum/T(i))) / f[0]
-	default:
+	case seriesReciprocal:
 		if i == 0 {
 			return 1 / f[0]
 		}
@@ -220,4 +212,5 @@ func seriesCoefficient[T Float](f, out []T, i int, method seriesMethod) T {
 		}
 		return -sum / f[0]
 	}
+	return 0
 }
