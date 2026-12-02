@@ -331,23 +331,53 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
 }
 
 fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    let mut low_num = lo;
-    let mut low_den = ld;
-    let mut high_num = hi;
-    let mut high_den = hd;
+    let low_floor = lo.div_euclid(ld);
+    let high_floor = hi.div_euclid(hd);
+    if low_floor < high_floor {
+        let first = low_floor + i128::from(lo.rem_euclid(ld) != 0);
+        let value = if lo < 0 && hi > 0 {
+            0
+        } else if high_floor < 0 {
+            high_floor
+        } else {
+            first
+        };
+        return output(value, 1);
+    }
+    let lr = lo.rem_euclid(ld);
+    let hr = hi.rem_euclid(hd);
+    if lr == 0 {
+        return Err(no_value("open interval has no fraction"));
+    }
+    if hr == 0 {
+        return output(low_floor + 1, 1);
+    }
+    let inner = simplest_positive_open(hd, hr, ld, lr)?;
+    output(
+        low_floor * i128::from(inner.1) + i128::from(inner.0),
+        i128::from(inner.1),
+    )
+}
+
+fn simplest_positive_open(
+    mut lo: i128,
+    mut ld: i128,
+    mut hi: i128,
+    mut hd: i128,
+) -> Result<(i64, u32), Error> {
     let (mut p0, mut q0, mut p1, mut q1) = (0_i128, 1_i128, 1_i128, 0_i128);
     loop {
-        let lf = low_num.div_euclid(low_den);
-        let hf = high_num.div_euclid(high_den);
+        let lf = lo.div_euclid(ld);
+        let hf = hi.div_euclid(hd);
         if lf < hf {
-            let t = lf + 1;
-            return output(t * p1 + p0, t * q1 + q0);
+            return output((lf + 1) * p1 + p0, (lf + 1) * q1 + q0);
         }
-        let lr = low_num.rem_euclid(low_den);
-        let hr = high_num.rem_euclid(high_den);
-        if lr == 0 { return Err(no_value("open interval has no simplest fraction")); }
-        if hr == 0 { return output((lf + 1) * p1 + p0, (lf + 1) * q1 + q0); }
+        let lr = lo.rem_euclid(ld);
+        let hr = hi.rem_euclid(hd);
+        if lr == 0 {
+            return output(lf * p1 + p0, lf * q1 + q0);
+        }
         (p0, q0, p1, q1) = (p1, q1, lf * p1 + p0, lf * q1 + q0);
-        (low_num, low_den, high_num, high_den) = (high_den, hr, low_den, lr);
+        (lo, ld, hi, hd) = (hd, hr, ld, lr);
     }
 }
