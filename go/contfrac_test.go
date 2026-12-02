@@ -108,8 +108,8 @@ func checkFloatHelpers[T Float](t *testing.T) {
 		require(t, math.Float64bits(float64(c[0])) == math.Float64bits(float64(c[1])), c)
 	}
 	nan := fromF64[T](math.NaN())
-	require(t, isNaN(fmin(T(1, nan)) || fmin(nan, T(1)) != 1 || !isNaN(fmax(T(1), nan)) || fmax(nan, T(1)) != 1 || fmin(T(1), T(2)) != 1 || fmax(T(2), T(1)) != 2), "min/max NaN rule")
-	require(t, copysign(T(1, T(-1)) != -1 || hypot(T(3), T(4)) != 5 || atan2(T(0), T(1)) != 0), "binary wrappers")
+	require(t, isNaN(fmin(T(1), nan)) && fmin(nan, T(1)) == 1 && isNaN(fmax(T(1), nan)) && fmax(nan, T(1)) == 1 && fmin(T(1), T(2)) == 1 && fmax(T(2), T(1)) == 2, "min/max NaN rule")
+	require(t, copysign(T(1), T(-1)) == -1 && hypot(T(3), T(4)) == 5 && atan2(T(0), T(1)) == 0, "binary wrappers")
 	for _, c := range []struct {
 		x    float64
 		want int64
