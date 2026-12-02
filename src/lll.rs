@@ -545,8 +545,11 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
     )?;
     let mut rank = 0;
     for i in 0..cols {
-        if (0..rows).any(|j| rd(&m, ix(width, i, j)).is_ok_and(|v| v != 0)) {
-            rank += 1;
+        for j in 0..rows {
+            if rd(&m, ix(width, i, j))? != 0 {
+                rank += 1;
+                break;
+            }
         }
     }
     Ok((m, rank))
@@ -559,8 +562,7 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
 /// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
 /// entries of magnitude at most `2^20`. Supply at least `cols * cols` output entries.
 /// The first `d * cols` entries hold the basis; all remaining entries are zero.
-/// The Hermite form of `[A^T | I]` supplies the zero-left rows, including their canonical
-/// right parts. All arithmetic is checked and no allocation is performed.
+/// Uses the zero-left rows of the Hermite form of `[A^T | I]`, with checked arithmetic.
 ///
 /// # Errors
 ///
@@ -572,8 +574,7 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
 /// ```
 /// use ricemath_expmath::lll::integer_kernel;
 /// let mut k = [0; 4];
-/// let d = integer_kernel(&[2, 3], 2, &mut k).unwrap();
-/// assert_eq!(d, 1);
+/// assert_eq!(integer_kernel(&[2, 3], 2, &mut k), Ok(1));
 /// assert_eq!(2 * k[0] + 3 * k[1], 0);
 /// ```
 ///
@@ -604,9 +605,8 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 /// `a` is row-major with `cols` columns, at least one row, `rows + cols <= 8`, and
 /// entries of magnitude at most `2^20`. Supply `rows` entries of `b` with the same bound
 /// and at least `cols` entries of `x`; entries beyond `cols` are zeroed on success.
-/// The Hermite form `[H | U]` of `[A^T | I]` gives the solution by exact forward
-/// substitution at the pivots of `H`, followed by `x = z U`. Free coordinates of `z`
-/// are zero. Each equation is checked before returning. No allocation is performed.
+/// Uses `[H | U] = HNF([A^T | I])`, exact forward substitution at the pivots of `H`,
+/// then `x = z U` with free coordinates zero. Checks every equation and arithmetic step.
 ///
 /// # Errors
 ///
