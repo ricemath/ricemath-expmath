@@ -1,15 +1,18 @@
 """Generate series data using exact composition, SciPy matrices, and a rounding model."""
 
 import argparse
+import importlib
 import math
 import platform
 from fractions import Fraction
 from pathlib import Path
 
-import mpmath as mp
 import numpy as np
-import scipy
-from scipy import linalg
+
+# Oracle packages live in the separate oracle Python environment.
+mp = importlib.import_module("mpmath")
+scipy = importlib.import_module("scipy")
+linalg = importlib.import_module("scipy.linalg")
 
 
 def oracle(f: list[float], kind: str) -> list:
@@ -46,12 +49,12 @@ def oracle(f: list[float], kind: str) -> list:
 def model(f: list[float], kind: str, t: type) -> list:
     """Measure rounding in the prescribed recurrence, using numpy scalars throughout."""
     a = [t(v) for v in f]
-    first = {
-        "reciprocal": lambda: t(1) / a[0],
-        "exp": lambda: t(np.exp(a[0])),
-        "log": lambda: t(np.log(a[0])),
-    }
-    g = [first[kind]()]
+    if kind == "reciprocal":
+        g = [t(1) / a[0]]
+    elif kind == "exp":
+        g = [t(np.exp(a[0]))]
+    else:
+        g = [t(np.log(a[0]))]
     for i in range(1, len(f)):
         s = t(0)
         for k in range(1, i if kind == "log" else i + 1):
@@ -71,9 +74,9 @@ def model(f: list[float], kind: str, t: type) -> list:
     return g
 
 
-def cases() -> list[tuple[str, list[float]]]:
-    """Cover constants, mixed signs, nonbinary inputs, and the maximum length."""
-    return [
+def generate(t: type, date: str) -> str:
+    """Return a complete file; k is a power of two at least 16 and four model errors."""
+    cases = [
         (f"n{n}_c{c}", [c, *[((k % 5) - 2) / 10 for k in range(1, n)]])
         for n in (1, 8, 16)
         for c in (0.5, 1.0, 3.0)
@@ -82,43 +85,6 @@ def cases() -> list[tuple[str, list[float]]]:
         ("geometric", [1.0, -1.0, *[0.0] * 14]),
         ("zero_tail", [1.0, *[0.0] * 7]),
     ]
-
-
-def error_cases(kind: str, t: type) -> list[tuple[str, int, list[float], str]]:
-    """Generate invalid arguments and finite inputs whose result overflows."""
-    rows = [
-        ("empty_out", 0, [], "invalid:out"),
-        ("long_out", 33, [], "invalid:out"),
-        ("empty_f", 1, [], "invalid:f"),
-        ("short_f", 2, [1.0], "invalid:f"),
-        ("nan", 2, [1.0, math.nan], "invalid:f"),
-        ("infinity", 1, [math.inf], "invalid:f"),
-        ("negative_infinity", 1, [-math.inf], "invalid:f"),
-    ]
-    tiny = float(np.nextafter(t(0), t(1)))
-    if kind == "exp":
-        rows += [
-            ("overflow", 1, [1000.0], "no_value"),
-            ("later_overflow", 2, [1.0, float(np.finfo(t).max)], "no_value"),
-        ]
-    else:
-        rows += [
-            ("zero", 1, [0.0], "invalid:f"),
-            ("negative_zero", 1, [-0.0], "invalid:f"),
-        ]
-        rows += (
-            [("overflow", 1, [tiny], "no_value")]
-            if kind == "reciprocal"
-            else [
-                ("negative", 1, [-1.0], "invalid:f"),
-                ("overflow", 2, [tiny, 1.0], "no_value"),
-            ]
-        )
-    return rows
-
-
-def generate(t: type, date: str) -> str:
-    """Return a complete file; k is a power of two at least 16 and four model errors."""
     eps = float(np.finfo(t).eps)
     rows = [
         f"# tools/oracle/gen_series.py version 1.0; date {date}; precision 60 digits",
@@ -135,7 +101,7 @@ def generate(t: type, date: str) -> str:
     ]
     for kind in ("reciprocal", "exp", "log"):
         fn = f"series_{kind}"
-        for case, raw in cases():
+        for case, raw in cases:
             f = [float(t(v)) for v in raw]
             o, g = oracle(f, kind), model(f, kind, t)
             matrix = linalg.toeplitz(f, [f[0], *[0.0] * (len(f) - 1)])
@@ -176,22 +142,45 @@ def generate(t: type, date: str) -> str:
                         )
                     )
                 )
-        for case, n, f, error in error_cases(kind, t):
+        errors = [
+            ("empty_out", 0, [], "invalid:out"),
+            ("long_out", 33, [], "invalid:out"),
+            ("empty_f", 1, [], "invalid:f"),
+            ("short_f", 2, [1.0], "invalid:f"),
+            ("nan", 2, [1.0, math.nan], "invalid:f"),
+            ("infinity", 1, [math.inf], "invalid:f"),
+            ("negative_infinity", 1, [-math.inf], "invalid:f"),
+        ]
+        tiny = float(np.nextafter(t(0), t(1)))
+        if kind == "exp":
+            errors += [
+                ("overflow", 1, [1000.0], "no_value"),
+                ("later_overflow", 2, [1.0, float(np.finfo(t).max)], "no_value"),
+            ]
+        else:
+            errors += [
+                ("zero", 1, [0.0], "invalid:f"),
+                ("negative_zero", 1, [-0.0], "invalid:f"),
+            ]
+            errors += (
+                [("overflow", 1, [tiny], "no_value")]
+                if kind == "reciprocal"
+                else [
+                    ("negative", 1, [-1.0], "invalid:f"),
+                    ("overflow", 2, [tiny, 1.0], "no_value"),
+                ]
+            )
+        for case, n, f, error in errors:
             args = ",".join(map(repr, [n, *f]))
             rows.append(f"{fn}\t{case}\t{args}\t0\t{error}\t-\t-\t-\t-")
     return "\n".join(rows) + "\n"
 
 
-def main() -> None:
-    """Write only the two series data files."""
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.mp.dps = 60
     dest = Path(__file__).resolve().parents[2] / "tests" / "data"
-    for t, name in [(np.float64, "series.tsv"), (np.float32, "series_f32.tsv")]:
-        (dest / name).write_text(generate(t, args.date), encoding="utf-8")
-
-
-if __name__ == "__main__":
-    main()
+    with mp.workdps(60):
+        for t, name in ((np.float64, "series.tsv"), (np.float32, "series_f32.tsv")):
+            (dest / name).write_text(generate(t, args.date), encoding="utf-8")
