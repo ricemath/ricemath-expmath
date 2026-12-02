@@ -4,6 +4,7 @@ import argparse
 import itertools
 import math
 import sys
+from collections.abc import Iterator
 from fractions import Fraction
 from pathlib import Path
 
@@ -149,16 +150,9 @@ def error_rows() -> list[str]:
     return lines
 
 
-class Lcg:
-    """Deterministic fixture inputs, with a fixed seed."""
-
-    def __init__(self) -> None:
-        """Set the seed."""
-        self.state = 20261201
-    def randint(self, lo: int, hi: int) -> int:
-        """Return the next bounded input."""
-        self.state = (self.state * 6364136223846793005 + 1442695040888963407) % (1 << 64)
-        return lo + (self.state >> 20) % (hi - lo + 1)
+def randint(rng: Iterator[int], lo: int, hi: int) -> int:
+    """Return the next bounded fixture input from a deterministic integer stream."""
+    return lo + (next(rng) >> 20) % (hi - lo + 1)
 
 
 def main() -> None:
@@ -166,27 +160,31 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
     opt = parser.parse_args()
-    rng = Lcg()
+    rng = itertools.accumulate(itertools.repeat(0),
+        lambda s, _: (s * 6364136223846793005 + 1442695040888963407) % (1 << 64),
+        initial=20261201)
+    next(rng)
     cases = [("zero", [[0, 0], [0, 0]]), ("zero_scalar", [[0]]), ("scalar", [[-7]]),
              ("divisible", [[2, 4], [0, 6]]), ("dependent", [[2, 4, 6], [-1, -2, -3]]),
-             ("wide", [[rng.randint(-9, 9) for _ in range(7)]]),
+             ("wide", [[randint(rng, -9, 9) for _ in range(7)]]),
              ("tall", [[i - 3] for i in range(7)]), ("limit", [[LIM, -LIM], [0, LIM]]),
              ("skip_pivot", [[0, 0, 0], [0, 2, 3]]),
              ("inverse_growth", [[1, -LIM, 0, 0], [0, 1, -LIM, 0],
                                  [0, 0, 1, -LIM], [0, 0, 0, 1]])]
     for rows, cols in [(1, 1), (2, 2), (2, 4), (4, 2), (3, 3), (4, 4)]:
         cases.extend((f"random{rows}x{cols}_{i}",
-                      [[rng.randint(-8, 8) for _ in range(cols)] for _ in range(rows)])
+                      [[randint(rng, -8, 8) for _ in range(cols)] for _ in range(rows)])
                      for i in range(2))
-    cases.extend((f"overflow{i}", [[rng.randint(-LIM, LIM) for _ in range(4)] for _ in range(4)])
+    cases.extend((f"overflow{i}", [[randint(rng, -LIM, LIM) for _ in range(4)] for _ in range(4)])
                  for i in range(3))
     lines, overflows = [], 0
     for name, a in cases:
         cols = len(a[0])
-        x = [rng.randint(-2, 2) for _ in range(cols)]
+        x = [randint(rng, -2, 2) for _ in range(cols)]
         b = [sum(v * w for v, w in zip(row, x, strict=True)) for row in a]
         if any(abs(v) > LIM for v in b):
             b = [0] * len(a)
+        b = [0, 0, 0, LIM] if name == "inverse_growth" else b
         for solve in (False, True):
             for suffix, rhs in [("", b), ("_probe", [1] * len(a))] if solve else [("", b)]:
                 args = [cols, len(a), cols + 2 if solve else cols * cols + 2,
