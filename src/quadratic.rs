@@ -230,3 +230,99 @@ pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
     }
     pell_pair(x, y)
 }
+
+/// Primitive positive solutions of `x^2 - n*y^2 = c` up to the fundamental Pell denominator.
+/// # Usage
+/// Requires nonsquare `n >= 2` and `0 < c*c < n`. Returns the full solution count,
+/// writing the prefix that fits in `out`, by increasing `y`; unused slots stay unchanged.
+/// Each pair has `x, y >= 1` and coprime coordinates. Enumerates the convergents
+/// through [`pell`], using one period when even and two when odd.
+/// # Errors
+/// Checks `"n"` first, then `"c"`, returning [`Error::InvalidInput`]. A fundamental
+/// Pell solution outside `u64` gives [`Error::NoValue`], even for an empty output.
+/// # Examples
+/// ```
+/// use ricemath_expmath::quadratic::pell_general;
+/// let mut pairs = [(0, 0); 2];
+/// assert_eq!(pell_general(13, -3, &mut pairs), Ok(2));
+/// assert_eq!(pairs, [(7, 2), (137, 38)]);
+/// ```
+/// # See also
+/// [`pell_general_next`] advances a solution class; [`pell_negative`] solves `c = -1`.
+pub fn pell_general(n: u64, c: i64, out: &mut [(u64, u64)]) -> Result<usize, Error> {
+    check_general_n(n)?;
+    let magnitude = u128::from(c.unsigned_abs());
+    if c == 0 || magnitude * magnitude >= u128::from(n) {
+        return Err(invalid("c", "requires 0 < c*c < n"));
+    }
+    let fundamental = pell(n)?;
+    let (d, root) = (i128::from(n), i128::from(n.isqrt()));
+    let mut state = (0, 1);
+    let (mut p2, mut q2, mut p1, mut q1) = (0_u128, 1_u128, 1_u128, 0_u128);
+    let mut count = 0;
+    loop {
+        let (a, next) = quadratic_step(state, d, root);
+        let a = u128::try_from(a).map_err(|_| no_value("negative term"))?;
+        // All convergents are bounded by the already checked fundamental pair.
+        let (p, q) = (a * p1 + p2, a * q1 + q2);
+        let pair = pell_pair(p, q)?;
+        let pp = p.checked_mul(p);
+        let nqq = q.checked_mul(q).and_then(|v| v.checked_mul(u128::from(n)));
+        let (Some(pp), Some(nqq)) = (pp, nqq) else {
+            return Err(no_value("a residual is outside u128"));
+        };
+        if pp.abs_diff(nqq) == magnitude && (pp > nqq) == (c > 0) {
+            if let Some(slot) = out.get_mut(count) {
+                *slot = pair;
+            }
+            count += 1;
+        }
+        if pair == fundamental {
+            return Ok(count);
+        }
+        (p2, q2, p1, q1) = (p1, q1, p, q);
+        state = next;
+    }
+}
+
+/// Multiply `(x + y sqrt(n))` by the fundamental positive Pell unit.
+/// # Usage
+/// Returns `(x*x1 + n*y*y1, x*y1 + y*x1)` where `(x1, y1) = pell(n)`.
+/// For a positive solution of a generalized Pell equation this gives the next
+/// solution of its class, with the same residual and a larger denominator.
+/// The input residual and primitivity are not checked; `x = 0` is accepted.
+/// # Errors
+/// Checks nonsquare `n >= 2` (`"n"`), then `y > 0` (`"y"`), giving
+/// [`Error::InvalidInput`]. A fundamental solution or result outside `u64`
+/// gives [`Error::NoValue`].
+/// # Examples
+/// ```
+/// use ricemath_expmath::quadratic::pell_general_next;
+/// assert_eq!(pell_general_next(2, 1, 1), Ok((7, 5)));
+/// ```
+/// # See also
+/// [`pell_general`] lists primitive representatives; [`pell_nth`] gives Pell powers.
+pub fn pell_general_next(n: u64, x: u64, y: u64) -> Result<(u64, u64), Error> {
+    check_general_n(n)?;
+    if y == 0 {
+        return Err(invalid("y", "must be positive"));
+    }
+    let (x1, y1) = pell(n)?;
+    let (x, y, x1, y1) = (u128::from(x), u128::from(y), u128::from(x1), u128::from(y1));
+    let nx = u128::from(n)
+        .checked_mul(y)
+        .and_then(|v| v.checked_mul(y1))
+        .and_then(|v| x.checked_mul(x1).and_then(|w| v.checked_add(w)));
+    let ny = x.checked_mul(y1).and_then(|v| y.checked_mul(x1).and_then(|w| v.checked_add(w)));
+    match (nx, ny) {
+        (Some(nx), Some(ny)) => pell_pair(nx, ny),
+        _ => Err(no_value("a generalized Pell successor is outside u128")),
+    }
+}
+
+fn check_general_n(n: u64) -> Result<(), Error> {
+    if n < 2 || n.isqrt().pow(2) == n {
+        return Err(invalid("n", "must be nonsquare and at least two"));
+    }
+    Ok(())
+}
