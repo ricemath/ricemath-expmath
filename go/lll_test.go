@@ -1,0 +1,291 @@
+package expmath
+
+import (
+	"math"
+	"math/big"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
+)
+
+func latticeInts(s string) []int64 { return (replayCase{"", "", s}).ints(0) }
+
+func latticeCall(name, label string, args []int64) ([]int64, error) {
+	cols, a := int(args[0]), slices.Clone(args[1:])
+	n, err := 0, error(nil)
+	switch name {
+	case "lll_reduce":
+		var swaps uint32
+		swaps, err = LllReduce(a, cols)
+		n = int(swaps)
+	case "hermite_normal_form":
+		n, err = HermiteNormalForm(a, cols)
+	case "smith_normal_form":
+		rows := len(a) / max(cols, 1)
+		d := make([]int64, max(0, min(rows, cols)-choose(label == "diag_short", 1, 0)))
+		n, err = SmithNormalForm(a, cols, d)
+		a = d
+	default:
+		end := min(3+int(args[1])*cols, len(args))
+		a = make([]int64, int(args[2]))
+		for i := range a {
+			a[i] = 99
+		}
+		if name == "solve_integer" {
+			return a, SolveInteger(args[3:end], cols, args[end:], a)
+		}
+		n, err = IntegerKernel(args[3:end], cols, a)
+	}
+	return append([]int64{int64(n)}, a...), err
+}
+
+func TestLllReduceHermiteNormalFormSmithNormalFormIntegerKernelSolveIntegerReplay(t *testing.T) {
+	for _, file := range []string{"fixtures/cases.tsv", "fixtures/cases_f32.tsv", "data/kernel.tsv", "data/normal_forms.tsv"} {
+		latticeReplay(t, file)
+	}
+}
+
+func latticeReplay(t *testing.T, file string) {
+	t.Helper()
+	table, err := fixture.Read("../tests/" + file)
+	require(t, err == nil, err)
+	counts := map[string]report{"lll_reduce": {}, "hermite_normal_form": {}, "smith_normal_form": {}, "integer_kernel": {}, "solve_integer": {}}
+	for _, row := range table.Rows {
+		r, ok := counts[row[0]]
+		if !ok {
+			continue
+		}
+		args := latticeInts(row[2])
+		got, e := latticeCall(row[0], row[1], args)
+		r.rows++
+		expected := strings.Replace(row[choose(len(row) == 9, 4, 3)], "invalid:", "InvalidInput:", 1)
+		if expected != "-" {
+			require(t, errorMatches(choose(expected == "no_value", "NoValue", expected), e), row, e)
+			r.errorRows++
+		} else {
+			require(t, e == nil, row, e)
+			if len(row) == 9 {
+				require(t, checkValue[float64](replayCase(row), got, &r), row, got)
+			} else {
+				require(t, slices.Equal(got, latticeInts(row[4])), row, got)
+			}
+			if row[0] == "integer_kernel" {
+				kernelProperties(t, args, got)
+			}
+		}
+		counts[row[0]] = r
+	}
+	rows, errors := 0, 0
+	for _, r := range counts {
+		rows += r.rows
+		errors += r.errorRows
+	}
+	want := map[string][2]int{"fixtures/cases.tsv": {212, 8}, "fixtures/cases_f32.tsv": {212, 8}, "data/kernel.tsv": {98, 51}, "data/normal_forms.tsv": {91, 23}}[file]
+	require(t, rows == want[0] && errors == want[1], file, counts)
+	t.Logf("%s: %+v", file, counts)
+}
+
+// Accumulate exact residuals so integer overflow cannot hide a failed identity.
+func latticeProduct(a []int64, cols int, x []int64) []int64 {
+	out := make([]int64, len(a)/cols)
+	for i := range out {
+		sum := new(big.Int)
+		for j := range cols {
+			sum.Add(sum, new(big.Int).Mul(big.NewInt(a[i*cols+j]), big.NewInt(x[j])))
+		}
+		if !sum.IsInt64() {
+			panic("lattice property residual is outside int64")
+		}
+		out[i] = sum.Int64()
+	}
+	return out
+}
+
+func reverseLatticeRows(a []int64, cols int) []int64 {
+	out := slices.Clone(a)
+	for i := 0; i < len(a)/cols; i++ {
+		copy(out[i*cols:], a[len(a)-(i+1)*cols:len(a)-i*cols])
+	}
+	return out
+}
+
+func kernelProperties(t *testing.T, args, got []int64) {
+	t.Helper()
+	cols, rows, d := int(args[0]), int(args[1]), int(got[0])
+	a, k := args[3:3+rows*cols], got[1:]
+	for i := range d {
+		require(t, slices.Equal(latticeProduct(a, cols, k[i*cols:]), make([]int64, rows)), args, k)
+	}
+	require(t, !slices.ContainsFunc(k[d*cols:], func(v int64) bool { return v != 0 }), k)
+	other := make([]int64, len(k))
+	n, err := IntegerKernel(reverseLatticeRows(a, cols), cols, other)
+	require(t, err == nil && n == d && slices.Equal(k, other), args, k, other, err)
+	chosen := make([]int64, cols)
+	for j := range chosen {
+		chosen[j] = int64(j) - 2
+	}
+	b := latticeProduct(a, cols, chosen)
+	if slices.ContainsFunc(b, func(v int64) bool { return v < -1<<20 || v > 1<<20 }) {
+		return
+	}
+	x := make([]int64, cols+2)
+	err = SolveInteger(a, cols, b, x)
+	require(t, err == nil && slices.Equal(latticeProduct(a, cols, x), b) && x[cols] == 0 && x[cols+1] == 0, args, x, err)
+	for i := range d {
+		translated := slices.Clone(x[:cols])
+		for j := range translated {
+			translated[j] += k[i*cols+j]
+		}
+		require(t, slices.Equal(latticeProduct(a, cols, translated), b), translated)
+	}
+}
+
+// Independent Gram-Schmidt uses vectors sized to the input rather than fixed work arrays.
+func latticeGS(b []int64, dim int) ([][]float64, []float64) {
+	n := len(b) / dim
+	vs, norms := make([][]float64, n), make([]float64, n)
+	mu := make([][]float64, n)
+	for i := range n {
+		v := make([]float64, dim)
+		mu[i] = make([]float64, i)
+		for c := range dim {
+			v[c] = float64(b[i*dim+c])
+		}
+		for j := range i {
+			m := 0.0
+			for c := range dim {
+				m += float64(b[i*dim+c]) * vs[j][c]
+			}
+			m /= norms[j]
+			mu[i][j] = m
+			for c := range dim {
+				v[c] -= m * vs[j][c]
+			}
+		}
+		for _, x := range v {
+			norms[i] += x * x
+		}
+		vs[i] = v
+	}
+	return mu, norms
+}
+
+// Cofactor expansion in arbitrary precision checks determinants independently.
+func latticeDet(a []int64, n int) *big.Int {
+	if n == 1 {
+		return big.NewInt(a[0])
+	}
+	sum := new(big.Int)
+	for c := range n {
+		minor := slices.Clone(a[n:])
+		for r := n - 2; r >= 0; r-- {
+			minor = slices.Delete(minor, r*n+c, r*n+c+1)
+		}
+		term := new(big.Int).Mul(big.NewInt(a[c]), latticeDet(minor, n-1))
+		term.Mul(term, big.NewInt(int64(1-2*(c%2))))
+		sum.Add(sum, term)
+	}
+	return sum
+}
+
+func TestLllReduceRoutePReducedAndDet(t *testing.T) {
+	for _, a := range [][]int64{{1, 1, 1, -1, 0, 2, 3, 5, 7}, {201, 37, 1648, 297}} {
+		dim := choose(len(a) == 9, 3, 2)
+		before := latticeDet(a, dim)
+		before.Abs(before)
+		_, err := LllReduce(a, dim)
+		require(t, err == nil, err)
+		mu, norms := latticeGS(a, dim)
+		for k := 1; k < len(norms); k++ {
+			for _, m := range mu[k] {
+				require(t, math.Abs(m) <= 0.5+1e-9, a, m)
+			}
+			m := mu[k][k-1]
+			require(t, norms[k] >= (0.75-m*m)*norms[k-1], a, norms)
+		}
+		require(t, new(big.Int).Abs(latticeDet(a, dim)).Cmp(before) == 0, a)
+	}
+}
+
+func TestLllReduceRoutePIdentityAndIdempotent(t *testing.T) {
+	id := make([]int64, 16)
+	for i := range 4 {
+		id[i*5] = 1
+	}
+	for _, b := range [][]int64{id, {201, 37, 1648, 297}} {
+		dim := choose(len(b) == 16, 4, 2)
+		before := slices.Clone(b)
+		n, err := LllReduce(b, dim)
+		require(t, err == nil && (dim != 4 || n == 0 && slices.Equal(before, b)), b, err)
+		before = slices.Clone(b)
+		n, err = LllReduce(b, dim)
+		require(t, err == nil && n == 0 && slices.Equal(before, b), b, err)
+	}
+}
+
+// Fixture error rows exercise errors.As through the shared errorMatches helper.
+func TestLllReduceRoutePErrors(t *testing.T) {
+	for _, c := range []struct {
+		args []int64
+		want string
+	}{
+		{[]int64{2, 1, 2, 2, 4}, "NoValue"},
+		{[]int64{0, 1, 2}, "InvalidInput:dim"},
+		{[]int64{2, 1<<20 + 1, 0}, "InvalidInput:basis"},
+		{[]int64{9}, "InvalidInput:dim"},
+		{[]int64{1}, "InvalidInput:basis"},
+		{[]int64{2, 1, 2, 3}, "InvalidInput:basis"},
+		{[]int64{1, math.MinInt64}, "InvalidInput:basis"},
+	} {
+		_, err := latticeCall("lll_reduce", "", c.args)
+		require(t, errorMatches(c.want, err), c, err)
+	}
+}
+
+func latticeRandom(s *uint64) int64 {
+	*s = *s*6364136223846793005 + 1442695040888963407
+	return int64((*s>>33)%13) - 6
+}
+
+func TestHermiteNormalFormSmithNormalFormSquareNonsingularPivotsAndDiagonalGiveDet(t *testing.T) {
+	s, seen := uint64(7), 0
+	for _, shape := range [][2]int{{2, 2}, {3, 3}, {4, 4}, {5, 5}, {4, 3}, {2, 5}, {5, 4}} {
+		rows, cols := shape[0], shape[1]
+		for range 12 {
+			a := make([]int64, rows*cols)
+			for i := range a {
+				a[i] = latticeRandom(&s)
+			}
+			h, p := slices.Clone(a), reverseLatticeRows(a, cols)
+			rank, err := HermiteNormalForm(h, cols)
+			require(t, err == nil, err)
+			h2 := slices.Clone(h)
+			r, err := HermiteNormalForm(h2, cols)
+			require(t, err == nil && r == rank && slices.Equal(h, h2), h, h2, err)
+			r, err = HermiteNormalForm(p, cols)
+			require(t, err == nil && r == rank && slices.Equal(h, p), a, h, p, err)
+			if rows != cols {
+				continue
+			}
+			det := new(big.Int).Abs(latticeDet(a, cols))
+			if det.Sign() == 0 {
+				continue
+			}
+			seen++
+			require(t, rank == cols, h)
+			d := make([]int64, cols)
+			r, err = SmithNormalForm(a, cols, d)
+			require(t, err == nil && r == cols, d, err)
+			hp, dp := big.NewInt(1), big.NewInt(1)
+			for i, v := range d {
+				hp.Mul(hp, big.NewInt(h[i*cols+i]))
+				dp.Mul(dp, big.NewInt(v))
+				require(t, i == 0 || v%d[i-1] == 0, d)
+			}
+			require(t, hp.Cmp(det) == 0 && dp.Cmp(det) == 0, h, d, det)
+		}
+	}
+	require(t, seen >= 20, seen)
+}
