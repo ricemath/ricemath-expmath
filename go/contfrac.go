@@ -66,13 +66,9 @@ func checkTerms(terms []int64) error {
 
 func mulAddI64(a, b, c int64) (int64, error) {
 	p := new(big.Int).Mul(big.NewInt(a), big.NewInt(b))
-	if p.IsInt64() {
-		p.Add(p, big.NewInt(c))
-		if p.IsInt64() {
-			return p.Int64(), nil
-		}
-	}
-	return 0, &NoValueError{"an integer result is outside i64"}
+	fits := p.IsInt64()
+	p.Add(p, big.NewInt(c))
+	return p.Int64(), choose[error](fits && p.IsInt64(), nil, &NoValueError{"an integer result is outside i64"})
 }
 
 // Convergents writes dimensionless p_k/q_k with p_k = a_k*p_(k-1)+p_(k-2)
@@ -83,10 +79,10 @@ func Convergents(terms, p, q []int64) error {
 	if err := checkTerms(terms); err != nil {
 		return err
 	}
-	if len(p) != len(terms) {
+	switch {
+	case len(p) != len(terms):
 		return &InvalidInputError{"p", "must have one entry for each term"}
-	}
-	if len(q) != len(terms) {
+	case len(q) != len(terms):
 		return &InvalidInputError{"q", "must have one entry for each term"}
 	}
 	p2, q2, p1, q1 := int64(0), int64(1), int64(1), int64(0)
@@ -116,8 +112,5 @@ func CfValue[T Float](terms []int64) (T, error) {
 	for i := len(terms) - 2; i >= 0; i-- {
 		v = fromI64[T](terms[i]) + T(1)/v
 	}
-	if !isFinite(v) {
-		return 0, &NoValueError{"the value is not finite"}
-	}
-	return v, nil
+	return v, choose[error](isFinite(v), nil, &NoValueError{"the value is not finite"})
 }
