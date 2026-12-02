@@ -47,23 +47,23 @@ func latticeCall(name, label string, args []int64) ([]int64, error) {
 }
 
 func TestLllReduceReplayF64AndF32(t *testing.T) {
-	latticeReplay[float64](t, "fixtures/cases.tsv")
-	latticeReplay[float32](t, "fixtures/cases_f32.tsv")
+	latticeReplay(t, "fixtures/cases.tsv")
+	latticeReplay(t, "fixtures/cases_f32.tsv")
 }
 
 func TestIntegerKernelSolveIntegerReplayEveryRow(t *testing.T) {
-	latticeReplay[float64](t, "data/kernel.tsv")
+	latticeReplay(t, "data/kernel.tsv")
 }
 
 func TestHermiteNormalFormSmithNormalFormReplayEveryRow(t *testing.T) {
-	latticeReplay[float64](t, "data/normal_forms.tsv")
+	latticeReplay(t, "data/normal_forms.tsv")
 }
 
-func latticeReplay[T Float](t *testing.T, file string) {
+func latticeReplay(t *testing.T, file string) {
 	t.Helper()
 	table, err := fixture.Read("../tests/" + file)
 	require(t, err == nil, err)
-	counts, properties := map[string]report{}, 0
+	counts := map[string]report{}
 	for _, row := range table.Rows {
 		if !slices.Contains([]string{"lll_reduce", "hermite_normal_form", "smith_normal_form", "integer_kernel", "solve_integer"}, row[0]) {
 			continue
@@ -83,13 +83,12 @@ func latticeReplay[T Float](t *testing.T, file string) {
 		} else {
 			require(t, e == nil, row, e)
 			if len(row) == 9 {
-				require(t, checkValue[T](c, got, &r), row, got)
+				require(t, checkValue[float64](c, got, &r), row, got)
 			} else {
 				require(t, slices.Equal(got, latticeInts(row[4])), row, got)
 			}
 			if row[0] == "integer_kernel" {
 				kernelProperties(t, args, got)
-				properties++
 			}
 		}
 		counts[row[0]] = r
@@ -100,12 +99,12 @@ func latticeReplay[T Float](t *testing.T, file string) {
 		require(t, len(table.Rows) == choose(strings.Contains(file, "kernel"), 98, 91), counts)
 	}
 	if strings.Contains(file, "kernel") {
-		require(t, properties >= 15, properties)
+		require(t, counts["integer_kernel"].rows-counts["integer_kernel"].errorRows >= 15, counts)
 	}
 	if strings.Contains(file, "normal_forms") {
 		require(t, counts["hermite_normal_form"].errorRows+counts["smith_normal_form"].errorRows >= 16, counts)
 	}
-	t.Logf("%s: %+v; kernel properties=%d", file, counts, properties)
+	t.Logf("%s: %+v", file, counts)
 }
 
 // Accumulate exact residuals so integer overflow cannot hide a failed identity.
@@ -175,19 +174,13 @@ func latticeGS(b []int64, dim int) ([][]float64, []float64) {
 			v[c] = float64(b[i*dim+c])
 		}
 		for j := range i {
-			m := 0.0
-			for c := range dim {
-				m += float64(b[i*dim+c]) * vs[j][c]
-			}
-			m /= norms[j]
+			m := latticeDot(b[i*dim:(i+1)*dim], vs[j]) / norms[j]
 			mu[i][j] = m
 			for c := range dim {
 				v[c] -= m * vs[j][c]
 			}
 		}
-		for _, x := range v {
-			norms[i] += x * x
-		}
+		norms[i] = latticeDot(v, v)
 		vs[i] = v
 	}
 	return mu, norms
@@ -242,17 +235,18 @@ func TestLllReduceRoutePIdentityAndIdempotent(t *testing.T) {
 	for i := range 4 {
 		id[i*5] = 1
 	}
-	before := slices.Clone(id)
-	swaps, err := LllReduce(id, 4)
-	require(t, err == nil && swaps == 0 && slices.Equal(id, before), id, err)
-	b := []int64{201, 37, 1648, 297}
-	_, err = LllReduce(b, 2)
-	require(t, err == nil, err)
-	before = slices.Clone(b)
-	swaps, err = LllReduce(b, 2)
-	require(t, err == nil && swaps == 0 && slices.Equal(b, before), b, err)
+	for _, b := range [][]int64{id, {201, 37, 1648, 297}} {
+		dim := choose(len(b) == 16, 4, 2)
+		before := slices.Clone(b)
+		n, err := LllReduce(b, dim)
+		require(t, err == nil && (dim != 4 || n == 0 && slices.Equal(before, b)), b, err)
+		before = slices.Clone(b)
+		n, err = LllReduce(b, dim)
+		require(t, err == nil && n == 0 && slices.Equal(before, b), b, err)
+	}
 }
 
+// Fixture error rows exercise errors.As through the shared errorMatches helper.
 func TestLllReduceRoutePErrors(t *testing.T) {
 	for _, c := range []struct {
 		args []int64
