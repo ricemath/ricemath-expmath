@@ -313,7 +313,9 @@ pub fn pell_general_next(n: u64, x: u64, y: u64) -> Result<(u64, u64), Error> {
         .checked_mul(y)
         .and_then(|v| v.checked_mul(y1))
         .and_then(|v| x.checked_mul(x1).and_then(|w| v.checked_add(w)));
-    let ny = x.checked_mul(y1).and_then(|v| y.checked_mul(x1).and_then(|w| v.checked_add(w)));
+    let ny = x
+        .checked_mul(y1)
+        .and_then(|v| y.checked_mul(x1).and_then(|w| v.checked_add(w)));
     match (nx, ny) {
         (Some(nx), Some(ny)) => pell_pair(nx, ny),
         _ => Err(no_value("a generalized Pell successor is outside u128")),
