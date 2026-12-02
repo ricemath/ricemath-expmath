@@ -124,25 +124,25 @@ def oracle(a: list[list[int]], b: list[int], solve: bool) -> list[int] | None:
 
 def fmt(v: list[int]) -> str:
     """Encode integer vector."""
-    return ','.join(map(str, v)) or '-'
+    return ",".join(map(str, v)) or "-"
 
 
 def main() -> None:
     """Generate deterministic cases and input-error rows."""
     parser = argparse.ArgumentParser()
-    parser.add_argument('--date', required=True)
+    parser.add_argument("--date", required=True)
     opt = parser.parse_args()
     rng = random.Random(20261201)
-    cases = [('zero', [[0, 0], [0, 0]]), ('zero_scalar', [[0]]), ('scalar', [[-7]]),
-             ('divisible', [[2, 4], [0, 6]]), ('dependent', [[2, 4, 6], [-1, -2, -3]]),
-             ('wide', [[rng.randint(-9, 9) for _ in range(7)]]),
-             ('tall', [[i - 3] for i in range(7)]), ('limit', [[LIM, -LIM], [0, LIM]]),
-             ('skip_pivot', [[0, 0, 0], [0, 2, 3]])]
+    cases = [("zero", [[0, 0], [0, 0]]), ("zero_scalar", [[0]]), ("scalar", [[-7]]),
+             ("divisible", [[2, 4], [0, 6]]), ("dependent", [[2, 4, 6], [-1, -2, -3]]),
+             ("wide", [[rng.randint(-9, 9) for _ in range(7)]]),
+             ("tall", [[i - 3] for i in range(7)]), ("limit", [[LIM, -LIM], [0, LIM]]),
+             ("skip_pivot", [[0, 0, 0], [0, 2, 3]])]
     for rows, cols in [(1, 1), (2, 2), (2, 4), (4, 2), (3, 3), (4, 4)]:
         for i in range(2):
-            cases.append((f'random{rows}x{cols}_{i}', [[rng.randint(-8, 8) for _ in range(cols)] for _ in range(rows)]))
+            cases.append((f"random{rows}x{cols}_{i}", [[rng.randint(-8, 8) for _ in range(cols)] for _ in range(rows)]))
     for i in range(3):
-        cases.append((f'overflow{i}', [[rng.randint(-LIM, LIM) for _ in range(4)] for _ in range(4)]))
+        cases.append((f"overflow{i}", [[rng.randint(-LIM, LIM) for _ in range(4)] for _ in range(4)]))
     lines, overflows = [], 0
     for name, a in cases:
         cols = len(a[0])
@@ -151,39 +151,39 @@ def main() -> None:
         if any(abs(v) > LIM for v in b):
             b = [0] * len(a)
         for solve in (False, True):
-            for suffix, rhs in [('', b), ('_probe', [1] * len(a))] if solve else [('', b)]:
+            for suffix, rhs in [("", b), ("_probe", [1] * len(a))] if solve else [("", b)]:
                 args = [cols, len(a), cols + 2 if solve else cols * cols + 2,
                         *(v for row in a for v in row), *(rhs if solve else [])]
                 try:
                     result = oracle(a, rhs, solve)
-                    error = '-' if result is not None else 'no_value'
+                    error = "-" if result is not None else "no_value"
                 except OverflowError:
-                    result, error = None, 'no_value'
+                    result, error = None, "no_value"
                     overflows += 1
-                fn = 'solve_integer' if solve else 'integer_kernel'
-                lines.append(f'{fn}\t{name}{suffix}\t{fmt(args)}\t{error}\t{fmt(result or [])}')
+                fn = "solve_integer" if solve else "integer_kernel"
+                lines.append(f"{fn}\t{name}{suffix}\t{fmt(args)}\t{error}\t{fmt(result or [])}")
     assert overflows
-    errors = [('cols0', [0, 0, 0], 'cols'), ('huge_cols', [(1 << 63) - 1, 0, 0], 'a'),
-              ('empty', [2, 0, 0], 'a'), ('shape', [2, 1, 0, 1], 'a'),
-              ('size', [4, 5, 0] + [0] * 20, 'a'),
-              ('entry', [1, 1, 0, LIM + 1], 'a'), ('min', [1, 1, 0, -(1 << 63)], 'a')]
-    for fn in ('integer_kernel', 'solve_integer'):
+    errors = [("cols0", [0, 0, 0], "cols"), ("huge_cols", [(1 << 63) - 1, 0, 0], "a"),
+              ("empty", [2, 0, 0], "a"), ("shape", [2, 1, 0, 1], "a"),
+              ("size", [4, 5, 0] + [0] * 20, "a"),
+              ("entry", [1, 1, 0, LIM + 1], "a"), ("min", [1, 1, 0, -(1 << 63)], "a")]
+    for fn in ("integer_kernel", "solve_integer"):
         for name, args, error in errors:
-            lines.append(f'{fn}\t{name}\t{fmt(args)}\tinvalid:{error}\t-')
-    for fn, name, args, error in [('integer_kernel', 'short', [2, 1, 3, 1, 2], 'kernel'),
-                                  ('solve_integer', 'b_short', [1, 1, 0, 1], 'b'),
-                                  ('solve_integer', 'b_big', [1, 1, 0, 1, LIM + 1], 'b'),
-                                  ('solve_integer', 'b_min', [1, 1, 0, 1, -(1 << 63)], 'b'),
-                                  ('solve_integer', 'x_short', [1, 1, 0, 1, 1], 'x')]:
-        lines.append(f'{fn}\t{name}\t{fmt(args)}\tinvalid:{error}\t-')
-    header = [f'# generator: gen_kernel.py 1.0; python {sys.version.split()[0]}; date {opt.date}',
-              '# precision: exact integers; mpmath/numpy/scipy: not used; tolerance: exact',
-              '# routes O: augmented HNF; X: Fraction rank, residuals, gcd of minors',
-              '# args: cols, rows, output length, A row-major, b (solver only); result: d then full kernel output, or full x',
-              'function\tcase\targs\terror\tresult']
-    Path('tests/data/kernel.tsv').write_text('\n'.join(header + lines) + '\n', encoding='utf-8')
-    print(f'wrote {len(lines)} rows; {overflows} overflows')
+            lines.append(f"{fn}\t{name}\t{fmt(args)}\tinvalid:{error}\t-")
+    for fn, name, args, error in [("integer_kernel", "short", [2, 1, 3, 1, 2], "kernel"),
+                                  ("solve_integer", "b_short", [1, 1, 0, 1], "b"),
+                                  ("solve_integer", "b_big", [1, 1, 0, 1, LIM + 1], "b"),
+                                  ("solve_integer", "b_min", [1, 1, 0, 1, -(1 << 63)], "b"),
+                                  ("solve_integer", "x_short", [1, 1, 0, 1, 1], "x")]:
+        lines.append(f"{fn}\t{name}\t{fmt(args)}\tinvalid:{error}\t-")
+    header = [f"# generator: gen_kernel.py 1.0; python {sys.version.split()[0]}; date {opt.date}",
+              "# precision: exact integers; mpmath/numpy/scipy: not used; tolerance: exact",
+              "# routes O: augmented HNF; X: Fraction rank, residuals, gcd of minors",
+              "# args: cols, rows, output length, A row-major, b (solver only); result: d then full kernel output, or full x",
+              "function\tcase\targs\terror\tresult"]
+    Path("tests/data/kernel.tsv").write_text("\n".join(header + lines) + "\n", encoding="utf-8")
+    print(f"wrote {len(lines)} rows; {overflows} overflows")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
