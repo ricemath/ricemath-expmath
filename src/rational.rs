@@ -96,7 +96,7 @@ pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32)
     let p1 = i128::from(p1);
     let p2 = i128::from(p2);
     let den = q1 * q2;
-    simplest_open(p1 * q2, den, p2 * q1, den)
+    simplest_between_cf(p1 * q2, den, p2 * q1, den)
 }
 
 fn gcd(mut a: i128, mut b: i128) -> i128 {
@@ -126,34 +126,6 @@ fn bezout_right(p: i64, q: u32) -> (i128, i128) {
     // Obtain q*c - p*d = 1 by applying left-neighbor construction to -p/q.
     let (a, b) = bezout_left(-p, q);
     (-a, b)
-}
-
-fn simplest_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    // An integer strictly inside the interval has denominator one.
-    let ceil_lo = lo.div_euclid(ld) + i128::from(lo.rem_euclid(ld) != 0);
-    let floor_hi = hi.div_euclid(hd);
-    if ceil_lo <= floor_hi {
-        let value = if ceil_lo <= 0 && floor_hi >= 0 {
-            0
-        } else if floor_hi < 0 {
-            floor_hi
-        } else {
-            ceil_lo
-        };
-        return output(value, 1);
-    }
-    if hi <= 0 {
-        let (p, q) = simplest_open(-hi, hd, -lo, ld)?;
-        return output(-i128::from(p), i128::from(q));
-    }
-    let fl = lo.div_euclid(ld);
-    let rl = lo.rem_euclid(ld);
-    let reciprocal = if rl == 0 {
-        output(hi.div_euclid(hd) - fl, 1)?
-    } else {
-        simplest_open(hd, hi.rem_euclid(hd), ld, rl)?
-    };
-    output(fl * i128::from(reciprocal.1) + i128::from(reciprocal.0), i128::from(reciprocal.1))
 }
 
 /// The upper magnitude bound, `2^30`, exactly representable in both float types.
@@ -319,25 +291,42 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
 }
 
 fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
-    // Find common continued-fraction prefix; strict intervals exclude endpoint rationals.
-    let (mut p0, mut q0, mut p1, mut q1) = (0_i128, 1_i128, 1_i128, 0_i128);
-    let (mut l, mut ld, mut h, mut hd) = (lo, ld, hi, hd);
-    loop {
-        let fl = l.div_euclid(ld);
-        let fh = h.div_euclid(hd);
-        if fl != fh {
-            if fl + 1 < fh || (fl + 1 == fh && h.rem_euclid(hd) != 0) {
-                return output((fl + 1) * p1 + p0, (fl + 1) * q1 + q0);
-            }
-            return output((2 * fl + 1) * p1 + p0, (2 * fl + 1) * q1 + q0);
-        }
-        let rem_l = l.rem_euclid(ld);
-        let rem_h = h.rem_euclid(hd);
-        if rem_l == 0 || rem_h == 0 {
-            let a = fl;
-            return output((a + 1) * p1 + p0, (a + 1) * q1 + q0);
-        }
-        (p0, q0, p1, q1) = (p1, q1, fl * p1 + p0, fl * q1 + q0);
-        (l, ld, h, hd) = (hd, rem_h, ld, rem_l);
+    let fl = lo.div_euclid(ld);
+    let fh = hi.div_euclid(hd);
+    if fl < fh {
+        let ceil_lo = fl + i128::from(lo.rem_euclid(ld) != 0);
+        let candidate = if ceil_lo <= 0 && fh >= 0 { 0 } else if fh < 0 { fh } else { ceil_lo };
+        return output(candidate, 1);
     }
+    let rl = lo.rem_euclid(ld);
+    let rh = hi.rem_euclid(hd);
+    if rl == 0 {
+        return output(fl, 1);
+    }
+    let reciprocal_hi = if rh == 0 { None } else { Some((hd, rh)) };
+    let lower = (hd, rh);
+    let reciprocal = match reciprocal_hi {
+        Some((n, d)) => simplest_positive_open(n, d, ld, rl)?,
+        None => simplest_positive_unbounded(lower.0, lower.1)?,
+    };
+    output(fl * i128::from(reciprocal.1) + i128::from(reciprocal.0), i128::from(reciprocal.1))
+}
+
+fn simplest_positive_unbounded(n: i128, d: i128) -> Result<(i64, u32), Error> {
+    output(n.div_euclid(d) + 1, 1)
+}
+
+fn simplest_positive_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
+    let fl = lo.div_euclid(ld);
+    let fh = hi.div_euclid(hd);
+    if fl < fh {
+        return output(fl + 1, 1);
+    }
+    let rl = lo.rem_euclid(ld);
+    let rh = hi.rem_euclid(hd);
+    if rl == 0 {
+        return output(fl + 1, 1);
+    }
+    let inner = if rh == 0 { simplest_positive_unbounded(hd, rh.max(1))? } else { simplest_positive_open(hd, rh, ld, rl)? };
+    output(fl * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
 }
