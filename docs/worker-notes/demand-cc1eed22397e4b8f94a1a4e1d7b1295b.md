@@ -5,3 +5,5 @@ Inspected the existing 500-line port and Rust tests; consolidating fixture adapt
 Focused race tests passed all 159 fixture rows and required properties; reducing test table scaffolding further. Go lint passed; its cache is read-only, so subsequent gate runs use a temporary cache.
 Stopped because the filesystem filled: command startup and file writes fail with no space left on device. The four Go files total 402 lines; the final consolidation and full gate remain blocked.
 Filesystem writes recovered; finishing the consolidation to 399 Go lines and running final focused tests and gate.
+Final focused race tests pass at 399 Go lines, with all 159 fixture rows logged and all requested property ports present. Rust, fixture, documentation and lint gate steps have passed; Go gate checks are running.
+Gate reached Go lint but staticcheck could not write its default cache; rerunning with XDG_CACHE_HOME inside the checkout as well as the temporary lint cache.
