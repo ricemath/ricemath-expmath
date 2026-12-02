@@ -72,7 +72,7 @@ fn replay_every_row() {
             ("-", Ok(v)) => assert_eq!(v, r.result, "{} {}", r.function, r.case),
             ("no_value", Err(Error::NoValue { .. })) => {}
             (e, Err(Error::InvalidInput { name, .. })) => {
-                assert_eq!(e, format!("invalid:{name}"), "{} {}", r.function, r.case)
+                assert_eq!(e, format!("invalid:{name}"), "{} {}", r.function, r.case);
             }
             (e, g) => panic!("{} {}: expected {e}, got {g:?}", r.function, r.case),
         }
