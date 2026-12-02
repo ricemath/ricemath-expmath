@@ -1,5 +1,6 @@
 # generator: tools/oracle/gen_pell_general.py 1.0; python 3.14.4; date 2026-12-01
-# precision: exact Python integers; no numerical packages used
+# mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1
+# precision: exact Python integers; numerical packages unused by these routes
 # O convergents; X exhaustive y <= y1 (offset elimination for large y1)
 # successors: exact multiplication and independent norm identity
 # all integer rows exact; scale=0, k=0; x absent after generator cross-check
