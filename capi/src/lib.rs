@@ -743,20 +743,20 @@ mod tests {
                         let x: [$t; 2] = [3.0, 4.0];
                         let (mut rel, mut expected, mut out) = ([91; 2], [91; 2], 91);
                         let result = ricemath_expmath::pslq::pslq(&x[..xl], max, 200, &mut expected[..rl]);
-                        check! { call!($pslq(x.as_ptr(), xl, max, 200, rel.as_mut_ptr(), rl, &raw mut out)), code };
+                        assert_eq!(call!($pslq(x.as_ptr(), xl, max, 200, rel.as_mut_ptr(), rl, &raw mut out)), code, "pslq core: {result:?}");
                         check! { (rel, out), (expected, result.unwrap_or(91)) };
                     }
                     for (len, code) in [(2, 0), (1, 1025)] {
                         let (mut coeffs, mut expected) = ([91; 2], [91; 2]);
                         let result = ricemath_expmath::identify::find_poly(<$t>::from_f64(0.75), 100, 1000, &mut expected[..len]);
-                        check! { call!($poly(0.75, 100, 1000, coeffs.as_mut_ptr(), len)), code };
+                        assert_eq!(call!($poly(0.75, 100, 1000, coeffs.as_mut_ptr(), len)), code, "find_poly core: {result:?}");
                         check! { result.is_ok(), code == 0 };
                         check! { coeffs, expected };
                     }
                     for (basis, len, code) in [(<$t>::PI, 2, 0), (<$t>::NAN, 2, 513), (<$t>::PI, 1, 1537)] {
                         let (mut coeffs, mut expected) = ([91; 2], [91; 2]);
                         let result = ricemath_expmath::identify::identify_linear(<$t>::PI, &[basis], 100, 1000, &mut expected[..len]);
-                        check! { call!($linear(<$t>::PI, [basis].as_ptr(), 1, 100, 1000, coeffs.as_mut_ptr(), len)), code };
+                        assert_eq!(call!($linear(<$t>::PI, [basis].as_ptr(), 1, 100, 1000, coeffs.as_mut_ptr(), len)), code, "identify_linear core: {result:?}");
                         check! { result.is_ok(), code == 0 };
                         check! { coeffs, expected };
                     }
