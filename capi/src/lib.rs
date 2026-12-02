@@ -450,6 +450,106 @@ mod tests {
             check! { (p, q), ([3, 22, 333, 355], [1, 7, 106, 113]) };
         }
     }
+    macro_rules! chain_tests {
+        ($module:ident, $t:ty, $best:ident, $within:ident, $pade:ident, $eval:ident, $pslq:ident, $poly:ident, $linear:ident) => {
+            mod $module {
+                use super::*;
+                #[test]
+                fn rationals() {
+                    for (x, bound, code) in [(<$t>::PI, 113, 0), (1.0, 0, 513), (1073741824.0, 10, 2)] {
+                        let (mut p, mut q) = (91, 91);
+                        let expected = ricemath_expmath::rational::best_rational(x, bound);
+                        check! { call!($best(x, bound, &raw mut p, &raw mut q)), code };
+                        check! { (p, q), expected.unwrap_or((91, 91)) };
+                    }
+                    for (tol, code) in [(0.125, 0), (0.0, 513)] {
+                        let (mut p, mut q) = (91, 91);
+                        let expected = ricemath_expmath::rational::rational_within(<$t>::from_f64(0.375), tol);
+                        check! { call!($within(0.375, tol, &raw mut p, &raw mut q)), code };
+                        check! { (p, q), expected.unwrap_or((91, 91)) };
+                    }
+                }
+                #[test]
+                fn approximants() {
+                    for (c, nl, wl, code) in [([1.0, 1.0], 1, 2, 0), ([1.0, 1.0], 1, 1, 1793), ([1.0, <$t>::NAN], 1, 2, 257), ([1.0, 1.0], 0, 2, 769)] {
+                        let (mut n, mut d, mut w) = ([<$t>::from(91_u16); 1], [91.0; 2], [91.0; 2]);
+                        let (mut en, mut ed, mut ew) = (n, d, w);
+                        let expected = ricemath_expmath::pade::pade(&c, &mut en[..nl], &mut ed, &mut ew[..wl]);
+                        check! { call!($pade(c.as_ptr(), 2, n.as_mut_ptr(), nl, d.as_mut_ptr(), 2, w.as_mut_ptr(), wl)), code };
+                        check! { expected.map_or_else(|e| error_code(&e, &["c", "c_len", "num", "num_len", "den", "den_len", "work"]), |()| 0), code };
+                        check! { (n.map(<$t>::to_bits), d.map(<$t>::to_bits), w.map(<$t>::to_bits)), (en.map(<$t>::to_bits), ed.map(<$t>::to_bits), ew.map(<$t>::to_bits)) };
+                    }
+                    for (num, den, x, code) in [(1.0, -1.0, 0.5, 0), (1.0, -1.0, 1.0, 2), (<$t>::INFINITY, -1.0, 0.5, 257), (1.0, <$t>::NAN, 0.5, 769), (1.0, -1.0, <$t>::NAN, 1281)] {
+                        let (n, d) = ([num], [1.0, den]);
+                        let mut out: $t = 91.0;
+                        let expected = ricemath_expmath::pade::pade_eval(&n, &d, x);
+                        check! { call!($eval(n.as_ptr(), 1, d.as_ptr(), 2, x, &raw mut out)), code };
+                        check! { out.to_bits(), expected.unwrap_or(91.0).to_bits() };
+                    }
+                    let (mut n, mut d, mut w) = ([91.0; 1], [91.0; 2], [91.0; 2]);
+                    let mut detail = marked_detail();
+                    check! { detailed!(detail, $pade([1.0, 1.0].as_ptr(), 2, n.as_mut_ptr(), 1, d.as_mut_ptr(), 2, w.as_mut_ptr(), 1)), 1793 };
+                    assert_detail(&detail, 1793, "work", "too short");
+                    check! { detailed!(detail, $eval([1.0].as_ptr(), 1, [1.0, -1.0].as_ptr(), 2, 1.0, n.as_mut_ptr())), 2 };
+                    assert_detail(&detail, 2, "", "zero or undefined denominator");
+                }
+                #[test]
+                fn relations() {
+                    for (xl, max, rl, code) in [(2, 100, 2, 0), (1, 100, 2, 257), (2, 0, 2, 769), (2, 100, 1, 1281)] {
+                        let x: [$t; 2] = [3.0, 4.0];
+                        let (mut rel, mut expected, mut out) = ([91; 2], [91; 2], 91);
+                        let result = ricemath_expmath::pslq::pslq(&x[..xl], max, 200, &mut expected[..rl]);
+                        check! { call!($pslq(x.as_ptr(), xl, max, 200, rel.as_mut_ptr(), rl, &raw mut out)), code };
+                        check! { (rel, out), (expected, result.unwrap_or(91)) };
+                    }
+                    for (len, code) in [(2, 0), (1, 1025)] {
+                        let (mut coeffs, mut expected) = ([91; 2], [91; 2]);
+                        let result = ricemath_expmath::identify::find_poly(<$t>::from_f64(0.75), 100, 1000, &mut expected[..len]);
+                        check! { call!($poly(0.75, 100, 1000, coeffs.as_mut_ptr(), len)), code };
+                        check! { result.is_ok(), code == 0 };
+                        check! { coeffs, expected };
+                    }
+                    for (basis, len, code) in [(<$t>::PI, 2, 0), (<$t>::NAN, 2, 513), (<$t>::PI, 1, 1537)] {
+                        let (mut coeffs, mut expected) = ([91; 2], [91; 2]);
+                        let result = ricemath_expmath::identify::identify_linear(<$t>::PI, &[basis], 100, 1000, &mut expected[..len]);
+                        check! { call!($linear(<$t>::PI, [basis].as_ptr(), 1, 100, 1000, coeffs.as_mut_ptr(), len)), code };
+                        check! { result.is_ok(), code == 0 };
+                        check! { coeffs, expected };
+                    }
+                }
+            }
+        };
+    }
+    chain_tests! { chain_f64, f64, rm_expmath_best_rational, rm_expmath_rational_within, rm_expmath_pade, rm_expmath_pade_eval, rm_expmath_pslq, rm_expmath_find_poly, rm_expmath_identify_linear }
+    chain_tests! { chain_f32, f32, rm_expmath_best_rational_f32, rm_expmath_rational_within_f32, rm_expmath_pade_f32, rm_expmath_pade_eval_f32, rm_expmath_pslq_f32, rm_expmath_find_poly_f32, rm_expmath_identify_linear_f32 }
+    #[test]
+    fn quadratic_and_lattice() {
+        for (n, len) in [(3, 4), (4, 4), (3, 0)] {
+            let (mut terms, mut expected, mut a0, mut period) = ([0; 4], [0; 4], 91, 91);
+            let result = ricemath_expmath::quadratic::sqrt_cf(n, &mut expected[..len]);
+            check! { call!(rm_expmath_sqrt_cf(n, terms.as_mut_ptr(), len, &raw mut a0, &raw mut period)), 0 };
+            check! { ((a0, period), terms), (result, expected) };
+        }
+        let (mut a0, mut period, mut detail) = (91, 91, marked_detail());
+        check! { detailed!(detail, rm_expmath_sqrt_cf(3, null_mut(), 0, &raw mut a0, &raw mut period)), 515 };
+        assert_detail(&detail, 515, "terms", "the pointer is null");
+        check! { call!(rm_expmath_sqrt_cf(3, null_mut(), 0, &raw mut a0, &raw mut period)), 515 };
+        check! { (a0, period), (91, 91) };
+        for (n, code) in [(3, 0), (4, 257), (661, 2)] {
+            let (mut x, mut y) = (91, 91);
+            check! { call!(rm_expmath_pell(n, &raw mut x, &raw mut y)), code };
+            check! { (x, y), ricemath_expmath::quadratic::pell(n).unwrap_or((91, 91)) };
+        }
+        let (mut x, mut y) = (91, 91);
+        check! { detailed!(detail, rm_expmath_pell(4, &raw mut x, &raw mut y)), 257 };
+        assert_detail(&detail, 257, "n", "must not be a perfect square");
+        for (dim, code) in [(2, 0), (0, 769)] {
+            let (mut basis, mut expected, mut out) = ([1, 0, 5, 1], [1, 0, 5, 1], 91);
+            let result = ricemath_expmath::lll::lll_reduce(&mut expected, dim);
+            check! { call!(rm_expmath_lll_reduce(basis.as_mut_ptr(), 4, dim, &raw mut out)), code };
+            check! { (basis, out), (expected, result.unwrap_or(91)) };
+        }
+    }
     #[test]
     fn codes_and_text() {
         check! { error_code( &Error::InvalidInput { name: "none", reason: "r" }, &["x"] ), 1 };
