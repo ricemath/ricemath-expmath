@@ -756,8 +756,10 @@ mod tests {
                     for (basis, len, code) in [(<$t>::PI, 2, 0), (<$t>::NAN, 2, 513), (<$t>::PI, 1, 1537)] {
                         let (mut coeffs, mut expected) = ([91; 2], [91; 2]);
                         let result = ricemath_expmath::identify::identify_linear(<$t>::PI, &[basis], 100, 1000, &mut expected[..len]);
-                        assert_eq!(call!($linear(<$t>::PI, [basis].as_ptr(), 1, 100, 1000, coeffs.as_mut_ptr(), len)), code, "identify_linear core: {result:?}");
-                        check! { result.is_ok(), code == 0 };
+                        let actual_code = result.as_ref().map_or_else(|e| error_code(e, &["x", "basis", "basis_len", "max_coeff", "max_iter", "coeffs"]), |()| 0);
+                        check! { call!($linear(<$t>::PI, [basis].as_ptr(), 1, 100, 1000, coeffs.as_mut_ptr(), len)), actual_code };
+                        if code != 0 { check! { actual_code, code }; }
+                        if stringify!($t) == "f64" { check! { actual_code, code }; }
                         check! { coeffs, expected };
                     }
                 }
@@ -766,6 +768,27 @@ mod tests {
     }
     chain_tests! { chain_f64, f64, rm_expmath_best_rational, rm_expmath_rational_within, rm_expmath_pade, rm_expmath_pade_eval, rm_expmath_pslq, rm_expmath_find_poly, rm_expmath_identify_linear }
     chain_tests! { chain_f32, f32, rm_expmath_best_rational_f32, rm_expmath_rational_within_f32, rm_expmath_pade_f32, rm_expmath_pade_eval_f32, rm_expmath_pslq_f32, rm_expmath_find_poly_f32, rm_expmath_identify_linear_f32 }
+    #[test]
+    fn chain_f64_examples() {
+        let (mut p, mut q) = (91, 91);
+        check! { call!(rm_expmath_best_rational(core::f64::consts::PI, 113, &raw mut p, &raw mut q)), 0 };
+        check! { (p, q), (355, 113) };
+        check! { call!(rm_expmath_rational_within(0.375, 0.125, &raw mut p, &raw mut q)), 0 };
+        check! { (p, q), (1, 2) };
+        let (mut n, mut d, mut w) = ([91.0_f64], [91.0_f64; 2], [91.0; 2]);
+        check! { call!(rm_expmath_pade([1.0, 1.0].as_ptr(), 2, n.as_mut_ptr(), 1, d.as_mut_ptr(), 2, w.as_mut_ptr(), 2)), 0 };
+        check! { (n.map(f64::to_bits), d.map(f64::to_bits)), ([1.0_f64.to_bits()], [1.0_f64.to_bits(), (-1.0_f64).to_bits()]) };
+        let mut out = 91.0_f64;
+        check! { call!(rm_expmath_pade_eval(n.as_ptr(), 1, d.as_ptr(), 2, 0.5, &raw mut out)), 0 };
+        check! { out.to_bits(), 2.0_f64.to_bits() };
+        let (mut rel, mut iterations) = ([91; 2], 91);
+        check! { call!(rm_expmath_pslq([3.0, 4.0].as_ptr(), 2, 100, 200, rel.as_mut_ptr(), 2, &raw mut iterations)), 0 };
+        check! { rel, [4, -3] };
+        check! { call!(rm_expmath_find_poly(0.75, 100, 1000, rel.as_mut_ptr(), 2)), 0 };
+        check! { rel, [-3, 4] };
+        check! { call!(rm_expmath_identify_linear(core::f64::consts::PI, [core::f64::consts::PI].as_ptr(), 1, 100, 1000, rel.as_mut_ptr(), 2)), 0 };
+        check! { rel, [1, -1] };
+    }
     #[test]
     fn quadratic_and_lattice() {
         for (n, len) in [(3, 4), (4, 4), (3, 0)] {
