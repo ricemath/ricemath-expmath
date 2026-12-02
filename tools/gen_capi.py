@@ -157,6 +157,17 @@ def exports(text: str, line: int, names: set[str]) -> list[str]:
     return output
 
 
+def fixed_function(signature: str, number: int, names: set[str]) -> tuple[str, str]:
+    """Validate a fixed function's actual Rust signature before declaring it."""
+    match = re.fullmatch(r'pub extern "C" fn (\w+)\((.*)\) -> (.+) \{', signature)
+    if not match or match[1] not in FIXED or match.groups()[1:] != FIXED[match[1]][:2]:
+        fail(number, signature)
+    name = match[1]
+    claim(name, names, number, signature)
+    _, _, result, args = FIXED[name]
+    return name, f"{result}{'' if result.endswith('*') else ' '}{name}({args});"
+
+
 def generate(source: str) -> str:
     """Read every supported ABI item and render the deterministic C header."""
     lines = source.split("#[cfg(test)]", 1)[0].splitlines()
@@ -191,13 +202,8 @@ def generate(source: str) -> str:
             declarations.extend(exports(text, number, names))
         elif text.strip() == "#[unsafe(no_mangle)]":
             signature = lines[index + 1] if index + 1 < len(lines) else ""
-            match = re.fullmatch(r'pub extern "C" fn (\w+)\((.*)\) -> (.+) \{', signature)
-            if not match or match[1] not in FIXED or match.groups()[1:] != FIXED[match[1]][:2]:
-                fail(number, text + " " + signature)
-            name = match[1]
-            claim(name, names, number, signature)
-            _, _, result, args = FIXED[name]
-            fixed[name] = f"{result}{'' if result.endswith('*') else ' '}{name}({args});"
+            name, declaration = fixed_function(signature, number, names)
+            fixed[name] = declaration
         index += 1
     if fixed.keys() != FIXED.keys() or macros != {"export", "export_single"} or not structs:
         fail(len(lines), "missing fixed function, export macro or error-detail struct")
