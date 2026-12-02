@@ -94,54 +94,20 @@ func (m *latticeMatrix) minEntry(from, col, end int) (int, int) {
 	return br, bc
 }
 
-// HermiteNormalForm writes dimensionless H = U A in row echelon form, returning rank.
-// Pivots are positive, entries above in [0,pivot). Errors: InvalidInput cols, then a shape/bounds; NoValue overflow.
-func HermiteNormalForm(a []int64, cols int) (int, error) {
-	rows, err := latticeShape(a, cols, false, false)
-	if err != nil {
-		return 0, err
-	}
-	m, row := latticeMatrix{a: a, cols: cols}, 0
-	for col := 0; col < cols && row < rows; col++ {
-		for m.err == nil {
-			p, _ := m.minEntry(row, col, col+1)
-			if p < 0 || m.err != nil {
-				break
-			}
-			m.axis(row, p, 0, false, true)
-			pv, clean := a[row*cols+col], true
-			for r := row + 1; r < rows && m.err == nil; r++ {
-				m.axis(r, row, m.quotient(a[r*cols+col], pv), false, false)
-				clean = clean && a[r*cols+col] == 0
-			}
-			if !clean || m.err != nil {
-				continue
-			}
-			if pv < 0 {
-				m.negateRow(row)
-			}
-			pv = m.magnitude(pv)
-			for r := 0; r < row && m.err == nil; r++ {
-				v := a[r*cols+col]
-				q := m.quotient(v, pv)
-				if v%pv < 0 {
-					q--
-				}
-				m.axis(r, row, q, false, false)
-			}
-			row++
+// HermiteNormalForm writes dimensionless H = U A, returning rank with positive pivots.
+// Errors: InvalidInput cols, then a shape/bounds; NoValue overflow.
+func HermiteNormalForm(a []int64, cols int) (int, error) { return latticeNormal(a, cols, nil, false) }
+
+func (m *latticeMatrix) clearCross(row, col int, smith bool) bool {
+	pv, clean := m.a[row*m.cols+col], true
+	for _, column := range []bool{false, true} {
+		if column && !smith {
 			break
 		}
-	}
-	return row, m.err
-}
-
-func (m *latticeMatrix) clearCross(t int) bool {
-	pv, clean := m.a[t*m.cols+t], true
-	for _, column := range []bool{false, true} {
+		t := choose(column, col, row)
 		count := choose(column, m.cols, len(m.a)/m.cols)
 		for i := t + 1; i < count && m.err == nil; i++ {
-			at := choose(column, t*m.cols+i, i*m.cols+t)
+			at := choose(column, row*m.cols+i, i*m.cols+col)
 			m.axis(i, t, m.quotient(m.a[at], pv), column, false)
 			clean = clean && m.a[at] == 0
 		}
@@ -163,47 +129,66 @@ func (m *latticeMatrix) badRow(t int) int {
 	return -1
 }
 
-// SmithNormalForm writes dimensionless invariant factors d_i > 0, d_i | d_(i+1),
-// Returns rank; a is work space. Errors: InvalidInput cols, a, diag shorter than min(rows,cols); NoValue overflow.
+// SmithNormalForm writes dimensionless factors d_i >= 0 with d_i | d_(i+1), returning rank.
+// Errors: InvalidInput cols, a, then short diag; NoValue overflow. The matrix is work space.
 func SmithNormalForm(a []int64, cols int, diag []int64) (int, error) {
+	return latticeNormal(a, cols, diag, true)
+}
+
+func latticeNormal(a []int64, cols int, diag []int64, smith bool) (int, error) {
 	rows, err := latticeShape(a, cols, false, false)
 	if err != nil {
 		return 0, err
 	}
-	size := min(rows, cols)
-	if len(diag) < size {
+	if smith && len(diag) < min(rows, cols) {
 		return 0, &InvalidInputError{"diag", "length must be at least min(rows, cols)"}
 	}
 	m, rank := latticeMatrix{a: a, cols: cols}, 0
-	for t := range size {
+	for col := 0; col < cols && rank < rows; col++ {
 		for m.err == nil {
-			r, c := m.minEntry(t, t, cols)
+			r, c := m.minEntry(rank, col, choose(smith, cols, col+1))
 			if r < 0 || m.err != nil {
 				break
 			}
-			m.axis(t, r, 0, false, true)
-			m.axis(t, c, 0, true, true)
-			if !m.clearCross(t) || m.err != nil {
+			m.axis(rank, r, 0, false, true)
+			if smith {
+				m.axis(col, c, 0, true, true)
+			}
+			if !m.clearCross(rank, col, smith) || m.err != nil {
 				continue
 			}
-			r = m.badRow(t)
-			if m.err != nil {
-				break
+			if smith {
+				r = m.badRow(rank)
+				if r >= 0 {
+					m.axis(rank, r, -1, false, false)
+					continue
+				}
+			} else {
+				m.finish(rank, col)
 			}
-			if r < 0 {
-				rank++
-				break
-			}
-			m.axis(t, r, -1, false, false)
+			rank++
+			break
 		}
 	}
-	for t := 0; t < size && m.err == nil; t++ {
-		v := m.magnitude(a[t*cols+t])
-		if m.err == nil {
-			diag[t] = v
+	if smith {
+		for t := 0; t < min(rows, cols) && m.err == nil; t++ {
+			diag[t] = m.magnitude(a[t*cols+t])
 		}
 	}
 	return rank, m.err
+}
+
+func (m *latticeMatrix) finish(row, col int) {
+	pv := m.a[row*m.cols+col]
+	if pv < 0 {
+		m.negateRow(row)
+	}
+	pv = m.magnitude(pv)
+	for r := 0; r < row && m.err == nil; r++ {
+		v := m.a[r*m.cols+col]
+		q := m.quotient(v, pv) - choose(v%pv < 0, int64(1), 0)
+		m.axis(r, row, q, false, false)
+	}
 }
 
 func latticeSystem(a []int64, cols, rows int) ([64]int64, int, error) {
