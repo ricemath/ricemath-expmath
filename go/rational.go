@@ -58,10 +58,10 @@ func SimplestBetween(p1 int64, q1 uint32, p2 int64, q2 uint32) (int64, uint32, e
 		return 0, 0, &InvalidInputError{"p2", "must define a larger endpoint and magnitude at most 2^31"}
 	}
 	if p2 <= 0 {
-		p, q, err := simplestOpen(big.NewInt(-p2), big.NewInt(int64(q2)), big.NewInt(-p1), big.NewInt(int64(q1)))
+		p, q, err := simplestInterval(big.NewInt(-p2), big.NewInt(int64(q2)), big.NewInt(-p1), big.NewInt(int64(q1)), true)
 		return -p, q, err
 	}
-	return simplestOpen(big.NewInt(p1), big.NewInt(int64(q1)), big.NewInt(p2), big.NewInt(int64(q2)))
+	return simplestInterval(big.NewInt(p1), big.NewInt(int64(q1)), big.NewInt(p2), big.NewInt(int64(q2)), true)
 }
 
 func ratAdd(a, b *big.Int) *big.Int { return new(big.Int).Add(a, b) }
@@ -82,28 +82,33 @@ func rationalOutput(p, q *big.Int) (int64, uint32, error) {
 	return p.Int64(), uint32(den), nil
 }
 
-// simplestOpen descends by reciprocal until a strict interior integer occurs.
-func simplestOpen(lo, ld, hi, hd *big.Int) (int64, uint32, error) {
+// simplestInterval builds convergents until an interior (or closed endpoint) integer occurs.
+func simplestInterval(lo, ld, hi, hd *big.Int, open bool) (int64, uint32, error) {
 	one := big.NewInt(1)
 	p0, q0, p1, q1 := big.NewInt(0), big.NewInt(1), big.NewInt(1), big.NewInt(0)
 	for {
 		f := ratDiv(lo, ld)
-		first := ratAdd(f, one)
-		if hd.Sign() == 0 {
-			return rationalOutput(ratAdd(ratMul(first, p1), p0), ratAdd(ratMul(first, q1), q0))
+		remainder := ratMod(lo, ld)
+		first := f
+		if open || remainder.Sign() != 0 {
+			first = ratAdd(f, one)
 		}
-		last := ratDiv(hi, hd)
-		if ratMod(hi, hd).Sign() == 0 {
-			last = ratSub(last, one)
-		}
-		if first.Cmp(last) <= 0 {
-			if first.Sign() <= 0 && last.Sign() >= 0 {
+		terminal := hd.Sign() == 0
+		if !terminal {
+			last := ratDiv(hi, hd)
+			if open && ratMod(hi, hd).Sign() == 0 {
+				last = ratSub(last, one)
+			}
+			terminal = first.Cmp(last) <= 0
+			if open && first.Sign() <= 0 && last.Sign() >= 0 {
 				first = big.NewInt(0)
 			}
+		}
+		if terminal {
 			return rationalOutput(ratAdd(ratMul(first, p1), p0), ratAdd(ratMul(first, q1), q0))
 		}
 		p0, q0, p1, q1 = p1, q1, ratAdd(ratMul(f, p1), p0), ratAdd(ratMul(f, q1), q0)
-		lo, ld, hi, hd = hd, ratSub(hi, ratMul(f, hd)), ld, ratSub(lo, ratMul(f, ld))
+		lo, ld, hi, hd = hd, ratSub(hi, ratMul(f, hd)), ld, remainder
 	}
 }
 
@@ -204,23 +209,6 @@ func RationalWithin[T Float](x, tol T) (int64, uint32, error) {
 		}
 		return rationalOutput(nearest, big.NewInt(1))
 	}
-	return simplestClosed(lo, d, hi, d)
+	return simplestInterval(lo, d, hi, d, false)
 }
 
-func simplestClosed(lo, ld, hi, hd *big.Int) (int64, uint32, error) {
-	p0, q0, p1, q1 := big.NewInt(0), big.NewInt(1), big.NewInt(1), big.NewInt(0)
-	for {
-		f := ratDiv(lo, ld)
-		remainder := ratMod(lo, ld)
-		terminal := remainder.Sign() == 0
-		if !terminal && f.Cmp(ratDiv(hi, hd)) < 0 {
-			f = ratAdd(f, big.NewInt(1))
-			terminal = true
-		}
-		if terminal {
-			return rationalOutput(ratAdd(ratMul(f, p1), p0), ratAdd(ratMul(f, q1), q0))
-		}
-		p0, q0, p1, q1 = p1, q1, ratAdd(ratMul(f, p1), p0), ratAdd(ratMul(f, q1), q0)
-		lo, ld, hi, hd = hd, ratSub(hi, ratMul(f, hd)), ld, remainder
-	}
-}
