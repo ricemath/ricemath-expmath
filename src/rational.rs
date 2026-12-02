@@ -332,6 +332,13 @@ fn output(p: i128, q: i128) -> Result<(i64, u32), Error> {
 }
 
 fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
+    let common = ld * hd;
+    let low = lo * hd;
+    let high = hi * ld;
+    simplest_open(low, common, high, common)
+}
+
+fn simplest_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
     let lower = lo.div_euclid(ld);
     let upper = hi.div_euclid(hd);
     if lower < upper {
@@ -345,17 +352,15 @@ fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u
         };
         return output(candidate, 1);
     }
-    if lo == lower * ld {
-        return Err(no_value("open interval contains no integer"));
+    let lower_rem = lo.rem_euclid(ld);
+    let upper_rem = hi.rem_euclid(hd);
+    if lower_rem == 0 {
+        return output(lower, 1);
     }
-    let lower_rem = lo - lower * ld;
-    let upper_rem = hi - lower * hd;
-    let inner = if upper_rem == 0 {
-        // The upper endpoint is an integer. Its predecessor is the simplest interior integer.
-        output(lower + 1, 1)?
-    } else {
-        simplest_positive_open(hd, upper_rem, ld, lower_rem)?
-    };
+    if upper_rem == 0 {
+        return output(lower + 1, 1);
+    }
+    let inner = simplest_positive_open(ld * hd, ld * upper_rem, ld * hd, hd * lower_rem)?;
     output(
         lower * i128::from(inner.1) + i128::from(inner.0),
         i128::from(inner.1),
@@ -381,6 +386,6 @@ fn simplest_positive_open(
             return output(fl * p1 + p0, fl * q1 + q0);
         }
         (p0, q0, p1, q1) = (p1, q1, fl * p1 + p0, fl * q1 + q0);
-        (lo, ld, hi, hd) = (hd, hr, ld, lr);
+        (lo, ld, hi, hd) = (hd * lr, hr * ld, ld * hr, lr * hd);
     }
 }
