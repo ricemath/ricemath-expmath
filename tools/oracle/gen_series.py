@@ -120,7 +120,8 @@ if __name__ == "__main__":
                     ("negative_infinity", 1, [-math.inf], "invalid:f"),
                 ]
                 tiny = float(np.nextafter(t(0), t(1)))
-                overflow = [1000.0] if kind == "exp" else [tiny] if kind == "reciprocal" else [tiny, 1.0]
+                overflow = ([1000.0] if kind == "exp" else
+                            [tiny] if kind == "reciprocal" else [tiny, 1.0])
                 errors.append(("overflow", len(overflow), overflow, "no_value"))
                 if kind == "exp":
                     errors.append(("later_overflow", 2, [1.0, float(np.finfo(t).max)], "no_value"))
