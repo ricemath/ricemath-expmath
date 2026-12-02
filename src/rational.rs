@@ -304,11 +304,7 @@ fn simplest_between_cf(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u
     let rl = lo.rem_euclid(ld);
     let rh = hi.rem_euclid(hd);
     if rl == 0 { return output(fl, 1); }
-    let inner = if rh == 0 {
-        simplest_positive_unbounded(ld, rl)?
-    } else {
-        simplest_positive_open(hd, rh, ld, rl)?
-    };
+    let inner = if rh == 0 { simplest_positive_unbounded(ld, rl)? } else { simplest_positive_open(hd, rh, ld, rl)? };
     output(fl * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
 }
 
@@ -319,14 +315,10 @@ fn simplest_positive_unbounded(n: i128, d: i128) -> Result<(i64, u32), Error> {
 fn simplest_positive_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64, u32), Error> {
     let fl = lo.div_euclid(ld);
     let fh = hi.div_euclid(hd);
-    if fl < fh {
-        return output(fl + 1, 1);
-    }
+    if fl < fh { return output(fl + 1, 1); }
     let rl = lo.rem_euclid(ld);
     let rh = hi.rem_euclid(hd);
-    if rl == 0 {
-        return output(fl + 1, 1);
-    }
-    let inner = if rh == 0 { simplest_positive_unbounded(hd, rh.max(1))? } else { simplest_positive_open(hd, rh, ld, rl)? };
+    if rl == 0 { return output(fl + 1, 1); }
+    let inner = if rh == 0 { simplest_positive_unbounded(ld, rl)? } else { simplest_positive_open(hd, rh, ld, rl)? };
     output(fl * i128::from(inner.1) + i128::from(inner.0), i128::from(inner.1))
 }
