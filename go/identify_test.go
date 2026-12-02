@@ -6,13 +6,6 @@ import (
 	"testing"
 )
 
-func TestFindPolyIdentifyLinearReplay(t *testing.T) {
-	relationReplay[float64](t, "find_poly", 30, 6)
-	relationReplay[float32](t, "find_poly", 21, 6)
-	relationReplay[float64](t, "identify_linear", 21, 6)
-	relationReplay[float32](t, "identify_linear", 17, 6)
-}
-
 func identifyProperties[T Float](t *testing.T) {
 	t.Helper()
 	for _, tc := range []struct {
@@ -45,7 +38,11 @@ func identifyProperties[T Float](t *testing.T) {
 	require(t, errorMatches("NoValue", err), err)
 }
 
-func TestFindPolyRationalAndSqrt2IdentifyLinearUnitPiInvalidBasisAndNoX(t *testing.T) {
+func TestFindPolyIdentifyLinearReplayAndProperties(t *testing.T) {
+	relationReplay[float64](t, "find_poly", 30, 6)
+	relationReplay[float32](t, "find_poly", 21, 6)
+	relationReplay[float64](t, "identify_linear", 21, 6)
+	relationReplay[float32](t, "identify_linear", 17, 6)
 	unit := make([]int64, 2)
 	err := IdentifyLinear(math.Pi, []float64{math.Pi}, 100, 1000, unit)
 	require(t, err == nil && slices.Equal(unit, []int64{1, -1}), unit, err)
