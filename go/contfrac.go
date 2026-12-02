@@ -2,6 +2,7 @@ package expmath
 
 import (
 	"math/big"
+	"slices"
 )
 
 // binaryFraction returns v = p/2^s, reduced, within the Rust i128 range.
@@ -16,10 +17,9 @@ func binaryFraction(v float64) (*big.Int, uint, bool) {
 	return p, s, s <= 126 && p.Cmp(limit) < 0 && p.Cmp(new(big.Int).Neg(limit)) >= 0
 }
 
-// CfTerms writes the dimensionless expansion x = [a0; a1, ...], exactly.
-// Returns the written count and whether it is complete. Checks, in order:
-// nonfinite x (InvalidInput x), empty terms (InvalidInput terms), x outside
-// zero or 2^-62 <= |x| < 2^62 (NoValue), and terms outside int64 (NoValue).
+// CfTerms writes dimensionless x = [a0; a1, ...], returning count and completeness.
+// Errors, in order: nonfinite x, empty terms (InvalidInput with that name);
+// nonzero |x| outside [2^-62, 2^62), or terms outside int64 (NoValue).
 func CfTerms[T Float](x T, terms []int64) (int, bool, error) {
 	if err := checkFinite("x", x); err != nil {
 		return 0, false, err
@@ -55,12 +55,7 @@ func checkTerms(terms []int64) error {
 	if len(terms) == 0 {
 		return &InvalidInputError{"terms", "must hold at least one term"}
 	}
-	for _, a := range terms[1:] {
-		if a < 1 {
-			return &InvalidInputError{"terms", "each term after the first must be at least 1"}
-		}
-	}
-	return nil
+	return choose[error](slices.ContainsFunc(terms[1:], func(a int64) bool { return a < 1 }), &InvalidInputError{"terms", "each term after the first must be at least 1"}, nil)
 }
 
 func mulAddI64(a, b, c int64) (int64, error) {
@@ -70,10 +65,9 @@ func mulAddI64(a, b, c int64) (int64, error) {
 	return p.Int64(), choose[error](fits && p.IsInt64(), nil, &NoValueError{"an integer result is outside i64"})
 }
 
-// Convergents writes dimensionless p_k/q_k with p_k = a_k*p_(k-1)+p_(k-2)
-// and the same recurrence for q. Checks invalid terms first, then mismatched
-// p and q lengths (InvalidInput with that name); int64 overflow gives NoValue.
-// Earlier convergents remain written when an overflow occurs.
+// Convergents writes dimensionless p_k/q_k using p_k = a_k*p_(k-1)+p_(k-2), likewise q.
+// Errors: invalid terms, then mismatched p/q lengths (InvalidInput with that name);
+// int64 overflow (NoValue). Earlier convergents remain written on overflow.
 func Convergents(terms, p, q []int64) error {
 	if err := checkTerms(terms); err != nil {
 		return err
