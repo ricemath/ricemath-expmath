@@ -112,23 +112,15 @@ fn finish(params: &[&str], body: impl FnOnce() -> Result<(), Fail>) -> i32 {
         Err(Fail::Core(e)) => error_code(&e, params),
     }
 }
-unsafe fn read<'a, T>(
-    name: &'static str,
-    pointer: *const T,
-    length: usize,
-) -> Result<&'a [T], Fail> {
-    not_null(name, pointer)?;
-    // SAFETY: the caller guarantees a live, aligned readable buffer for this lifetime and length.
-    Ok(unsafe { core::slice::from_raw_parts(pointer, length) })
+unsafe fn read<'a, T>(name: &'static str, ptr: *const T, len: usize) -> Result<&'a [T], Fail> {
+    not_null(name, ptr)?;
+    // SAFETY: the caller guarantees a live, aligned readable buffer for this lifetime and len.
+    Ok(unsafe { core::slice::from_raw_parts(ptr, len) })
 }
-unsafe fn write<'a, T>(
-    name: &'static str,
-    pointer: *mut T,
-    length: usize,
-) -> Result<&'a mut [T], Fail> {
-    not_null(name, pointer)?;
-    // SAFETY: the caller guarantees an exclusive, live, aligned buffer for this lifetime and length.
-    Ok(unsafe { core::slice::from_raw_parts_mut(pointer, length) })
+unsafe fn write<'a, T>(name: &'static str, ptr: *mut T, len: usize) -> Result<&'a mut [T], Fail> {
+    not_null(name, ptr)?;
+    // SAFETY: the caller guarantees an exclusive, live, aligned buffer for this lifetime and len.
+    Ok(unsafe { core::slice::from_raw_parts_mut(ptr, len) })
 }
 macro_rules! ty {
     (num, $t:ty) => { $t }; (num_out, $t:ty) => { *mut $t };
@@ -166,9 +158,7 @@ unsafe fn constant<T: Float>(c: i32, out: *mut T) -> Result<(), Fail> {
     not_null("out", out)?;
     let value = constants::constant(constant_of(c)?);
     // SAFETY: out was checked non-null and the caller guarantees writable storage.
-    unsafe {
-        out.write(value);
-    }
+    unsafe { out.write(value) };
     Ok(())
 }
 unsafe fn constant_dd(c: i32, out_hi: *mut f64, out_lo: *mut f64) -> Result<(), Fail> {
@@ -176,13 +166,9 @@ unsafe fn constant_dd(c: i32, out_hi: *mut f64, out_lo: *mut f64) -> Result<(), 
     not_null("out_lo", out_lo)?;
     let (hi, lo) = constants::constant_dd(constant_of(c)?);
     // SAFETY: out_hi was checked non-null and the caller guarantees writable storage.
-    unsafe {
-        out_hi.write(hi);
-    }
+    unsafe { out_hi.write(hi) };
     // SAFETY: out_lo was checked non-null and the caller guarantees disjoint writable storage.
-    unsafe {
-        out_lo.write(lo);
-    }
+    unsafe { out_lo.write(lo) };
     Ok(())
 }
 unsafe fn cf_terms<T: Float>(
@@ -199,13 +185,9 @@ unsafe fn cf_terms<T: Float>(
     let terms = unsafe { write("terms", terms, terms_len)? };
     let (n, complete) = contfrac::cf_terms(x, terms)?;
     // SAFETY: out_n was checked and caller supplies disjoint writable storage.
-    unsafe {
-        out_n.write(n);
-    }
+    unsafe { out_n.write(n) };
     // SAFETY: out_complete was checked and caller supplies disjoint writable storage.
-    unsafe {
-        out_complete.write(i32::from(complete));
-    }
+    unsafe { out_complete.write(i32::from(complete)) };
     Ok(())
 }
 unsafe fn convergents(
@@ -234,9 +216,7 @@ unsafe fn cf_value<T: Float>(terms: *const i64, terms_len: usize, out: *mut T) -
     let terms = unsafe { read("terms", terms, terms_len)? };
     let value = contfrac::cf_value(terms)?;
     // SAFETY: out was checked and caller supplies writable storage.
-    unsafe {
-        out.write(value);
-    }
+    unsafe { out.write(value) };
     Ok(())
 }
 export! { "Return a mathematical constant.", rm_expmath_constant, rm_expmath_constant_f32, constant, c: i32, out: num_out }
@@ -323,27 +303,27 @@ mod tests {
                 let mut buf = [91; 8];
                 let mut expected = buf;
                 let (mut n, mut complete) = (99, 99);
-                let result = contfrac::cf_terms(<$t>::PI, &mut expected);
-                check! { call!($terms( <$t>::PI, buf.as_mut_ptr(), 8, &raw mut n, &raw mut complete )), 0 };
-                check! { result, Ok((n, complete == 1)) };
+                let result = contfrac::cf_terms(<$t>::PI, &mut expected).map(|(n, b)| (n, i32::from(b)));
+                check! { call!($terms(<$t>::PI, buf.as_mut_ptr(), 8, &raw mut n, &raw mut complete)), 0 };
+                check! { result, Ok((n, complete)) };
                 check! { buf, expected };
-                check! { call!($terms( -2.75, buf.as_mut_ptr(), 8, &raw mut n, &raw mut complete )), 0 };
+                check! { call!($terms(-2.75, buf.as_mut_ptr(), 8, &raw mut n, &raw mut complete)), 0 };
                 check! { (n, complete), (2, 1) };
                 check! { buf.get(..2), Some([-3, 4].as_slice()) };
                 for (x, len, code) in [(<$t>::NAN, 8, 257), (1.0, 0, 513), (1e-30, 8, 2)] {
                     (n, complete) = (99, 99);
-                    check! { call!($terms( x, buf.as_mut_ptr(), len, &raw mut n, &raw mut complete )), code };
+                    check! { call!($terms(x, buf.as_mut_ptr(), len, &raw mut n, &raw mut complete)), code };
                     check! { (n, complete), (99, 99) };
                 }
                 check! { call!($terms(1.0, null_mut(), 0, &raw mut n, &raw mut complete)), 515 };
-                check! { call!($terms( 1.0, buf.as_mut_ptr(), 8, null_mut(), &raw mut complete )), 1027 };
+                check! { call!($terms(1.0, buf.as_mut_ptr(), 8, null_mut(), &raw mut complete)), 1027 };
                 check! { call!($terms(1.0, buf.as_mut_ptr(), 8, &raw mut n, null_mut())), 1283 };
                 check! { call!($terms(1.0, null_mut(), 8, null_mut(), &raw mut complete)), 515 };
                 check! { (n, complete), (99, 99) };
                 let terms = [-3, 4];
                 check! { call!($value(terms.as_ptr(), 2, &raw mut out)), 0 };
                 check! { out.to_bits(), <$t>::from_f64(-2.75).to_bits() };
-                check! { out.to_bits(), contfrac::cf_value::<$t>(&terms) .map(<$t>::to_bits) .unwrap_or_default() };
+                check! { Ok(out.to_bits()), contfrac::cf_value::<$t>(&terms).map(<$t>::to_bits) };
                 for (ptr, len, code) in
                     [(terms.as_ptr(), 0, 257), (null(), 0, 259), (null(), 2, 259)]
                 {
@@ -370,10 +350,10 @@ mod tests {
         check! { (hi.to_bits(), lo.to_bits()), (19.0_f64.to_bits(), 19.0_f64.to_bits()) };
         let terms = [3, 7, 15, 1];
         let (mut p, mut q) = ([0; 4], [0; 4]);
-        check! { call!(rm_expmath_convergents( terms.as_ptr(), 4, p.as_mut_ptr(), 4, q.as_mut_ptr(), 4 )), 0 };
+        check! { call!(rm_expmath_convergents(terms.as_ptr(), 4, p.as_mut_ptr(), 4, q.as_mut_ptr(), 4)), 0 };
         check! { (p, q), ([3, 22, 333, 355], [1, 7, 106, 113]) };
         for (pl, ql, code) in [(3, 4, 769), (4, 3, 1281)] {
-            check! { call!(rm_expmath_convergents( terms.as_ptr(), 4, p.as_mut_ptr(), pl, q.as_mut_ptr(), ql )), code };
+            check! { call!(rm_expmath_convergents(terms.as_ptr(), 4, p.as_mut_ptr(), pl, q.as_mut_ptr(), ql)), code };
             check! { (p, q), ([3, 22, 333, 355], [1, 7, 106, 113]) };
         }
     }
