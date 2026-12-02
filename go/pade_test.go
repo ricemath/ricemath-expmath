@@ -25,9 +25,10 @@ func padeCall[T Float](c replayCase) ([]any, error) {
 	switch c[0] {
 	case "pade":
 		l, m, w := int(number(args[0])), int(number(args[1])), int(number(args[2]))
-		num, den := make([]T, l+1), make([]T, m+1)
+		num, den := make([]T, l+1, l+m+2), make([]T, m+1)
 		err = Pade(padeFloats[T](args[3:]), num, den, make([]T, w))
-		values = append(num, den...)
+		num = append(num, den...)
+		values = num
 	case "pade_eval":
 		l, m := int(number(args[0])), int(number(args[1]))
 		var value T
@@ -154,9 +155,14 @@ func TestPadeLog1pTypesAgree(t *testing.T) {
 	n32, d32 := make([]float32, 3), make([]float32, 3)
 	require(t, Pade(c, n64, d64, make([]float64, 6)) == nil, n64, d64)
 	require(t, Pade(c32, n32, d32, make([]float32, 6)) == nil, n32, d32)
-	for i, a := range append(n64, d64...) {
-		b := append(n32, d32...)[i]
-		require(t, math.Abs(a-float64(b)) <= 1e-5*math.Abs(a), a, b)
+	for _, pair := range []struct {
+		a []float64
+		b []float32
+	}{{n64, n32}, {d64, d32}} {
+		for i, a := range pair.a {
+			b := pair.b[i]
+			require(t, math.Abs(a-float64(b)) <= 1e-5*math.Abs(a), a, b)
+		}
 	}
 	for _, x := range []float32{-0.25, 0.125, 0.5} {
 		a, e := PadeEval(n64, d64, float64(x))

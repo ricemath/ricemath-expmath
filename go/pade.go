@@ -37,24 +37,14 @@ func Pade[T Float](c []T, num []T, den []T, work []T) error {
 		return &InvalidInputError{"work", "too short"}
 	}
 	matrix := work[:size]
-	for i := range m {
-		for j := range width {
-			value := T(0)
-			if j == m {
-				value = -c[l+i+1]
-			} else if j <= l+i {
-				value = c[l+i-j]
-			}
-			matrix[i*width+j] = value
-		}
-	}
+	padeMatrix(c, matrix, l, m, width)
 	if err := padeEliminate(matrix, m, width); err != nil {
 		return err
 	}
 	for i := m - 1; i >= 0; i-- {
 		s := matrix[i*width+m]
 		for j := i + 2; j < len(den); j++ {
-			s = s - T(matrix[i*width+j-1]*den[j])
+			s -= T(matrix[i*width+j-1] * den[j])
 		}
 		den[i+1] = s / matrix[i*width+i]
 	}
@@ -62,7 +52,7 @@ func Pade[T Float](c []T, num []T, den []T, work []T) error {
 	for i := range num {
 		s := c[i]
 		for j := 1; j <= min(i, m); j++ {
-			s = s + T(c[i-j]*den[j])
+			s += T(c[i-j] * den[j])
 		}
 		num[i] = s
 	}
@@ -76,6 +66,20 @@ func Pade[T Float](c []T, num []T, den []T, work []T) error {
 	return nil
 }
 
+func padeMatrix[T Float](c, matrix []T, l, m, width int) {
+	for i := range m {
+		for j := range width {
+			value := T(0)
+			if j == m {
+				value = -c[l+i+1]
+			} else if j <= l+i {
+				value = c[l+i-j]
+			}
+			matrix[i*width+j] = value
+		}
+	}
+}
+
 func padeEliminate[T Float](matrix []T, m, width int) error {
 	for col := range m {
 		pivot, largest := col, T(0)
@@ -85,7 +89,7 @@ func padeEliminate[T Float](matrix []T, m, width int) error {
 				largest, pivot = value, r
 			}
 		}
-		if !(largest > 0) {
+		if largest <= 0 {
 			return &NoValueError{"singular system"}
 		}
 		if pivot != col {
@@ -96,7 +100,7 @@ func padeEliminate[T Float](matrix []T, m, width int) error {
 		for r := col + 1; r < m; r++ {
 			f := matrix[r*width+col] / matrix[col*width+col]
 			for j := col; j < width; j++ {
-				matrix[r*width+j] = matrix[r*width+j] - T(f*matrix[col*width+j])
+				matrix[r*width+j] -= T(f * matrix[col*width+j])
 			}
 		}
 	}
@@ -125,7 +129,7 @@ func PadeEval[T Float](num []T, den []T, x T) (T, error) {
 		return 0, err
 	}
 	p, q := padeHorner(num, x), padeHorner(den, x)
-	if !(abs(q) > 0) {
+	if abs(q) <= 0 || isNaN(q) {
 		return 0, &NoValueError{"zero or undefined denominator"}
 	}
 	value := p / q
@@ -231,7 +235,7 @@ func seriesCoefficient[T Float](f, out []T, i int, method seriesMethod) T {
 		case seriesLogarithm:
 			term = T(T(T(k)*out[k]) * f[i-k])
 		}
-		sum = sum + term
+		sum += term
 	}
 	switch method {
 	case seriesReciprocal:
