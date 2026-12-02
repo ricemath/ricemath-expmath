@@ -165,7 +165,7 @@ simplest_between	2_5_3_7	2,5,3,7	5/12
 simplest_between	1_6_1_5	1,6,1,5	2/11
 simplest_between	3_8_5_8	3,8,5,8	1/2
 farey_neighbors	error_q	2,0,5	error:q
-farey_neighbors	error_p	3,4,9	error:p
+farey_neighbors	error_p	2,4,9	error:p
 farey_neighbors	error_n	2,5,4	error:n
 farey_neighbors	error_n	1,2,2147483649	error:n
 simplest_between	error_q1	1,0,1,2	error:q1

@@ -64,7 +64,7 @@ type FareyPair = (Fraction, Fraction);
 /// # Examples
 /// ```
 /// use ricemath_expmath::rational::farey_neighbors;
-/// assert_eq!(farey_neighbors(2, 5, 10), Ok(((3, 7), (1, 2))));
+/// assert_eq!(farey_neighbors(2, 5, 10), Ok(((3, 8), (3, 7))));
 /// ```
 ///
 /// # See also
