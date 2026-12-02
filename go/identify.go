@@ -1,8 +1,8 @@
 package expmath
 
 // FindPoly writes dimensionless integers c_0,...,c_d with sum(c_i*x^i)
-// approximately zero, d = len(coeffs)-1 and the last nonzero coefficient positive.
-// Powers use repeated products. The PSLQ result is a candidate, not a proof.
+// approximately zero, d = len(coeffs)-1; last nonzero coefficient positive.
+// Repeated powers and PSLQ give a candidate, not a proof.
 // Errors: InvalidInput x (finite), coeffs (2 to 8 entries), then max_coeff (at least 1).
 // Power overflow gives InvalidInput x; PSLQ NoValue errors pass through unchanged.
 func FindPoly[T Float](x T, maxCoeff int64, maxIter uint32, coeffs []int64) error {
@@ -39,8 +39,7 @@ func FindPoly[T Float](x T, maxCoeff int64, maxIter uint32, coeffs []int64) erro
 }
 
 // IdentifyLinear writes dimensionless integers with c_0*x + sum(c_i*basis[i-1])
-// approximately zero and c_0 > 0, so x = -sum(c_i*basis[i-1])/c_0.
-// The PSLQ result is a candidate from the float precision, not a proof.
+// approximately zero and c_0 > 0: a candidate from float precision, not a proof.
 // Errors: InvalidInput x (finite), basis (1 to 7 finite entries), coeffs (one per term),
 // then max_coeff (at least 1). PSLQ errors pass through; a relation without x gives NoValue.
 func IdentifyLinear[T Float](x T, basis []T, maxCoeff int64, maxIter uint32, coeffs []int64) error {
