@@ -119,3 +119,58 @@ func TestReplayRejectsWrongValues(t *testing.T) {
 		t.Fatal(failures)
 	}
 }
+
+func TestCfValueFloatHelpers(t *testing.T) {
+	checkFloatHelpers[float32](t)
+	checkFloatHelpers[float64](t)
+}
+
+func checkFloatHelpers[T Float](t *testing.T) {
+	t.Helper()
+	for _, c := range []struct {
+		f       func(T) T
+		x, want T
+	}{
+		{floor[T], -1.5, -2},
+		{abs[T], -2, 2},
+		{round[T], -1.5, -2},
+		{sqrt[T], 4, 2},
+		{cbrt[T], 8, 2},
+		{exp[T], 0, 1},
+		{exp_m1[T], 0, 0},
+		{ln[T], 1, 0},
+		{ln_1p[T], 0, 0},
+		{sin[T], 0, 0},
+		{cos[T], 0, 1},
+		{tan[T], 0, 0},
+		{asin[T], 0, 0},
+		{acos[T], 1, 0},
+		{atan[T], 0, 0},
+		{sinh[T], 0, 0},
+		{cosh[T], 0, 1},
+		{tanh[T], 0, 0},
+		{asinh[T], 0, 0},
+		{atanh[T], 0, 0},
+	} {
+		if got := c.f(c.x); math.Float64bits(float64(got)) != math.Float64bits(float64(c.want)) {
+			t.Fatal(c.x, got, c.want)
+		}
+	}
+	nan := fromF64[T](math.NaN())
+	if !isNaN(fmin(T(1), nan)) || fmin(nan, T(1)) != 1 || !isNaN(fmax(T(1), nan)) || fmax(nan, T(1)) != 1 || fmin(T(1), T(2)) != 1 || fmax(T(2), T(1)) != 2 {
+		t.Fatal("min/max NaN rule")
+	}
+	if copysign(T(1), T(-1)) != -1 || hypot(T(3), T(4)) != 5 || atan2(T(0), T(1)) != 0 {
+		t.Fatal("binary wrappers")
+	}
+	for _, c := range []struct {
+		x    float64
+		want int64
+		ok   bool
+	}{{-1.5, -2, true}, {1.5, 2, true}, {-0x1p63, math.MinInt64, true}, {0x1p63, 0, false}, {math.Inf(1), 0, false}, {math.NaN(), 0, false}} {
+		v, ok := roundToI64(fromF64[T](c.x))
+		if ok != c.ok || v != c.want {
+			t.Fatal(c, v, ok)
+		}
+	}
+}
