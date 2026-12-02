@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+
+	expmath "github.com/ricemath/ricemath-expmath-rust/go"
 )
 
 func ExampleCfTerms() {
