@@ -52,7 +52,11 @@ func relationReplay[T Float](t *testing.T, name string, rows, errors int) {
 	require(t, r.rows == rows && r.errorRows == errors, r)
 }
 
-func TestPslqLogsPermutationAndScale(t *testing.T) {
+func TestPslqReplayAndProperties(t *testing.T) {
+	relationReplay[float64](t, "pslq", 41, 8)
+	relationReplay[float32](t, "pslq", 29, 8)
+	pslqProperties[float64](t)
+	pslqProperties[float32](t)
 	a, b, c := math.Log(2), math.Log(3), math.Log(6)
 	for x, want := range map[[3]float64][3]int64{
 		{a, b, c}: {1, 1, -1}, {c, a, b}: {1, -1, -1}, {a * 4, b * 4, c * 4}: {1, 1, -1},
@@ -82,11 +86,4 @@ func pslqProperties[T Float](t *testing.T) {
 	require(t, errorMatches("InvalidInput:max_coeff", err), err)
 	_, err = Pslq([]T{1, sqrt(T(2))}, 100, 1000, rel)
 	require(t, errorMatches("NoValue", err), err)
-}
-
-func TestPslqReplaySmallIntegersZeroEntryInvalidCoeffAndNoRelation(t *testing.T) {
-	relationReplay[float64](t, "pslq", 41, 8)
-	relationReplay[float32](t, "pslq", 29, 8)
-	pslqProperties[float64](t)
-	pslqProperties[float32](t)
 }
