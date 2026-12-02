@@ -1,106 +1,95 @@
 """Generate exact quadratic extension rows; cross-check without calling Rust."""
 
 import argparse
+import importlib
 import math
 import platform
+import sys
+from importlib.metadata import version
 from pathlib import Path
 
-import mpmath as mp
-import numpy as np
-import scipy
+# Oracle packages are installed in the separate oracle Python environment.
+mp = importlib.import_module("mpmath")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+fm = importlib.import_module("formulas")
 
 LIMIT = (1 << 64) - 1
 
 
-def expansion(p: int, q: int, d: int) -> tuple[int, list[int]]:
-    """Route O: exact complete quotients, storing states independently of Floyd."""
-    seen, terms = {}, []
-    root = math.isqrt(d)
-    while (p, q) not in seen:
-        seen[p, q] = len(terms)
-        a = (p + root + (q < 0)) // q
-        terms.append(a)
-        p = a * q - p
-        q = (d - p * p) // q
-    return seen[p, q], terms
-
-
-def fundamental(n: int, sign: int) -> list[int] | None:
-    """Route O: convergents; route X: brute-force y <= 100000 and residual."""
-    _, terms = expansion(0, 1, n)
-    period = len(terms) - 1
-    count = period if sign < 0 or period % 2 == 0 else 2 * period
-    result = None
-    if sign > 0 or period % 2:
-        p2, p1, q2, q1 = 0, 1, 1, 0
-        for i in range(count):
-            a = terms[0] if i == 0 else terms[1 + (i - 1) % period]
-            p2, p1, q2, q1 = p1, a * p1 + p2, q1, a * q1 + q2
-        assert p1 * p1 - n * q1 * q1 == sign
-        result = [p1, q1]
-    brute = brute_pell(n, sign, 1)
-    assert brute == result if brute is not None else result is None or result[1] > 100000
-    return result
-
-
-def brute_pell(n: int, sign: int, k: int) -> list[int] | None:
-    """Route X: enumerate positive solutions independently, in increasing y."""
+def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
+    """Validate in public order; compare exact O with independent route X."""
+    if fn == "quadratic_cf":
+        p, q, d, slots = args
+        root = math.isqrt(d)
+        if root * root == d or d > 1 << 40:
+            return "invalid:d", []
+        if q == 0 or abs(q) > 1 << 20:
+            return "invalid:q", []
+        if abs(p) > 1 << 20:
+            return "invalid:p", []
+        if (d - p * p) % q:
+            return "invalid:q", []
+        value = (mp.mpf(p) + mp.sqrt(d)) / q
+        seen, terms = {}, []
+        while (p, q) not in seen:
+            seen[p, q] = len(terms)
+            a = (p + root + (q < 0)) // q
+            terms.append(a)
+            p = a * q - p
+            q = (d - p * p) // q
+        pre = seen[p, q]
+        period = len(terms) - pre
+        for i in range(len(terms) + period):
+            a = int(mp.floor(value))
+            expected = terms[i] if i < len(terms) else terms[pre + (i - pre) % period]
+            assert a == expected, (args, i, a, expected)
+            value = 1 / (value - a)
+        return "-", [pre, period, *terms[:slots]]
+    n = args[0]
+    if math.isqrt(n) ** 2 == n:
+        return "invalid:n", []
+    if fn == "pell_nth" and args[1] == 0:
+        return "invalid:k", []
+    sign = -1 if fn == "pell_negative" else 1
+    k = 1 if sign < 0 else args[1]
+    # Positive fundamental solutions and their brute-force check reuse seed oracles.
+    if sign > 0:
+        try:
+            x1, y1 = fm.pell_exact(n)
+        except fm.NoValueError:
+            assert fm.pell_brute(n, 100000) is None
+            return "no_value", []
+        brute = fm.pell_brute(n, 100000)
+        assert brute == (x1, y1) if brute is not None else y1 > 100000
+        x, y = 1, 0
+        for _ in range(k):
+            x, y = x1 * x + n * y1 * y, x1 * y + y1 * x
+            if max(x, y) > LIMIT:
+                break
+        pair = [x, y]
+    else:
+        root, period, terms = fm.sqrt_cf_exact(n, 10**9)
+        if period % 2:
+            # cf_fraction has no i64 bound, unlike convergents_exact.
+            convergent = fm.cf_fraction([root, *terms[:-1]])
+            pair = [convergent.numerator, convergent.denominator]
+        else:
+            pair = None
+    # Enumerate solutions independently for negative Pell and positive powers.
+    brute = None
     for y in range(1, 100001):
         square = n * y * y + sign
         x = math.isqrt(square)
         if x * x == square:
             k -= 1
             if k == 0:
-                return [x, y]
-    return None
-
-
-def quadratic(args: tuple[int, ...]) -> tuple[str, list[int]]:
-    """Exact complete quotients checked against high-precision reciprocals."""
-    p, q, d, slots = args
-    if math.isqrt(d) ** 2 == d or d > 1 << 40:
-        return "invalid:d", []
-    if q == 0 or abs(q) > 1 << 20:
-        return "invalid:q", []
-    if abs(p) > 1 << 20:
-        return "invalid:p", []
-    if (d - p * p) % q:
-        return "invalid:q", []
-    pre, terms = expansion(p, q, d)
-    period = len(terms) - pre
-    value = (mp.mpf(p) + mp.sqrt(d)) / q
-    for i in range(len(terms) + period):
-        a = int(mp.floor(value))
-        expected = terms[i] if i < len(terms) else terms[pre + (i - pre) % period]
-        assert a == expected, (args, i, a, expected)
-        value = 1 / (value - a)
-    return "-", [pre, period, *terms[:slots]]
-
-
-def evaluate(fn: str, args: tuple[int, ...]) -> tuple[str, list[int]]:
-    """Validate in public order, compute O and stop immediately on X disagreement."""
-    if fn == "quadratic_cf":
-        return quadratic(args)
-    n = args[0]
-    if math.isqrt(n) ** 2 == n:
-        return "invalid:n", []
-    if fn == "pell_nth" and args[1] == 0:
-        return "invalid:k", []
-    pair = fundamental(n, -1 if fn == "pell_negative" else 1)
+                brute = [x, y]
+                break
+    assert brute == pair if brute is not None else pair is None or pair[1] > 100000
     if pair is None or max(pair) > LIMIT:
         return "no_value", []
-    if fn == "pell_nth":
-        brute = brute_pell(n, 1, args[1])
-        x1, y1 = pair
-        x, y = 1, 0
-        for _ in range(args[1]):
-            x, y = x1 * x + n * y1 * y, x1 * y + y1 * x
-            if max(x, y) > LIMIT:
-                assert brute is None
-                return "no_value", []
-        assert brute == [x, y] if brute is not None else y > 100000
-        assert x * x - n * y * y == 1
-        pair = [x, y]
+    x, y = pair
+    assert x * x - n * y * y == sign
     return "-", pair
 
 
@@ -109,7 +98,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     date = parser.parse_args().date
-    mp.mp.prec = 3000
     cf = [(0, 1, n, 30) for n in (2, 3, 7, 13, 23, 61, 151)]
     cf += [(p, q, d, slots) for p, q, d in (
         (1, 1, 2), (1, 2, 5), (1, -2, 5), (0, -1, 2),
@@ -133,7 +121,7 @@ def main() -> None:
                               ((1 << 62) + 1, 2))]
     lines = [(f"# generator: tools/oracle/gen_quadratic_cf.py 1.0; "
               f"python {platform.python_version()}, mpmath {mp.__version__}, "
-              f"numpy {np.__version__}, scipy {scipy.__version__}; date {date}"),
+              f"numpy {version('numpy')}, scipy {version('scipy')}; date {date}"),
              "# precision: 3000 bits; O exact integers; X mpmath and brute-force Pell y <= 1e5",
              "# all integer rows exact; scale=0, k=0; x absent after generator cross-check",
              "function\tcase\targs\tindex\terror\to\tscale\tk\tx"]
@@ -149,4 +137,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with mp.workprec(3000):
+        main()
