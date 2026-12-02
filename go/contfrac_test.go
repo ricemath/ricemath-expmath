@@ -1,0 +1,97 @@
+package expmath
+
+import (
+	"errors"
+	"math"
+	"math/big"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestReplayF64AndF32(t *testing.T) {
+	replayContfrac[float64](t, 273)
+	replayContfrac[float32](t, 166)
+}
+
+func replayContfrac[T Float](t *testing.T, terms int) {
+	t.Helper()
+	for _, c := range [][2]T{{floor(T(-1.5)), -2}, {abs(T(-2)), 2}, {round(T(-1.5)), -2}, {sqrt(T(4)), 2}, {cbrt(T(8)), 2}, {exp(T(0)), 1}, {expM1(T(0)), 0}, {ln(T(1)), 0}, {ln1p(T(0)), 0}, {sin(T(0)), 0}, {cos(T(0)), 1}, {tan(T(0)), 0}, {asin(T(0)), 0}, {acos(T(1)), 0}, {atan(T(0)), 0}, {sinh(T(0)), 0}, {cosh(T(0)), 1}, {tanh(T(0)), 0}, {asinh(T(0)), 0}, {atanh(T(0)), 0}} {
+		require(t, math.Float64bits(float64(c[0])) == math.Float64bits(float64(c[1])), c)
+	}
+	nan := fromF64[T](math.NaN())
+	require(t, isNaN(fmin(T(1), nan)) && fmin(nan, T(1)) == 1 && isNaN(fmax(T(1), nan)) && fmax(nan, T(1)) == 1 && fmin(T(1), T(2)) == 1 && fmax(T(2), T(1)) == 2, "min/max NaN rule")
+	require(t, copysign(T(1), T(-1)) == -1 && hypot(T(3), T(4)) == 5 && atan2(T(0), T(1)) == 0, "binary wrappers")
+	for _, c := range [][3]float64{{-1.5, -2, 1}, {1.5, 2, 1}, {-0x1p63, math.MinInt64, 1}, {0x1p63, 0, 0}, {math.Inf(1), 0, 0}, {math.NaN(), 0, 0}} {
+		v, ok := roundToI64(fromF64[T](c[0]))
+		require(t, ok == (c[2] == 1) && v == int64(c[1]), c, v, ok)
+	}
+	reports := []report{replay[T](t, "cf_terms", CfTerms[T]), replay[T](t, "convergents", Convergents), replay[T](t, "cf_value", CfValue[T])}
+	require(t, reports[0].rows == terms && reports[0].errorRows == 6 && reports[1].rows == 221 && reports[1].errorRows == 7 && reports[2].rows == 11 && reports[2].errorRows == 3 && reports[2].xRows == 8, reports)
+}
+
+func TestCfTermsRoundTripAndDeterminant(t *testing.T) {
+	for _, x := range []float64{math.Pi, math.E, math.Sqrt2, 0.1, -0.3, 123456.789, -2.75} {
+		terms := make([]int64, 80)
+		n, done, err := CfTerms(x, terms)
+		require(t, err == nil && done, x, err)
+		terms = terms[:n]
+		p, q := make([]int64, n), make([]int64, n)
+		require(t, Convergents(terms, p, q) == nil, x)
+		require(t, math.Float64bits(float64(p[n-1])/float64(q[n-1])) == math.Float64bits(x) && q[n-1]&(q[n-1]-1) == 0, x, p, q)
+		for k := 1; k < n; k++ {
+			d := new(big.Int).Sub(new(big.Int).Mul(big.NewInt(p[k]), big.NewInt(q[k-1])), new(big.Int).Mul(big.NewInt(p[k-1]), big.NewInt(q[k])))
+			require(t, d.Cmp(big.NewInt(int64(2*(k%2)-1))) == 0, x, k, d)
+		}
+		v, err := CfValue[float64](terms)
+		require(t, err == nil && math.Abs(v-x) <= 4*epsilon[float64]()*math.Abs(x), x, v, err)
+	}
+}
+
+func TestCfTermsPrefixesTypesAndLastTerm(t *testing.T) {
+	full, short := make([]int64, 40), make([]int64, 5)
+	n, _, err := CfTerms(math.Pi, full)
+	require(t, err == nil, err)
+	m, done, err := CfTerms(math.Pi, short)
+	require(t, err == nil && m == 5 && !done && slices.Equal(short, full[:5]) && full[n-1] >= 2, short, err)
+	a, b := make([]int64, 40), make([]int64, 40)
+	na, da, ea := CfTerms(float32(0.1), a)
+	nb, db, eb := CfTerms(float64(float32(0.1)), b)
+	require(t, ea == nil && eb == nil && na == nb && da == db && slices.Equal(a, b), a, b, ea, eb)
+	v, err := CfValue[float32]([]int64{1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2})
+	require(t, err == nil && math.Abs(float64(v)-math.Sqrt2) < 1e-6, v, err)
+}
+
+func TestCfTermsBinaryFractionsAndEdges(t *testing.T) {
+	for i, x := range []float64{0, math.Copysign(0, -1), 0.375, -6, 0x1p62, 0x1p-62, 0x1p-1022, math.MaxFloat64} {
+		p, s, ok := binaryFraction(x)
+		require(t, ok == (i < 6), x, ok)
+		require(t, !ok || (p.String() == []string{"0", "0", "3", "-6", "4611686018427387904", "1"}[i] && s == []uint{0, 0, 3, 0, 0, 62}[i]), x, p, s)
+	}
+	terms := make([]int64, 3)
+	n, done, err := CfTerms(0x1p-62, terms)
+	require(t, err == nil && n == 2 && done && terms[1] == 1<<62, terms, err)
+	_, _, err = CfTerms(0x1p62, terms)
+	require(t, errors.Is(err, ErrNoValue), err)
+	n, done, err = CfTerms(float32(math.Copysign(0, -1)), terms)
+	require(t, err == nil && n == 1 && done, n, done, err)
+	p, q := []int64{7, 7}, []int64{7, 7}
+	err = Convergents([]int64{math.MaxInt64, 2}, p, q)
+	require(t, errors.Is(err, ErrNoValue) && p[0] == math.MaxInt64 && q[0] == 1 && p[1] == 7 && q[1] == 7, p, q, err)
+}
+
+func TestReplayRejectsWrongValues(t *testing.T) {
+	for _, factor := range []float64{1 + 1e-6, 1 + 0x1p-40} {
+		_, failures := runReplay[float64]("cf_value", func(a []int64) (float64, error) { v, e := CfValue[float64](a); return v * factor, e })
+		require(t, strings.HasPrefix(failures, "failed rows"), "perturbation accepted", failures)
+	}
+	_, failures := runReplay[float64]("missing", CfValue[float64])
+	require(t, strings.Contains(failures, "no rows"), failures)
+}
+
+func require(t *testing.T, ok bool, detail ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(detail...)
+	}
+}
