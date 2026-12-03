@@ -112,6 +112,12 @@ Route X compares with numpy/scipy float64 or Python fractions where applicable; 
 Float bounds are row-specific `k * eps * scale`; report `worst` is error in units of `eps * scale`, with the largest recorded values in `pade` (1.399e3 for f64, 1.585e2 for f32).
 Integer fixture results are exact; zero measured float error means agreement on those fixtures. These checks do not measure speed or arbitrary-precision behavior; see [the validation plan](PLAN.md).
 
+## C library
+
+The C library `capi/` exposes the 15 functions listed in [docs/c-api.md](docs/c-api.md) to C with the bits of the Rust result.
+It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
+The C library is not published.
+
 ## Citations and licence
 
 The [specifications](spec/) record these method citations with `read: none` and
