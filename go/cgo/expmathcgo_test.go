@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -26,6 +27,14 @@ type pairOf struct{ goImpl, cgoImpl any }
 func num(s string) float64     { v, _ := strconv.ParseFloat(s, 64); return v }
 func integer(s string) int64   { v, _ := strconv.ParseInt(s, 10, 64); return v }
 func unsigned(s string) uint64 { v, _ := strconv.ParseUint(s, 10, 64); return v }
+func u32(s string) uint32 {
+	v := unsigned(s)
+	if v > math.MaxUint32 {
+		panic("fixture integer exceeds uint32")
+	}
+	return uint32(v)
+}
+
 func ints(fields []string) []int64 {
 	out := make([]int64, len(fields))
 	for i, f := range fields {
@@ -80,12 +89,12 @@ func invoke(f any, row []string) result {
 	case func([]int64, []int64, []int64) error:
 		p, q := make([]int64, int(integer(a[0]))), make([]int64, int(integer(a[1])))
 		err := fn(ints(a[2:]), p, q)
-		return values(append(p, q...), err)
+		return values(slices.Concat(p, q), err)
 	case func([]int64) (float64, error):
 		v, err := fn(ints(a))
 		return values([]float64{v}, err)
 	case func(float64, uint32) (int64, uint32, error):
-		p, q, err := fn(num(a[0]), uint32(unsigned(a[1])))
+		p, q, err := fn(num(a[0]), u32(a[1]))
 		return result{[]any{p, q}, err}
 	case func(float64, float64) (int64, uint32, error):
 		p, q, err := fn(num(a[0]), num(a[1]))
@@ -93,25 +102,33 @@ func invoke(f any, row []string) result {
 	case func(uint64, []uint64) (uint64, int):
 		out := make([]uint64, int(integer(a[1])))
 		v, period := fn(unsigned(a[0]), out)
-		return values(append([]uint64{v, uint64(period)}, out[:min(period, len(out))]...), nil)
+		return result{append([]any{v, period}, values(out[:min(period, len(out))], nil).values...), nil}
 	case func(uint64) (uint64, uint64, error):
 		x, y, err := fn(unsigned(a[0]))
 		return values([]uint64{x, y}, err)
 	case func([]float64, []float64, []float64, []float64) error:
 		p, q := make([]float64, int(integer(a[0]))+1), make([]float64, int(integer(a[1]))+1)
 		err := fn(floats(a[3:]), p, q, make([]float64, int(integer(a[2]))))
-		return values(append(p, q...), err)
+		return values(slices.Concat(p, q), err)
 	case func([]float64, []float64, float64) (float64, error):
 		n, m := int(integer(a[0])), int(integer(a[1]))
 		v, err := fn(floats(a[2:3+n]), floats(a[3+n:4+n+m]), num(a[4+n+m]))
 		return values([]float64{v}, err)
+	default:
+		return invokeRelation(f, row)
+	}
+}
+
+func invokeRelation(f any, row []string) result {
+	a := splitArgs(row[2])
+	switch fn := f.(type) {
 	case func([]float64, int64, uint32, []int64) (uint32, error):
 		n := len(a) - 2
 		if row[1] == "short_rel" {
 			n--
 		}
 		out := make([]int64, n)
-		_, err := fn(floats(a[2:]), integer(a[0]), uint32(unsigned(a[1])), out)
+		_, err := fn(floats(a[2:]), integer(a[0]), u32(a[1]), out)
 		return values(out, err)
 	case func([]int64, int) (uint32, error):
 		out := ints(a[1:])
@@ -119,11 +136,11 @@ func invoke(f any, row []string) result {
 		return values(append([]int64{int64(n)}, out...), err)
 	case func(float64, int64, uint32, []int64) error:
 		out := make([]int64, int(integer(a[2]))+1)
-		err := fn(num(a[3]), integer(a[0]), uint32(unsigned(a[1])), out)
+		err := fn(num(a[3]), integer(a[0]), u32(a[1]), out)
 		return values(out, err)
 	case func(float64, []float64, int64, uint32, []int64) error:
 		out := make([]int64, int(integer(a[2])))
-		err := fn(num(a[3]), floats(a[4:]), integer(a[0]), uint32(unsigned(a[1])), out)
+		err := fn(num(a[3]), floats(a[4:]), integer(a[0]), u32(a[1]), out)
 		return values(out, err)
 	default:
 		return result{err: fmt.Errorf("unsupported fixture shape %T", f)}
