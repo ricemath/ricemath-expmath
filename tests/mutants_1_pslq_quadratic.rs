@@ -39,15 +39,35 @@ fn pslq_relations_and_step_counts() {
     let d = sq(2.0) + sq(3.0);
     let cases: [(Vec<f64>, u32, Vec<i64>); 7] = [
         (vec![ln(2.0), ln(3.0), ln(6.0)], 1, vec![1, 1, -1]),
-        (vec![ln(2.0), ln(3.0), ln(5.0), ln(30.0)], 4, vec![1, 1, 1, -1]),
-        (vec![ln(2.0), ln(3.0), ln(5.0), ln(7.0), ln(210.0)], 7, vec![1, 1, 1, 1, -1]),
         (
-            vec![ln(2.0), ln(3.0), ln(5.0), ln(7.0), ln(11.0), ln(13.0), ln(30030.0)],
+            vec![ln(2.0), ln(3.0), ln(5.0), ln(30.0)],
+            4,
+            vec![1, 1, 1, -1],
+        ),
+        (
+            vec![ln(2.0), ln(3.0), ln(5.0), ln(7.0), ln(210.0)],
+            7,
+            vec![1, 1, 1, 1, -1],
+        ),
+        (
+            vec![
+                ln(2.0),
+                ln(3.0),
+                ln(5.0),
+                ln(7.0),
+                ln(11.0),
+                ln(13.0),
+                ln(30030.0),
+            ],
             14,
             vec![1, 1, 1, 1, 1, 1, -1],
         ),
         (vec![1.0, c, c * c, c * c * c], 5, vec![2, 0, 0, -1]),
-        (vec![1.0, d, d * d, d * d * d, d * d * d * d], 21, vec![1, 0, -10, 0, 1]),
+        (
+            vec![1.0, d, d * d, d * d * d, d * d * d * d],
+            21,
+            vec![1, 0, -10, 0, 1],
+        ),
         (vec![1.0, 0.5], 0, vec![1, -2]),
     ];
     for (x, iters, rel) in cases {
@@ -62,7 +82,10 @@ fn pslq_relations_and_step_counts() {
         }
     }
     // max_iter 0 does not look at the relation (only a zero input is answered).
-    assert_eq!(find(&[1.0_f64, 0.5], 100, 0), Err(no_value("iteration limit reached")));
+    assert_eq!(
+        find(&[1.0_f64, 0.5], 100, 0),
+        Err(no_value("iteration limit reached"))
+    );
     assert_eq!(find(&[ln(2.0), 0.0], 100, 0), Ok((0, vec![0, 1])));
     // f32 uses the wider tolerance and finds the same relation.
     let y = [2.0_f32.ln(), 3.0_f32.ln(), 5.0_f32.ln(), 30.0_f32.ln()];
@@ -77,10 +100,16 @@ fn pslq_coefficient_limit_boundaries() {
     assert_eq!(find(&x, 2, 1), Ok((0, vec![1, -2])));
     assert_eq!(find(&x, 1, 1), Err(no_value("relation exceeds max_coeff")));
     let ln = <f64 as Float>::ln;
-    assert_eq!(find(&[ln(2.0), ln(3.0), ln(6.0)], 1, 1), Ok((1, vec![1, 1, -1])));
+    assert_eq!(
+        find(&[ln(2.0), ln(3.0), ln(6.0)], 1, 1),
+        Ok((1, vec![1, 1, -1]))
+    );
     assert!(matches!(
         find(&x, 0, 1),
-        Err(Error::InvalidInput { name: "max_coeff", .. })
+        Err(Error::InvalidInput {
+            name: "max_coeff",
+            ..
+        })
     ));
     // The relation of (sqrt2 + 3 + 2 sqrt2 ...) has coefficient 3: limits 2 and 3.
     let r = <f64 as Float>::sqrt(2.0);
@@ -94,7 +123,11 @@ fn pslq_coefficient_limit_boundaries() {
 /// the bound is crossed depends on the bound, so each value pins its operator.
 #[test]
 fn pslq_norm_bound_stop_steps() {
-    let x = [1.0_f64, <f64 as Float>::sqrt(2.0), <f64 as Float>::sqrt(3.0)];
+    let x = [
+        1.0_f64,
+        <f64 as Float>::sqrt(2.0),
+        <f64 as Float>::sqrt(3.0),
+    ];
     let bound = no_value("no relation within the norm bound");
     let limit = no_value("iteration limit reached");
     for (max_coeff, stop) in [(1_i64, 4_u32), (2, 6), (5, 9), (100, 14), (1_000_000, 38)] {
@@ -114,7 +147,10 @@ fn lll_entry_limit_boundary() {
     assert_eq!(lll_reduce(&mut b, 2), Ok(0));
     for bad in [big + 1, -big - 1] {
         let mut b = [1, 0, 0, bad];
-        assert!(matches!(lll_reduce(&mut b, 2), Err(Error::InvalidInput { name: "basis", .. })));
+        assert!(matches!(
+            lll_reduce(&mut b, 2),
+            Err(Error::InvalidInput { name: "basis", .. })
+        ));
     }
 }
 
@@ -138,7 +174,10 @@ fn lll_dependence_threshold() {
 #[test]
 fn lll_lovasz_equality_does_not_swap() {
     let mut b = [2_i64, 2, 0, 1, -1, 2];
-    assert_eq!(limited(move || (lll_reduce(&mut b, 3), b)), (Ok(0), [2, 2, 0, 1, -1, 2]));
+    assert_eq!(
+        limited(move || (lll_reduce(&mut b, 3), b)),
+        (Ok(0), [2, 2, 0, 1, -1, 2])
+    );
 }
 
 /// Swaps happen and the basis is the reduced one. A no-op swap or a changed loop index
@@ -184,30 +223,60 @@ fn pell_values_and_input_limits() {
     assert_eq!(limited(|| pell(3)), Ok((2, 1)));
     assert_eq!(limited(|| pell(7)), Ok((8, 3)));
     assert_eq!(limited(|| pell(61)), Ok((1_766_319_049, 226_153_980)));
-    assert!(matches!(pell(4), Err(Error::InvalidInput { name: "n", .. })));
+    assert!(matches!(
+        pell(4),
+        Err(Error::InvalidInput { name: "n", .. })
+    ));
 }
 
 #[test]
 fn quadratic_cf_input_boundaries() {
     let lim = 1_i64 << 20;
     let d_max = (1_u64 << 40) + 1; // just above the limit: refused
-    assert!(matches!(quadratic_cf(0, 1, d_max, &mut []), Err(Error::InvalidInput { name: "d", .. })));
+    assert!(matches!(
+        quadratic_cf(0, 1, d_max, &mut []),
+        Err(Error::InvalidInput { name: "d", .. })
+    ));
     // A square d is refused, a nonsquare d just below 2^40 is accepted.
-    assert!(matches!(quadratic_cf(0, 1, 4, &mut []), Err(Error::InvalidInput { name: "d", .. })));
-    assert!(matches!(quadratic_cf(0, 1, 1 << 40, &mut []), Err(Error::InvalidInput { name: "d", .. })));
+    assert!(matches!(
+        quadratic_cf(0, 1, 4, &mut []),
+        Err(Error::InvalidInput { name: "d", .. })
+    ));
+    assert!(matches!(
+        quadratic_cf(0, 1, 1 << 40, &mut []),
+        Err(Error::InvalidInput { name: "d", .. })
+    ));
     assert!(quadratic_cf(0, 1, (1 << 40) - 1, &mut []).is_ok());
     // q: zero and above 2^20 refused; exactly +-2^20 accepted (d = 2^21 is divisible by 2^20).
-    assert!(matches!(quadratic_cf(0, 0, 2, &mut []), Err(Error::InvalidInput { name: "q", .. })));
-    assert!(matches!(quadratic_cf(0, lim + 1, 2, &mut []), Err(Error::InvalidInput { name: "q", .. })));
-    assert!(matches!(quadratic_cf(0, -lim - 1, 2, &mut []), Err(Error::InvalidInput { name: "q", .. })));
+    assert!(matches!(
+        quadratic_cf(0, 0, 2, &mut []),
+        Err(Error::InvalidInput { name: "q", .. })
+    ));
+    assert!(matches!(
+        quadratic_cf(0, lim + 1, 2, &mut []),
+        Err(Error::InvalidInput { name: "q", .. })
+    ));
+    assert!(matches!(
+        quadratic_cf(0, -lim - 1, 2, &mut []),
+        Err(Error::InvalidInput { name: "q", .. })
+    ));
     assert!(quadratic_cf(0, lim, 1 << 21, &mut []).is_ok());
     assert!(quadratic_cf(0, -lim, 1 << 21, &mut []).is_ok());
     // p: exactly +-2^20 accepted (q = 1), one more refused.
     assert!(quadratic_cf(lim, 1, 2, &mut []).is_ok());
     assert!(quadratic_cf(-lim, 1, 2, &mut []).is_ok());
-    assert!(matches!(quadratic_cf(lim + 1, 1, 2, &mut []), Err(Error::InvalidInput { name: "p", .. })));
-    assert!(matches!(quadratic_cf(-lim - 1, 1, 2, &mut []), Err(Error::InvalidInput { name: "p", .. })));
+    assert!(matches!(
+        quadratic_cf(lim + 1, 1, 2, &mut []),
+        Err(Error::InvalidInput { name: "p", .. })
+    ));
+    assert!(matches!(
+        quadratic_cf(-lim - 1, 1, 2, &mut []),
+        Err(Error::InvalidInput { name: "p", .. })
+    ));
     // q must divide d - p*p.
     assert!(matches!(quadratic_cf(1, 2, 3, &mut []), Ok(_)));
-    assert!(matches!(quadratic_cf(0, 5, 3, &mut []), Err(Error::InvalidInput { name: "q", .. })));
+    assert!(matches!(
+        quadratic_cf(0, 5, 3, &mut []),
+        Err(Error::InvalidInput { name: "q", .. })
+    ));
 }
