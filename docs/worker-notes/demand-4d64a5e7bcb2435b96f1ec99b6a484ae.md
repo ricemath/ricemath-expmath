@@ -29,3 +29,4 @@ Cache-adjusted gate repeated all Rust tests successfully and reached documentati
 Documentation and microcontroller checks passed again; Go is rebuilding its writable cache. No test failure or source issue has appeared.
 The gate remains in Go validation with fresh writable caches; all completed checks pass. Awaiting completion rather than changing gate configuration or skipping checks.
 Go validation is still active without a reported error. The remaining uncertainty is gate completion with the fresh cache; test behavior and mutation classifications are already verified.
+Go build/vet and formatting passed with the writable cache; staticcheck and golangci-lint have restarted successfully. Waiting for race tests, cross builds, and C/Perl gate steps.
