@@ -1,34 +1,30 @@
 """Part-one contracts using hex bit patterns from one native Rust core run."""
 
 import ast
-import ctypes as ct
 import inspect
 import os
 import struct
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import ricemath_expmath as rm
 from ricemath_expmath._functions import FUNCTIONS, PUBLIC
-from ricemath_expmath._native import LIB, Detail
+from ricemath_expmath._native import LIB
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def cases() -> list[list[str]]:
     """Select two distinct valid Rust inputs per function and precision."""
-    selected, seen = [], {}
+    groups = {}
     for line in Path(os.environ["RICEMATH_EXPMATH_RESULTS"]).read_text().splitlines():
         row = line.split("\t")
-        if row[0] != "R" or int(row[2]) >= len(FUNCTIONS) or row[6] != "0":
-            continue
-        key = tuple(row[1:3])
-        inputs = seen.setdefault(key, set())
-        if row[4] not in inputs and len(inputs) < 2:
-            inputs.add(row[4])
-            selected.append(row)
+        if row[0] == "R" and int(row[2]) < len(FUNCTIONS) and row[6] == "0":
+            groups.setdefault(tuple(row[1:3]), {})[row[4]] = row
+    selected = [r for group in groups.values() for r in list(group.values())[:2]]
     selected += [[r[0], "f32", *r[2:]] for r in selected if r[1] == "f64" and 4 <= int(r[2]) <= 7]
     assert len(selected) == 56
     return selected
@@ -113,27 +109,27 @@ def test_public_signatures() -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_error_detail(name: str, suffix: str) -> None:
     """Given invalid input, preserve each module's C detail at both precisions."""
-    scalar = ct.c_float if suffix else ct.c_double
     args = {
         "cf_terms": (float("nan"), [0]),
         "lll_reduce": ([1], 0),
         "series_log": ([-1.0], [0.0]),
         "pslq": ([1.0], 10, 20, [0]),
     }[name]
-    ints, floats = (ct.c_int64 * 1)(1), (scalar * 1)(-1)
-    count, complete, iterations = ct.c_size_t(), ct.c_int32(), ct.c_uint32()
-    native = {
-        "cf_terms": (float("nan"), ints, 1, ct.byref(count), ct.byref(complete)),
-        "lll_reduce": (ints, 1, 0, ct.byref(iterations)),
-        "series_log": (floats, 1, (scalar * 1)(), 1),
-        "pslq": (floats, 1, 10, 20, ints, 1, ct.byref(iterations)),
-    }[name]
-    with pytest.raises(rm.InvalidInputError) as caught:
+    native_name = "rm_expmath_" + name + (suffix if name != "lll_reduce" else "")
+    function, calls = getattr(LIB, native_name), []
+
+    def record(*args: object) -> int:
+        code = function(*args)
+        calls.append((code, args[-1]._obj))
+        return code
+
+    with (
+        patch.object(LIB, native_name, side_effect=record),
+        pytest.raises(rm.InvalidInputError) as caught,
+    ):
         getattr(rm, name + suffix)(*args)
-    error, detail = caught.value, Detail()
-    code = getattr(LIB, "rm_expmath_" + name + (suffix if name != "lll_reduce" else ""))(
-        *native, ct.byref(detail)
-    )
+    code, detail = calls.pop()
+    error = caught.value
     assert (error.status, error.name, error.reason, error.position) == (
         code,
         detail.field.decode(),

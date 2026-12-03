@@ -599,11 +599,12 @@ unsafe fn hermite_normal_form(
 ) -> Result<(), Fail> {
     not_null("a", a)?;
     not_null("out", out)?;
-    // SAFETY: caller supplies aligned, disjoint storage of a_len entries.
-    let a = unsafe { write("a", a, a_len)? };
-    let value = ricemath_expmath::lll::hermite_normal_form(a, cols)?;
-    // SAFETY: out was checked; caller supplies disjoint writable storage.
-    unsafe { out.write(value) };
+    // SAFETY: caller supplies aligned, disjoint buffers and writable checked outputs.
+    unsafe {
+        let a = write("a", a, a_len)?;
+        let value = ricemath_expmath::lll::hermite_normal_form(a, cols)?;
+        out.write(value);
+    }
     Ok(())
 }
 export! { "Call integer matrix `hermite_normal_form`.", rm_expmath_hermite_normal_form, rm_expmath_hermite_normal_form_f32, hermite_normal_form, a: i64_out, a_len: size, cols: size, out: size_out }
@@ -618,13 +619,13 @@ unsafe fn smith_normal_form(
     not_null("a", a)?;
     not_null("diag", diag)?;
     not_null("out", out)?;
-    // SAFETY: caller supplies aligned, disjoint storage of a_len entries.
-    let a = unsafe { write("a", a, a_len)? };
-    // SAFETY: caller supplies aligned, disjoint storage of diag_len entries.
-    let diag = unsafe { write("diag", diag, diag_len)? };
-    let value = ricemath_expmath::lll::smith_normal_form(a, cols, diag)?;
-    // SAFETY: out was checked; caller supplies disjoint writable storage.
-    unsafe { out.write(value) };
+    // SAFETY: caller supplies aligned, disjoint buffers and writable checked outputs.
+    unsafe {
+        let a = write("a", a, a_len)?;
+        let diag = write("diag", diag, diag_len)?;
+        let value = ricemath_expmath::lll::smith_normal_form(a, cols, diag)?;
+        out.write(value);
+    }
     Ok(())
 }
 export! { "Call integer matrix `smith_normal_form`.", rm_expmath_smith_normal_form, rm_expmath_smith_normal_form_f32, smith_normal_form, a: i64_out, a_len: size, cols: size, diag: i64_out, diag_len: size, out: size_out }
@@ -639,13 +640,13 @@ unsafe fn integer_kernel(
     not_null("a", a)?;
     not_null("kernel", kernel)?;
     not_null("out", out)?;
-    // SAFETY: caller supplies aligned, disjoint storage of a_len entries.
-    let a = unsafe { read("a", a, a_len)? };
-    // SAFETY: caller supplies aligned, disjoint storage of kernel_len entries.
-    let kernel = unsafe { write("kernel", kernel, kernel_len)? };
-    let value = ricemath_expmath::lll::integer_kernel(a, cols, kernel)?;
-    // SAFETY: out was checked; caller supplies disjoint writable storage.
-    unsafe { out.write(value) };
+    // SAFETY: caller supplies aligned, disjoint buffers and writable checked outputs.
+    unsafe {
+        let a = read("a", a, a_len)?;
+        let kernel = write("kernel", kernel, kernel_len)?;
+        let value = ricemath_expmath::lll::integer_kernel(a, cols, kernel)?;
+        out.write(value);
+    }
     Ok(())
 }
 export! { "Call integer matrix `integer_kernel`.", rm_expmath_integer_kernel, rm_expmath_integer_kernel_f32, integer_kernel, a: i64_in, a_len: size, cols: size, kernel: i64_out, kernel_len: size, out: size_out }
@@ -661,13 +662,13 @@ unsafe fn solve_integer(
     not_null("a", a)?;
     not_null("b", b)?;
     not_null("x", x)?;
-    // SAFETY: caller supplies aligned, disjoint storage of a_len entries.
-    let a = unsafe { read("a", a, a_len)? };
-    // SAFETY: caller supplies aligned, disjoint storage of b_len entries.
-    let b = unsafe { read("b", b, b_len)? };
-    // SAFETY: caller supplies aligned, disjoint storage of x_len entries.
-    let x = unsafe { write("x", x, x_len)? };
-    let () = ricemath_expmath::lll::solve_integer(a, cols, b, x)?;
+    // SAFETY: caller supplies aligned, disjoint buffers and writable checked outputs.
+    unsafe {
+        let a = read("a", a, a_len)?;
+        let b = read("b", b, b_len)?;
+        let x = write("x", x, x_len)?;
+        let () = ricemath_expmath::lll::solve_integer(a, cols, b, x)?;
+    }
     Ok(())
 }
 export! { "Call integer matrix `solve_integer`.", rm_expmath_solve_integer, rm_expmath_solve_integer_f32, solve_integer, a: i64_in, a_len: size, cols: size, b: i64_in, b_len: size, x: i64_out, x_len: size }
