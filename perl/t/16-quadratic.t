@@ -47,11 +47,11 @@ sub tsv_error {
 
 # Given generated rows, when replayed, then exact digits and Rust error classes match.
 my $total = 0;
-my $names = qr/\A(?:sqrt_cf|pell|quadratic_cf|pell_negative|pell_nth|pell_general|pell_general_next)\z/xms;
+my %names = map { $_ => 1 } qw(sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next);
 for my $file ( 'fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/quadratic_cf.tsv', 'data/pell_general.tsv' ) {
     my %cache;
     for my $r ( @{ rows("$Bin/../../tests/$file") } ) {
-        next if $r->{function} !~ $names;
+        next if !$names{ $r->{function} };
         my $key = join q{:}, @{$r}{qw(function case args)};
         $cache{$key} //= do { my $v = eval { execute($r) }; [ $v, $@ ] };
         my ( $v, $e ) = @{ $cache{$key} };
