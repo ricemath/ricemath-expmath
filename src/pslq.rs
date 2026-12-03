@@ -20,12 +20,15 @@
 //!    `y[k] = x[k] / top`, `s[k] = s[k] / top`. `H` is `n x (n-1)`: `H[i][j] = 0` for `j > i`,
 //!    `H[j][j] = s[j+1] / s[j]`, and for `i > j`: `H[i][j] = -((y[i] * y[j]) / (s[j] *
 //!    s[j+1]))`. `B` is the identity.
-//! 2. Reduction of the pair `(i, j)`: `q = round(H[i][j] / H[j][j])` (`Float::round`, halfway
+//! 2. Before each reduction of `(i, j)`, check step 3e and stop reducing when a relation
+//!    is available. Never divide by `|H[j][j]| <= tol`; if no relation passes step 3e,
+//!    return `no_value(..)`. Otherwise `q = round(H[i][j] / H[j][j])` (`Float::round`, halfway
 //!    away from 0); `q` not finite or outside `i64` gives `no_value(..)`; when `q != 0`:
 //!    `y[j] = y[j] + q * y[i]`; `H[i][k] = H[i][k] - q * H[j][k]` for `k = 0..=j`; and for each
 //!    row `r` of `B`: `B[r][j] = B[r][j] + q * B[r][i]` (checked `i64`, overflow gives
 //!    `no_value(..)`). The full reduction: for `i = 1..n`, for `j = i-1` down to 0.
-//! 3. Iteration `it = 1..=max_iter`:
+//! 3. When `max_iter > 0`, apply step 3e after the initial reduction (return 0 if found).
+//!    Iteration `it = 1..=max_iter`:
 //!    a. `gamma = T::from_f64(1.154_700_538_379_251_5)` (`sqrt(4/3)`); `g = gamma`; for
 //!    `j = 0..n-1`: `v = g * |H[j][j]|`, keep the first `j` with the largest `v` (a later `j`
 //!    replaces it only when strictly larger; start below 0), then `g = g * gamma`. Call it
@@ -126,7 +129,13 @@ impl<T: Float> State<T> {
     }
 
     fn reduce(&mut self, i: usize, j: usize) -> Result<(), Error> {
+        if self.relation_column().is_some() {
+            return Ok(());
+        }
         let source = value(&self.h, j)?;
+        if value(&source, j)?.abs() <= Self::tolerance() {
+            return Err(no_value("reduction diagonal is below precision tolerance"));
+        }
         let q = (value(&value(&self.h, i)?, j)? / value(&source, j)?)
             .round_to_i64()
             .ok_or(no_value("reduction quotient is outside i64"))?;
@@ -193,21 +202,28 @@ impl<T: Float> State<T> {
         Ok(())
     }
 
-    fn relation(&self, max_coeff: i64, rel: &mut [i64]) -> Result<bool, Error> {
+    fn tolerance() -> T {
+        if T::MANTISSA_DIGITS > 24 {
+            T::from_f64(1.0 / 549_755_813_888.0)
+        } else {
+            T::from_f64(1.0 / 131_072.0)
+        }
+    }
+
+    fn relation_column(&self) -> Option<usize> {
         let (mut m, mut smallest) = (0, T::MAX);
         for (j, &yj) in self.y.iter().enumerate().take(self.n) {
             if yj.abs() < smallest {
                 (m, smallest) = (j, yj.abs());
             }
         }
-        let tol = if T::MANTISSA_DIGITS > 24 {
-            T::from_f64(1.0 / 549_755_813_888.0)
-        } else {
-            T::from_f64(1.0 / 131_072.0)
-        };
-        if smallest > tol {
+        (smallest <= Self::tolerance()).then_some(m)
+    }
+
+    fn relation(&self, max_coeff: i64, rel: &mut [i64]) -> Result<bool, Error> {
+        let Some(m) = self.relation_column() else {
             return Ok(false);
-        }
+        };
         let mut sign = 0;
         for row in self.b.iter().take(self.n) {
             let v = value(row, m)?;
@@ -294,6 +310,9 @@ pub fn pslq<T: Float>(
     let mut state = State::new(x)?;
     let n = T::from(u16::try_from(x.len()).map_err(|_| no_value("length outside u16"))?);
     let bound = T::from_i64(max_coeff) * n.sqrt();
+    if max_iter > 0 && state.relation(max_coeff, rel)? {
+        return Ok(0);
+    }
     for it in 1..=max_iter {
         state.step()?;
         if state.relation(max_coeff, rel)? {
