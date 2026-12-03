@@ -17,12 +17,21 @@ FUNCTIONS = {name: params for row in PARAMETERS.split(";") for name, params in (
 
 PART2 = dict(
     row.split(":")
-    for row in (
-        "find_poly:x max_coeff max_iter coeffs;identify_linear:x basis max_coeff max_iter coeffs;"
-        "sqrt_cf:n terms;pell:n;quadratic_cf:p q d terms;pell_negative:n;pell_nth:n k;"
-        "pell_general:n c out;pell_general_next:n x y;farey_neighbors:p q n;"
-        "simplest_between:p1 q1 p2 q2;best_rational:x max_den;rational_within:x tol"
-    ).split(";")
+    for row in [
+        "find_poly:x max_coeff max_iter coeffs",
+        "identify_linear:x basis max_coeff max_iter coeffs",
+        "sqrt_cf:n terms",
+        "pell:n",
+        "quadratic_cf:p q d terms",
+        "pell_negative:n",
+        "pell_nth:n k",
+        "pell_general:n c out",
+        "pell_general_next:n x y",
+        "farey_neighbors:p q n",
+        "simplest_between:p1 q1 p2 q2",
+        "best_rational:x max_den",
+        "rational_within:x tol",
+    ]
 )
 INTEGER_ALIASES = ("convergents", "lll_reduce", "sqrt_cf", "pell")
 
@@ -37,6 +46,15 @@ def converted(ctype: type, value: object) -> object:
         if ctype not in (ct.c_float, ct.c_double) and result.value != value:
             raise OverflowError(value)
     return result
+
+
+def returned(base: str, result: list) -> object:
+    """Preserve integer tuples and convert only the documented boolean output."""
+    if base == "cf_terms":
+        return result[0], bool(result[1])
+    if base == "farey_neighbors":
+        return (result[0], result[1]), (result[2], result[3])
+    return tuple(result) if len(result) > 1 else next(iter(result), None)
 
 
 def factory(name: str, params: str) -> Callable[..., object]:
@@ -82,11 +100,7 @@ def factory(name: str, params: str) -> Callable[..., object]:
             pairs[:] = list(zip(bound["out"][::2], bound["out"][1::2], strict=True))
         check(code, detail)
         result = [out.value for out in outputs]
-        if base == "cf_terms":
-            return result[0], bool(result[1])
-        if base == "farey_neighbors":
-            return (result[0], result[1]), (result[2], result[3])
-        return tuple(result) if len(result) > 1 else next(iter(result), None)
+        return returned(base, result)
 
     call.__dict__.update(__signature__=signature)
     call.__name__, call.__doc__ = name, f"Call {name}; output buffers are updated in place."

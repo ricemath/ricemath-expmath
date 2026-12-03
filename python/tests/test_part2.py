@@ -10,7 +10,21 @@ import pytest
 import ricemath_expmath as rm
 from ricemath_expmath._native import LIB, Detail
 
-NAMES = "find_poly identify_linear sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next farey_neighbors simplest_between best_rational rational_within".split()
+NAMES = [
+    "find_poly",
+    "identify_linear",
+    "sqrt_cf",
+    "pell",
+    "quadratic_cf",
+    "pell_negative",
+    "pell_nth",
+    "pell_general",
+    "pell_general_next",
+    "farey_neighbors",
+    "simplest_between",
+    "best_rational",
+    "rational_within",
+]
 
 
 def cases() -> list[list[str]]:
@@ -21,7 +35,11 @@ def cases() -> list[list[str]]:
         if row[0] == "R" and 14 <= int(row[2]) <= 26 and row[6] == "0":
             groups.setdefault(tuple(row[1:3]), {})[row[4]] = row
     selected = [r for group in groups.values() for r in list(group.values())[:2]]
-    selected += [[r[0], "f32", *r[2:]] for r in selected if r[1] == "f64" and 16 <= int(r[2]) <= 24 and ("f32", r[2]) not in groups]
+    selected += [
+        [r[0], "f32", *r[2:]]
+        for r in selected
+        if r[1] == "f64" and 16 <= int(r[2]) <= 24 and ("f32", r[2]) not in groups
+    ]
     assert len(selected) == 52
     return selected
 
@@ -53,7 +71,11 @@ def prepare(name: str, raw: str) -> tuple:
 
 def flatten(value: object) -> list:
     """Flatten nested output pairs while preserving every integer bit."""
-    return sum((flatten(v) for v in value), []) if isinstance(value, (tuple, list)) else [value]
+    return (
+        [item for v in value for item in flatten(v)]
+        if isinstance(value, (tuple, list))
+        else [value]
+    )
 
 
 @pytest.mark.parametrize("row", cases())
@@ -71,9 +93,12 @@ def test_core_bits(row: list[str]) -> None:
     assert len(values) == len(expected_bits)
     for j, (actual, bits) in enumerate(zip(values, expected_bits, strict=True)):
         integer = name not in ("quadratic_cf", "pell_general") or j >= count
-        if name in ("farey_neighbors", "simplest_between", "best_rational", "rational_within") and j % 2:
+        if (
+            name in ("farey_neighbors", "simplest_between", "best_rational", "rational_within")
+            and j % 2
+        ):
             integer = False
-        if name in ("sqrt_cf",) and j == 1:
+        if name == "sqrt_cf" and j == 1:
             integer = False
         if integer:
             kind = (
@@ -95,7 +120,7 @@ def test_core_bits(row: list[str]) -> None:
 
 
 @pytest.mark.parametrize(
-    "name,args",
+    ("name", "args"),
     [("find_poly", (float("nan"), 10, 20, [0, 0])), ("pell", (4,)), ("best_rational", (1.0, 0))],
 )
 @pytest.mark.parametrize("suffix", ["", "_f32"])
