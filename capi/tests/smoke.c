@@ -24,12 +24,18 @@ static void check(int passed, const char *name)
 static void check_float##suffix(void) \
 { \
     type value = 0; \
-    const type series[2] = {1, 1}, relation[2] = {3, 4}; \
+    const type series[2] = {1, 1}; \
+    const type relation[2] = {3, 4}; \
     const type basis[1] = {pi_value}; \
-    type num[1] = {0}, den[2] = {0}, work[2] = {0}; \
+    type num[1] = {0}; \
+    type den[2] = {0}; \
+    type work[2] = {0}; \
     const int64_t negative[2] = {-3, 4}; \
-    int64_t terms[8] = {0}, p = 0, rel[2] = {0}; \
-    uint32_t q = 0, iterations = 0; \
+    int64_t terms[8] = {0}; \
+    int64_t p = 0; \
+    int64_t rel[2] = {0}; \
+    uint32_t q = 0; \
+    uint32_t iterations = 0; \
     size_t n = 0; \
     int32_t complete = 0; \
     CODE(rm_expmath_constant##suffix(RM_EXPMATH_CONSTANT_PI, &value, NULL), 0); \
@@ -57,12 +63,18 @@ FLOAT_CHECKS(_f32, float, 3.1415927f)
 
 static void check_integer_and_double(void)
 {
-    double hi = 0, lo = 0;
+    double hi = 0;
+    double lo = 0;
     const int64_t expected[8] = {3, 7, 15, 1, 292, 1, 1, 1};
     const int64_t input[4] = {3, 7, 15, 1};
-    int64_t terms[8] = {0}, p[4] = {0}, q[4] = {0};
+    int64_t terms[8] = {0};
+    int64_t p[4] = {0};
+    int64_t q[4] = {0};
     int64_t basis[4] = {1, 0, 5, 1};
-    uint64_t period[4] = {0}, a0 = 0, x = 0, y = 0;
+    uint64_t period[4] = {0};
+    uint64_t a0 = 0;
+    uint64_t x = 0;
+    uint64_t y = 0;
     uint32_t swaps = 99;
     size_t n = 0;
     int32_t complete = 1;
@@ -85,9 +97,11 @@ static void check_integer_and_double(void)
 
 static void check_errors(void)
 {
-    uint64_t x = 123, y = 456;
+    uint64_t x = 123;
+    uint64_t y = 456;
     double value = 789;
-    const double num[1] = {1}, den[2] = {1, -1};
+    const double num[1] = {1};
+    const double den[2] = {1, -1};
     const int64_t terms[1] = {3};
     CODE(rm_expmath_pell(4, &x, &y, NULL), 257);
     CHECK(x == 123 && y == 456);
@@ -99,8 +113,11 @@ static void check_errors(void)
 
 static void check_null_continued_fractions(void)
 {
-    double value = 0, lo = 0;
-    int64_t terms[2] = {3, 4}, p[2] = {0}, q[2] = {0};
+    double value = 0;
+    double lo = 0;
+    int64_t terms[2] = {3, 4};
+    int64_t p[2] = {0};
+    int64_t q[2] = {0};
     size_t n = 0;
     int32_t complete = 0;
     CODE(rm_expmath_constant(0, NULL, NULL), 515);
@@ -121,7 +138,10 @@ static void check_null_rational_and_quadratic(void)
 {
     int64_t p = 0;
     uint32_t q = 0;
-    uint64_t terms[4] = {0}, a0 = 0, x = 0, y = 0;
+    uint64_t terms[4] = {0};
+    uint64_t a0 = 0;
+    uint64_t x = 0;
+    uint64_t y = 0;
     size_t period = 0;
     CODE(rm_expmath_best_rational(0.5, 113, NULL, &q, NULL), 771);
     CODE(rm_expmath_best_rational(0.5, 113, &p, NULL, NULL), 1027);
@@ -137,7 +157,10 @@ static void check_null_rational_and_quadratic(void)
 static void check_null_pade(void)
 {
     const double c[2] = {1, 1};
-    double num[1] = {1}, den[2] = {1, -1}, work[2] = {0}, value = 0;
+    double num[1] = {1};
+    double den[2] = {1, -1};
+    double work[2] = {0};
+    double value = 0;
     CODE(rm_expmath_pade(NULL, 2, num, 1, den, 2, work, 2, NULL), 259);
     CODE(rm_expmath_pade(c, 2, NULL, 1, den, 2, work, 2, NULL), 771);
     CODE(rm_expmath_pade(c, 2, num, 1, NULL, 2, work, 2, NULL), 1283);
@@ -149,8 +172,10 @@ static void check_null_pade(void)
 
 static void check_null_relations(void)
 {
-    const double input[2] = {3, 4}, basis[1] = {3.141592653589793};
-    int64_t rel[2] = {0}, lattice[4] = {1, 0, 5, 1};
+    const double input[2] = {3, 4};
+    const double basis[1] = {3.141592653589793};
+    int64_t rel[2] = {0};
+    int64_t lattice[4] = {1, 0, 5, 1};
     uint32_t count = 0;
     CODE(rm_expmath_pslq(NULL, 2, 100, 200, rel, 2, &count, NULL), 259);
     CODE(rm_expmath_pslq(input, 2, 100, 200, NULL, 2, &count, NULL), 1283);
@@ -181,7 +206,8 @@ static void check_detail(void)
 {
     rm_expmath_error_detail d;
     const rm_expmath_error_detail zero = {0};
-    uint64_t x = 0, y = 0;
+    uint64_t x = 0;
+    uint64_t y = 0;
     CHECK(sizeof d == 208);
     CHECK(offsetof(rm_expmath_error_detail, code) == 0);
     CHECK(offsetof(rm_expmath_error_detail, set) == 4);
@@ -203,7 +229,7 @@ static void check_detail(void)
     CHECK(strcmp(d.field, "out_x") == 0);
     (void)memset(&d, 0x5a, sizeof d);
     CODE(rm_expmath_pell(3, &x, &y, &d), 0);
-    CHECK(memcmp(&d, &zero, sizeof d) == 0);
+    CHECK(memcmp((const unsigned char *)&d, (const unsigned char *)&zero, sizeof d) == 0);
 }
 
 int main(void)
