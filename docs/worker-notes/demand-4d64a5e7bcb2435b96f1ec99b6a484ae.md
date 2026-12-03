@@ -21,3 +21,5 @@ Focused scan finished: 13 tested, nine caught, three equivalent misses, one time
 Both standard and no_std tests passed, including all six regressions (the no_std suite took 0.08 seconds for them). Gate documentation and remaining binding checks are next.
 Gate documentation and thumbv7em-none-eabihf build passed; Go build/vet checks are active. The mutation report records the full-scan limitation and the exact focused outcome.
 Go validation remains active with no reported failure. Test and production sources are fixed; awaiting the gate's final result before handoff.
+Go build/vet and formatting checks passed; staticcheck and golangci-lint are running. No gate failure has been reported.
+The gate stopped because staticcheck tried writing its default cache on a read-only filesystem. Rerunning the unchanged gate with XDG, Go, and golangci-lint caches under target/ fixes this environment restriction without changing project files.
