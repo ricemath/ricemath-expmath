@@ -113,8 +113,8 @@ f[0] strictly positive. Returns nothing. All series use increasing powers.
 
 Writes a primitive integer relation for 2..8 finite doubles; returns iterations.
 The first nonzero coefficient is positive, with magnitude at most max_coeff.
-A zero entry returns its unit vector even with zero iterations.
-Throws InvalidInput or NoValue; tolerance is C<2^-39>.
+Zero input returns its unit vector even with no iterations. Tolerance is C<2^-39>.
+Throws InvalidInput or NoValue.
 
 =head2 find_poly(x, max_coeff, max_iter, coeffs)
 
