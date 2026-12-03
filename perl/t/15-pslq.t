@@ -5,58 +5,68 @@ use warnings;
 use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
-use Fixture qw(rows parse_number check_value error_matches);
+use Fixture                 qw(rows parse_number check_value error_matches);
 use Math::RiceMath::Expmath qw(pslq find_poly identify_linear);
 
 sub execute {
     my ($r) = @_;
-    my ($max, $iter, @a) = map { parse_number($_) } split /,/xms, $r->{args};
-    if ($r->{function} eq "pslq") {
-        my @rel = (99) x (@a - ($r->{case} eq "short_rel" ? 1 : 0));
-        pslq(\@a, $max, $iter, \@rel);
+    my ( $max, $iter, @a ) = map { parse_number($_) } split /,/xms, $r->{args};
+    if ( $r->{function} eq "pslq" ) {
+        my @rel = (99) x ( @a - ( $r->{case} eq "short_rel" ? 1 : 0 ) );
+        pslq( \@a, $max, $iter, \@rel );
         return \@rel;
     }
-    my ($n, $x) = splice @a, 0, 2;
-    my @co = (99) x ($r->{function} eq "find_poly" ? $n + 1 : $n);
-    if ($r->{function} eq "find_poly") { find_poly($x, $max, $iter, \@co); }
-    else { identify_linear($x, \@a, $max, $iter, \@co); }
+    my ( $n, $x ) = splice @a, 0, 2;
+    my @co = (99) x ( $r->{function} eq "find_poly" ? $n + 1 : $n );
+    if ( $r->{function} eq "find_poly" ) { find_poly( $x, $max, $iter, \@co ); }
+    else                                 { identify_linear( $x, \@a, $max, $iter, \@co ); }
     return \@co;
 }
 
 # Given generated rows, when replayed, then exact coefficients and Rust error classes match.
 my %count;
-for my $file ("cases.tsv", "cases_f32.tsv") {
+for my $file ( "cases.tsv", "cases_f32.tsv" ) {
     local $Math::RiceMath::Expmath::Pslq::F32 = $file =~ /f32/xms ? 1 : 0;
     my %cache;
-    for my $r (@{rows("$Bin/../../tests/fixtures/$file")}) {
+    for my $r ( @{ rows("$Bin/../../tests/fixtures/$file") } ) {
         next if $r->{function} !~ /\A(?:pslq|find_poly|identify_linear)\z/xms;
         my $key = join q{:}, @{$r}{qw(function case args)};
-        if (!exists $cache{$key}) {
+        if ( !exists $cache{$key} ) {
             my $v = eval { execute($r) };
-            $cache{$key} = [$v, $@];
+            $cache{$key} = [ $v, $@ ];
         }
-        my ($v, $e) = @{$cache{$key}};
-        ok(defined $r->{error} ? error_matches($r->{error}, $e)
-            : !$e && check_value($r, $v->[$r->{index}], 2**-52), "$file $key index $r->{index}");
-        $count{$r->{function}}++;
+        my ( $v, $e ) = @{ $cache{$key} };
+        ok( defined $r->{error}
+            ? error_matches( $r->{error}, $e )
+            : !$e && check_value( $r, $v->[ $r->{index} ], 2**-52 ),
+            "$file $key index $r->{index}"
+        );
+        $count{ $r->{function} }++;
     }
 }
-is(\%count, {pslq => 70, find_poly => 51, identify_linear => 38}, "159 fixture rows replayed");
+is( \%count, { pslq => 70, find_poly => 51, identify_linear => 38 }, "159 fixture rows replayed" );
 
 # Given a zero entry, when iterations are disabled, then its unit vector costs no iterations.
 my @out = (9) x 3;
-is(pslq([1.5, 0, 2], 10, 0, \@out), 0, "zero iterations");
-is(\@out, [0, 1, 0], "zero unit relation");
+is( pslq( [ 1.5, 0, 2 ], 10, 0, \@out ), 0,           "zero iterations" );
+is( \@out,                               [ 0, 1, 0 ], "zero unit relation" );
+
 # Given an exact relation above the bound, when searched, then output remains unchanged.
-@out = (9, 9);
-ok(error_matches("NoValue", dies { pslq([1.5, 3], 1, 1000, \@out) }), "coefficient bound");
-is(\@out, [9, 9], "bound checked before writes");
-ok(error_matches("NoValue", dies { pslq([3, 3], 100, 0, \@out) }), "zero iteration limit");
+@out = ( 9, 9 );
+ok( error_matches( "NoValue", dies { pslq( [ 1.5, 3 ], 1, 1000, \@out ) } ), "coefficient bound" );
+is( \@out, [ 9, 9 ], "bound checked before writes" );
+ok( error_matches( "NoValue", dies { pslq( [ 3, 3 ], 100, 0, \@out ) } ), "zero iteration limit" );
+
 # Given a rational root, when identified, then the last coefficient is positive.
-find_poly(0.75, 100, 1000, \@out);
-is(\@out, [-3, 4], "polynomial sign");
+find_poly( 0.75, 100, 1000, \@out );
+is( \@out, [ -3, 4 ], "polynomial sign" );
+
 # Given a relation confined to the basis, when identified, then it cannot identify x.
 @out = (0) x 3;
-ok(error_matches("NoValue", dies { identify_linear(1.234, [log(2), 2*log(2)], 100, 1000, \@out) }), "basis-only relation");
+ok( error_matches(
+        "NoValue", dies { identify_linear( 1.234, [ log(2), 2 * log(2) ], 100, 1000, \@out ) }
+    ),
+    "basis-only relation"
+);
 done_testing;
 1;
