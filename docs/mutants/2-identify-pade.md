@@ -41,3 +41,7 @@ uses `target/mutants-identify-pade-rerun` because the interrupted first pass hel
 its output lock. Every observed broad-pass MISSED entry is included above.
 A separate scan selects all twelve listed locations/operators plus the listed
 timeout, without changing mutation operators or the tested package.
+The focused scan completed: 13 tested, 9 caught, 3 missed (the equivalents above),
+and 1 timeout at `simplest:312:21` after 103 seconds. Its exit code was 3 because
+of the expected equivalent misses and timeout. The new tests pass normally in
+under 0.01 seconds; the timeout is solely the intentionally mutated loop.

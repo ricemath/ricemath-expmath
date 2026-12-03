@@ -17,3 +17,4 @@ Focused scan caught all four identify and all four Pade mutations. Corrected the
 The gate's complete workspace tests pass; no_std validation is next. Stopped the fresh unrestricted scan because its rate cannot cover 440 candidates within the 40-minute cap; focused checks cover the task's entire reported list.
 The focused scan now confirms all nine intended kills and all three expected equivalent misses. Its final timeout candidate and the remaining gate steps are pending; documented that broad scans were interrupted rather than claiming full coverage.
 Nine kills and three equivalents are confirmed; validation is waiting on the timeout case and no_std gate build. No production changes, fixture edits, or added dependencies were needed.
+Focused scan finished: 13 tested, nine caught, three equivalent misses, one timeout after 103 seconds at simplest:312. The gate's no_std build passed and its no_std tests are now running.
