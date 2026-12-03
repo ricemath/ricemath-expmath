@@ -149,3 +149,24 @@ fn exact_relation_respects_coefficient_bound() {
     check::<f32>();
     check::<f64>();
 }
+
+/// Given a pair within the type tolerance, return its relation; preserve the iteration limit.
+#[test]
+fn near_dependent_pair_and_zero_iteration_limit() {
+    fn check<T: Float>() {
+        let offset = if T::MANTISSA_DIGITS > 24 {
+            T::from_f64(1.0 / 1_099_511_627_776.0)
+        } else {
+            T::from_f64(1.0 / 262_144.0)
+        };
+        let mut rel = [0; 2];
+        assert!(pslq(&[T::ONE, T::ONE + offset], 1, 1000, &mut rel).is_ok());
+        assert_eq!(rel, [1, -1]);
+        assert!(matches!(
+            pslq(&[T::PI, T::PI], 100, 0, &mut rel),
+            Err(Error::NoValue { .. })
+        ));
+    }
+    check::<f32>();
+    check::<f64>();
+}
