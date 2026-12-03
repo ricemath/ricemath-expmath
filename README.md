@@ -118,6 +118,11 @@ The C library `capi/` exposes the 15 functions listed in [docs/c-api.md](docs/c-
 It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
 The C library is not published.
 
+## JavaScript and WebAssembly
+
+The private JavaScript wrapper loads the local WebAssembly module and provides f64 and f32 calls from Node or a browser.
+The packages are not published; see [docs/wasm.md](docs/wasm.md) for build instructions, usage rules and a checked Node example.
+
 ## Citations and licence
 
 The [specifications](spec/) record these method citations with `read: none` and
