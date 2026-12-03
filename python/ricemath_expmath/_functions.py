@@ -1,4 +1,5 @@
 """Generate Python calls with the Rust parameter names and mutable buffers."""
+
 import ctypes as ct
 from collections.abc import Callable
 from inspect import Parameter, Signature
@@ -7,11 +8,19 @@ from ._errors import check
 from ._native import LIB, PROTOTYPES, Detail, kind_type
 
 FUNCTIONS = {
-    "cf_terms": "x terms", "convergents": "terms p q", "cf_value": "terms",
-    "lll_reduce": "basis dim", "hermite_normal_form": "a cols",
-    "smith_normal_form": "a cols diag", "integer_kernel": "a cols kernel",
-    "solve_integer": "a cols b x", "pade": "c num den work", "pade_eval": "num den x",
-    "series_reciprocal": "f out", "series_exp": "f out", "series_log": "f out",
+    "cf_terms": "x terms",
+    "convergents": "terms p q",
+    "cf_value": "terms",
+    "lll_reduce": "basis dim",
+    "hermite_normal_form": "a cols",
+    "smith_normal_form": "a cols diag",
+    "integer_kernel": "a cols kernel",
+    "solve_integer": "a cols b x",
+    "pade": "c num den work",
+    "pade_eval": "num den x",
+    "series_reciprocal": "f out",
+    "series_exp": "f out",
+    "series_log": "f out",
     "pslq": "x max_coeff max_iter rel",
 }
 
@@ -19,7 +28,9 @@ FUNCTIONS = {
 def factory(name: str, params: str) -> Callable[..., object]:
     """Create a callable that owns every buffer and error detail for its call."""
     base = name.removesuffix("_f32")
-    signature = Signature(Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in FUNCTIONS[base].split())
+    signature = Signature(
+        Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in FUNCTIONS[base].split()
+    )
 
     def call(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
@@ -55,11 +66,19 @@ def factory(name: str, params: str) -> Callable[..., object]:
             return result[0], bool(result[1])
         return result[0] if result else None
 
-    call.__name__, call.__doc__, call.__signature__ = name, f"Call {base}; output buffers are updated in place.", signature
+    call.__name__, call.__doc__, call.__signature__ = (
+        name,
+        f"Call {base}; output buffers are updated in place.",
+        signature,
+    )
     return call
 
 
-PUBLIC = {name: factory(name, params) for name, params in PROTOTYPES if name.removesuffix("_f32") in FUNCTIONS}
+PUBLIC = {
+    name: factory(name, params)
+    for name, params in PROTOTYPES
+    if name.removesuffix("_f32") in FUNCTIONS
+}
 # Integer-only core functions have no float parameter and share the same ABI.
 for _name in ("convergents", "lll_reduce"):
     PUBLIC[_name + "_f32"] = factory(_name, dict(PROTOTYPES)[_name])

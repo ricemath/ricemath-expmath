@@ -1,4 +1,5 @@
 """Part-one binding contract, replayed against native Rust bit patterns."""
+
 import inspect
 
 import ricemath_expmath as rm

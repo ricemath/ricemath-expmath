@@ -1,4 +1,5 @@
 """Standard-library ctypes bindings for ricemath-expmath, Python 3.10+."""
+
 from ._errors import ERRORS
 from ._functions import PUBLIC
 from ._native import LIB, LibraryNotFoundError
