@@ -9,7 +9,7 @@ of f64 values.
 | Part | Content | State |
 | --- | --- | --- |
 | 1 | Module `wasm/` with the calls of 27 functions, this document | done |
-| 2 | JavaScript wrapper | not started |
+| 2 | JavaScript wrapper | done |
 | 3 | Gate step with the types check and the fixture replay | not started |
 | 4 | Document and example | not started |
 
@@ -67,3 +67,72 @@ two slices, the first has a length prefix. Output lengths are arguments (`*_len`
 
 The function numbers follow the 27 functions of the chain rows (module order of the table), not the 15
 export lines of `capi/src/lib.rs`: the C library has no export for most of them.
+
+## JavaScript wrapper
+
+`wasm/js/expmath.js` is an ES module for Node 22 and browsers. Its runtime exports are
+`STATUS` (frozen C status kinds plus `BAD_CALL: 100`), `ExpmathError`, and `load`.
+The adjacent hand-written `expmath.d.ts` declares the API and exports result types.
+The private package has no dependencies or scripts.
+
+`await load(source)` accepts an `ArrayBuffer`, an array-buffer view (including a Node
+Buffer, respecting its offset and length), or a compiled `WebAssembly.Module`.
+It performs no imports, network requests, or filesystem operations. The returned object
+has exactly `version`, `exports` (raw module exports), `functionNames` (in module order),
+`f64`, and `f32`. Each precision object has the same members. Function numbers are
+looked up by name in `functionNames`.
+
+Members take positional arguments in the order below. `call(name, args)` takes the
+module's snake_case function name and an array of those same positional arguments,
+including nested arrays for slices. Integers marked i64/u64 in the ABI table are
+`bigint`; all other scalar inputs are numbers. Slices are ordinary readonly arrays.
+Explicit lengths retain their ABI meaning; `b_len` and `num_len` must match their
+respective slices. The wrapper performs no numerical calculations.
+
+| Member | Arguments | Result |
+| --- | --- | --- |
+| `call` | name, args | same as named member |
+| `cfTerms` | x, terms_len | { n, complete, terms } |
+| `convergents` | terms | { p, q } |
+| `cfValue` | terms | number |
+| `lllReduce` | dim, basis | { swaps, basis } |
+| `hermiteNormalForm` | cols, a | { rank, a } |
+| `smithNormalForm` | cols, diag_len, a | { rank, diag, a } |
+| `integerKernel` | cols, kernel_len, a | { rank, kernel } |
+| `solveInteger` | cols, b_len, x_len, a, b | bigint array |
+| `pade` | num_len, den_len, work_len, c | { num, den } |
+| `padeEval` | x, num_len, num, den | number |
+| `seriesReciprocal`, `seriesExp`, `seriesLog` | f | number array |
+| `pslq` | max_coeff, max_iter, x | { iterations, rel } |
+| `findPoly` | x, max_coeff, max_iter, coeffs_len | bigint array |
+| `identifyLinear` | x, max_coeff, max_iter, basis | bigint array |
+| `sqrtCf` | n, terms_len | { a0, period, terms } |
+| `pell`, `pellNegative` | n | { x, y } |
+| `quadraticCf` | p, q, d, terms_len | { n, period, terms } |
+| `pellNth` | n, k | { x, y } |
+| `pellGeneral` | n, c, out_len | { count, out: [{ x, y }, ...] } |
+| `pellGeneralNext` | n, x, y | { x, y } |
+| `fareyNeighbors` | p, q, n | { p1, q1, p2, q2 } |
+| `simplestBetween` | p1, q1, p2, q2 | { p, q } |
+| `bestRational` | x, max_den | { p, q } |
+| `rationalWithin` | x, tol | { p, q } |
+
+Results and their arrays are frozen copies, safe to keep after another call or memory
+growth. Output arrays retain the full requested length, including unused entries;
+`n`, `count`, or `period` describes the populated portion as specified by the core.
+`ExpmathError` extends `Error`: `status` is the complete numeric C code, `code` is the
+module's status name (`invalid_input`, `no_value`, or `bad_call`), `input` is the detail
+field, and `reason` is the detail reason. Unknown names throw status 100 before any
+module export is called. Wrapper argument type/range failures also throw status 100.
+
+Build with `nice -n 10 cargo build --offline --locked -j 2 --release
+-p ricemath-expmath-wasm --target wasm32-unknown-unknown` (on one command line).
+For example, in Node 22 from the repository root:
+
+```js
+import { readFile } from 'node:fs/promises';
+import { load } from './wasm/js/expmath.js';
+const m = await load(await readFile('target/wasm32-unknown-unknown/release/ricemath_expmath_wasm.wasm'));
+console.log(m.f64.bestRational(0.5, 10)); // { p: 1n, q: 2 }
+console.log(m.f32.pell(2n));             // { x: 3n, y: 2n }
+```
