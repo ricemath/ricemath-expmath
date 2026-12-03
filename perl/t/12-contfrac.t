@@ -53,8 +53,8 @@ for my $path ( glob "$Bin/../../tests/data/*.tsv" ) {
     my $rows = rows($path);
     ok( @{$rows} && defined $rows->[0]{function}, "reads alternate fixture $path" );
 }
-ok( !defined parse_number('-'), 'dash parses as none' );
-ok( !POSIX::isfinite( parse_number('nan') ), 'nan parses' );
+ok( !defined parse_number('-'),                          'dash parses as none' );
+ok( !POSIX::isfinite( parse_number('nan') ),             'nan parses' );
 ok( parse_number('inf') > 0 && parse_number('-inf') < 0, 'signed infinities parse' );
 
 # Given range edges, when expanded, then the endpoint and signed zero match Rust.
