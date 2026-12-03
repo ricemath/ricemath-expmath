@@ -140,7 +140,10 @@ fn exact_repeated_entries_both_precisions() {
 fn exact_relation_respects_coefficient_bound() {
     fn check<T: Float>() {
         let mut rel = [9; 2];
-        assert!(matches!(pslq(&[T::from_f64(1.5), T::from(3)], 1, 1000, &mut rel), Err(Error::NoValue { .. })));
+        assert!(matches!(
+            pslq(&[T::from_f64(1.5), T::from(3)], 1, 1000, &mut rel),
+            Err(Error::NoValue { .. })
+        ));
         assert_eq!(rel, [9, 9]);
     }
     check::<f32>();
