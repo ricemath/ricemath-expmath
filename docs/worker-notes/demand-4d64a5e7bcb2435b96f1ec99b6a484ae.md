@@ -19,3 +19,4 @@ The focused scan now confirms all nine intended kills and all three expected equ
 Nine kills and three equivalents are confirmed; validation is waiting on the timeout case and no_std gate build. No production changes, fixture edits, or added dependencies were needed.
 Focused scan finished: 13 tested, nine caught, three equivalent misses, one timeout after 103 seconds at simplest:312. The gate's no_std build passed and its no_std tests are now running.
 Both standard and no_std tests passed, including all six regressions (the no_std suite took 0.08 seconds for them). Gate documentation and remaining binding checks are next.
+Gate documentation and thumbv7em-none-eabihf build passed; Go build/vet checks are active. The mutation report records the full-scan limitation and the exact focused outcome.
