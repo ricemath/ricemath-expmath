@@ -103,7 +103,9 @@ def test_error_detail(name: str, args: tuple, suffix: str) -> None:
 
     def record(*args: object) -> int:
         code = function(*args)
-        detail = Detail.from_buffer_copy(ct.cast(cast("ct.c_void_p", args[-1]), ct.POINTER(Detail)).contents)
+        detail = Detail.from_buffer_copy(
+            ct.cast(cast("ct.c_void_p", args[-1]), ct.POINTER(Detail)).contents
+        )
         calls.append((code, detail))
         return code
 
