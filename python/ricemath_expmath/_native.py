@@ -43,11 +43,17 @@ PROTOTYPES = (
     ("pell", "n:u64 out_x:u64_out out_y:u64_out"),
     (
         "pade",
-        "c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size work:num_out work_len:size",
+        (
+            "c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size "
+            "work:num_out work_len:size"
+        ),
     ),
     (
         "pade_f32",
-        "c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size work:num_out work_len:size",
+        (
+            "c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size "
+            "work:num_out work_len:size"
+        ),
     ),
     ("pade_eval", "num:num_in num_len:size den:num_in den_len:size x:num out:num_out"),
     ("pade_eval_f32", "num:num_in num_len:size den:num_in den_len:size x:num out:num_out"),
@@ -61,11 +67,17 @@ PROTOTYPES = (
     ("find_poly_f32", "x:num max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size"),
     (
         "identify_linear",
-        "x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size",
+        (
+            "x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 "
+            "coeffs:i64_out coeffs_len:size"
+        ),
     ),
     (
         "identify_linear_f32",
-        "x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size",
+        (
+            "x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 "
+            "coeffs:i64_out coeffs_len:size"
+        ),
     ),
     ("series_reciprocal", "f:num_in f_len:size out:num_out out_len:size"),
     ("series_reciprocal_f32", "f:num_in f_len:size out:num_out out_len:size"),
