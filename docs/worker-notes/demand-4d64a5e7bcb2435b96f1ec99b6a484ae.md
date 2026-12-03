@@ -15,3 +15,5 @@ Focused mutation results confirm the three identify boundary/error-priority kill
 - 2026-12-03T09:01:16Z launcher: no commit for 61 s; 637 s elapsed. Files changed so far: docs/mutants/2-identify-pade.md, docs/worker-notes/demand-4d64a5e7bcb2435b96f1ec99b6a484ae.md, tests/mutants_2_identify_pade.rs.
 Focused scan caught all four identify and all four Pade mutations. Corrected the document to nine kills and three equivalents: identify_linear's == mutation rejects the valid limit 1, which the new test catches.
 The gate's complete workspace tests pass; no_std validation is next. Stopped the fresh unrestricted scan because its rate cannot cover 440 candidates within the 40-minute cap; focused checks cover the task's entire reported list.
+The focused scan now confirms all nine intended kills and all three expected equivalent misses. Its final timeout candidate and the remaining gate steps are pending; documented that broad scans were interrupted rather than claiming full coverage.
+Nine kills and three equivalents are confirmed; validation is waiting on the timeout case and no_std gate build. No production changes, fixture edits, or added dependencies were needed.
