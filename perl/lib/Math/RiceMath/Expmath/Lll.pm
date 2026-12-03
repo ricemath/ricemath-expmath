@@ -279,7 +279,4 @@ sub solve_integer {
 
 Math::RiceMath::Expmath::Lll - Small integer lattices and normal forms
 
-Rust-order LLL and checked i64 matrix forms using core Math::BigInt (Calc).
-See Math::RiceMath::Expmath for functions and caller-owned buffers.
-
 =cut
