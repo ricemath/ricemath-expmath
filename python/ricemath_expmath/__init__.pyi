@@ -8,7 +8,7 @@ from ._errors import PanicError as PanicError
 from ._errors import UnknownError as UnknownError
 from ._native import LibraryNotFoundError as LibraryNotFoundError
 
-__all__: list[str]
+__all__: list[str] = ...
 __version__: str
 
 def cf_terms(x: float, terms: list[int]) -> tuple[int, bool]: ...
