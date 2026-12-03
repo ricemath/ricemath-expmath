@@ -1,5 +1,0 @@
-EXPMATH-PERL-7-RATIONAL: wip port of rational (untested)
-
-Rational.pm, 17-rational.t, Expmath.pm export, MANIFEST. Tests not run: perl calls were refused.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
