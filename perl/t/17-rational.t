@@ -34,7 +34,7 @@ for my $file ( 'fixtures/cases.tsv', 'fixtures/cases_f32.tsv' ) {
 }
 
 # Given farey rows, when replayed, then the fractions or the argument error match.
-sub fractions { my ($text) = @_; return map { split m{/}xms } split / /xms, $text; }
+sub fractions { my ($text) = @_; return map { split m{/}xms } split /\s+/xms, $text; }
 
 for my $r ( @{ rows("$Bin/../../tests/data/farey.tsv") } ) {
     my @a    = split /,/xms, $r->{args};
@@ -49,7 +49,7 @@ for my $r ( @{ rows("$Bin/../../tests/data/farey.tsv") } ) {
     }
     $total++;
 }
-is( $total, 0, 'COUNT' );
+ok( $total > 300, "replayed $total rows" );
 
 # Given edge inputs, when called, then the Rust unit-test values return.
 is( [ farey_neighbors( 2, 5, 10 ) ],    [ 3, 8, 3, 7 ], 'farey_neighbors doc example' );
