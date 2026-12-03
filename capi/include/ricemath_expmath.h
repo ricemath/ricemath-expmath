@@ -122,16 +122,16 @@ int32_t rm_expmath_series_exp_f32(const float *f, size_t f_len, float *out, size
 /* Compute truncated log series coefficients. */
 int32_t rm_expmath_series_log(const double *f, size_t f_len, double *out, size_t out_len, rm_expmath_error_detail *detail);
 int32_t rm_expmath_series_log_f32(const float *f, size_t f_len, float *out, size_t out_len, rm_expmath_error_detail *detail);
-/* Call integer matrix hermite_normal_form. */
+/* Call integer matrix `hermite_normal_form`. */
 int32_t rm_expmath_hermite_normal_form(int64_t *a, size_t a_len, size_t cols, size_t *out, rm_expmath_error_detail *detail);
 int32_t rm_expmath_hermite_normal_form_f32(int64_t *a, size_t a_len, size_t cols, size_t *out, rm_expmath_error_detail *detail);
-/* Call integer matrix smith_normal_form. */
+/* Call integer matrix `smith_normal_form`. */
 int32_t rm_expmath_smith_normal_form(int64_t *a, size_t a_len, size_t cols, int64_t *diag, size_t diag_len, size_t *out, rm_expmath_error_detail *detail);
 int32_t rm_expmath_smith_normal_form_f32(int64_t *a, size_t a_len, size_t cols, int64_t *diag, size_t diag_len, size_t *out, rm_expmath_error_detail *detail);
-/* Call integer matrix integer_kernel. */
+/* Call integer matrix `integer_kernel`. */
 int32_t rm_expmath_integer_kernel(const int64_t *a, size_t a_len, size_t cols, int64_t *kernel, size_t kernel_len, size_t *out, rm_expmath_error_detail *detail);
 int32_t rm_expmath_integer_kernel_f32(const int64_t *a, size_t a_len, size_t cols, int64_t *kernel, size_t kernel_len, size_t *out, rm_expmath_error_detail *detail);
-/* Call integer matrix solve_integer. */
+/* Call integer matrix `solve_integer`. */
 int32_t rm_expmath_solve_integer(const int64_t *a, size_t a_len, size_t cols, const int64_t *b, size_t b_len, int64_t *x, size_t x_len, rm_expmath_error_detail *detail);
 int32_t rm_expmath_solve_integer_f32(const int64_t *a, size_t a_len, size_t cols, const int64_t *b, size_t b_len, int64_t *x, size_t x_len, rm_expmath_error_detail *detail);
 

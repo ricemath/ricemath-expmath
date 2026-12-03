@@ -606,7 +606,7 @@ unsafe fn hermite_normal_form(
     unsafe { out.write(value) };
     Ok(())
 }
-export! { "Call integer matrix hermite_normal_form.", rm_expmath_hermite_normal_form, rm_expmath_hermite_normal_form_f32, hermite_normal_form, a: i64_out, a_len: size, cols: size, out: size_out }
+export! { "Call integer matrix `hermite_normal_form`.", rm_expmath_hermite_normal_form, rm_expmath_hermite_normal_form_f32, hermite_normal_form, a: i64_out, a_len: size, cols: size, out: size_out }
 unsafe fn smith_normal_form(
     a: *mut i64,
     a_len: usize,
@@ -627,7 +627,7 @@ unsafe fn smith_normal_form(
     unsafe { out.write(value) };
     Ok(())
 }
-export! { "Call integer matrix smith_normal_form.", rm_expmath_smith_normal_form, rm_expmath_smith_normal_form_f32, smith_normal_form, a: i64_out, a_len: size, cols: size, diag: i64_out, diag_len: size, out: size_out }
+export! { "Call integer matrix `smith_normal_form`.", rm_expmath_smith_normal_form, rm_expmath_smith_normal_form_f32, smith_normal_form, a: i64_out, a_len: size, cols: size, diag: i64_out, diag_len: size, out: size_out }
 unsafe fn integer_kernel(
     a: *const i64,
     a_len: usize,
@@ -648,7 +648,7 @@ unsafe fn integer_kernel(
     unsafe { out.write(value) };
     Ok(())
 }
-export! { "Call integer matrix integer_kernel.", rm_expmath_integer_kernel, rm_expmath_integer_kernel_f32, integer_kernel, a: i64_in, a_len: size, cols: size, kernel: i64_out, kernel_len: size, out: size_out }
+export! { "Call integer matrix `integer_kernel`.", rm_expmath_integer_kernel, rm_expmath_integer_kernel_f32, integer_kernel, a: i64_in, a_len: size, cols: size, kernel: i64_out, kernel_len: size, out: size_out }
 unsafe fn solve_integer(
     a: *const i64,
     a_len: usize,
@@ -670,7 +670,7 @@ unsafe fn solve_integer(
     let () = ricemath_expmath::lll::solve_integer(a, cols, b, x)?;
     Ok(())
 }
-export! { "Call integer matrix solve_integer.", rm_expmath_solve_integer, rm_expmath_solve_integer_f32, solve_integer, a: i64_in, a_len: size, cols: size, b: i64_in, b_len: size, x: i64_out, x_len: size }
+export! { "Call integer matrix `solve_integer`.", rm_expmath_solve_integer, rm_expmath_solve_integer_f32, solve_integer, a: i64_in, a_len: size, cols: size, b: i64_in, b_len: size, x: i64_out, x_len: size }
 #[cfg(test)]
 mod tests {
     use super::*;
