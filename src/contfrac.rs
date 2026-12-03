@@ -259,6 +259,17 @@ mod tests {
         assert_eq!(binary_fraction(f64::MAX), None);
     }
 
+    /// The shift limit is 126: `2^126` and `2^-126` are inside, `2^127` and `2^-127` outside.
+    #[test]
+    fn shift_limit_is_126() {
+        let pow2 = |k: i32| f64::from_bits(u64::try_from(1023 + k).unwrap_or(0) << 52);
+        assert_eq!(binary_fraction(pow2(126)), Some((1_i128 << 126, 0)));
+        assert_eq!(binary_fraction(pow2(127)), None);
+        assert_eq!(binary_fraction(pow2(-126)), Some((1, 126)));
+        assert_eq!(binary_fraction(pow2(-127)), None);
+        assert_eq!(binary_fraction(-pow2(-126)), Some((-1, 126)));
+    }
+
     #[test]
     fn edges_of_the_range() {
         let mut t = [0_i64; 3];
