@@ -1,0 +1,87 @@
+"""Generate Python calls with the Rust parameter names and mutable buffers."""
+
+import ctypes as ct
+from collections.abc import Callable
+from inspect import Parameter, Signature
+
+from ._errors import check
+from ._native import LIB, PROTOTYPES, Detail, argument
+
+PARAMETERS = (
+    "cf_terms:x terms;convergents:terms p q;cf_value:terms;lll_reduce:basis dim;"
+    "hermite_normal_form:a cols;smith_normal_form:a cols diag;integer_kernel:a cols kernel;"
+    "solve_integer:a cols b x;pade:c num den work;pade_eval:num den x;"
+    "series_reciprocal:f out;series_exp:f out;series_log:f out;pslq:x max_coeff max_iter rel"
+)
+FUNCTIONS = {name: params for row in PARAMETERS.split(";") for name, params in (row.split(":"),)}
+
+
+def converted(ctype: type, value: object) -> object:
+    """Convert a scalar or buffer, rejecting silent integer narrowing."""
+    scalar = getattr(ctype, "_type_", None)
+    if isinstance(scalar, type):
+        result = (scalar * len(value))(*(converted(scalar, v) for v in value))
+    else:
+        result = ctype(value)
+        if ctype not in (ct.c_float, ct.c_double) and result.value != value:
+            raise OverflowError(value)
+    return result
+
+
+def factory(name: str, params: str) -> Callable[..., object]:
+    """Create a callable that owns every buffer and error detail for its call."""
+    signature = Signature(
+        [
+            Parameter(p, Parameter.POSITIONAL_OR_KEYWORD)
+            for p in FUNCTIONS[name.removesuffix("_f32")].split()
+        ]
+    )
+
+    def call(*args: object, **kwargs: object) -> object:
+        bound = signature.bind(*args, **kwargs).arguments
+        native, outputs, buffers = [], [], []
+        for parameter, ctype, mutable in map(argument, params.split(", ")[:-1]):
+            if parameter.endswith("_len"):
+                native.append(len(bound[parameter[:-4]]))
+            elif parameter in bound:
+                value = converted(ctype, bound[parameter])
+                native.append(value)
+                if isinstance(value, ct.Array) and mutable:
+                    buffers.append((bound[parameter], value))
+            else:
+                outputs.append(ctype._type_())
+                native.append(ct.byref(outputs[-1]))
+        detail = Detail()
+        code = getattr(
+            LIB,
+            "rm_expmath_"
+            + (
+                name.removesuffix("_f32")
+                if name.removesuffix("_f32") in ("convergents", "lll_reduce")
+                else name
+            ),
+        )(*native, ct.byref(detail))
+        for value, array in buffers:
+            value[:] = array[:]
+        check(code, detail)
+        result = [out.value for out in outputs]
+        return (result[0], bool(result[1])) if len(result) == 2 else next(iter(result), None)
+
+    call.__dict__.update(__signature__=signature)
+    call.__name__, call.__doc__ = name, f"Call {name}; output buffers are updated in place."
+    return call
+
+
+PUBLIC = {
+    name: factory(name, params)
+    for _, name, params in PROTOTYPES
+    if name.removesuffix("_f32") in FUNCTIONS
+}
+# The integer-only functions share their native ABI at both precisions.
+PUBLIC.update(
+    {
+        name + "_f32": factory(name + "_f32", params)
+        for _, name, params in PROTOTYPES
+        if name in ("convergents", "lll_reduce")
+    }
+)

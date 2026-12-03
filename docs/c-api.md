@@ -2,7 +2,7 @@
 
 `capi/` is a thin C layer over the Rust crate: it has no formulas of its own,
 and each result has the bits of the corresponding Rust result. It exposes the
-18 functions below, including thirteen with both f64 and f32 forms. It is not published.
+22 functions below, including seventeen with both f64 and f32 forms. It is not published.
 The Rust core has no unsafe code; unsafe code is confined to the C boundary.
 
 ## Build and link
@@ -95,6 +95,15 @@ See the [Rust specifications](../spec/) for domains, buffer sizes and method lim
 | `pade` | `series_reciprocal` | `const T *f, size_t f_len, T *out, size_t out_len` | First out_len coefficients of 1/f |
 | `pade` | `series_exp` | `const T *f, size_t f_len, T *out, size_t out_len` | First out_len coefficients of exp(f) |
 | `pade` | `series_log` | `const T *f, size_t f_len, T *out, size_t out_len` | First out_len coefficients of log(f) |
+
+The integer matrix functions also have `_f32` aliases with identical integer arguments.
+
+| Rust module | Function after `rm_expmath_` | C arguments | Successful outputs |
+|---|---|---|---|
+| `lll` | `hermite_normal_form` | `int64_t *a, size_t a_len, size_t cols, size_t *out` | Rank in out; a overwritten |
+| `lll` | `smith_normal_form` | `int64_t *a, size_t a_len, size_t cols, int64_t *diag, size_t diag_len, size_t *out` | Rank and invariant factors; a is scratch |
+| `lll` | `integer_kernel` | `const int64_t *a, size_t a_len, size_t cols, int64_t *kernel, size_t kernel_len, size_t *out` | Kernel dimension and row basis |
+| `lll` | `solve_integer` | `const int64_t *a, size_t a_len, size_t cols, const int64_t *b, size_t b_len, int64_t *x, size_t x_len` | Integer solution in x |
 
 The series functions require 1..32 output entries and at least that many finite
 input coefficients; extra inputs are ignored. Reciprocal requires nonzero f[0],
