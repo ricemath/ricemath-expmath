@@ -64,11 +64,8 @@ def factory(name: str, params: str) -> Callable[..., object]:
             return result[0], bool(result[1])
         return result[0] if result else None
 
-    call.__name__, call.__doc__, call.__signature__ = (
-        name,
-        f"Call {base}; output buffers are updated in place.",
-        signature,
-    )
+    call.__dict__.update(__signature__=signature)
+    call.__name__, call.__doc__ = name, f"Call {base}; output buffers are updated in place."
     return call
 
 
