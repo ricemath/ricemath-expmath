@@ -1,6 +1,8 @@
 //! Regression tests for coefficient limits, pivot choices, and exact rational boundaries.
 
-use ricemath_expmath::{Error, Float, best_rational, find_poly, identify_linear, pade, rational_within};
+use ricemath_expmath::{
+    Error, Float, best_rational, find_poly, identify_linear, pade, rational_within,
+};
 
 #[test]
 fn coefficient_limit_one_is_inclusive() {
@@ -25,12 +27,18 @@ fn negative_coefficient_limit_precedes_overflowing_powers() {
     for limit in [-1, i64::MIN] {
         assert!(matches!(
             find_poly(f64::MAX, limit, 0, &mut coeffs),
-            Err(Error::InvalidInput { name: "max_coeff", .. })
+            Err(Error::InvalidInput {
+                name: "max_coeff",
+                ..
+            })
         ));
         assert_eq!(coeffs, [9; 3]);
         assert!(matches!(
             find_poly(f32::MAX, limit, 0, &mut coeffs),
-            Err(Error::InvalidInput { name: "max_coeff", .. })
+            Err(Error::InvalidInput {
+                name: "max_coeff",
+                ..
+            })
         ));
         assert_eq!(coeffs, [9; 3]);
     }
@@ -63,7 +71,6 @@ fn pade_swaps_a_strictly_larger_pivot() {
 #[test]
 fn pade_keeps_first_pivot_on_equal_magnitudes() {
     fn check<T: Float>() {
-        // (2+5x)/(1+3x-2x^2) starts 2,-1,7,-23: use a tie case instead below.
         // [2,1,1,3] gives rows [1,2,-1] and [1,1,-3], with equal leading entries.
         let c = [T::from(2), T::ONE, T::ONE, T::from(3)];
         let mut num = [T::ZERO; 2];
@@ -82,8 +89,14 @@ fn pade_keeps_first_pivot_on_equal_magnitudes() {
 fn interval_integer_nearest_to_center_can_round_up() {
     fn check<T: Float>() {
         // [1/2,1] includes integer 1; [-1,-1/2] includes integer -1.
-        assert_eq!(rational_within(T::from_f64(0.75), T::from_f64(0.25)), Ok((1, 1)));
-        assert_eq!(rational_within(T::from_f64(-0.75), T::from_f64(0.25)), Ok((-1, 1)));
+        assert_eq!(
+            rational_within(T::from_f64(0.75), T::from_f64(0.25)),
+            Ok((1, 1))
+        );
+        assert_eq!(
+            rational_within(T::from_f64(-0.75), T::from_f64(0.25)),
+            Ok((-1, 1))
+        );
         // Both 0 and 1 are available, so the center selects 1.
         assert_eq!(rational_within(T::from_f64(0.75), T::ONE), Ok((1, 1)));
     }
