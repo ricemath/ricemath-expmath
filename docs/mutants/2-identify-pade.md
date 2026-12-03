@@ -1,4 +1,4 @@
-Previously uncaught: 12; killed by this row: 8; equivalent: 4.
+Previously uncaught: 12; killed by this row: 9; equivalent: 3.
 
 Original locations are from the packet; rational functions moved when other APIs
 were added. Tests are in `tests/mutants_2_identify_pade.rs`, using exact mathematics,
@@ -10,7 +10,7 @@ error fields, and caller-visible workspace bits. Production code is unchanged.
 | `identify.rs:148`, `find_poly` | `<` to `<=` | Killed by `coefficient_limit_one_is_inclusive`: the polynomial of zero succeeds at coefficient limit 1. |
 | `identify.rs:148`, `find_poly` | `<` to `==` | Killed by `negative_coefficient_limit_precedes_overflowing_powers`: a negative limit must report `max_coeff` before overflowing powers reach PSLQ's finite-input check. |
 | `identify.rs:216`, `identify_linear` | `<` to `<=` | Killed by `coefficient_limit_one_is_inclusive`: the unit relation for zero succeeds at limit 1. |
-| `identify.rs:216`, `identify_linear` | `<` to `==` | Equivalent: negative limits reach PSLQ with an already validated finite vector and matching output length, and PSLQ returns the identical `max_coeff` error before touching the output. |
+| `identify.rs:216`, `identify_linear` | `<` to `==` | Killed by `coefficient_limit_one_is_inclusive`: replacing `< 1` with `== 1` rejects the valid coefficient limit 1. |
 | `pade.rs:160`, `eliminate` | `>` to `>=` | Killed by `pade_keeps_first_pivot_on_equal_magnitudes`: equal leading entries retain the first row in the caller's workspace. |
 | `pade.rs:168`, `eliminate` | `!=` to `==` | Killed by `pade_swaps_a_strictly_larger_pivot`: the larger second-row pivot must move to the workspace's first row. |
 | `pade.rs:169`, `eliminate` | `*` to `+` | Killed by `pade_swaps_a_strictly_larger_pivot`: the changed split leaves no full second row, skips the swap, and changes the workspace. |
