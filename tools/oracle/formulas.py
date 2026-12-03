@@ -317,11 +317,8 @@ def pade_scipy(c: list[float], lo: int, mo: int) -> tuple[list[float], list[floa
     return [v / s for v in num], [v / s for v in den]
 
 
-def pade_model(c: list[float], lo: int, mo: int, t: type) -> tuple[list, list]:
-    """Float model of pade: Gauss elimination with partial pivoting in the stub doc order."""
-    ct = [t(v) for v in c]
-    a, rhs = pade_system(ct, lo, mo)
-    rows = [[*a[i], rhs[i]] for i in range(mo)]
+def _pade_eliminate(rows: list[list], mo: int) -> None:
+    """Forward Gauss elimination with partial pivoting, in place."""
     for col in range(mo):
         p = col
         for r in range(col + 1, mo):
@@ -334,12 +331,26 @@ def pade_model(c: list[float], lo: int, mo: int, t: type) -> tuple[list, list]:
             fct = rows[r][col] / rows[col][col]
             for j in range(col, mo + 1):
                 rows[r][j] = rows[r][j] - fct * rows[col][j]
+
+
+def _pade_back_substitute(rows: list[list], mo: int, t: type) -> list:
+    """Back substitution of the eliminated system; return the denominator tail b."""
     b = [t(0)] * mo
     for i in reversed(range(mo)):
         s = rows[i][mo]
         for j in range(i + 1, mo):
             s = s - rows[i][j] * b[j]
         b[i] = s / rows[i][i]
+    return b
+
+
+def pade_model(c: list[float], lo: int, mo: int, t: type) -> tuple[list, list]:
+    """Float model of pade: Gauss elimination with partial pivoting in the stub doc order."""
+    ct = [t(v) for v in c]
+    a, rhs = pade_system(ct, lo, mo)
+    rows = [[*a[i], rhs[i]] for i in range(mo)]
+    _pade_eliminate(rows, mo)
+    b = _pade_back_substitute(rows, mo, t)
     den = [t(1), *b]
     num = []
     for i in range(lo + 1):
@@ -436,6 +447,43 @@ def pslq_init(x: list, t: type) -> tuple[list, list, list]:
     return y, h, bm
 
 
+def _pslq_pivot(h: list, n: int, t: type) -> int:
+    """Return the row r that maximizes gamma^(r+1) |H[r][r]| (first maximum wins)."""
+    gamma = t(1.1547005383792515)
+    g, best, r = gamma, t(-1), 0
+    for j in range(n - 1):
+        v = g * abs(h[j][j])
+        if v > best:
+            best, r = v, j
+        g = g * gamma
+    return r
+
+
+def _pslq_swap_rotate(y: list, h: list, bm: list, r: int, n: int) -> None:
+    """Swap rows r and r+1 of y, H and B, then restore the corner of H by a rotation."""
+    y[r], y[r + 1] = y[r + 1], y[r]
+    h[r], h[r + 1] = h[r + 1], h[r]
+    for row in bm:
+        row[r], row[r + 1] = row[r + 1], row[r]
+    if r < n - 2:
+        a, b = h[r][r], h[r][r + 1]
+        t0 = np.sqrt(a * a + b * b)
+        t1, t2 = a / t0, b / t0
+        for i in range(r, n):
+            t3, t4 = h[i][r], h[i][r + 1]
+            h[i][r] = t1 * t3 + t2 * t4
+            h[i][r + 1] = t1 * t4 - t2 * t3
+
+
+def _pslq_relation(bm: list, m: int, max_coeff: int) -> list[int]:
+    """Return the sign-normalized column m of B; the caller has checked |y_m| <= tol."""
+    rel = [row[m] for row in bm]
+    if max(abs(v) for v in rel) > max_coeff:
+        raise NoValueError
+    first = next(v for v in rel if v != 0)
+    return [-v for v in rel] if first < 0 else rel
+
+
 def pslq_model(x_in: list[float], max_coeff: int, max_iter: int, t: type) -> tuple[list[int], int]:
     """Float model of pslq (stub doc of src/pslq.rs); returns (relation, iterations)."""
     x = [t(v) for v in x_in]
@@ -444,28 +492,11 @@ def pslq_model(x_in: list[float], max_coeff: int, max_iter: int, t: type) -> tup
         if v == 0:
             return [int(i == j) for j in range(n)], 0
     y, h, bm = pslq_init(x, t)
-    gamma = t(1.1547005383792515)
     tol = pslq_tol(t)
     limit = t(float(max_coeff)) * np.sqrt(t(float(n)))
     for it in range(1, max_iter + 1):
-        g, best, r = gamma, t(-1), 0
-        for j in range(n - 1):
-            v = g * abs(h[j][j])
-            if v > best:
-                best, r = v, j
-            g = g * gamma
-        y[r], y[r + 1] = y[r + 1], y[r]
-        h[r], h[r + 1] = h[r + 1], h[r]
-        for row in bm:
-            row[r], row[r + 1] = row[r + 1], row[r]
-        if r < n - 2:
-            a, b = h[r][r], h[r][r + 1]
-            t0 = np.sqrt(a * a + b * b)
-            t1, t2 = a / t0, b / t0
-            for i in range(r, n):
-                t3, t4 = h[i][r], h[i][r + 1]
-                h[i][r] = t1 * t3 + t2 * t4
-                h[i][r + 1] = t1 * t4 - t2 * t3
+        r = _pslq_pivot(h, n, t)
+        _pslq_swap_rotate(y, h, bm, r, n)
         for i in range(r + 1, n):
             for j in reversed(range(min(i, r + 2))):
                 pslq_reduce(h, y, bm, i, j)
@@ -474,11 +505,7 @@ def pslq_model(x_in: list[float], max_coeff: int, max_iter: int, t: type) -> tup
             if abs(y[j]) < abs(y[m]):
                 m = j
         if abs(y[m]) <= tol:
-            rel = [row[m] for row in bm]
-            if max(abs(v) for v in rel) > max_coeff:
-                raise NoValueError
-            first = next(v for v in rel if v != 0)
-            return ([-v for v in rel] if first < 0 else rel), it
+            return _pslq_relation(bm, m, max_coeff), it
         hmax = max(abs(h[j][j]) for j in range(n - 1))
         if not hmax > 0 or t(1) / hmax > limit:
             raise NoValueError
@@ -497,6 +524,44 @@ def pslq_mp(x_mp: list, max_coeff: int) -> list[int] | None:
 # ---------------------------------------------------------------- LLL
 
 
+def _lll_gso(b: list[list[int]], *, exact: bool) -> tuple[list[list], list]:
+    """Gram-Schmidt of the rows of b: return (mu, squared norms), exact or f64."""
+    n = len(b)
+    conv = Fraction if exact else float
+    mu = [[conv(0)] * n for _ in range(n)]
+    bs: list[list] = []
+    big = []
+    for i in range(n):
+        v = [conv(e) for e in b[i]]
+        for j in range(i):
+            mu[i][j] = sum(conv(e) * f for e, f in zip(b[i], bs[j], strict=True)) / big[j]
+            v = [e - mu[i][j] * f for e, f in zip(v, bs[j], strict=True)]
+        bs.append(v)
+        bi = sum(e * e for e in v)
+        norm = sum(conv(e) * conv(e) for e in b[i])
+        if (bi == 0) if exact else (bi <= 2.0**-40 * norm):
+            raise NoValueError
+        big.append(bi)
+    return mu, big
+
+
+def _lll_round(v: object) -> tuple[int, float]:
+    """Round half away from 0; also return the distance of the fraction from the tie."""
+    f = math.floor(abs(v))
+    dist = abs(float(abs(v) - f) - 0.5)
+    r = f + 1 if abs(v) - f >= Fraction(1, 2) else f
+    return (-r if v < 0 else r), dist
+
+
+def _lll_sub(b: list[list[int]], k: int, j: int, q: int) -> None:
+    """Row k of b := row k - q * row j, with an i64 range check."""
+    for c in range(len(b[k])):
+        v = b[k][c] - q * b[j][c]
+        if not fits_i64(v):
+            raise NoValueError
+        b[k][c] = v
+
+
 def lll_run(basis: list[list[int]], *, exact: bool) -> tuple[list[list[int]], int, float]:
     """LLL with delta 3/4 (stub doc of src/lll.rs); exact Fractions or f64.
 
@@ -507,58 +572,28 @@ def lll_run(basis: list[list[int]], *, exact: bool) -> tuple[list[list[int]], in
     n = len(b)
     conv = Fraction if exact else float
     margin = math.inf
-
-    def gso() -> tuple[list[list], list]:
-        mu = [[conv(0)] * n for _ in range(n)]
-        bs: list[list] = []
-        big = []
-        for i in range(n):
-            v = [conv(e) for e in b[i]]
-            for j in range(i):
-                mu[i][j] = sum(conv(e) * f for e, f in zip(b[i], bs[j], strict=True)) / big[j]
-                v = [e - mu[i][j] * f for e, f in zip(v, bs[j], strict=True)]
-            bs.append(v)
-            bi = sum(e * e for e in v)
-            norm = sum(conv(e) * conv(e) for e in b[i])
-            if (bi == 0) if exact else (bi <= 2.0**-40 * norm):
-                raise NoValueError
-            big.append(bi)
-        return mu, big
-
-    def rnd(v: object) -> int:
-        nonlocal margin
-        f = math.floor(abs(v))
-        margin = min(margin, abs(float(abs(v) - f) - 0.5))
-        r = f + 1 if abs(v) - f >= Fraction(1, 2) else f
-        return -r if v < 0 else r
-
-    def sub(k: int, j: int, q: int) -> None:
-        for c in range(len(b[k])):
-            v = b[k][c] - q * b[j][c]
-            if not fits_i64(v):
-                raise NoValueError
-            b[k][c] = v
-
-    mu, big = gso()
+    mu, big = _lll_gso(b, exact=exact)
     k, swaps = 1, 0
     while k < n:
-        q = rnd(mu[k][k - 1])
+        q, dist = _lll_round(mu[k][k - 1])
+        margin = min(margin, dist)
         if q:
-            sub(k, k - 1, q)
-            mu, big = gso()
+            _lll_sub(b, k, k - 1, q)
+            mu, big = _lll_gso(b, exact=exact)
         rhs = (conv(3) / 4 - mu[k][k - 1] ** 2) * big[k - 1]
         margin = min(margin, abs(float(big[k] - rhs)) / float(big[k - 1]))
         if big[k] < rhs:
             b[k], b[k - 1] = b[k - 1], b[k]
             swaps += 1
-            mu, big = gso()
+            mu, big = _lll_gso(b, exact=exact)
             k = max(k - 1, 1)
         else:
             for j in range(k - 2, -1, -1):
-                q = rnd(mu[k][j])
+                q, dist = _lll_round(mu[k][j])
+                margin = min(margin, dist)
                 if q:
-                    sub(k, j, q)
-                    mu, big = gso()
+                    _lll_sub(b, k, j, q)
+                    mu, big = _lll_gso(b, exact=exact)
             k += 1
     return b, swaps, margin
 
