@@ -3,3 +3,4 @@ I will keep production code unchanged and use exact mathematics and existing fix
 I will check mutation behavior, document equivalent cases and the timeout, then run the project gate.
 - 2026-12-03T08:52:11Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-4d64a5e7bcb2435b96f1ec99b6a484ae.md.
 The initial mutation scan is running (440 candidates); focused tests will cover coefficient limits, error priority, pivot workspace, and rational boundaries.
+Added six integration tests; the first focused build is running alongside the mutation scan. Exact Pade workspace assertions expose both missing swaps and changed tie selection.
