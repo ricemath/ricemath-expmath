@@ -50,7 +50,7 @@ FIXED = {
 def argument(declaration: str) -> tuple[str, type, bool]:
     """Resolve one generated C argument into its name, ctypes type and mutability."""
     kind, name = declaration.replace("const ", "").replace("*", " *").rsplit(" ", 1)
-    scalar = Detail if kind == "rm_expmath_error_detail" else TYPES[kind.strip()]
+    scalar = Detail if kind.strip() == "rm_expmath_error_detail" else TYPES[kind.strip()]
     return (
         name.lstrip("*"),
         ct.POINTER(scalar) if name.startswith("*") else scalar,
