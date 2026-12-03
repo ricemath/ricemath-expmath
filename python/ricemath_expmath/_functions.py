@@ -15,24 +15,13 @@ PARAMETERS = (
 )
 FUNCTIONS = {name: params for row in PARAMETERS.split(";") for name, params in (row.split(":"),)}
 
-PART2 = dict(
-    row.split(":")
-    for row in [
-        "find_poly:x max_coeff max_iter coeffs",
-        "identify_linear:x basis max_coeff max_iter coeffs",
-        "sqrt_cf:n terms",
-        "pell:n",
-        "quadratic_cf:p q d terms",
-        "pell_negative:n",
-        "pell_nth:n k",
-        "pell_general:n c out",
-        "pell_general_next:n x y",
-        "farey_neighbors:p q n",
-        "simplest_between:p1 q1 p2 q2",
-        "best_rational:x max_den",
-        "rational_within:x tol",
-    ]
+PART2_PARAMETERS = (
+    "find_poly:x max_coeff max_iter coeffs;identify_linear:x basis max_coeff max_iter coeffs;"
+    "sqrt_cf:n terms;pell:n;quadratic_cf:p q d terms;pell_negative:n;pell_nth:n k;"
+    "pell_general:n c out;pell_general_next:n x y;farey_neighbors:p q n;"
+    "simplest_between:p1 q1 p2 q2;best_rational:x max_den;rational_within:x tol"
 )
+PART2 = dict(row.split(":") for row in PART2_PARAMETERS.split(";"))
 INTEGER_ALIASES = ("convergents", "lll_reduce", "sqrt_cf", "pell")
 
 
