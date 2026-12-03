@@ -51,23 +51,24 @@ sub _binary_fraction {
 sub _exact_x {
     my ($x) = @_;
     my $a = abs $x;
-    _no_value('x is outside the range 2^-30 <= |x| < 2^30') if $a > 0 && ( $a < 1 / $LIMIT || $a >= $LIMIT );
+    _no_value('x is outside the range 2^-30 <= |x| < 2^30')
+        if $a > 0 && ( $a < 1 / $LIMIT || $a >= $LIMIT );
     return _binary_fraction($x);
 }
 
 # Converts an exact result to the public integer ranges.
 sub _output {
     my ( $p, $q ) = @_;
-    _no_value('numerator is outside i64')  if $p > $I64_MAX || $p < $I64_MIN;
-    _no_value('denominator is outside u32') if $q < 0       || $q > $U32_MAX;
+    _no_value('numerator is outside i64')   if $p > $I64_MAX || $p < $I64_MIN;
+    _no_value('denominator is outside u32') if $q < 0        || $q > $U32_MAX;
     return ( $p->bstr, $q->bstr );
 }
 
 sub _gcd {
-    my ( $a, $b ) = @_;
-    $a = abs $a;
-    ( $a, $b ) = ( $b, $a % $b ) while $b != 0;
-    return $a;
+    my ( $x, $y ) = @_;
+    $x = abs $x;
+    ( $x, $y ) = ( $y, $x % $y ) while $y != 0;
+    return $x;
 }
 
 # Left neighbor construction: returns (a, b) with q*a - p*b = -1 and 1 <= b <= q.
@@ -76,12 +77,12 @@ sub _bezout_left {
     my ( $old_r, $r, $old_s, $s ) = ( $p->copy, $q->copy, _big(1), _big(0) );
     while ( $r != 0 ) {
         my $k = $old_r / $r;
-        ( $old_r, $r ) = ( $r,   $old_r - $k * $r );
-        ( $old_s, $s ) = ( $s,   $old_s - $k * $s );
+        ( $old_r, $r ) = ( $r, $old_r - $k * $r );
+        ( $old_s, $s ) = ( $s, $old_s - $k * $s );
     }
-    my $b = ( $old_r < 0 ? -$old_s : $old_s ) % $q;
-    $b = $q->copy if $b == 0;
-    return ( ( $p * $b - 1 ) / $q, $b );
+    my $bz = ( $old_r < 0 ? -$old_s : $old_s ) % $q;
+    $bz = $q->copy if $bz == 0;
+    return ( ( $p * $bz - 1 ) / $q, $bz );
 }
 
 sub _neighbor {
@@ -99,15 +100,16 @@ sub farey_neighbors {
     _invalid( 'n', 'must be in q..=2^31' ) if !_is_int($n) || _big($n) < $q || _big($n) > $TWO_31;
     $n = _big($n);
     my ( $a, $b ) = _bezout_left( $p, $q );
-    my @left = _neighbor( $a, $b, $p, $q, $n );
-    ( $a, $b ) = _bezout_left( -$p, $q );
-    my @right = _neighbor( -$a, $b, $p, $q, $n );
-    return ( @left, @right );
+    my @lower = _neighbor( $a, $b, $p, $q, $n );
+    my ( $na, $nb ) = _bezout_left( -$p, $q );
+    my @upper = _neighbor( -$na, $nb, $p, $q, $n );
+    return ( @lower, @upper );
 }
 
 sub _positive_int {
     my ( $name, $v ) = @_;
-    return _invalid( $name, 'must be positive' ) if !_is_int($v) || _big($v) < 1 || _big($v) > $U32_MAX;
+    return _invalid( $name, 'must be positive' )
+        if !_is_int($v) || _big($v) < 1 || _big($v) > $U32_MAX;
     return _big($v);
 }
 
@@ -135,9 +137,9 @@ sub _between {
         return _output( -_big($p), _big($q) );
     }
     my $first = $lo / $ld + 1;
-    my $last  = $hi / $hd - ( ( $hi % $hd ) == 0 ? 1 : 0 );
-    if ( $first <= $last ) {
-        my $integer = $first <= 0 && $last >= 0 ? 0 : $last < 0 ? $last : $first;
+    my $top   = $hi / $hd - ( ( $hi % $hd ) == 0 ? 1 : 0 );
+    if ( $first <= $top ) {
+        my $integer = $first <= 0 && $top >= 0 ? 0 : $top < 0 ? $top : $first;
         return _output( _big($integer), _big(1) );
     }
     my ( $p, $q ) = _positive_open( $lo, $ld, $hi, $hd );
@@ -150,11 +152,12 @@ sub _positive_open {
     return ( $lo / $ld + 1, _big(1) ) if $hd == 0;
     my $lf    = $lo / $ld;
     my $first = $lf + 1;
-    my $last  = $hi / $hd - ( ( $hi % $hd ) == 0 ? 1 : 0 );
-    return ( $first, _big(1) ) if $first <= $last;
+    my $top   = $hi / $hd - ( ( $hi % $hd ) == 0 ? 1 : 0 );
+    return ( $first, _big(1) ) if $first <= $top;
     my $upper = $hi - $lf * $hd;
     my $lower = $lo - $lf * $ld;
-    my ( $ip, $iq ) = _positive_open( $hd, $upper, $lower == 0 ? ( _big(1), _big(0) ) : ( $ld, $lower ) );
+    my ( $ip, $iq )
+        = _positive_open( $hd, $upper, $lower == 0 ? ( _big(1), _big(0) ) : ( $ld, $lower ) );
     return ( $lf * $ip + $iq, $ip );
 }
 
@@ -169,6 +172,7 @@ sub best_rational {
     return _output( $m, $d ) if $d <= $bound;
     my ( $n, $r ) = ( $m->copy, $d->copy );
     my ( $p0, $q0, $p1, $q1 ) = ( _big(0), _big(1), _big(1), _big(0) );
+
     while (1) {
         my $a = $n / $r;
         my ( $p2, $q2 ) = ( $a * $p1 + $p0, $a * $q1 + $q0 );
@@ -176,11 +180,12 @@ sub best_rational {
         ( $p0, $q0, $p1, $q1 ) = ( $p1, $q1, $p2, $q2 );
         ( $n, $r ) = ( $r, $n % $r );
     }
-    my $t     = ( $bound - $q0 ) / $q1;
+    my $t = ( $bound - $q0 ) / $q1;
     my ( $p, $q ) = ( $p0 + $t * $p1, $q0 + $t * $q1 );
-    my $left  = abs( $m * $q - $p * $d ) * $q1;
-    my $right = abs( $m * $q1 - $p1 * $d ) * $q;
-    my $first = $left < $right || ( $left == $right && ( $q < $q1 || ( $q == $q1 && $p < $p1 ) ) );
+    my $err_p = abs( $m * $q - $p * $d ) * $q1;
+    my $err_n = abs( $m * $q1 - $p1 * $d ) * $q;
+    my $first
+        = $err_p < $err_n || ( $err_p == $err_n && ( $q < $q1 || ( $q == $q1 && $p < $p1 ) ) );
     return $first ? _output( $p, $q ) : _output( $p1, $q1 );
 }
 
@@ -198,6 +203,7 @@ sub rational_within {
     my ( $lo, $hi ) = ( $center - $radius, $center + $radius );
     my $ceil_lo  = -( ( -$lo ) / $d );
     my $floor_hi = $hi / $d;
+
     if ( $ceil_lo <= $floor_hi ) {
         my $nearest = $center / $d + ( 2 * ( $center % $d ) > $d ? 1 : 0 );
         $nearest = $ceil_lo  if $nearest < $ceil_lo;
