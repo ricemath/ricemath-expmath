@@ -139,17 +139,15 @@ console.log(m.f32.pell(2n));             // { x: 3n, y: 2n }
 
 ## Tests and proof of equal bits
 
-`tools/gate.sh` builds the module, checks declarations with `wasm/tests/check-types.mjs`,
-then runs `wasm/examples/fixture_results.rs` and `wasm/tests/replay.mjs` under Node.
+`tools/gate.sh` builds the module, checks declarations with `wasm/tests/check-types.mjs`, then runs
+`wasm/examples/fixture_results.rs` and `wasm/tests/replay.mjs` under Node.
 The step prints `SKIPPED:` when Node or the WebAssembly target is absent.
-The native example includes all nine fixture files directly. Each representable row emits
-`R`, precision, function number, file:line:case, argument bits, result bits, status, and detail
-field, separated by tabs. Slots have 16 hex digits; `-` means an empty list or field.
+The native example includes nine fixture files. Each representable row emits tab-separated `R`, precision, function number,
+file:line:case, argument bits, result bits, status, and detail field. Slots have 16 hex digits; `-` means an empty list or field.
 `END` counts `R` rows. `S` identifies each omitted file:line, function, and case.
 The replay checks 3,887 rows, every function number, status, detail field and every result bit
-(including NaNs), with at most 20 differences printed. It rejects missing or duplicate fixture
-rows and checks three named members against `call`, in both precisions. Type checks compare
-runtime exports and declarations, both precision objects and `Functions`, and package privacy.
+(including NaNs), with at most 20 differences printed. It rejects missing or duplicate rows and checks three named members
+against `call` in both precisions. Type checks compare exports and declarations, precision objects and `Functions`, and privacy.
 
 The unchanged ABI cannot represent 106 rows. These omissions are checked explicitly:
 
