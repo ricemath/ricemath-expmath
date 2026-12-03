@@ -41,3 +41,4 @@ The configured gate continues through the remaining binding checks; no new sourc
 The configured gate continues through the remaining binding checks; no new source changes are needed. Awaiting its final status.
 The configured gate continues through the remaining binding checks; no new source changes are needed. Awaiting its final status.
 The configured gate continues through the remaining binding checks; no new source changes are needed. Awaiting its final status.
+Final: the cache-adjusted unchanged gate exited 0 with GATE GREEN, including Go cross builds, C, and Perl checks. All six tests and the report are written; focused scan confirms nine kills, three equivalents, and the known unbounded-loop timeout. Full 440-mutant scans were interrupted within the session budget; no production code was changed.
