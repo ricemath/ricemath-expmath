@@ -10,5 +10,4 @@ EXPORTS = (
     | {error.__name__: error for error in ERRORS}
     | {"LibraryNotFoundError": LibraryNotFoundError, "__version__": __version__}
 )
-globals().update(EXPORTS)
-__all__ = list(EXPORTS)
+globals().update(EXPORTS, __all__=list(EXPORTS))
