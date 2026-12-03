@@ -317,11 +317,8 @@ def pade_scipy(c: list[float], lo: int, mo: int) -> tuple[list[float], list[floa
     return [v / s for v in num], [v / s for v in den]
 
 
-def pade_model(c: list[float], lo: int, mo: int, t: type) -> tuple[list, list]:
-    """Float model of pade: Gauss elimination with partial pivoting in the stub doc order."""
-    ct = [t(v) for v in c]
-    a, rhs = pade_system(ct, lo, mo)
-    rows = [[*a[i], rhs[i]] for i in range(mo)]
+def _pade_eliminate(rows: list[list], mo: int) -> None:
+    """Forward Gauss elimination with partial pivoting, in place."""
     for col in range(mo):
         p = col
         for r in range(col + 1, mo):
@@ -334,12 +331,26 @@ def pade_model(c: list[float], lo: int, mo: int, t: type) -> tuple[list, list]:
             fct = rows[r][col] / rows[col][col]
             for j in range(col, mo + 1):
                 rows[r][j] = rows[r][j] - fct * rows[col][j]
+
+
+def _pade_back_substitute(rows: list[list], mo: int, t: type) -> list:
+    """Back substitution of the eliminated system; return the denominator tail b."""
     b = [t(0)] * mo
     for i in reversed(range(mo)):
         s = rows[i][mo]
         for j in range(i + 1, mo):
             s = s - rows[i][j] * b[j]
         b[i] = s / rows[i][i]
+    return b
+
+
+def pade_model(c: list[float], lo: int, mo: int, t: type) -> tuple[list, list]:
+    """Float model of pade: Gauss elimination with partial pivoting in the stub doc order."""
+    ct = [t(v) for v in c]
+    a, rhs = pade_system(ct, lo, mo)
+    rows = [[*a[i], rhs[i]] for i in range(mo)]
+    _pade_eliminate(rows, mo)
+    b = _pade_back_substitute(rows, mo, t)
     den = [t(1), *b]
     num = []
     for i in range(lo + 1):
