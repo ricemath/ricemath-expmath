@@ -457,9 +457,6 @@ mod tests {
     fn bi(v: &[i64]) -> Vec<f64> {
         v.iter().map(|i| b(*i)).collect()
     }
-    fn fl<T: Float>(v: &[f64]) -> Vec<f64> {
-        v.iter().map(|x| T::from_f64(*x).to_f64()).collect()
-    }
     fn got<T: Float>(f: u32, args: &[f64]) -> Option<Vec<f64>> {
         let mut out = Vec::new();
         call::<T>(f, args, &mut out).ok().map(|()| out)
@@ -508,7 +505,7 @@ mod tests {
 
     #[test]
     fn identify_quadratic_rational_give_core_bits() {
-        let (x, w) = (2.0_f64.sqrt(), [2.0_f64.sqrt(), 1.0]);
+        let (x, w) = (2.0_f64.sqrt(), [1.0, 2.0_f64.sqrt(), 2.0]);
         let mut c = [0_i64; 3];
         assert!(identify::find_poly(x, 100, 200, &mut c).is_ok());
         let mut a = vec![x, b(100), 200.0, 3.0];
@@ -516,11 +513,11 @@ mod tests {
         pi(&mut e, &c);
         same::<f64>(14, &a, &e);
         a.truncate(0);
-        let mut r = [0_i64; 2];
+        let mut r = [0_i64; 3];
         let it = pslq(&w, 100, 200, &mut r).ok().unwrap_or_default();
         let mut e = vec![f64::from(it)];
         pi(&mut e, &r);
-        same::<f64>(13, &[b(100), 200.0, w[0], w[1]], &e);
+        same::<f64>(13, &[b(100), 200.0, w[0], w[1], w[2]], &e);
         let (p, q) = quadratic::pell(61).ok().unwrap_or_default();
         same::<f64>(17, &[f64::from_bits(61)], &[f64::from_bits(p), f64::from_bits(q)]);
         let (p, q) = rational::best_rational(0.333_f32, 100).ok().unwrap_or_default();
@@ -536,16 +533,22 @@ mod tests {
         assert!(out.is_empty());
         assert!(matches!(call::<f64>(99, &[], &mut out), Err(Fault::BadCall(_))));
         assert!(matches!(call::<f64>(17, &[f64::from_bits(0)], &mut out), Err(Fault::Core(_))));
-        assert_eq!(rm_expmath_wasm_args(1) == 0, false);
+        // Addresses are 0 on a 64-bit host, so the exports are checked through the state.
+        let _ = rm_expmath_wasm_args(1);
         assert_eq!(rm_expmath_wasm_call(0), RM_EXPMATH_WASM_BAD_CALL);
         assert_eq!(rm_expmath_wasm_result_len(), 0);
         assert_eq!(rm_expmath_wasm_call(99), RM_EXPMATH_WASM_BAD_CALL);
-        assert!(rm_expmath_wasm_args(2) != 0);
-        assert!(rm_expmath_wasm_call(26) != 0);
+        let _ = rm_expmath_wasm_args(2);
+        with_state((), |s| s.args.copy_from_slice(&[1.0, -1.0]));
+        let status = rm_expmath_wasm_call(26);
         let params = PARAMS.get(26).copied().unwrap_or(&[]);
         let e = rational::rational_within(1.0_f64, -1.0).err();
-        let code = e.map(|e| fault_of(&e, params).detail().code);
-        assert_eq!(code, Some(rm_expmath_wasm_call(26)));
+        let fault = e.map(|e| fault_of(&e, params).detail());
+        assert_eq!(fault.map(|d| d.code), Some(status));
+        assert!(status > 256);
+        let detail = with_state(None, |s| Some(s.detail));
+        assert_eq!(detail.map(|d| d.code), Some(status));
+        assert_eq!(detail.map(|d| d.field[0]), fault.map(|d| d.field[0]));
     }
 
     #[test]
