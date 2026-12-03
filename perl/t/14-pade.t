@@ -109,5 +109,13 @@ for my $fn ( \&series_reciprocal, \&series_exp, \&series_log ) {
     $fn->( [ 1, 0, parse_number('nan') ], \@buffer );
     is( $buffer[1], 0, 'unused input ignored' );
 }
+# Given integer-valued coefficients, when evaluated, then each operation rounds as a double.
+is( pade_eval( [ -2**53, 2**53, 1 ], [1], 1 ), 0, 'Horner rounds before cancellation' );
+
+# Given a zero reciprocal coefficient, when computed, then its sign matches Rust.
+my @zero = (0) x 2;
+series_reciprocal( [ 1, 0 ], \@zero );
+is( pack( 'd', $zero[1] ), pack( 'd', -0.0 ), 'reciprocal preserves negative zero' );
+
 done_testing;
 1;
