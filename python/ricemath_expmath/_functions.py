@@ -1,8 +1,9 @@
 """Generate Python calls with the Rust parameter names and mutable buffers."""
 
 import ctypes as ct
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from inspect import Parameter, Signature
+from typing import cast
 
 from ._errors import check
 from ._native import LIB, PROTOTYPES, Detail, argument
@@ -29,7 +30,9 @@ def converted(ctype: type, value: object) -> object:
     """Convert a scalar or buffer, rejecting silent integer narrowing."""
     scalar = getattr(ctype, "_type_", None)
     if isinstance(scalar, type):
-        result = (scalar * len(value))(*(converted(scalar, v) for v in value))
+        values = cast("Sequence[object]", value)
+        element = ctype._type_
+        result = (element * len(values))(*(converted(element, v) for v in values))
     else:
         result = ctype(value)
         if ctype not in (ct.c_float, ct.c_double) and result.value != value:
