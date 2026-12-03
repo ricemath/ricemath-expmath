@@ -71,7 +71,8 @@ ok( error_matches(
 );
 
 # Given i64 arithmetic, when updated, then digits stay exact and each overflow is rejected.
-sub integer_edges {    ## no critic (Subroutines::ProtectPrivateSubs) -- Exercise checked arithmetic beyond the floating relation tolerance.
+## no critic (Subroutines::ProtectPrivateSubs) -- Exercise checked arithmetic beyond the floating relation tolerance.
+sub integer_edges {
     my $max = '9223372036854775807';
     is( Math::RiceMath::Expmath::Pslq::_mul_add( 1, $max, 0 ), $max, "i64 maximum exact" );
     is( Math::RiceMath::Expmath::Pslq::_mul_add( 1, '9007199254740992', 1 ),
@@ -82,7 +83,8 @@ sub integer_edges {    ## no critic (Subroutines::ProtectPrivateSubs) -- Exercis
         "addition overflow"
     );
     ok( error_matches(
-            "NoValue", dies { Math::RiceMath::Expmath::Pslq::_mul_add( 2, $max, -$max ) }
+            "NoValue",
+            dies { Math::RiceMath::Expmath::Pslq::_mul_add( 2, $max, -$max ) }
         ),
         "product checked before cancellation"
     );
