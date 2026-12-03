@@ -21,3 +21,11 @@ version = "0.1.0"
 dependencies = [
  "ricemath-expmath",
 ]
+
+[[package]]
+name = "ricemath-expmath-wasm"
+version = "0.1.0"
+dependencies = [
+ "ricemath-expmath",
+ "ricemath-expmath-capi",
+]
