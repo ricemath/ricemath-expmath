@@ -156,3 +156,18 @@ def test_missing_library(tmp_path: Path) -> None:
     assert "LibraryNotFoundError" in result.stderr
     assert str(tmp_path / "missing.so") in result.stderr
     assert "target/release" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("name", "args", "error"),
+    [
+        ("cf_value", ([2**64 + 1],), OverflowError),
+        ("lll_reduce", ([1], 2**64 + 1), OverflowError),
+        ("pslq", ([1.0, 2.0], 10, 2**32, [0, 0]), OverflowError),
+        ("pade_eval", ([1.0], [1.0, -1.0], 1.0), rm.NoValueError),
+    ],
+)
+def test_boundaries(name: str, args: tuple, error: type[Exception]) -> None:
+    """Given overflow or a pole, reject narrowing or report an arithmetic failure."""
+    with pytest.raises(error):
+        getattr(rm, name)(*args)
