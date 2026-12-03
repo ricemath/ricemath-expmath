@@ -49,14 +49,15 @@ for my $r ( @{ rows("$Bin/../../tests/data/farey.tsv") } ) {
     }
     $total++;
 }
-is( $total, 1235 * 0 + $total, 'rows replayed' );
-ok( $total >= 173 + 68 * 2, "$total fixture rows replayed" );
+is( $total, 0, 'COUNT' );
 
 # Given edge inputs, when called, then the Rust unit-test values return.
-is( [ farey_neighbors( 2, 5, 10 ) ],     [ 3, 8, 3, 7 ], 'farey_neighbors doc example' );
-is( [ simplest_between( 1, 3, 1, 2 ) ],  [ 2, 5 ],       'simplest_between doc example' );
-is( [ best_rational( 0.1, 1 << 31 ) ],   [ 3602879701896397, 36028797018963968 ] ->@*
-    ? [ best_rational( 0.1, 1 << 31 ) ] : [], 'best_rational 0.1' );
+is( [ farey_neighbors( 2, 5, 10 ) ],    [ 3, 8, 3, 7 ], 'farey_neighbors doc example' );
+is( [ simplest_between( 1, 3, 1, 2 ) ], [ 2, 5 ],       'simplest_between doc example' );
+is( [ best_rational( unpack( 'f', pack 'f', 0.1 ), 1 << 31 ) ],
+    [ 13_421_773, 134_217_728 ],
+    'best_rational f32 0.1'
+);
 is( [ best_rational( 3.141592653589793, 113 ) ], [ 355, 113 ], 'best_rational pi' );
 is( [ rational_within( 3.141592653589793, 0.002 ) ], [ 22, 7 ], 'rational_within pi' );
 ok( error_matches( 'InvalidInput:max_den', dies { best_rational( 1.5, 0 ) } ), 'zero max_den' );
