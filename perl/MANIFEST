@@ -2,6 +2,7 @@
 .perltidyrc
 Makefile.PL
 MANIFEST
+examples/example.pl
 lib/Math/RiceMath/Expmath.pm
 t/00-dist.t
 lib/Math/RiceMath/Expmath/Error.pm
@@ -19,3 +20,5 @@ lib/Math/RiceMath/Expmath/Quadratic.pm
 t/16-quadratic.t
 lib/Math/RiceMath/Expmath/Rational.pm
 t/17-rational.t
+t/20-docs.t
+t/21-dist.t
