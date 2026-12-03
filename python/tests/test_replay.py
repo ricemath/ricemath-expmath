@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 import ricemath_expmath as rm
+from test_part2 import flatten
 
 
 @dataclass(frozen=True)
@@ -146,15 +147,6 @@ def read_rows() -> tuple[list[Row], int]:
     return rows, end
 
 
-def flatten(value: object) -> list:
-    """Flatten public scalar tuples and mutable pair buffers in their order."""
-    if value is None:
-        return []
-    if isinstance(value, (tuple, list)):
-        return [item for part in value for item in flatten(part)]
-    return [value]
-
-
 def bits(value: float, kind: str) -> str:
     """Encode an exact integer container or an f64 slot (also for widened f32)."""
     return struct.pack("<" + kind, value if kind == "d" else int(value))[::-1].hex()
@@ -204,7 +196,7 @@ def compare_call(row: Row) -> None:
     if status:
         assert not row.outputs, "an error must have no result slots"
     else:
-        values = flatten(result)
+        values = [] if result is None else flatten(result)
         assert len(values) == len(layout.scalars), "unexpected scalar result count"
         actual = list(starmap(bits, zip(values, layout.scalars, strict=True)))
         for position, kind in layout.buffers:
