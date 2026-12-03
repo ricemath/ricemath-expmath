@@ -52,7 +52,15 @@ def factory(name: str, params: str) -> Callable[..., object]:
                 outputs.append(ctype._type_())
                 native.append(ct.byref(outputs[-1]))
         detail = Detail()
-        code = getattr(LIB, "rm_expmath_" + name)(*native, ct.byref(detail))
+        code = getattr(
+            LIB,
+            "rm_expmath_"
+            + (
+                name.removesuffix("_f32")
+                if name.removesuffix("_f32") in ("convergents", "lll_reduce")
+                else name
+            ),
+        )(*native, ct.byref(detail))
         for value, array in buffers:
             value[:] = array[:]
         check(code, detail)
@@ -70,4 +78,10 @@ PUBLIC = {
     if name.removesuffix("_f32") in FUNCTIONS
 }
 # The integer-only functions share their native ABI at both precisions.
-PUBLIC.update({name + "_f32": PUBLIC[name] for name in ("convergents", "lll_reduce")})
+PUBLIC.update(
+    {
+        name + "_f32": factory(name + "_f32", params)
+        for _, name, params in PROTOTYPES
+        if name in ("convergents", "lll_reduce")
+    }
+)

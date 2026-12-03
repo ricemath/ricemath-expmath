@@ -97,7 +97,10 @@ def test_public_signatures() -> None:
     for name in rm.__all__:
         assert name in ast.unparse(tree)
         if name in functions:
-            assert tuple(inspect.signature(getattr(rm, name)).parameters) == functions[name]
+            function = getattr(rm, name)
+            assert function.__name__ == name
+            assert function.__doc__
+            assert tuple(inspect.signature(function).parameters) == functions[name]
     version = next(
         line.split('"')[1]
         for line in (ROOT / "Cargo.toml").read_text().splitlines()
