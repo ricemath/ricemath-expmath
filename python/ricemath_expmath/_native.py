@@ -51,7 +51,8 @@ series_log* f:num_in f_len:size out:num_out out_len:size
 hermite_normal_form* a:i64_out a_len:size cols:size out:size_out
 smith_normal_form* a:i64_out a_len:size cols:size diag:i64_out diag_len:size out:size_out
 integer_kernel* a:i64_in a_len:size cols:size kernel:i64_out kernel_len:size out:size_out
-solve_integer* a:i64_in a_len:size cols:size b:i64_in b_len:size x:i64_out x_len:size""".splitlines()
+solve_integer* a:i64_in a_len:size cols:size b:i64_in b_len:size x:i64_out x_len:size\
+""".splitlines()
     for name, params in [line.split(" ", 1)]
     for suffix in (("", "_f32") if name.endswith("*") else ("",))
 )

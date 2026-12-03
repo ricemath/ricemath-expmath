@@ -181,3 +181,26 @@ def test_missing_library(tmp_path: Path) -> None:
     assert "LibraryNotFoundError" in result.stderr
     assert str(tmp_path / "missing.so") in result.stderr
     assert "target/release" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("cf_value", ([2**64 + 1],)),
+        ("lll_reduce", ([1], 2**64 + 1)),
+        ("pslq", ([1.0, 2.0], 10, 2**32, [0, 0])),
+    ],
+)
+def test_integer_range(name: str, args: tuple) -> None:
+    """Given an integer outside the ABI width, refuse silent ctypes wrapping."""
+    with pytest.raises(OverflowError):
+        getattr(rm, name)(*args)
+
+
+def test_numeric_failure() -> None:
+    """Given a pole, expose an arithmetic error without a parameter position."""
+    with pytest.raises(rm.NoValueError) as caught:
+        rm.pade_eval([1.0], [1.0, -1.0], 1.0)
+    assert isinstance(caught.value, ArithmeticError)
+    assert caught.value.status == 2
+    assert caught.value.position is None
