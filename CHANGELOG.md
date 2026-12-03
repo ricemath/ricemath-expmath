@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/` (static and shared library, no_std static library, stateless error codes, caller-owned error details, generated header `capi/include/ricemath_expmath.h`, 15 functions, 10 of them in f64 and f32, not published).
+
 ## 0.1.0 (not yet published)
 
 - Continued fractions: `cf_terms`, `convergents`, `cf_value`.
