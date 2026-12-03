@@ -260,6 +260,43 @@ static void check_matrix(void)
     CHECK(out[0] == 2);
 }
 
+static void check_part2(void)
+{
+    int64_t terms[4] = {0};
+    int64_t left = 0, right = 0;
+    uint32_t ld = 0, rd = 0;
+    uint64_t x = 0, y = 0, pairs[4] = {0};
+    size_t k = 0, period = 0;
+    CODE(rm_expmath_quadratic_cf(0, 1, 2, terms, 4, &k, &period, NULL), 0);
+    CHECK(k == 1 && period == 1 && terms[0] == 1 && terms[1] == 2);
+    CODE(rm_expmath_pell_negative(2, &x, &y, NULL), 0);
+    CHECK(x == 1 && y == 1);
+    CODE(rm_expmath_pell_nth(2, 2, &x, &y, NULL), 0);
+    CHECK(x == 17 && y == 12);
+    CODE(rm_expmath_pell_general(13, -3, pairs, 2, &k, NULL), 0);
+    CHECK(k == 2 && pairs[0] == 7 && pairs[1] == 2 && pairs[2] == 137 && pairs[3] == 38);
+    CODE(rm_expmath_pell_general_next(2, 1, 1, &x, &y, NULL), 0);
+    CHECK(x == 7 && y == 5);
+    CODE(rm_expmath_farey_neighbors(2, 5, 10, &left, &ld, &right, &rd, NULL), 0);
+    CHECK(left == 3 && ld == 8 && right == 3 && rd == 7);
+    CODE(rm_expmath_simplest_between(1, 3, 1, 2, &left, &ld, NULL), 0);
+    CHECK(left == 2 && ld == 5);
+    CODE(rm_expmath_quadratic_cf_f32(0, 1, 2, terms, 4, &k, &period, NULL), 0);
+    CHECK(k == 1 && period == 1 && terms[0] == 1 && terms[1] == 2);
+    CODE(rm_expmath_pell_negative_f32(2, &x, &y, NULL), 0);
+    CHECK(x == 1 && y == 1);
+    CODE(rm_expmath_pell_nth_f32(2, 2, &x, &y, NULL), 0);
+    CHECK(x == 17 && y == 12);
+    CODE(rm_expmath_pell_general_f32(13, -3, pairs, 2, &k, NULL), 0);
+    CHECK(k == 2 && pairs[0] == 7 && pairs[1] == 2 && pairs[2] == 137 && pairs[3] == 38);
+    CODE(rm_expmath_pell_general_next_f32(2, 1, 1, &x, &y, NULL), 0);
+    CHECK(x == 7 && y == 5);
+    CODE(rm_expmath_farey_neighbors_f32(2, 5, 10, &left, &ld, &right, &rd, NULL), 0);
+    CHECK(left == 3 && ld == 8 && right == 3 && rd == 7);
+    CODE(rm_expmath_simplest_between_f32(1, 3, 1, 2, &left, &ld, NULL), 0);
+    CHECK(left == 2 && ld == 5);
+}
+
 int main(void)
 {
     check_float();
@@ -273,6 +310,7 @@ int main(void)
     check_metadata();
     check_detail();
     check_matrix();
+    check_part2();
     (void)printf("%u checks\n", checks);
     return failed;
 }

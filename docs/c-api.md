@@ -2,7 +2,7 @@
 
 `capi/` is a thin C layer over the Rust crate: it has no formulas of its own,
 and each result has the bits of the corresponding Rust result. It exposes the
-22 functions below, including seventeen with both f64 and f32 forms. It is not published.
+29 functions below, including twenty-four with both f64 and f32 forms. It is not published.
 The Rust core has no unsafe code; unsafe code is confined to the C boundary.
 
 ## Build and link
@@ -104,6 +104,21 @@ The integer matrix functions also have `_f32` aliases with identical integer arg
 | `lll` | `smith_normal_form` | `int64_t *a, size_t a_len, size_t cols, int64_t *diag, size_t diag_len, size_t *out` | Rank and invariant factors; a is scratch |
 | `lll` | `integer_kernel` | `const int64_t *a, size_t a_len, size_t cols, int64_t *kernel, size_t kernel_len, size_t *out` | Kernel dimension and row basis |
 | `lll` | `solve_integer` | `const int64_t *a, size_t a_len, size_t cols, const int64_t *b, size_t b_len, int64_t *x, size_t x_len` | Integer solution in x |
+
+The following integer functions also expose `_f32` aliases with the same ABI.
+`pell_general` stores interleaved x,y values: `out_len` counts pairs, so the
+caller provides storage for twice that many `uint64_t` entries. Unused pairs
+stay unchanged. The returned count includes solutions beyond the buffer.
+
+| Rust module | Function after `rm_expmath_` | C arguments | Successful outputs |
+|---|---|---|---|
+| `quadratic` | `quadratic_cf` | `int64_t p, int64_t q, uint64_t d, int64_t *terms, size_t terms_len, size_t *out_k, size_t *out_period` | Prefix and period lengths; terms truncated to buffer |
+| `quadratic` | `pell_negative` | `uint64_t n, uint64_t *out_x, uint64_t *out_y` | Fundamental negative Pell solution |
+| `quadratic` | `pell_nth` | `uint64_t n, uint32_t k, uint64_t *out_x, uint64_t *out_y` | kth positive Pell solution |
+| `quadratic` | `pell_general` | `uint64_t n, int64_t c, uint64_t *out, size_t out_len, size_t *out_count` | Primitive pairs and full count |
+| `quadratic` | `pell_general_next` | `uint64_t n, uint64_t x, uint64_t y, uint64_t *out_x, uint64_t *out_y` | Next solution in the class |
+| `rational` | `farey_neighbors` | `int64_t p, uint32_t q, uint32_t n, int64_t *left_num, uint32_t *left_den, int64_t *right_num, uint32_t *right_den` | Left and right neighboring fractions |
+| `rational` | `simplest_between` | `int64_t p1, uint32_t q1, int64_t p2, uint32_t q2, int64_t *out_p, uint32_t *out_q` | Simplest strictly interior fraction |
 
 The series functions require 1..32 output entries and at least that many finite
 input coefficients; extra inputs are ignored. Reciprocal requires nonzero f[0],
