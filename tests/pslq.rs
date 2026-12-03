@@ -135,7 +135,7 @@ fn exact_repeated_entries_both_precisions() {
     check::<f64>();
 }
 
-/// Given an exact relation above max_coeff, reject it without writing the output.
+/// Given an exact relation above `max_coeff`, reject it without writing the output.
 #[test]
 fn exact_relation_respects_coefficient_bound() {
     fn check<T: Float>() {
