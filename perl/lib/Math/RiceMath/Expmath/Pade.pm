@@ -127,6 +127,7 @@ sub _series {
     my $f0 = $f->[0];
     _invalid( 'f', 'constant outside the series domain' )
         if ( $method eq 'reciprocal' && abs($f0) <= 0 ) || ( $method eq 'log' && $f0 <= 0 );
+
     for my $i ( 0 .. $n - 1 ) {
         my $v
             = $i                      ? _term( $f, $out, $method, $i )
@@ -147,12 +148,12 @@ sub _term {
         my $h = $i - $k;
         my $term
             = $method eq 'reciprocal' ? _double( $f->[$k] * $out->[$h] )
-            : $method eq 'exp' ? _double( _double( $k * $f->[$k] ) * $out->[$h] )
-            :                   _double( _double( $k * $out->[$k] ) * $f->[$h] );
+            : $method eq 'exp'        ? _double( _double( $k * $f->[$k] ) * $out->[$h] )
+            :                           _double( _double( $k * $out->[$k] ) * $f->[$h] );
         $s = _double( $s + $term );
     }
     return ( $s ? -$s : -0.0 ) / $f->[0] if $method eq 'reciprocal';
-    return $s / $i       if $method eq 'exp';
+    return $s / $i                       if $method eq 'exp';
     return _double( $f->[$i] - $s / $i ) / $f->[0];
 }
 1;
