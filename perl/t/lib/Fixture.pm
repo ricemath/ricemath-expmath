@@ -10,7 +10,7 @@ our @EXPORT_OK = qw(rows parse_number check_value error_matches);
 
 sub parse_number {
     my ($text) = @_;
-    return undef       if !defined $text || $text eq '-';
+    return             if !defined $text || $text eq '-';
     return nan(0)      if $text eq 'nan';
     return HUGE_VAL()  if $text eq 'inf';
     return -HUGE_VAL() if $text eq '-inf';
@@ -20,8 +20,10 @@ sub parse_number {
 sub rows {
     my ($path) = @_;
     open my $fh, '<', $path or croak "Cannot read $path: $!";
+    my @lines = <$fh>;
+    close $fh or croak "Cannot close $path: $!";
     my ( @columns, @rows );
-    while ( my $line = <$fh> ) {
+    for my $line (@lines) {
         next if $line =~ /\A\s*(?:\#|\z)/xms;
         chomp $line;
         my @fields = split /\t/xms, $line, -1;
@@ -31,7 +33,6 @@ sub rows {
         @row{@columns} = map { $_ eq '-' ? undef : $_ } @fields;
         push @rows, \%row;
     }
-    close $fh or croak "Cannot close $path: $!";
     return \@rows;
 }
 
@@ -65,7 +66,7 @@ Fixture - Generated TSV reader and Rust tolerance checks
 =head1 DESCRIPTION
 
 C<rows(path)> returns hash references with header column names; comments are
-skipped and dashes become undef. C<parse_number> parses parse_numbers including nan and inf.
+skipped and dashes become undef. C<parse_number> parses numbers including nan and inf.
 C<check_value(row, value, epsilon)> checks exact integer text, bitwise scale-zero
 floats, and the O and X bounds from tests/common/mod.rs.
 C<error_matches> checks the Rust variant and invalid argument name.

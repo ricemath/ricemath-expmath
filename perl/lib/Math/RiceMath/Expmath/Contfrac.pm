@@ -8,12 +8,12 @@ use Math::RiceMath::Expmath::Error;
 
 sub _invalid {
     my ( $name, $reason ) = @_;
-    Math::RiceMath::Expmath::Error::InvalidInput->throw( name => $name, reason => $reason );
+    return Math::RiceMath::Expmath::Error::InvalidInput->throw( name => $name, reason => $reason );
 }
 
 sub _no_value {
     my ($reason) = @_;
-    Math::RiceMath::Expmath::Error::NoValue->throw( reason => $reason );
+    return Math::RiceMath::Expmath::Error::NoValue->throw( reason => $reason );
 }
 
 sub _i64 {
@@ -85,8 +85,8 @@ sub convergents {
 sub cf_value {
     my ($terms) = @_;
     _check_terms($terms);
-    my ( $last, @rest ) = reverse @{$terms};
-    my $v = 0.0 + $last;
+    my ( $tail, @rest ) = reverse @{$terms};
+    my $v = 0.0 + $tail;
     for my $a (@rest) { $v = ( 0.0 + $a ) + 1.0 / $v; }
     _no_value('the value is not finite') if !isfinite($v);
     return $v;
