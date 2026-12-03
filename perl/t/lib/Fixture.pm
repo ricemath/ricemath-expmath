@@ -50,9 +50,9 @@ sub check_value {
     return "$got" eq $oracle if $oracle =~ /\A-?[0-9]+\z/xms;
     my $o     = parse_number($oracle);
     my $scale = parse_number( $row->{scale} );
-    return pack( 'd', $got ) eq pack( 'd', $o ) if $scale == 0;
     my $bound = parse_number( $row->{k} ) * $eps * $scale;
-    return 0 if !( abs( $got - $o ) <= $bound );
+    my $valid = $scale == 0 ? pack( 'd', $got ) eq pack( 'd', $o ) : abs( $got - $o ) <= $bound;
+    return 0 if !$valid;
     return 1 if !defined $row->{x};
     my $x = parse_number( $row->{x} );
     return abs( $got - $x ) <= $bound + abs( $x - $o );
