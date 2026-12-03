@@ -131,9 +131,9 @@ fn pslq_norm_bound_stop_steps() {
     let bound = no_value("no relation within the norm bound");
     let limit = no_value("iteration limit reached");
     for (max_coeff, stop) in [(1_i64, 4_u32), (2, 6), (5, 9), (100, 14), (1_000_000, 38)] {
-        assert_eq!(find(&x, max_coeff, stop), Err(bound.clone()));
-        assert_eq!(find(&x, max_coeff, stop - 1), Err(limit.clone()));
-        assert_eq!(find(&x, max_coeff, 1000), Err(bound.clone()));
+        assert_eq!(find(&x, max_coeff, stop), Err(bound));
+        assert_eq!(find(&x, max_coeff, stop - 1), Err(limit));
+        assert_eq!(find(&x, max_coeff, 1000), Err(bound));
     }
 }
 
@@ -160,7 +160,7 @@ fn lll_entry_limit_boundary() {
 fn lll_dependence_threshold() {
     let dep = no_value("dependent vectors");
     let mut b = [1_i64, 2, 2, 4];
-    assert_eq!(lll_reduce(&mut b, 2), Err(dep.clone()));
+    assert_eq!(lll_reduce(&mut b, 2), Err(dep));
     let big = 1_i64 << 20;
     let mut b = [big, 1, big, 2];
     assert_eq!(lll_reduce(&mut b, 2), Err(dep));
@@ -247,6 +247,11 @@ fn quadratic_cf_input_boundaries() {
         Err(Error::InvalidInput { name: "d", .. })
     ));
     assert!(quadratic_cf(0, 1, (1 << 40) - 1, &mut []).is_ok());
+}
+
+#[test]
+fn quadratic_cf_q_boundaries() {
+    let lim = 1_i64 << 20;
     // q: zero and above 2^20 refused; exactly +-2^20 accepted (d = 2^21 is divisible by 2^20).
     assert!(matches!(
         quadratic_cf(0, 0, 2, &mut []),
@@ -262,6 +267,11 @@ fn quadratic_cf_input_boundaries() {
     ));
     assert!(quadratic_cf(0, lim, 1 << 21, &mut []).is_ok());
     assert!(quadratic_cf(0, -lim, 1 << 21, &mut []).is_ok());
+}
+
+#[test]
+fn quadratic_cf_p_boundaries() {
+    let lim = 1_i64 << 20;
     // p: exactly +-2^20 accepted (q = 1), one more refused.
     assert!(quadratic_cf(lim, 1, 2, &mut []).is_ok());
     assert!(quadratic_cf(-lim, 1, 2, &mut []).is_ok());
@@ -274,7 +284,7 @@ fn quadratic_cf_input_boundaries() {
         Err(Error::InvalidInput { name: "p", .. })
     ));
     // q must divide d - p*p.
-    assert!(matches!(quadratic_cf(1, 2, 3, &mut []), Ok(_)));
+    assert!(quadratic_cf(1, 2, 3, &mut []).is_ok());
     assert!(matches!(
         quadratic_cf(0, 5, 3, &mut []),
         Err(Error::InvalidInput { name: "q", .. })
