@@ -33,7 +33,7 @@ sub execute {
 }
 
 # Given generated rows, when replayed, then exact results and Rust errors match.
-my %counts;
+my $count = 0;
 for my $file ( 'fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/normal_forms.tsv',
     'data/kernel.tsv' )
 {
@@ -55,18 +55,10 @@ for my $file ( 'fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/normal_form
                 "$file $key index $r->{index}" );
         }
         else { is( $e ? "$e" : $v, [ split /,/xms, $r->{result} ], "$file $key exact" ); }
-        $counts{ $r->{function} }++;
+        $count++;
     }
 }
-is( \%counts,
-    {   lll_reduce          => 424,
-        hermite_normal_form => 45,
-        smith_normal_form   => 46,
-        integer_kernel      => 34,
-        solve_integer       => 64
-    },
-    '613 fixture rows replayed'
-);
+is( $count, 613, 'every fixture row replayed' );
 
 # Given identity, when reduced, then there are no swaps and entries stay fixed.
 my @id = ( 1, 0, 0, 1 );

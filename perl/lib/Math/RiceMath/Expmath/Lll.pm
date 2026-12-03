@@ -274,15 +274,13 @@ sub solve_integer {
     return;
 }
 1;
-__END__
 =head1 NAME
 
 Math::RiceMath::Expmath::Lll - Small integer lattices and normal forms
 
 =head1 DESCRIPTION
 
-LLL uses double-precision Gram-Schmidt in Rust operation order. Matrix operations
-use checked i64 arithmetic through core Math::BigInt with the Calc backend.
-Functions are documented and exported by Math::RiceMath::Expmath.
+Rust-order LLL and checked i64 matrix forms using core Math::BigInt (Calc).
+See Math::RiceMath::Expmath for functions and caller-owned buffers.
 
 =cut
