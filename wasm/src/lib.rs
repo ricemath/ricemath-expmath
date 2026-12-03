@@ -177,7 +177,7 @@ fn pade_fn<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let c = floats::<T>(a.rest());
     let z = T::from_f64(0.0);
     let (mut n, mut d, mut w) = (vec![z; nl], vec![z; dl], vec![z; wl]);
-    pade::pade(&c, &mut n, &mut d, &mut w)?;
+    pade(&c, &mut n, &mut d, &mut w)?;
     pf(out, &n);
     pf(out, &d);
     Ok(())
@@ -200,7 +200,7 @@ fn pslq_fn<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let (mc, mi) = (a.i64()?, a.u32()?);
     let x = floats::<T>(a.rest());
     let mut rel = vec![0_i64; x.len()];
-    out.push(f64::from(pslq::pslq(&x, mc, mi, &mut rel)?));
+    out.push(f64::from(pslq(&x, mc, mi, &mut rel)?));
     pi(out, &rel);
     Ok(())
 }
@@ -497,12 +497,12 @@ mod tests {
         same::<f64>(3, &a, &e);
         let c = [1.0_f64, 1.0, 0.5, 1.0 / 6.0, 1.0 / 24.0];
         let (mut n, mut d, mut w) = ([0.0_f64; 3], [0.0_f64; 3], [0.0_f64; 12]);
-        assert!(pade::pade(&c, &mut n, &mut d, &mut w).is_ok());
+        assert!(pade(&c, &mut n, &mut d, &mut w).is_ok());
         let mut a = vec![3.0, 3.0, 12.0];
         a.extend(c);
         same::<f64>(8, &a, &[n, d].concat());
         let mut o = [0.0_f32; 5];
-        assert!(pade::series_exp(&fl::<f32>(&c), &mut o).is_ok());
+        assert!(pade::series_exp(&floats::<f32>(&c), &mut o).is_ok());
         same::<f32>(11, &c, &o.map(f64::from));
     }
 
@@ -517,7 +517,7 @@ mod tests {
         same::<f64>(14, &a, &e);
         a.truncate(0);
         let mut r = [0_i64; 2];
-        let it = pslq::pslq(&w, 100, 200, &mut r).ok().unwrap_or_default();
+        let it = pslq(&w, 100, 200, &mut r).ok().unwrap_or_default();
         let mut e = vec![f64::from(it)];
         pi(&mut e, &r);
         same::<f64>(13, &[b(100), 200.0, w[0], w[1]], &e);
