@@ -2,7 +2,7 @@
 
 `capi/` is a thin C layer over the Rust crate: it has no formulas of its own,
 and each result has the bits of the corresponding Rust result. It exposes the
-15 functions below, including ten with both f64 and f32 forms. It is not published.
+18 functions below, including thirteen with both f64 and f32 forms. It is not published.
 The Rust core has no unsafe code; unsafe code is confined to the C boundary.
 
 ## Build and link
@@ -92,6 +92,14 @@ See the [Rust specifications](../spec/) for domains, buffer sizes and method lim
 | `lll` | `lll_reduce` | `int64_t *basis, size_t basis_len, size_t dim, uint32_t *out` | Row-major basis reduced in place; `*out`: swap count |
 | `identify` | `find_poly` | `T x, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len` | Polynomial coefficients in increasing powers, last nonzero positive |
 | `identify` | `identify_linear` | `T x, const T *basis, size_t basis_len, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len` | Relation on [x, basis...], coeffs[0] positive |
+| `pade` | `series_reciprocal` | `const T *f, size_t f_len, T *out, size_t out_len` | First out_len coefficients of 1/f |
+| `pade` | `series_exp` | `const T *f, size_t f_len, T *out, size_t out_len` | First out_len coefficients of exp(f) |
+| `pade` | `series_log` | `const T *f, size_t f_len, T *out, size_t out_len` | First out_len coefficients of log(f) |
+
+The series functions require 1..32 output entries and at least that many finite
+input coefficients; extra inputs are ignored. Reciprocal requires nonzero f[0],
+and logarithm requires positive f[0]. Invalid arguments give invalid_input before
+writes; nonfinite results give no_value and preserve the completed output prefix.
 
 ## Pointers, buffers and outputs
 
