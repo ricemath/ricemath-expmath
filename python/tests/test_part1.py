@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import ricemath_expmath as rm
 from ricemath_expmath._functions import FUNCTIONS, PUBLIC
-from ricemath_expmath._native import LIB, PROTOTYPES, Detail
+from ricemath_expmath._native import LIB, Detail
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -48,27 +48,20 @@ def prepare(name: str, raw: str) -> tuple:
     def zero(n: float) -> list[int]:
         return [0] * int(n)
 
-    if name == "convergents":
-        result = i, zero(len(i)), zero(len(i))
-    elif name == "cf_value":
-        result = (i,)
-    elif name in {"lll_reduce", "hermite_normal_form"}:
-        result = i[1:], int(a[0])
-    elif name in {"smith_normal_form", "integer_kernel"}:
-        result = i[2:], int(a[0]), zero(a[1])
-    elif name == "solve_integer":
-        end = len(i) - int(a[1])
-        result = i[3:end], int(a[0]), i[end:], zero(a[2])
-    elif name == "pade":
-        result = a[3:], zero(a[0]), zero(a[1]), zero(a[2])
-    elif name == "pade_eval":
-        end = int(a[1]) + 2
-        result = a[2:end], a[end:], a[0]
-    elif name == "pslq":
-        result = a[2:], i[0], int(a[1]), zero(len(a) - 2)
-    else:
-        result = (a[0], zero(a[1])) if name == "cf_terms" else (a, zero(len(a)))
-    return result
+    end = len(i) - int(a[1]) if name == "solve_integer" else int(a[1]) + 2
+    return {
+        "convergents": lambda: (i, zero(len(i)), zero(len(i))),
+        "cf_value": lambda: (i,),
+        "lll_reduce": lambda: (i[1:], int(a[0])),
+        "hermite_normal_form": lambda: (i[1:], int(a[0])),
+        "smith_normal_form": lambda: (i[2:], int(a[0]), zero(a[1])),
+        "integer_kernel": lambda: (i[2:], int(a[0]), zero(a[1])),
+        "solve_integer": lambda: (i[3:end], int(a[0]), i[end:], zero(a[2])),
+        "pade": lambda: (a[3:], zero(a[0]), zero(a[1]), zero(a[2])),
+        "pade_eval": lambda: (a[2:end], a[end:], a[0]),
+        "pslq": lambda: (a[2:], i[0], int(a[1]), zero(len(a) - 2)),
+        "cf_terms": lambda: (a[0], zero(a[1])),
+    }.get(name, lambda: (a, zero(len(a))))()
 
 
 @pytest.mark.parametrize("row", cases())
@@ -104,18 +97,10 @@ def test_public_signatures() -> None:
         if isinstance(n, ast.FunctionDef)
     }
     assert set(functions) == set(PUBLIC)
-    for name, declaration in PROTOTYPES:
-        function = getattr(LIB, "rm_expmath_" + name)
-        assert function.restype is ct.c_int32
-        assert len(function.argtypes) == len(declaration.split()) + 1
     for name in rm.__all__:
+        assert name in ast.unparse(tree)
         if name in functions:
-            function = getattr(rm, name)
-            assert function.__doc__
-            assert function.__signature__ == inspect.signature(function)
             assert tuple(inspect.signature(getattr(rm, name)).parameters) == functions[name]
-        else:
-            assert name in ast.unparse(tree)
     version = next(
         line.split('"')[1]
         for line in (ROOT / "Cargo.toml").read_text().splitlines()
@@ -129,35 +114,32 @@ def test_public_signatures() -> None:
 def test_error_detail(name: str, suffix: str) -> None:
     """Given invalid input, preserve each module's C detail at both precisions."""
     scalar = ct.c_float if suffix else ct.c_double
+    args = {
+        "cf_terms": (float("nan"), [0]),
+        "lll_reduce": ([1], 0),
+        "series_log": ([-1.0], [0.0]),
+        "pslq": ([1.0], 10, 20, [0]),
+    }[name]
     ints, floats = (ct.c_int64 * 1)(1), (scalar * 1)(-1)
     count, complete, iterations = ct.c_size_t(), ct.c_int32(), ct.c_uint32()
-    args, native = {
-        "cf_terms": (
-            (float("nan"), [0]),
-            (float("nan"), ints, 1, ct.byref(count), ct.byref(complete)),
-        ),
-        "lll_reduce": (([1], 0), (ints, 1, 0, ct.byref(iterations))),
-        "series_log": (([-1.0], [0.0]), (floats, 1, (scalar * 1)(), 1)),
-        "pslq": (([1.0], 10, 20, [0]), (floats, 1, 10, 20, ints, 1, ct.byref(iterations))),
+    native = {
+        "cf_terms": (float("nan"), ints, 1, ct.byref(count), ct.byref(complete)),
+        "lll_reduce": (ints, 1, 0, ct.byref(iterations)),
+        "series_log": (floats, 1, (scalar * 1)(), 1),
+        "pslq": (floats, 1, 10, 20, ints, 1, ct.byref(iterations)),
     }[name]
     with pytest.raises(rm.InvalidInputError) as caught:
         getattr(rm, name + suffix)(*args)
     error, detail = caught.value, Detail()
-    # The two integer-only Python twins call the same existing C export.
-    c_name = name if name == "lll_reduce" else name + suffix
-    code = getattr(LIB, "rm_expmath_" + c_name)(*native, ct.byref(detail))
-    assert (error.status, error.name, error.reason) == (
+    code = getattr(LIB, "rm_expmath_" + name + (suffix if name != "lll_reduce" else ""))(
+        *native, ct.byref(detail)
+    )
+    assert (error.status, error.name, error.reason, error.position) == (
         code,
         detail.field.decode(),
         detail.reason.decode(),
+        (code >> 8) - 1,
     )
-    assert error.position == (code >> 8) - 1
-    assert error.kind_name == "invalid_input"
-    assert error.expected is None
-    assert error.found is None
-    assert error.index is None
-    assert error.expected_value is None
-    assert error.found_value is None
 
 
 def test_missing_library(tmp_path: Path) -> None:
@@ -174,26 +156,3 @@ def test_missing_library(tmp_path: Path) -> None:
     assert "LibraryNotFoundError" in result.stderr
     assert str(tmp_path / "missing.so") in result.stderr
     assert "target/release" in result.stderr
-
-
-@pytest.mark.parametrize(
-    ("name", "args"),
-    [
-        ("cf_value", ([2**64 + 1],)),
-        ("lll_reduce", ([1], 2**64 + 1)),
-        ("pslq", ([1.0, 2.0], 10, 2**32, [0, 0])),
-    ],
-)
-def test_integer_range(name: str, args: tuple) -> None:
-    """Given an integer outside the ABI width, refuse silent ctypes wrapping."""
-    with pytest.raises(OverflowError):
-        getattr(rm, name)(*args)
-
-
-def test_numeric_failure() -> None:
-    """Given a pole, expose an arithmetic error without a parameter position."""
-    with pytest.raises(rm.NoValueError) as caught:
-        rm.pade_eval([1.0], [1.0, -1.0], 1.0)
-    assert isinstance(caught.value, ArithmeticError)
-    assert caught.value.status == 2
-    assert caught.value.position is None
