@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Private Python package `python/ricemath_expmath/` (ctypes over the C library, fixture replay, thread test, checked example in [docs/python.md](docs/python.md), not published).
+
 - Private WebAssembly module and JavaScript wrapper, with f64/f32 calls, fixture replay and a checked Node example in [docs/wasm.md](docs/wasm.md).
 
 - C library `capi/` (static and shared library, no_std static library, stateless error codes, caller-owned error details, generated header `capi/include/ricemath_expmath.h`, 15 functions, 10 of them in f64 and f32, not published).
