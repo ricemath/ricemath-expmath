@@ -8,23 +8,11 @@ from unittest.mock import patch
 
 import pytest
 import ricemath_expmath as rm
+from ricemath_expmath._functions import PART2
 from ricemath_expmath._native import LIB, Detail
+from test_part1 import decode
 
-NAMES = [
-    "find_poly",
-    "identify_linear",
-    "sqrt_cf",
-    "pell",
-    "quadratic_cf",
-    "pell_negative",
-    "pell_nth",
-    "pell_general",
-    "pell_general_next",
-    "farey_neighbors",
-    "simplest_between",
-    "best_rational",
-    "rational_within",
-]
+NAMES = list(PART2)
 
 
 def cases() -> list[list[str]]:
@@ -42,11 +30,6 @@ def cases() -> list[list[str]]:
     ]
     assert len(selected) == 52
     return selected
-
-
-def decode(raw: str, kind: str = "d") -> list:
-    """Decode the runner's f64 slots or exact integer bit containers."""
-    return [struct.unpack("<" + kind, int(h, 16).to_bytes(8, "little"))[0] for h in raw.split(",")]
 
 
 def prepare(name: str, raw: str) -> tuple:
@@ -86,37 +69,29 @@ def test_core_bits(row: list[str]) -> None:
     args = prepare(name, raw)
     result = getattr(rm, name + ("_f32" if precision == "f32" else ""))(*args)
     values = [] if result is None else flatten(result)
-    count = len(values)
     if name in ("find_poly", "identify_linear", "sqrt_cf", "quadratic_cf", "pell_general"):
         values += flatten(args[-1])
     assert all(type(value) is int for value in values)
     expected_bits = expected.split(",")
     assert len(values) == len(expected_bits)
+    kinds = {
+        "sqrt_cf": "Qd",
+        "quadratic_cf": "dd",
+        "pell_general": "d",
+        "farey_neighbors": "qdqd",
+        "simplest_between": "qd",
+        "best_rational": "qd",
+        "rational_within": "qd",
+    }.get(name, "")
+    tail = "q" if name in ("find_poly", "identify_linear", "quadratic_cf") else "Q"
     for j, (actual, bits) in enumerate(zip(values, expected_bits, strict=True)):
-        integer = name not in ("quadratic_cf", "pell_general") or j >= count
-        if (
-            name in ("farey_neighbors", "simplest_between", "best_rational", "rational_within")
-            and j % 2
-        ):
-            integer = False
-        if name == "sqrt_cf" and j == 1:
-            integer = False
-        if integer:
-            kind = (
-                "q"
-                if name in ("find_poly", "identify_linear", "quadratic_cf")
-                or (
-                    name
-                    in ("farey_neighbors", "simplest_between", "best_rational", "rational_within")
-                    and j % 2 == 0
-                )
-                else "Q"
-            )
-            assert actual == decode(bits, kind)[0]
-        else:
-            # f32 uses struct.pack("<f", v); the runner widens float slots to f64.
+        kind = kinds[j] if j < len(kinds) else tail
+        if kind == "d":
+            # f32 packs with struct.pack("<f", v); runner float slots widen to f64.
             fmt = "<f" if precision == "f32" else "<d"
             assert struct.pack(fmt, actual) == struct.pack(fmt, decode(bits)[0])
+        else:
+            assert actual == decode(bits, kind)[0]
 
 
 @pytest.mark.parametrize(
