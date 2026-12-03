@@ -2,7 +2,6 @@
 use ricemath_expmath::{Error, Float};
 use ricemath_expmath_wasm::{FUNCTION_NAMES, Fault, call};
 use std::io::{self, Write};
-use std::process::ExitCode;
 fn emit(line: &str) -> Result<(), String> {
     writeln!(io::stdout().lock(), "{line}").map_err(|e| e.to_string())
 }
@@ -233,12 +232,6 @@ fn replay() -> Result<(), String> {
     }
     emit(&format!("END {count}"))
 }
-fn main() -> ExitCode {
-    match replay() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            let _ = writeln!(io::stderr().lock(), "{e}");
-            ExitCode::FAILURE
-        }
-    }
+fn main() -> Result<(), String> {
+    replay()
 }
