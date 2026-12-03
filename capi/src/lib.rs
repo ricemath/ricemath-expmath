@@ -671,6 +671,137 @@ unsafe fn solve_integer(
     Ok(())
 }
 export! { "Call integer matrix `solve_integer`.", rm_expmath_solve_integer, rm_expmath_solve_integer_f32, solve_integer, a: i64_in, a_len: size, cols: size, b: i64_in, b_len: size, x: i64_out, x_len: size }
+unsafe fn pell_negative(n: u64, out_x: *mut u64, out_y: *mut u64) -> Result<(), Fail> {
+    not_null("out_x", out_x)?;
+    not_null("out_y", out_y)?;
+    let (a, b) = ricemath_expmath::quadratic::pell_negative(n)?;
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_x.write(a) };
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_y.write(b) };
+    Ok(())
+}
+export! { "Call `pell_negative` with integer arguments at either precision.", rm_expmath_pell_negative, rm_expmath_pell_negative_f32, pell_negative, n: u64, out_x: u64_out, out_y: u64_out }
+unsafe fn pell_nth(n: u64, k: u32, out_x: *mut u64, out_y: *mut u64) -> Result<(), Fail> {
+    not_null("out_x", out_x)?;
+    not_null("out_y", out_y)?;
+    let (a, b) = ricemath_expmath::quadratic::pell_nth(n, k)?;
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_x.write(a) };
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_y.write(b) };
+    Ok(())
+}
+export! { "Call `pell_nth` with integer arguments at either precision.", rm_expmath_pell_nth, rm_expmath_pell_nth_f32, pell_nth, n: u64, k: u32, out_x: u64_out, out_y: u64_out }
+unsafe fn pell_general_next(
+    n: u64,
+    x: u64,
+    y: u64,
+    out_x: *mut u64,
+    out_y: *mut u64,
+) -> Result<(), Fail> {
+    not_null("out_x", out_x)?;
+    not_null("out_y", out_y)?;
+    let (a, b) = ricemath_expmath::quadratic::pell_general_next(n, x, y)?;
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_x.write(a) };
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_y.write(b) };
+    Ok(())
+}
+export! { "Call `pell_general_next` with integer arguments at either precision.", rm_expmath_pell_general_next, rm_expmath_pell_general_next_f32, pell_general_next, n: u64, x: u64, y: u64, out_x: u64_out, out_y: u64_out }
+unsafe fn simplest_between(
+    p1: i64,
+    q1: u32,
+    p2: i64,
+    q2: u32,
+    out_p: *mut i64,
+    out_q: *mut u32,
+) -> Result<(), Fail> {
+    not_null("out_p", out_p)?;
+    not_null("out_q", out_q)?;
+    let (a, b) = ricemath_expmath::rational::simplest_between(p1, q1, p2, q2)?;
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_p.write(a) };
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_q.write(b) };
+    Ok(())
+}
+export! { "Call `simplest_between` with integer arguments at either precision.", rm_expmath_simplest_between, rm_expmath_simplest_between_f32, simplest_between, p1: i64, q1: u32, p2: i64, q2: u32, out_p: i64_out, out_q: u32_out }
+unsafe fn farey_neighbors(
+    p: i64,
+    q: u32,
+    n: u32,
+    left_num: *mut i64,
+    left_den: *mut u32,
+    right_num: *mut i64,
+    right_den: *mut u32,
+) -> Result<(), Fail> {
+    not_null("left_num", left_num)?;
+    not_null("left_den", left_den)?;
+    not_null("right_num", right_num)?;
+    not_null("right_den", right_den)?;
+    let ((a, b), (c, d)) = ricemath_expmath::rational::farey_neighbors(p, q, n)?;
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { left_num.write(a) };
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { left_den.write(b) };
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { right_num.write(c) };
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { right_den.write(d) };
+    Ok(())
+}
+export! { "Call `farey_neighbors` with integer arguments at either precision.", rm_expmath_farey_neighbors, rm_expmath_farey_neighbors_f32, farey_neighbors, p: i64, q: u32, n: u32, left_num: i64_out, left_den: u32_out, right_num: i64_out, right_den: u32_out }
+unsafe fn quadratic_cf(
+    p: i64,
+    q: i64,
+    d: u64,
+    terms: *mut i64,
+    terms_len: usize,
+    out_k: *mut usize,
+    out_period: *mut usize,
+) -> Result<(), Fail> {
+    not_null("terms", terms)?;
+    not_null("out_k", out_k)?;
+    not_null("out_period", out_period)?;
+    // SAFETY: caller supplies exclusive storage of terms_len entries.
+    let terms = unsafe { write("terms", terms, terms_len)? };
+    let (k, period) = ricemath_expmath::quadratic::quadratic_cf(p, q, d, terms)?;
+    // SAFETY: pointers checked; caller supplies disjoint writable storage.
+    unsafe { out_k.write(k) };
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_period.write(period) };
+    Ok(())
+}
+export! { "Expand a quadratic irrational, returning prefix and period lengths.", rm_expmath_quadratic_cf, rm_expmath_quadratic_cf_f32, quadratic_cf, p: i64, q: i64, d: u64, terms: i64_out, terms_len: size, out_k: size_out, out_period: size_out }
+unsafe fn pell_general(
+    n: u64,
+    c: i64,
+    out: *mut u64,
+    out_len: usize,
+    out_count: *mut usize,
+) -> Result<(), Fail> {
+    not_null("out", out)?;
+    not_null("out_count", out_count)?;
+    let len = out_len.checked_mul(2).ok_or(Error::InvalidInput {
+        name: "out",
+        reason: "pair buffer length overflows usize",
+    })?;
+    // SAFETY: caller supplies two u64 entries per pair, disjoint from out_count.
+    let out = unsafe { write("out", out, len)? };
+    // Positive continued-fraction convergents grow at least as Fibonacci numbers:
+    // fewer than 128 can precede a fundamental solution fitting u64.
+    let mut pairs = [(0_u64, 0_u64); 128];
+    let count = ricemath_expmath::quadratic::pell_general(n, c, &mut pairs)?;
+    for (slot, (x, y)) in out.chunks_exact_mut(2).zip(pairs).take(count) {
+        slot.copy_from_slice(&[x, y]);
+    }
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_count.write(count) };
+    Ok(())
+}
+export! { "Write interleaved x,y pairs; `out_len` counts pairs; return the full count.", rm_expmath_pell_general, rm_expmath_pell_general_f32, pell_general, n: u64, c: i64, out: u64_out, out_len: size, out_count: size_out }
 #[cfg(test)]
 mod tests {
     use super::*;

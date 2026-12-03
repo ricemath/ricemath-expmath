@@ -134,6 +134,27 @@ int32_t rm_expmath_integer_kernel_f32(const int64_t *a, size_t a_len, size_t col
 /* Call integer matrix `solve_integer`. */
 int32_t rm_expmath_solve_integer(const int64_t *a, size_t a_len, size_t cols, const int64_t *b, size_t b_len, int64_t *x, size_t x_len, rm_expmath_error_detail *detail);
 int32_t rm_expmath_solve_integer_f32(const int64_t *a, size_t a_len, size_t cols, const int64_t *b, size_t b_len, int64_t *x, size_t x_len, rm_expmath_error_detail *detail);
+/* Call `pell_negative` with integer arguments at either precision. */
+int32_t rm_expmath_pell_negative(uint64_t n, uint64_t *out_x, uint64_t *out_y, rm_expmath_error_detail *detail);
+int32_t rm_expmath_pell_negative_f32(uint64_t n, uint64_t *out_x, uint64_t *out_y, rm_expmath_error_detail *detail);
+/* Call `pell_nth` with integer arguments at either precision. */
+int32_t rm_expmath_pell_nth(uint64_t n, uint32_t k, uint64_t *out_x, uint64_t *out_y, rm_expmath_error_detail *detail);
+int32_t rm_expmath_pell_nth_f32(uint64_t n, uint32_t k, uint64_t *out_x, uint64_t *out_y, rm_expmath_error_detail *detail);
+/* Call `pell_general_next` with integer arguments at either precision. */
+int32_t rm_expmath_pell_general_next(uint64_t n, uint64_t x, uint64_t y, uint64_t *out_x, uint64_t *out_y, rm_expmath_error_detail *detail);
+int32_t rm_expmath_pell_general_next_f32(uint64_t n, uint64_t x, uint64_t y, uint64_t *out_x, uint64_t *out_y, rm_expmath_error_detail *detail);
+/* Call `simplest_between` with integer arguments at either precision. */
+int32_t rm_expmath_simplest_between(int64_t p1, uint32_t q1, int64_t p2, uint32_t q2, int64_t *out_p, uint32_t *out_q, rm_expmath_error_detail *detail);
+int32_t rm_expmath_simplest_between_f32(int64_t p1, uint32_t q1, int64_t p2, uint32_t q2, int64_t *out_p, uint32_t *out_q, rm_expmath_error_detail *detail);
+/* Call `farey_neighbors` with integer arguments at either precision. */
+int32_t rm_expmath_farey_neighbors(int64_t p, uint32_t q, uint32_t n, int64_t *left_num, uint32_t *left_den, int64_t *right_num, uint32_t *right_den, rm_expmath_error_detail *detail);
+int32_t rm_expmath_farey_neighbors_f32(int64_t p, uint32_t q, uint32_t n, int64_t *left_num, uint32_t *left_den, int64_t *right_num, uint32_t *right_den, rm_expmath_error_detail *detail);
+/* Expand a quadratic irrational, returning prefix and period lengths. */
+int32_t rm_expmath_quadratic_cf(int64_t p, int64_t q, uint64_t d, int64_t *terms, size_t terms_len, size_t *out_k, size_t *out_period, rm_expmath_error_detail *detail);
+int32_t rm_expmath_quadratic_cf_f32(int64_t p, int64_t q, uint64_t d, int64_t *terms, size_t terms_len, size_t *out_k, size_t *out_period, rm_expmath_error_detail *detail);
+/* Write interleaved x,y pairs; `out_len` counts pairs; return the full count. */
+int32_t rm_expmath_pell_general(uint64_t n, int64_t c, uint64_t *out, size_t out_len, size_t *out_count, rm_expmath_error_detail *detail);
+int32_t rm_expmath_pell_general_f32(uint64_t n, int64_t c, uint64_t *out, size_t out_len, size_t *out_count, rm_expmath_error_detail *detail);
 
 #ifdef __cplusplus
 }
