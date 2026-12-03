@@ -144,8 +144,8 @@ then runs `wasm/examples/fixture_results.rs` and `wasm/tests/replay.mjs` under N
 The step prints `SKIPPED:` when Node or the WebAssembly target is absent.
 The native example includes all nine fixture files directly. Each representable row emits
 `R`, precision, function number, file:line:case, argument bits, result bits, status, and detail
-field, separated by tabs. Each slot is 16 hexadecimal digits; `-` means an empty list or field.
-`END` gives the number of `R` rows. `S` identifies each omitted file:line, function, and case.
+field, separated by tabs. Slots have 16 hex digits; `-` means an empty list or field.
+`END` counts `R` rows. `S` identifies each omitted file:line, function, and case.
 The replay checks 3,887 rows, every function number, status, detail field and every result bit
 (including NaNs), with at most 20 differences printed. It rejects missing or duplicate fixture
 rows and checks three named members against `call`, in both precisions. Type checks compare
