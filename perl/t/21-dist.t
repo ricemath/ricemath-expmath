@@ -42,7 +42,7 @@ for my $file (@files) {
 my $start = getcwd();
 chdir $copy or croak "Cannot enter $copy: $!";
 my $quiet = q{>} . File::Spec->devnull() . ' 2>&1';
-is( system("$^X Makefile.PL $quiet"),  0, 'perl Makefile.PL works' );
+is( system("$^X Makefile.PL $quiet"), 0, 'perl Makefile.PL works' );
 is( system("$make distcheck $quiet"), 0, 'make distcheck works' );
 is( system("$make dist $quiet"),      0, 'make dist works' );
 my @tarballs = glob 'Math-RiceMath-Expmath-*.tar.gz';
