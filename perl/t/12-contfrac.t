@@ -90,7 +90,7 @@ my ($float)
 ok( !check_value( $float, parse_number( $float->{o} ) + 1e-12, 2**-52 ), 'bad float rejected' );
 ok( !check_value( { o => "$max" }, Math::BigInt->new($max)->bdec()->bstr(), 2**-52 ),
     'integer off by one rejected' );
-ok( !check_value( { o => '0.0', scale => '0' }, -0.0, 2**-52 ), 'signed zero checked' );
+ok( !check_value( { o => '0.0', scale => '0', k => '0' }, -0.0, 2**-52 ), 'signed zero checked' );
 ok( !error_matches(
         'InvalidInput:q',
         Math::RiceMath::Expmath::Error::InvalidInput->new(
