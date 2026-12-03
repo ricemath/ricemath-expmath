@@ -1,15 +1,18 @@
-// Package expmathcgo calls the Rust code of this repository through its C
-// library. It needs cgo and the static library
-// target/release/libricemath_expmath_capi.a, which
-// "cargo build --release -p ricemath-expmath-capi" builds. With CGO_ENABLED=0
-// only this comment is built.
+// Package expmathcgo calls the Rust code through this repository's C library.
+// It needs cgo and target/release/libricemath_expmath_capi.a, built with
+// "cargo build --release -p ricemath-expmath-capi". With CGO_ENABLED=0 only
+// this package comment is built. The pure Go package expmath is the default.
 //
-// The package covers the float64 functions CfTerms, Convergents, CfValue,
-// BestRational and RationalWithin. They have the names and signatures of
-// package expmath (CfValue is not generic) and return the error types of
-// package expmath. The C library has no function for the other Rust
-// functions (for example FareyNeighbors, SimplestBetween, the series,
-// normal-form and kernel functions) and no float32 wrapper is given here:
-// they stay in the pure Go package. The pure Go package expmath is the
-// default choice.
+// The package covers float64 inputs and outputs and fixed-width integers:
+// CfTerms, Convergents, CfValue, BestRational, RationalWithin, SqrtCf, Pell,
+// Pade, PadeEval, Pslq, LllReduce, FindPoly and IdentifyLinear. Signatures
+// match expmath with float64 replacing generic floats. Errors use expmath's
+// InvalidInputError and NoValueError types. Buffers must not overlap.
+//
+// FareyNeighbors, SimplestBetween, QuadraticCf, PellNegative, PellNth,
+// PellGeneral, PellGeneralNext, SeriesReciprocal, SeriesExp, SeriesLog,
+// HermiteNormalForm, SmithNormalForm, IntegerKernel and SolveInteger have no
+// C entry points and remain in the pure Go package. Mathematical constants
+// have C entry points but no pure Go API to mirror. There are no float32
+// wrappers in this package.
 package expmathcgo
