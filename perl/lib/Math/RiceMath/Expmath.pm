@@ -14,10 +14,11 @@ use Math::RiceMath::Expmath::Pade @Math::RiceMath::Expmath::Pade::EXPORT_OK;
 use Math::RiceMath::Expmath::Pslq     qw(pslq);
 use Math::RiceMath::Expmath::Identify qw(find_poly identify_linear);
 use Math::RiceMath::Expmath::Quadratic @Math::RiceMath::Expmath::Quadratic::EXPORT_OK;
+use Math::RiceMath::Expmath::Rational @Math::RiceMath::Expmath::Rational::EXPORT_OK;
 our @EXPORT_OK = (
-    qw(pslq find_poly identify_linear),       qw(cf_terms convergents cf_value),
-    @Math::RiceMath::Expmath::Lll::EXPORT_OK, @Math::RiceMath::Expmath::Pade::EXPORT_OK,
-    @Math::RiceMath::Expmath::Quadratic::EXPORT_OK
+    qw(pslq find_poly identify_linear),             qw(cf_terms convergents cf_value),
+    @Math::RiceMath::Expmath::Lll::EXPORT_OK,       @Math::RiceMath::Expmath::Pade::EXPORT_OK,
+    @Math::RiceMath::Expmath::Quadratic::EXPORT_OK, @Math::RiceMath::Expmath::Rational::EXPORT_OK
 );
 
 1;
@@ -129,6 +130,26 @@ Writes C<c0*x + sum(ci*basis[i-1]) = 0>, with c0 positive.
 Requires 1..7 finite basis entries and one more output entry. Returns nothing.
 Throws InvalidInput or NoValue, including relations confined to the basis.
 Identification results are numerical candidates, not proofs.
+
+=head2 farey_neighbors(p, q, n)
+
+Returns C<(lp, lq, rp, rq)>, the neighbors of reduced p/q among fractions with
+denominator at most n. Throws InvalidInput.
+
+=head2 simplest_between(p1, q1, p2, q2)
+
+Returns C<(p, q)>, the fraction with the smallest denominator strictly between
+two ordered fractions. Throws InvalidInput.
+
+=head2 best_rational(x, max_den)
+
+Returns C<(p, q)>, the fraction nearest to finite x with denominator at most max_den.
+Throws InvalidInput or NoValue.
+
+=head2 rational_within(x, tol)
+
+Returns C<(p, q)>, the fraction with the smallest denominator within tol of x.
+Throws InvalidInput or NoValue.
 
 =head2 Errors
 

@@ -17,3 +17,5 @@ lib/Math/RiceMath/Expmath/Identify.pm
 t/15-pslq.t
 lib/Math/RiceMath/Expmath/Quadratic.pm
 t/16-quadratic.t
+lib/Math/RiceMath/Expmath/Rational.pm
+t/17-rational.t
