@@ -19,13 +19,13 @@ class Detail(ct.Structure):
 
     _fields_ = [
         (name, getattr(ct, "c_" + kind.removesuffix("_t")))
-        for kind, name in re.findall(r"^    (\w+) (\w+);", HEADER, re.M)
+        for kind, name in re.findall(r"^    (\w+) (\w+);", HEADER, re.MULTILINE)
     ] + [("field", ct.c_char * 32), ("reason", ct.c_char * 128)]
 
 
 # The generated header preserves export order, with outputs and detail last.
 PROTOTYPES = tuple(
-    re.findall(r"^(int32_t |const char \*)rm_expmath_(\w+)\(([^;]+)\);", HEADER, re.M)
+    re.findall(r"^(int32_t |const char \*)rm_expmath_(\w+)\(([^;]+)\);", HEADER, re.MULTILINE)
 )
 
 
@@ -35,7 +35,9 @@ def argument(declaration: str) -> tuple[str, type, bool]:
     scalar = (
         Detail
         if kind.strip() == "rm_expmath_error_detail"
-        else getattr(ct, "c_" + kind.strip().removesuffix("_t"))
+        else getattr(
+            ct, "c_" + kind.strip().replace("int32_t", "int32").replace("int64_t", "int64")
+        )
     )
     return (
         name.lstrip("*"),
