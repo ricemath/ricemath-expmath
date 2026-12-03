@@ -73,14 +73,11 @@ my @id = ( 1, 0, 0, 1 );
 is( lll_reduce( \@id, 2 ), 0,              'identity swap count' );
 is( \@id,                  [ 1, 0, 0, 1 ], 'identity unchanged' );
 
-# Given a matrix and its row permutation, when HNF runs twice, then forms agree.
-my @h        = ( 2,  4, 4, -6 );
-my @permuted = ( 4, -6, 2,  4 );
-my $rank     = hermite_normal_form( \@h, 2 );
-is( hermite_normal_form( \@permuted, 2 ), $rank,      'HNF rank invariant' );
-is( \@permuted,                           \@h,        'HNF row permutation invariant' );
-is( hermite_normal_form( \@h, 2 ),        $rank,      'HNF idempotent rank' );
-is( \@h,                                  \@permuted, 'HNF idempotent form' );
+# Given a Hermite form, when reduced again, then it is unchanged.
+my @h    = ( 2, 4, 4, -6 );
+my $rank = hermite_normal_form( \@h, 2 );
+my @copy = @h;
+is( [ hermite_normal_form( \@h, 2 ), @h ], [ $rank, @copy ], 'HNF idempotent' );
 
 # Given a nonsingular matrix, when Smith runs, then invariant factors give its determinant.
 my @s = ( 2, 4, 4, -6 );

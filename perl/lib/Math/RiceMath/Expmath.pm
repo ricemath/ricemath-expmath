@@ -51,32 +51,28 @@ rules as convergents. Throws InvalidInput for invalid terms or NoValue if nonfin
 
 =head2 lll_reduce(basis, dim)
 
-Reduces the row-major basis array reference in place and returns the swap count.
-Dimensions and vector counts are 1 through 8; entries have magnitude at most 2^20.
-Throws InvalidInput for shape or range, NoValue for dependence or i64 overflow.
+Reduces basis in place; returns swaps. Requires 1..8 vectors and dimensions, entries bounded by 2^20.
+Throws InvalidInput for shape/range, NoValue for dependence or i64 overflow.
 
 =head2 hermite_normal_form(a, cols)
 
-Writes canonical row Hermite form into a and returns rank. The matrix has 1 through
-8 rows and columns, entries bounded by 2^20. Throws InvalidInput or NoValue.
+Writes row Hermite form; returns rank. Requires 1..8 rows/columns, entries bounded by 2^20.
+Throws InvalidInput for shape/range or NoValue for overflow.
 
 =head2 smith_normal_form(a, cols, diag)
 
-Uses a as work space and writes min(rows, cols) nonnegative invariant factors into
-diag, preserving its tail. Returns rank. Bounds and errors match Hermite form;
-a short diag throws InvalidInput.
+Uses a as workspace; returns rank, writes min(rows, cols) invariant factors, preserves diag tail.
+Hermite bounds apply. Throws InvalidInput for shape/range/short diag or NoValue for overflow.
 
 =head2 integer_kernel(a, cols, kernel)
 
-Returns kernel dimension and writes a canonical row basis followed by zeros into
-kernel (at least cols squared entries). Requires positive rows and cols with
-rows + cols at most 8 and entries bounded by 2^20. Throws InvalidInput or NoValue.
+Returns dimension; writes canonical row basis and zeros to kernel (at least cols squared entries).
+Requires positive rows/cols, rows + cols <= 8, entries bounded by 2^20. Throws InvalidInput or NoValue.
 
 =head2 solve_integer(a, cols, b, x)
 
-Writes a canonical integer solution of A x = b into x, zeroing its tail. Uses the
-kernel input bounds, b of length rows bounded by 2^20, and x of length at least
-cols. Throws InvalidInput for arguments or NoValue for overflow or no solution.
+Writes canonical integer solution and zeros x tail. Kernel bounds apply; b has rows entries bounded
+by 2^20; x holds at least cols entries. Throws InvalidInput or NoValue for overflow/no solution.
 
 =head2 Errors
 

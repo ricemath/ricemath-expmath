@@ -140,9 +140,8 @@ sub lll_reduce {
 }
 
 sub hermite_normal_form {
-    my ( $a, $cols ) = @_;
-    my $rows = _shape( $a, $cols, 'cols', 0 );
-    my $row  = 0;
+    my ( $a,    $cols ) = @_;
+    my ( $rows, $row )  = ( _shape( $a, $cols, 'cols', 0 ), 0 );
     for my $col ( 0 .. $cols - 1 ) {
         last if $row >= $rows;
         while ( defined( my $p = ( _minimum( $a, $cols, $row, $col, 0 ) )[0] ) ) {
@@ -171,8 +170,7 @@ sub hermite_normal_form {
 
 sub _cross {
     my ( $a, $c, $t ) = @_;
-    my $pv    = $a->[ $t * $c + $t ];
-    my $clean = 1;
+    my ( $pv, $clean ) = ( $a->[ $t * $c + $t ], 1 );
     for my $column ( 0, 1 ) {
         for my $r ( $t + 1 .. ( $column ? $c : @{$a} / $c ) - 1 ) {
             my $ix = $column ? $t * $c + $r : $r * $c + $t;
