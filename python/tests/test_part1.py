@@ -48,7 +48,7 @@ def prepare(name: str, raw: str) -> tuple:
     def zero(n: float) -> list[int]:
         return [0] * int(n)
 
-    end = len(i) - int(a[1]) if name == "solve_integer" else int(a[1]) + 2
+    end = len(i) - int(a[1]) if name == "solve_integer" else int(a[1]) + 2 if len(a) > 1 else 0
     return {
         "convergents": lambda: (i, zero(len(i)), zero(len(i))),
         "cf_value": lambda: (i,),
