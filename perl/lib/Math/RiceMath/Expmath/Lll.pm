@@ -48,7 +48,8 @@ sub _shape {
     my $n = @{$a} / $c;
     _invalid( 'a', 'requires rows >= 1 and rows + cols <= 8' )
         if $system && ( $n < 1 || int($n) != $n || $n + $c > 8 );
-    _invalid( $name eq 'dim' ? 'basis' : 'a', 'length must be cols times 1..=8' )
+    my $axis = $name eq 'dim' ? 'dim' : 'cols';
+    _invalid( $name eq 'dim' ? 'basis' : 'a', "length must be $axis times 1..=8" )
         if !$system && ( $n < 1 || $n > 8 || int($n) != $n );
     _invalid( $name eq 'dim' ? 'basis' : 'a', 'entry above 2^20' )
         if grep { abs($_) > 2**20 } @{$a};
@@ -57,11 +58,12 @@ sub _shape {
 
 sub _axis {    ## no critic (Subroutines::ProhibitManyArgs) -- Row and column operations share checked arithmetic.
     my ( $a, $c, $i, $j, $q, $column ) = @_;
-    my $n = $column ? @{$a} / $c : $c;
+    my $n  = $column    ? @{$a} / $c                                : $c;
+    my $nq = defined $q ? _checked( Math::BigInt->new($q)->bneg() ) : undef;
     for my $t ( 0 .. $n - 1 ) {
         my ( $d, $s ) = $column ? ( $t * $c + $i, $t * $c + $j ) : ( $i * $c + $t, $j * $c + $t );
         if ( defined $q ) {
-            $a->[$d] = _mul_add( _checked( Math::BigInt->new($q)->bneg() ), $a->[$s], $a->[$d] );
+            $a->[$d] = _mul_add( $nq, $a->[$s], $a->[$d] );
         }
         else { @{$a}[ $d, $s ] = @{$a}[ $s, $d ]; }
     }
