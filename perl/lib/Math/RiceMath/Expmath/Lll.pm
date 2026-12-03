@@ -274,11 +274,10 @@ sub solve_integer {
     return;
 }
 1;
+
 =head1 NAME
 
 Math::RiceMath::Expmath::Lll - Small integer lattices and normal forms
-
-=head1 DESCRIPTION
 
 Rust-order LLL and checked i64 matrix forms using core Math::BigInt (Calc).
 See Math::RiceMath::Expmath for functions and caller-owned buffers.
