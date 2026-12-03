@@ -25,6 +25,13 @@ FUNCTIONS = {
 }
 
 
+def buffer(ctype: type, value: list, kind: str, parameter: str) -> ct.Array:
+    """Copy a sequence into disjoint native storage, rejecting integer overflow."""
+    if kind.startswith(("i", "u")) and any(ctype._type_(v).value != v for v in value):
+        raise OverflowError(parameter)
+    return (ctype._type_ * len(value))(*value)
+
+
 def factory(name: str, params: str) -> Callable[..., object]:
     """Create a callable that owns every buffer and error detail for its call."""
     base = name.removesuffix("_f32")
@@ -43,11 +50,7 @@ def factory(name: str, params: str) -> Callable[..., object]:
             elif parameter in bound:
                 value = bound[parameter]
                 if kind.endswith(("_in", "_out")):
-                    if kind.startswith(("i", "u")) and any(
-                        ctype._type_(v).value != v for v in value
-                    ):
-                        raise OverflowError(parameter)
-                    array = (ctype._type_ * len(value))(*value)
+                    array = buffer(ctype, value, kind, parameter)
                     native.append(array)
                     if kind.endswith("_out"):
                         buffers.append((value, array))
