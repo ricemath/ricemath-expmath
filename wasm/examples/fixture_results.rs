@@ -8,31 +8,19 @@ fn emit(line: &str) -> Result<(), String> {
     writeln!(io::stdout().lock(), "{line}").map_err(|e| e.to_string())
 }
 
-const FILES: [(&str, &str); 9] = [
-    ("cases.tsv", include_str!("../../tests/fixtures/cases.tsv")),
-    (
-        "cases_f32.tsv",
-        include_str!("../../tests/fixtures/cases_f32.tsv"),
-    ),
-    ("farey.tsv", include_str!("../../tests/data/farey.tsv")),
-    ("kernel.tsv", include_str!("../../tests/data/kernel.tsv")),
-    (
-        "normal_forms.tsv",
-        include_str!("../../tests/data/normal_forms.tsv"),
-    ),
-    (
-        "pell_general.tsv",
-        include_str!("../../tests/data/pell_general.tsv"),
-    ),
-    (
-        "quadratic_cf.tsv",
-        include_str!("../../tests/data/quadratic_cf.tsv"),
-    ),
-    ("series.tsv", include_str!("../../tests/data/series.tsv")),
-    (
-        "series_f32.tsv",
-        include_str!("../../tests/data/series_f32.tsv"),
-    ),
+macro_rules! files {
+    ($($path:literal),* $(,)?) => { [$(($path, include_str!(concat!("../../tests/", $path)))),*] };
+}
+const FILES: [(&str, &str); 9] = files![
+    "fixtures/cases.tsv",
+    "fixtures/cases_f32.tsv",
+    "data/farey.tsv",
+    "data/kernel.tsv",
+    "data/normal_forms.tsv",
+    "data/pell_general.tsv",
+    "data/quadratic_cf.tsv",
+    "data/series.tsv",
+    "data/series_f32.tsv",
 ];
 
 fn number(s: &str) -> Result<f64, String> {
@@ -158,37 +146,10 @@ fn run<T: Float>(f: u32, a: &[f64], expected: &str) -> Result<(Vec<f64>, i32, St
             let status = if field.is_empty() {
                 2
             } else {
-                let params = [
-                    "x terms",
-                    "terms p q",
-                    "terms",
-                    "basis dim",
-                    "a cols",
-                    "a cols diag",
-                    "a cols kernel",
-                    "a cols b x",
-                    "c num den work",
-                    "num den x",
-                    "f out",
-                    "f out",
-                    "f out",
-                    "x max_coeff max_iter rel",
-                    "x max_coeff max_iter coeffs",
-                    "x basis max_coeff max_iter coeffs",
-                    "n terms",
-                    "n",
-                    "p q d terms",
-                    "n",
-                    "n k",
-                    "n c out",
-                    "n x y",
-                    "p q n",
-                    "p1 q1 p2 q2",
-                    "x max_den",
-                    "x tol",
-                ];
+                let params = "x terms;terms p q;terms;basis dim;a cols;a cols diag;a cols kernel;a cols b x;c num den work;num den x;f out;f out;f out;x max_coeff max_iter rel;x max_coeff max_iter coeffs;x basis max_coeff max_iter coeffs;n terms;n;p q d terms;n;n k;n c out;n x y;p q n;p1 q1 p2 q2;x max_den;x tol";
                 let names = params
-                    .get(usize::try_from(f).map_err(|e| e.to_string())?)
+                    .split(';')
+                    .nth(usize::try_from(f).map_err(|e| e.to_string())?)
                     .ok_or("unknown number")?;
                 let pos = names
                     .split_whitespace()
@@ -238,20 +199,13 @@ fn replay() -> Result<(), String> {
             };
             // The unchanged ABI has no constants and fixes these output buffer lengths.
             let skip = matches!(function, "constant" | "constant_dd")
-                || case == "huge_cols"
+                || (file == "data/kernel.tsv" && case == "huge_cols")
                 || (function == "convergents"
                     && matches!(error.as_str(), "InvalidInput:p" | "InvalidInput:q"))
                 || (function == "pslq" && case == "short_rel")
                 || (function == "identify_linear" && error == "InvalidInput:coeffs")
                 || (function.starts_with("series_")
-                    && (error == "invalid:out"
-                        || raw.split(',').count() - 1
-                            != raw
-                                .split(',')
-                                .next()
-                                .ok_or("missing length")?
-                                .parse::<usize>()
-                                .map_err(|e| e.to_string())?));
+                    && matches!(case, "empty_out" | "long_out" | "empty_f" | "short_f"));
             if skip {
                 emit(&format!("S\t{file}:{}\t{function}\t{case}", row + 1))?;
                 continue;
