@@ -545,6 +545,51 @@ pub extern "C" fn rm_expmath_version() -> *const c_char {
     };
     VERSION.as_ptr().cast()
 }
+unsafe fn series_reciprocal<T: Float>(
+    f: *const T,
+    f_len: usize,
+    out: *mut T,
+    out_len: usize,
+) -> Result<(), Fail> {
+    not_null("f", f)?;
+    not_null("out", out)?;
+    // SAFETY: caller guarantees readable f_len entries disjoint from out.
+    let f = unsafe { read("f", f, f_len)? };
+    // SAFETY: caller guarantees exclusive writable out_len entries disjoint from f.
+    let out = unsafe { write("out", out, out_len)? };
+    Ok(ricemath_expmath::pade::series_reciprocal(f, out)?)
+}
+export! { "Compute truncated reciprocal series coefficients.", rm_expmath_series_reciprocal, rm_expmath_series_reciprocal_f32, series_reciprocal, f: num_in, f_len: size, out: num_out, out_len: size }
+unsafe fn series_exp<T: Float>(
+    f: *const T,
+    f_len: usize,
+    out: *mut T,
+    out_len: usize,
+) -> Result<(), Fail> {
+    not_null("f", f)?;
+    not_null("out", out)?;
+    // SAFETY: caller guarantees readable f_len entries disjoint from out.
+    let f = unsafe { read("f", f, f_len)? };
+    // SAFETY: caller guarantees exclusive writable out_len entries disjoint from f.
+    let out = unsafe { write("out", out, out_len)? };
+    Ok(ricemath_expmath::pade::series_exp(f, out)?)
+}
+export! { "Compute truncated exp series coefficients.", rm_expmath_series_exp, rm_expmath_series_exp_f32, series_exp, f: num_in, f_len: size, out: num_out, out_len: size }
+unsafe fn series_log<T: Float>(
+    f: *const T,
+    f_len: usize,
+    out: *mut T,
+    out_len: usize,
+) -> Result<(), Fail> {
+    not_null("f", f)?;
+    not_null("out", out)?;
+    // SAFETY: caller guarantees readable f_len entries disjoint from out.
+    let f = unsafe { read("f", f, f_len)? };
+    // SAFETY: caller guarantees exclusive writable out_len entries disjoint from f.
+    let out = unsafe { write("out", out, out_len)? };
+    Ok(ricemath_expmath::pade::series_log(f, out)?)
+}
+export! { "Compute truncated log series coefficients.", rm_expmath_series_log, rm_expmath_series_log_f32, series_log, f: num_in, f_len: size, out: num_out, out_len: size }
 #[cfg(test)]
 mod tests {
     use super::*;
