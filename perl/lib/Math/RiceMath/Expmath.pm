@@ -16,8 +16,8 @@ use Math::RiceMath::Expmath::Identify qw(find_poly identify_linear);
 use Math::RiceMath::Expmath::Quadratic @Math::RiceMath::Expmath::Quadratic::EXPORT_OK;
 use Math::RiceMath::Expmath::Rational @Math::RiceMath::Expmath::Rational::EXPORT_OK;
 our @EXPORT_OK = (
-    qw(pslq find_poly identify_linear),       qw(cf_terms convergents cf_value),
-    @Math::RiceMath::Expmath::Lll::EXPORT_OK, @Math::RiceMath::Expmath::Pade::EXPORT_OK,
+    qw(pslq find_poly identify_linear),             qw(cf_terms convergents cf_value),
+    @Math::RiceMath::Expmath::Lll::EXPORT_OK,       @Math::RiceMath::Expmath::Pade::EXPORT_OK,
     @Math::RiceMath::Expmath::Quadratic::EXPORT_OK, @Math::RiceMath::Expmath::Rational::EXPORT_OK
 );
 
