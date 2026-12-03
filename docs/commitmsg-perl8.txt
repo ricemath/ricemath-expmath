@@ -1,0 +1,3 @@
+EXPMATH-PERL-8-PERL-DOCUMENT-EXAMPLE-AND-README: Perl document, example and dist test
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
