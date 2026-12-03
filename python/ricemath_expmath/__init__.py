@@ -7,4 +7,6 @@ from ._native import LIB, LibraryNotFoundError
 __version__ = LIB.rm_expmath_version().decode()
 globals().update(PUBLIC)
 globals().update({error.__name__: error for error in ERRORS})
-__all__ = [*PUBLIC, *(error.__name__ for error in ERRORS), "LibraryNotFoundError", "__version__"]
+__all__ = list(
+    (*PUBLIC, *(error.__name__ for error in ERRORS), "LibraryNotFoundError", "__version__")
+)
