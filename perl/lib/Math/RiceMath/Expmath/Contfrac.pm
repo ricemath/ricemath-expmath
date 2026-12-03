@@ -2,7 +2,9 @@ package Math::RiceMath::Expmath::Contfrac;
 use 5.020;
 use strict;
 use warnings;
-use POSIX qw(isfinite frexp ldexp);
+use POSIX    qw(isfinite frexp ldexp);
+use Exporter qw(import);
+our @EXPORT_OK = qw(cf_terms convergents cf_value);
 use Math::BigInt only => 'Calc';
 use Math::RiceMath::Expmath::Error;
 
