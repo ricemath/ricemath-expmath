@@ -231,7 +231,6 @@ fn pell_values_and_input_limits() {
 
 #[test]
 fn quadratic_cf_input_boundaries() {
-    let lim = 1_i64 << 20;
     let d_max = (1_u64 << 40) + 1; // just above the limit: refused
     assert!(matches!(
         quadratic_cf(0, 1, d_max, &mut []),
