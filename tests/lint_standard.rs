@@ -31,7 +31,10 @@ impl LintTree {
             fs::copy(root.join(file), tree.0.join(file)).expect("copy lint configuration");
         }
         let cargo = fs::read_to_string(root.join("Cargo.toml")).expect("read manifest");
-        tree.write("Cargo.toml", &cargo.replace("members = [\"capi\"]", "members = []"));
+        tree.write(
+            "Cargo.toml",
+            &cargo.replace("members = [\"capi\"]", "members = []"),
+        );
         tree.write("src/lib.rs", "#![forbid(unsafe_code)]\n");
         tree.write("tools/lint/baseline.txt", "# Only shrinks.\n");
         tree.write(
@@ -81,12 +84,18 @@ fn weakened_workspace_and_package_lints_fail() {
     let original = fs::read_to_string(tree.0.join("Cargo.toml")).expect("read manifest");
     tree.write(
         "Cargo.toml",
-        &original.replace("pedantic = { level = \"deny\", priority = -1 }", "pedantic = \"warn\""),
+        &original.replace(
+            "pedantic = { level = \"deny\", priority = -1 }",
+            "pedantic = \"warn\"",
+        ),
     );
     tree.rejects("[workspace.lints.clippy] differs from v1");
     tree.write(
         "Cargo.toml",
-        &original.replace("[lints]\nworkspace = true", "[lints.rust]\nmissing_docs = \"warn\""),
+        &original.replace(
+            "[lints]\nworkspace = true",
+            "[lints.rust]\nmissing_docs = \"warn\"",
+        ),
     );
     tree.rejects("needs [lints] workspace = true");
 }
@@ -95,9 +104,15 @@ fn weakened_workspace_and_package_lints_fail() {
 fn changed_configuration_fails() {
     // Given changed canonical texts or compiler options, when checked, then R2 rejects them.
     let tree = LintTree::new();
-    tree.write("tools/lint/clippy.toml", "cognitive-complexity-threshold = 21\n");
+    tree.write(
+        "tools/lint/clippy.toml",
+        "cognitive-complexity-threshold = 21\n",
+    );
     tree.rejects("tools/lint/clippy.toml: differs from the text");
-    tree.write("tools/lint/tsconfig.lint.json", "{\"compilerOptions\":{\"strict\":false}}");
+    tree.write(
+        "tools/lint/tsconfig.lint.json",
+        "{\"compilerOptions\":{\"strict\":false}}",
+    );
     tree.rejects("compilerOptions differ");
 }
 
@@ -105,8 +120,15 @@ fn changed_configuration_fails() {
 fn forbidden_attributes_and_missing_reasons_fail() {
     // Given forbidden attributes including cfg_attr, when checked, then R3 rejects them.
     let tree = LintTree::new();
-    for attribute in ["allow(dead_code)", "cfg_attr(test, allow(dead_code))", "expect(dead_code)"] {
-        tree.write("src/probe.rs", &format!("{}[{attribute}]\nfn probe() {{}}\n", '#'));
+    for attribute in [
+        "allow(dead_code)",
+        "cfg_attr(test, allow(dead_code))",
+        "expect(dead_code)",
+    ] {
+        tree.write(
+            "src/probe.rs",
+            &format!("{}[{attribute}]\nfn probe() {{}}\n", '#'),
+        );
         tree.rejects(if attribute.starts_with("expect") {
             "attribute without reason"
         } else {
@@ -121,15 +143,30 @@ fn baseline_counts_every_lint_and_marker() {
     let tree = LintTree::new();
     tree.write(
         "src/probe.rs",
-        &format!("{}[expect(dead_code, unused_imports, reason = \"probe\")]\nfn probe() {{}}\n", '#'),
+        &format!(
+            "{}[expect(dead_code, unused_imports, reason = \"probe\")]\nfn probe() {{}}\n",
+            '#'
+        ),
     );
     tree.rejects("src/probe.rs: 2 lint exceptions, baseline.txt says 0");
-    tree.write("src/probe.c", &format!("// {0}LINT\n// {0}LINTNEXTLINE\n// cppcheck-{1} unusedFunction\n", "NO", "suppress"));
+    tree.write(
+        "src/probe.c",
+        &format!(
+            "// {0}LINT\n// {0}LINTNEXTLINE\n// cppcheck-{1} unusedFunction\n",
+            "NO", "suppress"
+        ),
+    );
     tree.write("src/probe.go", &format!("//{}:unused // probe\n", "nolint"));
-    tree.write("tools/lint/baseline.txt", "src/probe.rs 2\nsrc/probe.c 3\nsrc/probe.go 1\n");
+    tree.write(
+        "tools/lint/baseline.txt",
+        "src/probe.rs 2\nsrc/probe.c 3\nsrc/probe.go 1\n",
+    );
     let output = tree.check();
     assert!(output.status.success(), "{output:?}");
-    tree.write("tools/lint/baseline.txt", "src/probe.rs 1\nsrc/probe.c 3\nsrc/probe.go 1\n");
+    tree.write(
+        "tools/lint/baseline.txt",
+        "src/probe.rs 1\nsrc/probe.c 3\nsrc/probe.go 1\n",
+    );
     tree.rejects("src/probe.rs: 2 lint exceptions, baseline.txt says 1");
 }
 
@@ -138,8 +175,12 @@ fn absent_javascript_has_a_skip_reason() {
     // Given no JavaScript files, when the gate lint step runs, then it explains the skip.
     let tree = LintTree::new();
     let gate = include_str!("../tools/gate.sh");
-    let (_, rest) = gate.split_once("step \"JavaScript lint v1\"\n").expect("JavaScript step");
-    let (step, _) = rest.split_once("step \"Python lint v1\"").expect("Python step");
+    let (_, rest) = gate
+        .split_once("step \"JavaScript lint v1\"\n")
+        .expect("JavaScript step");
+    let (step, _) = rest
+        .split_once("step \"Python lint v1\"")
+        .expect("Python step");
     let output = Command::new("bash")
         .args(["-euo", "pipefail", "-c", step])
         .current_dir(&tree.0)
