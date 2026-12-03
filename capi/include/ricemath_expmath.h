@@ -113,6 +113,15 @@ int32_t rm_expmath_find_poly_f32(float x, int64_t max_coeff, uint32_t max_iter, 
 /* Find an integer relation between x and the caller basis. */
 int32_t rm_expmath_identify_linear(double x, const double *basis, size_t basis_len, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len, rm_expmath_error_detail *detail);
 int32_t rm_expmath_identify_linear_f32(float x, const float *basis, size_t basis_len, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len, rm_expmath_error_detail *detail);
+/* Compute truncated reciprocal series coefficients. */
+int32_t rm_expmath_series_reciprocal(const double *f, size_t f_len, double *out, size_t out_len, rm_expmath_error_detail *detail);
+int32_t rm_expmath_series_reciprocal_f32(const float *f, size_t f_len, float *out, size_t out_len, rm_expmath_error_detail *detail);
+/* Compute truncated exp series coefficients. */
+int32_t rm_expmath_series_exp(const double *f, size_t f_len, double *out, size_t out_len, rm_expmath_error_detail *detail);
+int32_t rm_expmath_series_exp_f32(const float *f, size_t f_len, float *out, size_t out_len, rm_expmath_error_detail *detail);
+/* Compute truncated log series coefficients. */
+int32_t rm_expmath_series_log(const double *f, size_t f_len, double *out, size_t out_len, rm_expmath_error_detail *detail);
+int32_t rm_expmath_series_log_f32(const float *f, size_t f_len, float *out, size_t out_len, rm_expmath_error_detail *detail);
 
 #ifdef __cplusplus
 }

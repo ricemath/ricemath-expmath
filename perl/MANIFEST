@@ -10,3 +10,5 @@ t/lib/Fixture.pm
 t/12-contfrac.t
 lib/Math/RiceMath/Expmath/Lll.pm
 t/13-lll.t
+lib/Math/RiceMath/Expmath/Pade.pm
+t/14-pade.t
