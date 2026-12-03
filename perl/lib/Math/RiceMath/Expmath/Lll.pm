@@ -5,12 +5,22 @@ use warnings;
 use Exporter qw(import);
 use POSIX qw(floor isfinite);
 use Math::BigInt only => 'Calc';
-use Math::RiceMath::Expmath::Contfrac ();
+use Math::RiceMath::Expmath::Error;
 our @EXPORT_OK = qw(lll_reduce hermite_normal_form smith_normal_form integer_kernel solve_integer);
-sub _invalid { return Math::RiceMath::Expmath::Contfrac::_invalid(@_); }
-sub _no_value { return Math::RiceMath::Expmath::Contfrac::_no_value(@_); }
-sub _mul_add { return Math::RiceMath::Expmath::Contfrac::_mul_add(@_); }
-sub _checked { return Math::RiceMath::Expmath::Contfrac::_i64(Math::BigInt->new($_[0]), 'overflow'); }
+sub _invalid { my ($name, $reason) = @_; return Math::RiceMath::Expmath::Error::InvalidInput->throw(name => $name, reason => $reason); }
+sub _no_value { my ($reason) = @_; return Math::RiceMath::Expmath::Error::NoValue->throw(reason => $reason); }
+sub _checked {
+    my ($v) = @_;
+    $v = Math::BigInt->new($v);
+    _no_value('overflow') if $v < -(Math::BigInt->bone()->blsft(63)) || $v >= Math::BigInt->bone()->blsft(63);
+    return $v->bstr();
+}
+sub _mul_add {
+    my ($a, $b, $c) = @_;
+    my $v = Math::BigInt->new($a)->bmul($b);
+    _checked($v);
+    return _checked($v->badd($c));
+}
 sub _quot {
     my ($v, $p, $floor) = @_;
     _no_value('overflow') if !$p;
@@ -27,7 +37,7 @@ sub _shape {
     _invalid($name eq 'dim' ? 'basis' : 'a', 'entry above 2^20') if grep { abs($_) > 2**20 } @{$a};
     return $n;
 }
-sub _axis {
+sub _axis {    ## no critic (Subroutines::ProhibitManyArgs) -- Row and column operations share checked arithmetic.
     my ($a, $c, $i, $j, $q, $column) = @_;
     my $n = $column ? @{$a} / $c : $c;
     for my $t (0 .. $n - 1) {

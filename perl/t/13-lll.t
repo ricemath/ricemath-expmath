@@ -36,7 +36,7 @@ my %counts;
 for my $file ('fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/normal_forms.tsv', 'data/kernel.tsv') {
     my %cache;
     for my $r (@{rows("$Bin/../../tests/$file")}) {
-        next if $r->{function} !~ /\A(?:lll_reduce|hermite_normal_form|smith_normal_form|integer_kernel|solve_integer)\z/xms;
+        next if !Math::RiceMath::Expmath::Lll->can($r->{function});
         my $key = join q{:}, @{$r}{qw(function case args)};
         if (!exists $cache{$key}) {
             my $v = eval { execute($r) };
