@@ -113,6 +113,7 @@ on a new generator run.
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all seven rows above |
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
 | C-LIBRARY-1 to -7 | C library `capi/`: C functions for 15 functions (f64 and f32 where generic), stateless error codes, error details, generated header, C smoke test, no_std builds, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
+| WASM-1 to -4 | WebAssembly module, private JavaScript wrapper, types check, fixture replay and checked Node example in docs/wasm.md | C library rows |
 
 Each function row edits only its own module file and spec file and creates its own test file (disjoint
 files), so the six parallel rows run without conflicts. A row may call the seed modules (`contfrac`, the
