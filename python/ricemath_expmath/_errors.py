@@ -6,12 +6,6 @@ from ._native import LIB, Detail
 class ExpmathError(Exception):
     """C failure with the complete status, field, reason and optional numbers."""
 
-    expected: int | None
-    found: int | None
-    index: int | None
-    expected_value: float | None
-    found_value: float | None
-
     def __init__(self, status: int, detail: Detail) -> None:
         """Copy detail fields so no native storage escapes the call."""
         self.status, self.kind = status, LIB.rm_expmath_error_kind(status)
