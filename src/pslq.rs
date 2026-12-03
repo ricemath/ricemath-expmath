@@ -27,7 +27,8 @@
 //!    `y[j] = y[j] + q * y[i]`; `H[i][k] = H[i][k] - q * H[j][k]` for `k = 0..=j`; and for each
 //!    row `r` of `B`: `B[r][j] = B[r][j] + q * B[r][i]` (checked `i64`, overflow gives
 //!    `no_value(..)`). The full reduction: for `i = 1..n`, for `j = i-1` down to 0.
-//! 3. Iteration `it = 1..=max_iter`: first apply step 3e to the initial reduction, then:
+//! 3. When `max_iter > 0`, apply step 3e after the initial reduction (return 0 if found).
+//!    Iteration `it = 1..=max_iter`:
 //!    a. `gamma = T::from_f64(1.154_700_538_379_251_5)` (`sqrt(4/3)`); `g = gamma`; for
 //!    `j = 0..n-1`: `v = g * |H[j][j]|`, keep the first `j` with the largest `v` (a later `j`
 //!    replaces it only when strictly larger; start below 0), then `g = g * gamma`. Call it
@@ -128,7 +129,7 @@ impl<T: Float> State<T> {
     }
 
     fn reduce(&mut self, i: usize, j: usize) -> Result<(), Error> {
-        if self.relation_column()?.is_some() {
+        if self.relation_column().is_some() {
             return Ok(());
         }
         let source = value(&self.h, j)?;
@@ -209,18 +210,18 @@ impl<T: Float> State<T> {
         }
     }
 
-    fn relation_column(&self) -> Result<Option<usize>, Error> {
+    fn relation_column(&self) -> Option<usize> {
         let (mut m, mut smallest) = (0, T::MAX);
         for (j, &yj) in self.y.iter().enumerate().take(self.n) {
             if yj.abs() < smallest {
                 (m, smallest) = (j, yj.abs());
             }
         }
-        Ok((smallest <= Self::tolerance()).then_some(m))
+        (smallest <= Self::tolerance()).then_some(m)
     }
 
     fn relation(&self, max_coeff: i64, rel: &mut [i64]) -> Result<bool, Error> {
-        let Some(m) = self.relation_column()? else {
+        let Some(m) = self.relation_column() else {
             return Ok(false);
         };
         let mut sign = 0;
@@ -309,10 +310,10 @@ pub fn pslq<T: Float>(
     let mut state = State::new(x)?;
     let n = T::from(u16::try_from(x.len()).map_err(|_| no_value("length outside u16"))?);
     let bound = T::from_i64(max_coeff) * n.sqrt();
+    if max_iter > 0 && state.relation(max_coeff, rel)? {
+        return Ok(0);
+    }
     for it in 1..=max_iter {
-        if state.relation(max_coeff, rel)? {
-            return Ok(it);
-        }
         state.step()?;
         if state.relation(max_coeff, rel)? {
             return Ok(it);
