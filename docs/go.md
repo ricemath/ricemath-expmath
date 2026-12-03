@@ -12,7 +12,7 @@
 | 6 | LLL, normal forms, integer kernels and systems | Done |
 | 7 | Rational approximations and Farey neighbors | Done |
 | 8 | This document, checked examples and README link | Done |
-| 9 | cgo package | Planned |
+| 9 | cgo package | Done |
 
 ## Use
 
@@ -169,3 +169,46 @@ invalid input: true
 argument=x reason=must be finite
 invalid input x: must be finite
 ```
+
+## cgo package
+
+Import `github.com/ricemath/ricemath-expmath-rust/go/cgo` as `expmathcgo`.
+Build the Rust static library from the repository root before building Go:
+
+```sh
+cargo build --release -p ricemath-expmath-capi
+cd go
+go test -race ./cgo/
+```
+
+This optional package gives the Rust results through the C library, with
+`float64` and fixed-width integer arguments and the pure Go error types.
+It requires cgo and a C compiler. Caller buffers must not overlap.
+It covers continued fractions, rational approximations, square-root periods,
+Pell, Padé, PSLQ, LLL and recognition where the C header has an entry point.
+Functions without a C entry point remain in the pure Go package; the package
+comment lists them. With `CGO_ENABLED=0`, only the package documentation builds.
+The gate builds the static library before its Go steps when `cc` is available.
+
+One run of `go test -run '^$' -bench . -benchtime 1x ./cgo/`, on an
+11th Gen Intel Core i7-11850H, gave the following results. These single-iteration
+measurements include fixture argument adaptation and allocation and are not
+stable estimates of steady-state throughput.
+
+| Benchmark | ns/op |
+|---|---:|
+| `BenchmarkCfTermsGo` | 15063 |
+| `BenchmarkCfTermsCgo` | 23535 |
+| `BenchmarkFareyNeighborsGo` | 17866 |
+| `BenchmarkFareyNeighborsCgo` | 9935 |
+
+The retained `FareyNeighbors` benchmark names measure `BestRational`, using its
+first successful row in `cases.tsv`: the C header has no Farey-neighbor entry
+point. They do not measure `FareyNeighbors`. The `CfTerms` benchmarks also use
+the first successful row for their function.
+
+Choose pure Go by default for its full API, `float32` support and builds without
+a native library. Choose cgo when the covered functions must return the Rust
+results, accepting the native build and call overhead. Both implementations
+are checked against the generated oracle bounds; agreement within a fixture's
+bound does not imply identical bits on every input.
