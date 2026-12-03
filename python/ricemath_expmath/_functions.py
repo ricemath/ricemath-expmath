@@ -43,6 +43,10 @@ def factory(name: str, params: str) -> Callable[..., object]:
             elif parameter in bound:
                 value = bound[parameter]
                 if kind.endswith(("_in", "_out")):
+                    if kind.startswith(("i", "u")) and any(
+                        ctype._type_(v).value != v for v in value
+                    ):
+                        raise OverflowError(parameter)
                     array = (ctype._type_ * len(value))(*value)
                     native.append(array)
                     if kind.endswith("_out"):
