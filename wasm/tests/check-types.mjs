@@ -5,7 +5,7 @@ const source = await readFile(new URL('../js/expmath.js', import.meta.url), 'utf
 const types = await readFile(new URL('../js/expmath.d.ts', import.meta.url), 'utf8');
 const pkg = JSON.parse(await readFile(new URL('../js/package.json', import.meta.url), 'utf8'));
 const names = text => [...text.matchAll(/export\s+(?:async\s+)?(?:const|class|function)\s+(\w+)/g)].map(m => m[1]).sort();
-assert.doesNotMatch(source, /export\s*(?:\{|default\b)/);
+assert.doesNotMatch(source + types, /export\s*(?:\{|default\b)/);
 assert.deepEqual(names(source), Object.keys(api).sort());
 assert.deepEqual(names(types), Object.keys(api).sort());
 assert.equal(pkg.private, true);

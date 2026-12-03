@@ -154,15 +154,8 @@ fn run<T: Float>(f: u32, a: &[f64], expected: &str) -> Result<(Vec<f64>, i32, St
                     .ok_or("unknown field")?;
                 1 + 256 * i32::try_from(pos + 1).map_err(|e| e.to_string())?
             };
-            (
-                label,
-                status,
-                if field.is_empty() {
-                    "-".into()
-                } else {
-                    field.into()
-                },
-            )
+            let field = if field.is_empty() { "-" } else { field };
+            (label, status, field.into())
         }
         Err(Fault::BadCall(e)) => return Err(format!("BadCall: {e}")),
     };

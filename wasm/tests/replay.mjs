@@ -22,6 +22,12 @@ function value(hex, kind) {
   bytes.setBigUint64(0, BigInt(`0x${hex}`), true);
   return kind === 'i' ? bytes.getBigInt64(0, true) : kind === 'u' ? bytes.getBigUint64(0, true) : bytes.getFloat64(0, true);
 }
+function resultBits(result) {
+  if (typeof result === 'object') return Object.values(result).flatMap(resultBits);
+  if (typeof result === 'bigint') bytes.setBigUint64(0, BigInt.asUintN(64, result), true);
+  else bytes.setFloat64(0, Number(result), true);
+  return [bytes.getBigUint64(0, true).toString(16).padStart(16, '0')];
+}
 function argumentsFor(f, slots) {
   let cursor = 0;
   return [...formats[f]].map((kind, index) => {
@@ -66,7 +72,8 @@ for (const line of text.trimEnd().split('\n')) {
   for (const slot of [...split(input), ...split(output)]) assert.match(slot, /^[0-9a-f]{16}$/);
   let actualStatus = 0;
   let actualField = '-';
-  try { m[precision].call(m.functionNames[f], argumentsFor(f, split(input))); }
+  let result;
+  try { result = m[precision].call(m.functionNames[f], argumentsFor(f, split(input))); }
   catch (error) {
     if (!(error instanceof ExpmathError)) throw error;
     actualStatus = error.status;
@@ -76,6 +83,7 @@ for (const line of text.trimEnd().split('\n')) {
   const actual = Array.from({ length: Number(e.rm_expmath_wasm_result_len()) }, (_, i) =>
     view.getBigUint64(Number(e.rm_expmath_wasm_result_ptr()) + 8 * i, true).toString(16).padStart(16, '0'));
   mismatch(label, [actualStatus, actualField, actual], [Number(status), field, split(output)]);
+  if (actualStatus === 0) mismatch(`${label} wrapper`, resultBits(result), split(output));
   count++;
   seen.add(f);
 }
