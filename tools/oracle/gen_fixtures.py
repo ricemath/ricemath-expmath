@@ -498,9 +498,13 @@ def gen_pslq(g: Gen) -> None:
 
 
 def identify_model(
-    kind: str, x: float, basis: list[float], cmax: int, iters: int, t: type
+    kind: str, x: float, basis: list[float], limits: tuple[int, int], t: type
 ) -> list[int]:
-    """Float model of find_poly and identify_linear (stub doc of src/identify.rs)."""
+    """Float model of find_poly and identify_linear (stub doc of src/identify.rs).
+
+    limits is (max_coeff, max_iter).
+    """
+    cmax, iters = limits
     if kind == "poly":
         deg = int(basis[0])
         xt = t(x)
@@ -519,6 +523,12 @@ def identify_model(
 
 def gen_identify(g: Gen) -> None:
     """Rows of find_poly and identify_linear."""
+    gen_find_poly(g)
+    gen_identify_linear(g)
+
+
+def gen_find_poly(g: Gen) -> None:
+    """Rows of find_poly."""
     tname = "f64" if g.t is np.float64 else "f32"
     both, f64 = ("f64", "f32"), ("f64",)
     a = mpmath.sqrt(2) + mpmath.sqrt(3)
@@ -540,7 +550,7 @@ def gen_identify(g: Gen) -> None:
         if rel is not None:
             check_relation([xm**k for k in range(deg + 1)], rel)
         try:
-            got = identify_model("poly", x, [deg], cmax, 1000, g.t)
+            got = identify_model("poly", x, [deg], (cmax, 1000), g.t)
         except fm.NoValueError:
             got = None
         if got != rel:
@@ -560,6 +570,11 @@ def gen_identify(g: Gen) -> None:
     ]:
         g.error("find_poly", name, args, err)
 
+
+def gen_identify_linear(g: Gen) -> None:
+    """Rows of identify_linear."""
+    tname = "f64" if g.t is np.float64 else "f32"
+    both, f64 = ("f64", "f32"), ("f64",)
     pi = mpmath.pi
     lins = [
         ("pi_lin", (3 + 2 * pi) / 7, [pi, mpf(1)], [7, -2, -3], 100, both),
@@ -577,7 +592,7 @@ def gen_identify(g: Gen) -> None:
         if rel is not None:
             check_relation([xm, *bm], rel)
         try:
-            got = identify_model("lin", x, basis, cmax, 1000, g.t)
+            got = identify_model("lin", x, basis, (cmax, 1000), g.t)
         except fm.NoValueError:
             got = None
         if got != rel:
@@ -601,9 +616,13 @@ def gen_identify(g: Gen) -> None:
 # ---------------------------------------------------------------- LLL
 
 
+# A seeded, repeatable stream for test data; it is not used for any secret.
+SEEDED_RNG = random.Random
+
+
 def lll_cases() -> list[tuple[str, int, list[list[int]]]]:
     """(name, dim, basis rows)."""
-    rnd = random.Random(20261201)
+    rnd = SEEDED_RNG(20261201)
     out = [
         ("small3", 3, [[1, 1, 1], [-1, 0, 2], [3, 5, 7]]),
         ("gauss2", 2, [[201, 37], [1648, 297]]),
