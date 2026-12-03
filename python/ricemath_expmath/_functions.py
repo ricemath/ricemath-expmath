@@ -16,50 +16,51 @@ PARAMETERS = (
 FUNCTIONS = {name: params for row in PARAMETERS.split(";") for name, params in (row.split(":"),)}
 
 
+def converted(ctype: type, value: object) -> object:
+    """Convert a scalar or buffer, rejecting silent integer narrowing."""
+    scalar = getattr(ctype, "_type_", None)
+    if isinstance(scalar, type):
+        result = (scalar * len(value))(*(converted(scalar, v) for v in value))
+    else:
+        result = ctype(value)
+        if ctype not in (ct.c_float, ct.c_double) and result.value != value:
+            raise OverflowError(value)
+    return result
+
+
 def factory(name: str, params: str) -> Callable[..., object]:
     """Create a callable that owns every buffer and error detail for its call."""
-    base = name.removesuffix("_f32")
     signature = Signature(
-        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in FUNCTIONS[base].split()]
+        [
+            Parameter(p, Parameter.POSITIONAL_OR_KEYWORD)
+            for p in FUNCTIONS[name.removesuffix("_f32")].split()
+        ]
     )
 
     def call(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
         native, outputs, buffers = [], [], []
-        for declaration in params.split(", ")[:-1]:
-            parameter, ctype, mutable = argument(declaration)
+        for parameter, ctype, mutable in map(argument, params.split(", ")[:-1]):
             if parameter.endswith("_len"):
                 native.append(len(bound[parameter[:-4]]))
             elif parameter in bound:
-                value = bound[parameter]
-                if "*" in declaration:
-                    array = (ctype._type_ * len(value))(*value)
-                    if ctype._type_ is ct.c_int64 and list(array) != list(value):
-                        raise OverflowError(parameter)
-                    native.append(array)
-                    if mutable:
-                        buffers.append((value, array))
-                else:
-                    converted = ctype(value)
-                    if ctype not in (ct.c_float, ct.c_double) and converted.value != value:
-                        raise OverflowError(parameter)
-                    native.append(converted)
+                value = converted(ctype, bound[parameter])
+                native.append(value)
+                if isinstance(value, ct.Array) and mutable:
+                    buffers.append((bound[parameter], value))
             else:
-                output = ctype._type_()
-                outputs.append(output)
-                native.append(ct.byref(output))
+                outputs.append(ctype._type_())
+                native.append(ct.byref(outputs[-1]))
         detail = Detail()
         code = getattr(LIB, "rm_expmath_" + name)(*native, ct.byref(detail))
         for value, array in buffers:
             value[:] = array[:]
         check(code, detail)
         result = [out.value for out in outputs]
-        if base == "cf_terms":
-            return result[0], bool(result[1])
-        return result[0] if result else None
+        return (result[0], bool(result[1])) if len(result) == 2 else next(iter(result), None)
 
     call.__dict__.update(__signature__=signature)
-    call.__name__, call.__doc__ = name, f"Call {base}; output buffers are updated in place."
+    call.__name__, call.__doc__ = name, f"Call {name}; output buffers are updated in place."
     return call
 
 
@@ -68,7 +69,5 @@ PUBLIC = {
     for _, name, params in PROTOTYPES
     if name.removesuffix("_f32") in FUNCTIONS
 }
-# Integer-only core functions have no float parameter and share the same ABI.
-for _name in ("convergents", "lll_reduce"):
-    PUBLIC[_name + "_f32"] = factory(_name, {n: p for _, n, p in PROTOTYPES}[_name])
-    PUBLIC[_name + "_f32"].__name__ = _name + "_f32"
+# The integer-only functions share their native ABI at both precisions.
+PUBLIC.update({name + "_f32": PUBLIC[name] for name in ("convergents", "lll_reduce")})
