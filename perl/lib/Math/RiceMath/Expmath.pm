@@ -11,13 +11,11 @@ use Math::RiceMath::Expmath::Error;
 use Math::RiceMath::Expmath::Contfrac qw(cf_terms convergents cf_value);
 use Math::RiceMath::Expmath::Lll @Math::RiceMath::Expmath::Lll::EXPORT_OK;
 use Math::RiceMath::Expmath::Pade @Math::RiceMath::Expmath::Pade::EXPORT_OK;
-use Math::RiceMath::Expmath::Pslq qw(pslq);
+use Math::RiceMath::Expmath::Pslq     qw(pslq);
 use Math::RiceMath::Expmath::Identify qw(find_poly identify_linear);
 our @EXPORT_OK = (
-    qw(pslq find_poly identify_linear),
-    qw(cf_terms convergents cf_value),
-    @Math::RiceMath::Expmath::Lll::EXPORT_OK,
-    @Math::RiceMath::Expmath::Pade::EXPORT_OK
+    qw(pslq find_poly identify_linear),       qw(cf_terms convergents cf_value),
+    @Math::RiceMath::Expmath::Lll::EXPORT_OK, @Math::RiceMath::Expmath::Pade::EXPORT_OK
 );
 
 1;
