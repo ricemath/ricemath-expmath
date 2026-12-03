@@ -6,13 +6,13 @@ use warnings;
 
 use Exporter qw(import);
 
-our $VERSION   = '0.1.0';
+our $VERSION = '0.1.0';
 use Math::RiceMath::Expmath::Error;
 use Math::RiceMath::Expmath::Contfrac;
 our @EXPORT_OK = qw(cf_terms convergents cf_value);
-*cf_terms = \&Math::RiceMath::Expmath::Contfrac::cf_terms;
+*cf_terms    = \&Math::RiceMath::Expmath::Contfrac::cf_terms;
 *convergents = \&Math::RiceMath::Expmath::Contfrac::convergents;
-*cf_value = \&Math::RiceMath::Expmath::Contfrac::cf_value;
+*cf_value    = \&Math::RiceMath::Expmath::Contfrac::cf_value;
 
 1;
 

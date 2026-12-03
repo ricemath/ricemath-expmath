@@ -6,29 +6,33 @@ use Carp qw(croak);
 use overload q{""} => 'message', fallback => 1;
 
 sub new {
-    my ($class, %fields) = @_;
+    my ( $class, %fields ) = @_;
     return bless \%fields, $class;
 }
+
 sub kind {
     my ($self) = @_;
     my ($kind) = ref($self) =~ /([^:]+)\z/xms;
     return $kind;
 }
-sub name { return $_[0]->{name}; }
+sub name   { return $_[0]->{name}; }
 sub reason { return $_[0]->{reason}; }
+
 sub message {
     my ($self) = @_;
     return $self->kind eq 'InvalidInput'
         ? "invalid input $self->{name}: $self->{reason}"
         : "no value: $self->{reason}";
 }
+
 sub throw {
-    my ($class, %fields) = @_;
+    my ( $class, %fields ) = @_;
     croak $class->new(%fields);
 }
 
 package Math::RiceMath::Expmath::Error::InvalidInput;
 our @ISA = qw(Math::RiceMath::Expmath::Error);
+
 package Math::RiceMath::Expmath::Error::NoValue;
 our @ISA = qw(Math::RiceMath::Expmath::Error);
 1;
