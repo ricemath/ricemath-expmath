@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 import ricemath_expmath as rm
-from ricemath_expmath._functions import FUNCTIONS
-from ricemath_expmath._native import LIB, Detail
+from ricemath_expmath._functions import FUNCTIONS, PUBLIC
+from ricemath_expmath._native import LIB, PROTOTYPES, Detail
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -121,8 +121,16 @@ def test_public_signatures() -> None:
         for n in tree.body
         if isinstance(n, ast.FunctionDef)
     }
+    assert set(functions) == set(PUBLIC)
+    for name, declaration in PROTOTYPES:
+        function = getattr(LIB, "rm_expmath_" + name)
+        assert function.restype is ct.c_int32
+        assert len(function.argtypes) == len(declaration.split()) + 1
     for name in rm.__all__:
         if name in functions:
+            function = getattr(rm, name)
+            assert function.__doc__
+            assert function.__signature__ == inspect.signature(function)
             assert tuple(inspect.signature(getattr(rm, name)).parameters) == functions[name]
         else:
             assert name in ast.unparse(tree)
@@ -165,11 +173,14 @@ def test_error_detail(name: str, suffix: str) -> None:
     assert error.kind_name == "invalid_input"
     assert error.expected is None
     assert error.found is None
+    assert error.index is None
+    assert error.expected_value is None
+    assert error.found_value is None
 
 
 def test_missing_library(tmp_path: Path) -> None:
     """Given a missing override, importing raises the loader's named exception."""
-    env = dict(os.environ, RICEMATH_EXPMATH_LIB=str(tmp_path / "missing.so"))
+    env = os.environ | {"RICEMATH_EXPMATH_LIB": str(tmp_path / "missing.so")}
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_expmath"],
         env=env,
