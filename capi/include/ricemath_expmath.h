@@ -147,12 +147,12 @@ int32_t rm_expmath_pell_general_next_f32(uint64_t n, uint64_t x, uint64_t y, uin
 int32_t rm_expmath_simplest_between(int64_t p1, uint32_t q1, int64_t p2, uint32_t q2, int64_t *out_p, uint32_t *out_q, rm_expmath_error_detail *detail);
 int32_t rm_expmath_simplest_between_f32(int64_t p1, uint32_t q1, int64_t p2, uint32_t q2, int64_t *out_p, uint32_t *out_q, rm_expmath_error_detail *detail);
 /* Call `farey_neighbors` with integer arguments at either precision. */
-int32_t rm_expmath_farey_neighbors(int64_t p, uint32_t q, uint32_t n, int64_t *out_lp, uint32_t *out_lq, int64_t *out_rp, uint32_t *out_rq, rm_expmath_error_detail *detail);
-int32_t rm_expmath_farey_neighbors_f32(int64_t p, uint32_t q, uint32_t n, int64_t *out_lp, uint32_t *out_lq, int64_t *out_rp, uint32_t *out_rq, rm_expmath_error_detail *detail);
+int32_t rm_expmath_farey_neighbors(int64_t p, uint32_t q, uint32_t n, int64_t *left_num, uint32_t *left_den, int64_t *right_num, uint32_t *right_den, rm_expmath_error_detail *detail);
+int32_t rm_expmath_farey_neighbors_f32(int64_t p, uint32_t q, uint32_t n, int64_t *left_num, uint32_t *left_den, int64_t *right_num, uint32_t *right_den, rm_expmath_error_detail *detail);
 /* Expand a quadratic irrational, returning prefix and period lengths. */
 int32_t rm_expmath_quadratic_cf(int64_t p, int64_t q, uint64_t d, int64_t *terms, size_t terms_len, size_t *out_k, size_t *out_period, rm_expmath_error_detail *detail);
 int32_t rm_expmath_quadratic_cf_f32(int64_t p, int64_t q, uint64_t d, int64_t *terms, size_t terms_len, size_t *out_k, size_t *out_period, rm_expmath_error_detail *detail);
-/* Write interleaved x,y pairs; out_len counts pairs; return the full count. */
+/* Write interleaved x,y pairs; `out_len` counts pairs; return the full count. */
 int32_t rm_expmath_pell_general(uint64_t n, int64_t c, uint64_t *out, size_t out_len, size_t *out_count, rm_expmath_error_detail *detail);
 int32_t rm_expmath_pell_general_f32(uint64_t n, int64_t c, uint64_t *out, size_t out_len, size_t *out_count, rm_expmath_error_detail *detail);
 

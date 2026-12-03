@@ -732,27 +732,27 @@ unsafe fn farey_neighbors(
     p: i64,
     q: u32,
     n: u32,
-    out_lp: *mut i64,
-    out_lq: *mut u32,
-    out_rp: *mut i64,
-    out_rq: *mut u32,
+    left_num: *mut i64,
+    left_den: *mut u32,
+    right_num: *mut i64,
+    right_den: *mut u32,
 ) -> Result<(), Fail> {
-    not_null("out_lp", out_lp)?;
-    not_null("out_lq", out_lq)?;
-    not_null("out_rp", out_rp)?;
-    not_null("out_rq", out_rq)?;
+    not_null("left_num", left_num)?;
+    not_null("left_den", left_den)?;
+    not_null("right_num", right_num)?;
+    not_null("right_den", right_den)?;
     let ((a, b), (c, d)) = ricemath_expmath::rational::farey_neighbors(p, q, n)?;
     // SAFETY: pointer checked; caller supplies disjoint writable storage.
-    unsafe { out_lp.write(a) };
+    unsafe { left_num.write(a) };
     // SAFETY: pointer checked; caller supplies disjoint writable storage.
-    unsafe { out_lq.write(b) };
+    unsafe { left_den.write(b) };
     // SAFETY: pointer checked; caller supplies disjoint writable storage.
-    unsafe { out_rp.write(c) };
+    unsafe { right_num.write(c) };
     // SAFETY: pointer checked; caller supplies disjoint writable storage.
-    unsafe { out_rq.write(d) };
+    unsafe { right_den.write(d) };
     Ok(())
 }
-export! { "Call `farey_neighbors` with integer arguments at either precision.", rm_expmath_farey_neighbors, rm_expmath_farey_neighbors_f32, farey_neighbors, p: i64, q: u32, n: u32, out_lp: i64_out, out_lq: u32_out, out_rp: i64_out, out_rq: u32_out }
+export! { "Call `farey_neighbors` with integer arguments at either precision.", rm_expmath_farey_neighbors, rm_expmath_farey_neighbors_f32, farey_neighbors, p: i64, q: u32, n: u32, left_num: i64_out, left_den: u32_out, right_num: i64_out, right_den: u32_out }
 unsafe fn quadratic_cf(
     p: i64,
     q: i64,
@@ -769,10 +769,9 @@ unsafe fn quadratic_cf(
     let terms = unsafe { write("terms", terms, terms_len)? };
     let (k, period) = ricemath_expmath::quadratic::quadratic_cf(p, q, d, terms)?;
     // SAFETY: pointers checked; caller supplies disjoint writable storage.
-    unsafe {
-        out_k.write(k);
-        out_period.write(period);
-    }
+    unsafe { out_k.write(k) };
+    // SAFETY: pointer checked; caller supplies disjoint writable storage.
+    unsafe { out_period.write(period) };
     Ok(())
 }
 export! { "Expand a quadratic irrational, returning prefix and period lengths.", rm_expmath_quadratic_cf, rm_expmath_quadratic_cf_f32, quadratic_cf, p: i64, q: i64, d: u64, terms: i64_out, terms_len: size, out_k: size_out, out_period: size_out }
@@ -802,7 +801,7 @@ unsafe fn pell_general(
     unsafe { out_count.write(count) };
     Ok(())
 }
-export! { "Write interleaved x,y pairs; out_len counts pairs; return the full count.", rm_expmath_pell_general, rm_expmath_pell_general_f32, pell_general, n: u64, c: i64, out: u64_out, out_len: size, out_count: size_out }
+export! { "Write interleaved x,y pairs; `out_len` counts pairs; return the full count.", rm_expmath_pell_general, rm_expmath_pell_general_f32, pell_general, n: u64, c: i64, out: u64_out, out_len: size, out_count: size_out }
 #[cfg(test)]
 mod tests {
     use super::*;
