@@ -4,6 +4,8 @@ import os
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import starmap
+from operator import itemgetter
 from pathlib import Path
 
 import pytest
@@ -47,7 +49,9 @@ FUNCTIONS = {
         "",
         ((1, "d"), (2, "d")),
     ),
-    "pade_eval": Layout("d", lambda a: (a[2 : 2 + int(a[1])], a[2 + int(a[1]) :], a[0]), "d"),
+    "pade_eval": Layout(
+        "d", lambda a: itemgetter(slice(2, 2 + int(a[1])), slice(2 + int(a[1]), None), 0)(a), "d"
+    ),
     "series_reciprocal": Layout("d", lambda a: (a, [0.0] * len(a)), "", ((1, "d"),)),
     "series_exp": Layout("d", lambda a: (a, [0.0] * len(a)), "", ((1, "d"),)),
     "series_log": Layout("d", lambda a: (a, [0.0] * len(a)), "", ((1, "d"),)),
@@ -130,7 +134,7 @@ def flatten(value: object) -> list:
 
 def bits(value: float, kind: str) -> str:
     """Encode an exact integer container or an f64 slot (also for widened f32)."""
-    return struct.pack("<" + kind, float(value) if kind == "d" else int(value))[::-1].hex()
+    return struct.pack("<" + kind, value if kind == "d" else int(value))[::-1].hex()
 
 
 def compare_call(row: Row) -> None:
@@ -156,7 +160,7 @@ def compare_call(row: Row) -> None:
     else:
         values = flatten(result)
         assert len(values) == len(layout.scalars), "unexpected scalar result count"
-        actual = [bits(v, k) for v, k in zip(values, layout.scalars, strict=True)]
+        actual = list(starmap(bits, zip(values, layout.scalars, strict=True)))
         for position, kind in layout.buffers:
             actual.extend(bits(v, kind) for v in flatten(args[position]))
         assert tuple(actual) == row.outputs
