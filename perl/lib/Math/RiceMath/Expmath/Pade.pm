@@ -7,6 +7,8 @@ use POSIX    qw(isfinite exp log);
 use Math::RiceMath::Expmath::Error;
 our @EXPORT_OK = qw(pade pade_eval series_reciprocal series_exp series_log);
 
+sub _double { return unpack 'd', pack 'd', $_[0]; }
+
 sub _invalid {
     my ( $name, $reason ) = @_;
     return Math::RiceMath::Expmath::Error::InvalidInput->throw( name => $name, reason => $reason );
@@ -31,6 +33,7 @@ sub pade {
     my $count = $l + $m + 1;
     _invalid( 'c', 'too few coefficients' ) if @{$c} < $count;
     _finite( 'c', [ @{$c}[ 0 .. $count - 1 ] ] );
+    $c = [ map { _double($_) } @{$c}[ 0 .. $count - 1 ] ];
     my $w = $m + 1;
     _invalid( 'work', 'too short' ) if @{$work} < $m * $w;
 
@@ -43,14 +46,16 @@ sub pade {
     _eliminate( $work, $m, $w );
     for my $i ( reverse 0 .. $m - 1 ) {
         my $s = $work->[ $i * $w + $m ];
-        for my $j ( $i + 2 .. $m ) { $s -= $work->[ $i * $w + $j - 1 ] * $den->[$j]; }
+        for my $j ( $i + 2 .. $m ) {
+            $s = _double( $s - _double( $work->[ $i * $w + $j - 1 ] * $den->[$j] ) );
+        }
         $den->[ $i + 1 ] = $s / $work->[ $i * $w + $i ];
     }
     $den->[0] = 1;
     for my $i ( 0 .. $l ) {
         my $s   = $c->[$i];
         my $end = $i < $m ? $i : $m;
-        for my $j ( 1 .. $end ) { $s += $c->[ $i - $j ] * $den->[$j]; }
+        for my $j ( 1 .. $end ) { $s = _double( $s + _double( $c->[ $i - $j ] * $den->[$j] ) ); }
         $num->[$i] = $s;
     }
     _no_value('nonfinite output coefficient') if grep { !isfinite($_) } ( @{$num}, @{$den} );
@@ -74,7 +79,10 @@ sub _eliminate {
         }
         for my $r ( $col + 1 .. $m - 1 ) {
             my $f = $a->[ $r * $w + $col ] / $a->[ $col * $w + $col ];
-            for my $j ( $col .. $m ) { $a->[ $r * $w + $j ] -= $f * $a->[ $col * $w + $j ]; }
+            for my $j ( $col .. $m ) {
+                $a->[ $r * $w + $j ]
+                    = _double( $a->[ $r * $w + $j ] - _double( $f * $a->[ $col * $w + $j ] ) );
+            }
         }
     }
     return;
@@ -82,8 +90,11 @@ sub _eliminate {
 
 sub _horner {
     my ( $a, $x ) = @_;
-    my $s = $a->[-1];
-    for my $i ( reverse 0 .. @{$a} - 2 ) { $s = $s * $x + $a->[$i]; }
+    my $s = _double( $a->[-1] );
+    $x = _double($x);
+    for my $i ( reverse 0 .. @{$a} - 2 ) {
+        $s = _double( _double( $s * $x ) + _double( $a->[$i] ) );
+    }
     return $s;
 }
 
@@ -112,6 +123,7 @@ sub _series {
     _invalid( 'out', 'length must be in 1..=32' ) if $n < 1 || $n > 32;
     _invalid( 'f',   'too few coefficients' )     if @{$f} < $n;
     _finite( 'f', [ @{$f}[ 0 .. $n - 1 ] ] );
+    $f = [ map { _double($_) } @{$f}[ 0 .. $n - 1 ] ];
     my $f0 = $f->[0];
     _invalid( 'f', 'constant outside the series domain' )
         if ( $method eq 'reciprocal' && abs($f0) <= 0 ) || ( $method eq 'log' && $f0 <= 0 );
@@ -133,14 +145,15 @@ sub _term {
     my $end = $method eq 'log' ? $i - 1 : $i;
     for my $k ( 1 .. $end ) {
         my $h = $i - $k;
-        $s
-            += $method eq 'reciprocal' ? $f->[$k] * $out->[$h]
-            : $method eq 'exp'         ? ( $k * $f->[$k] ) * $out->[$h]
-            :                            ( $k * $out->[$k] ) * $f->[$h];
+        my $term
+            = $method eq 'reciprocal' ? _double( $f->[$k] * $out->[$h] )
+            : $method eq 'exp' ? _double( _double( $k * $f->[$k] ) * $out->[$h] )
+            :                   _double( _double( $k * $out->[$k] ) * $f->[$h] );
+        $s = _double( $s + $term );
     }
-    return -$s / $f->[0] if $method eq 'reciprocal';
+    return ( $s ? -$s : -0.0 ) / $f->[0] if $method eq 'reciprocal';
     return $s / $i       if $method eq 'exp';
-    return ( $f->[$i] - $s / $i ) / $f->[0];
+    return _double( $f->[$i] - $s / $i ) / $f->[0];
 }
 1;
 __END__
