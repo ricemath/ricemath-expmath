@@ -20,7 +20,9 @@ sub execute {
     }
     my ( $l, $m ) = splice @a, 0, 2;
     if ( $r->{function} eq 'pade' ) {
-        my $w    = shift @a;
+        my $w = shift @a;
+        is( $f32_overflows, 3, 'three f32-only overflow rows checked by conversion' );
+
         my @num  = (0) x ( $l + 1 );
         my @den  = (0) x ( $m + 1 );
         my @work = (0) x $w;
@@ -34,14 +36,14 @@ sub execute {
 
 # Given generated rows, when replayed, then O/X bounds and Rust error classes match.
 my %counts;
+my %functions     = map { $_ => 1 } qw(pade pade_eval series_reciprocal series_exp series_log);
+my $f32_overflows = 0;
 for my $file ( 'fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/series.tsv',
     'data/series_f32.tsv' )
 {
     my %cache;
     for my $r ( @{ rows("$Bin/../../tests/$file") } ) {
-        next
-            if $r->{function}
-            !~ /\A(?:pade|pade_eval|series_reciprocal|series_exp|series_log)\z/xms;
+        next if !$functions{ $r->{function} };
         my $key = join q{:}, @{$r}{qw(function case args)};
         if ( !exists $cache{$key} ) {
             my $v = eval { execute($r) };
@@ -54,6 +56,7 @@ for my $file ( 'fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/series.tsv'
 
         # Perl uses doubles: f32-only overflow is observable on conversion, not a Perl error.
         if ( defined $want && $want eq 'NoValue' && !$e && $file =~ /f32/xms ) {
+            $f32_overflows++;
             ok( ( grep { !POSIX::isfinite( unpack 'f', pack 'f', $_ ) } @{$v} ),
                 "$file $key overflows f32 output" );
         }
@@ -77,16 +80,18 @@ is( \%counts,
 );
 
 # Given short work, when Pade runs, then it rejects before any output writes.
-my @num  = ( 7, 7 );
-my @den  = ( 8, 8 );
-my @work = (9);
-eval { pade( [ 1, 1, 0.5 ], \@num, \@den, \@work ) };
-ok( error_matches( 'InvalidInput:work', $@ ), 'short work error' );
+is( $f32_overflows, 3, 'three f32-only overflow rows checked by conversion' );
+
+my @num   = ( 7, 7 );
+my @den   = ( 8, 8 );
+my @work  = (9);
+my $error = dies { pade( [ 1, 1, 0.5 ], \@num, \@den, \@work ) };
+ok( error_matches( 'InvalidInput:work', $error ), 'short work error' );
 is( [ @num, @den, @work ], [ 7, 7, 8, 8, 9 ], 'buffers unchanged' );
 
 # Given a pole, when evaluated, then there is no value.
-eval { pade_eval( [1], [ 1, -1 ], 1 ) };
-ok( error_matches( 'NoValue', $@ ), 'pole' );
+$error = dies { pade_eval( [1], [ 1, -1 ], 1 ) };
+ok( error_matches( 'NoValue', $error ), 'pole' );
 
 # Given geometric or elementary series, when transformed, then defining coefficients agree.
 my @out = (0) x 4;
@@ -96,5 +101,15 @@ series_exp( [ 0, 1, 0, 0 ], \@out );
 is( \@out, [ 1, 1, 0.5, 1 / 6 ], 'exponential' );
 series_log( [ 1, 1, 0, 0 ], \@out );
 is( \@out, [ 0, 1, -0.5, 1 / 3 ], 'logarithm' );
+
+# Given an invalid used input, when transformed, then validation preserves output.
+for my $fn ( \&series_reciprocal, \&series_exp, \&series_log ) {
+    my @buffer = ( 7, 7 );
+    $error = dies { $fn->( [ 1, parse_number('nan') ], \@buffer ) };
+    ok( error_matches( 'InvalidInput:f', $error ), 'nonfinite input' );
+    is( \@buffer, [ 7, 7 ], 'validation before writes' );
+    $fn->( [ 1, 0, parse_number('nan') ], \@buffer );
+    is( $buffer[1], 0, 'unused input ignored' );
+}
 done_testing;
 1;
