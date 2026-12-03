@@ -1,3 +1,5 @@
+package main;
+
 use 5.020;
 use strict;
 use warnings;
@@ -22,3 +24,5 @@ my $err = $@;
 if ( !$ok && ref $err && $err->isa('Math::RiceMath::Expmath::Error') ) {
     say 'error: ' . $err->kind . ' ' . $err->name;
 }
+
+1;
