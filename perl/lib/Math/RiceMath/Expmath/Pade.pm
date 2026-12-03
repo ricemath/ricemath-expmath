@@ -7,7 +7,8 @@ use POSIX    qw(isfinite exp log);
 use Math::RiceMath::Expmath::Error;
 our @EXPORT_OK = qw(pade pade_eval series_reciprocal series_exp series_log);
 
-sub _double { return unpack 'd', pack 'd', $_[0]; }
+# Perl can retain integer arithmetic; round each intermediate operation to a double.
+sub _double { my ($value) = @_; return unpack 'd', pack 'd', $value; }
 
 sub _invalid {
     my ( $name, $reason ) = @_;
