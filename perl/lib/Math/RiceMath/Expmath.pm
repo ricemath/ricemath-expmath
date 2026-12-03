@@ -11,7 +11,10 @@ use Math::RiceMath::Expmath::Error;
 use Math::RiceMath::Expmath::Contfrac qw(cf_terms convergents cf_value);
 use Math::RiceMath::Expmath::Lll @Math::RiceMath::Expmath::Lll::EXPORT_OK;
 use Math::RiceMath::Expmath::Pade @Math::RiceMath::Expmath::Pade::EXPORT_OK;
+use Math::RiceMath::Expmath::Pslq qw(pslq);
+use Math::RiceMath::Expmath::Identify qw(find_poly identify_linear);
 our @EXPORT_OK = (
+    qw(pslq find_poly identify_linear),
     qw(cf_terms convergents cf_value),
     @Math::RiceMath::Expmath::Lll::EXPORT_OK,
     @Math::RiceMath::Expmath::Pade::EXPORT_OK
@@ -107,6 +110,25 @@ series_reciprocal, with no restriction on f[0]. Returns nothing.
 
 Writes log(f). Uses the same checks and errors as series_reciprocal but requires
 f[0] strictly positive. Returns nothing. All series use increasing powers.
+
+=head2 pslq(x, max_coeff, max_iter, rel)
+
+Writes a primitive integer relation for 2..8 finite doubles; returns iterations.
+The first nonzero coefficient is positive, with magnitude at most max_coeff.
+A zero entry returns its unit vector even with zero iterations.
+Throws InvalidInput or NoValue; tolerance is C<2^-39>.
+
+=head2 find_poly(x, max_coeff, max_iter, coeffs)
+
+Writes 2..8 coefficients in increasing powers of finite x. Returns nothing.
+The last nonzero coefficient is positive. Throws InvalidInput or NoValue.
+
+=head2 identify_linear(x, basis, max_coeff, max_iter, coeffs)
+
+Writes C<c0*x + sum(ci*basis[i-1]) = 0>, with c0 positive.
+Requires 1..7 finite basis entries and one more output entry. Returns nothing.
+Throws InvalidInput or NoValue, including relations confined to the basis.
+Identification results are numerical candidates, not proofs.
 
 =head2 Errors
 
