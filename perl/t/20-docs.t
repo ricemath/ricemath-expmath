@@ -35,7 +35,8 @@ sub run_script {
 my $text = read_text($doc);
 
 # Given the example, when it runs, then each output line equals the line of the document.
-my ($block) = $text =~ /<!--\ expected\ output\ of\ perl\/examples\/example[.]pl\ -->\s*```text\n(.*?)```/xms;
+my $marker = '<!-- expected output of perl/examples/example.pl -->';
+my ($block) = $text =~ /\Q$marker\E\s*```text\n(.*?)```/xms;
 ok( defined $block, 'the document has the marker and a text block' );
 my @want = split /\n/xms, $block // q{};
 my @got  = split /\n/xms, run_script();
