@@ -17,101 +17,117 @@ import (
 
 // result preserves integer widths when checking fixture outputs.
 type result struct {
- values []any
- err error
+	values []any
+	err    error
 }
 
 type pairOf struct{ goImpl, cgoImpl any }
 
-func num(s string) float64 { v, _ := strconv.ParseFloat(s, 64); return v }
-func integer(s string) int64 { v, _ := strconv.ParseInt(s, 10, 64); return v }
+func num(s string) float64     { v, _ := strconv.ParseFloat(s, 64); return v }
+func integer(s string) int64   { v, _ := strconv.ParseInt(s, 10, 64); return v }
 func unsigned(s string) uint64 { v, _ := strconv.ParseUint(s, 10, 64); return v }
 func ints(fields []string) []int64 {
- out := make([]int64, len(fields))
- for i, f := range fields { out[i] = integer(f) }
- return out
+	out := make([]int64, len(fields))
+	for i, f := range fields {
+		out[i] = integer(f)
+	}
+	return out
 }
+
 func floats(fields []string) []float64 {
- out := make([]float64, len(fields))
- for i, f := range fields { out[i] = num(f) }
- return out
+	out := make([]float64, len(fields))
+	for i, f := range fields {
+		out[i] = num(f)
+	}
+	return out
 }
+
 func values[T any](out []T, err error) result {
- r := result{values: make([]any, len(out)), err: err}
- for i, v := range out { r.values[i] = v }
- return r
+	r := result{values: make([]any, len(out)), err: err}
+	for i, v := range out {
+		r.values[i] = v
+	}
+	return r
 }
 
 var functions = map[string]pairOf{
- "cf_terms": {expmath.CfTerms[float64], CfTerms},
- "convergents": {expmath.Convergents, Convergents},
- "cf_value": {expmath.CfValue[float64], CfValue},
- "best_rational": {expmath.BestRational[float64], BestRational},
- "rational_within": {expmath.RationalWithin[float64], RationalWithin},
- "sqrt_cf": {expmath.SqrtCf, SqrtCf},
- "pell": {expmath.Pell, Pell},
- "pade": {expmath.Pade[float64], Pade},
- "pade_eval": {expmath.PadeEval[float64], PadeEval},
- "pslq": {expmath.Pslq[float64], Pslq},
- "lll_reduce": {expmath.LllReduce, LllReduce},
- "find_poly": {expmath.FindPoly[float64], FindPoly},
- "identify_linear": {expmath.IdentifyLinear[float64], IdentifyLinear},
+	"cf_terms":        {expmath.CfTerms[float64], CfTerms},
+	"convergents":     {expmath.Convergents, Convergents},
+	"cf_value":        {expmath.CfValue[float64], CfValue},
+	"best_rational":   {expmath.BestRational[float64], BestRational},
+	"rational_within": {expmath.RationalWithin[float64], RationalWithin},
+	"sqrt_cf":         {expmath.SqrtCf, SqrtCf},
+	"pell":            {expmath.Pell, Pell},
+	"pade":            {expmath.Pade[float64], Pade},
+	"pade_eval":       {expmath.PadeEval[float64], PadeEval},
+	"pslq":            {expmath.Pslq[float64], Pslq},
+	"lll_reduce":      {expmath.LllReduce, LllReduce},
+	"find_poly":       {expmath.FindPoly[float64], FindPoly},
+	"identify_linear": {expmath.IdentifyLinear[float64], IdentifyLinear},
 }
 
 func invoke(f any, row []string) result {
- a := splitArgs(row[2])
- switch fn := f.(type) {
- case func(float64, []int64) (int, bool, error):
-  out := make([]int64, int(integer(a[1])))
-  n, done, err := fn(num(a[0]), out)
-  flag := int64(0)
-  if done { flag = 1 }
-  return values(append([]int64{int64(n), flag}, out[:n]...), err)
- case func([]int64, []int64, []int64) error:
-  p, q := make([]int64, int(integer(a[0]))), make([]int64, int(integer(a[1])))
-  err := fn(ints(a[2:]), p, q)
-  return values(append(p, q...), err)
- case func([]int64) (float64, error):
-  v, err := fn(ints(a)); return values([]float64{v}, err)
- case func(float64, uint32) (int64, uint32, error):
-  p, q, err := fn(num(a[0]), uint32(unsigned(a[1])))
-  return result{[]any{p, q}, err}
- case func(float64, float64) (int64, uint32, error):
-  p, q, err := fn(num(a[0]), num(a[1])); return result{[]any{p, q}, err}
- case func(uint64, []uint64) (uint64, int):
-  out := make([]uint64, int(integer(a[1])))
-  v, period := fn(unsigned(a[0]), out)
-  return values(append([]uint64{v, uint64(period)}, out[:min(period, len(out))]...), nil)
- case func(uint64) (uint64, uint64, error):
-  x, y, err := fn(unsigned(a[0])); return values([]uint64{x, y}, err)
- case func([]float64, []float64, []float64, []float64) error:
-  p, q := make([]float64, int(integer(a[0]))+1), make([]float64, int(integer(a[1]))+1)
-  err := fn(floats(a[3:]), p, q, make([]float64, int(integer(a[2]))))
-  return values(append(p, q...), err)
- case func([]float64, []float64, float64) (float64, error):
-  n, m := int(integer(a[0])), int(integer(a[1]))
-  v, err := fn(floats(a[2:3+n]), floats(a[3+n:4+n+m]), num(a[4+n+m]))
-  return values([]float64{v}, err)
- case func([]float64, int64, uint32, []int64) (uint32, error):
-  n := len(a)-2
-  if row[1] == "short_rel" { n-- }
-  out := make([]int64, n)
-  _, err := fn(floats(a[2:]), integer(a[0]), uint32(unsigned(a[1])), out)
-  return values(out, err)
- case func([]int64, int) (uint32, error):
-  out := ints(a[1:]); n, err := fn(out, int(integer(a[0])))
-  return values(append([]int64{int64(n)}, out...), err)
- case func(float64, int64, uint32, []int64) error:
-  out := make([]int64, int(integer(a[2]))+1)
-  err := fn(num(a[3]), integer(a[0]), uint32(unsigned(a[1])), out)
-  return values(out, err)
- case func(float64, []float64, int64, uint32, []int64) error:
-  out := make([]int64, int(integer(a[2])))
-  err := fn(num(a[3]), floats(a[4:]), integer(a[0]), uint32(unsigned(a[1])), out)
-  return values(out, err)
- default:
-  return result{err: fmt.Errorf("unsupported fixture shape %T", f)}
- }
+	a := splitArgs(row[2])
+	switch fn := f.(type) {
+	case func(float64, []int64) (int, bool, error):
+		out := make([]int64, int(integer(a[1])))
+		n, done, err := fn(num(a[0]), out)
+		flag := int64(0)
+		if done {
+			flag = 1
+		}
+		return values(append([]int64{int64(n), flag}, out[:n]...), err)
+	case func([]int64, []int64, []int64) error:
+		p, q := make([]int64, int(integer(a[0]))), make([]int64, int(integer(a[1])))
+		err := fn(ints(a[2:]), p, q)
+		return values(append(p, q...), err)
+	case func([]int64) (float64, error):
+		v, err := fn(ints(a))
+		return values([]float64{v}, err)
+	case func(float64, uint32) (int64, uint32, error):
+		p, q, err := fn(num(a[0]), uint32(unsigned(a[1])))
+		return result{[]any{p, q}, err}
+	case func(float64, float64) (int64, uint32, error):
+		p, q, err := fn(num(a[0]), num(a[1]))
+		return result{[]any{p, q}, err}
+	case func(uint64, []uint64) (uint64, int):
+		out := make([]uint64, int(integer(a[1])))
+		v, period := fn(unsigned(a[0]), out)
+		return values(append([]uint64{v, uint64(period)}, out[:min(period, len(out))]...), nil)
+	case func(uint64) (uint64, uint64, error):
+		x, y, err := fn(unsigned(a[0]))
+		return values([]uint64{x, y}, err)
+	case func([]float64, []float64, []float64, []float64) error:
+		p, q := make([]float64, int(integer(a[0]))+1), make([]float64, int(integer(a[1]))+1)
+		err := fn(floats(a[3:]), p, q, make([]float64, int(integer(a[2]))))
+		return values(append(p, q...), err)
+	case func([]float64, []float64, float64) (float64, error):
+		n, m := int(integer(a[0])), int(integer(a[1]))
+		v, err := fn(floats(a[2:3+n]), floats(a[3+n:4+n+m]), num(a[4+n+m]))
+		return values([]float64{v}, err)
+	case func([]float64, int64, uint32, []int64) (uint32, error):
+		n := len(a) - 2
+		if row[1] == "short_rel" {
+			n--
+		}
+		out := make([]int64, n)
+		_, err := fn(floats(a[2:]), integer(a[0]), uint32(unsigned(a[1])), out)
+		return values(out, err)
+	case func([]int64, int) (uint32, error):
+		out := ints(a[1:])
+		n, err := fn(out, int(integer(a[0])))
+		return values(append([]int64{int64(n)}, out...), err)
+	case func(float64, int64, uint32, []int64) error:
+		out := make([]int64, int(integer(a[2]))+1)
+		err := fn(num(a[3]), integer(a[0]), uint32(unsigned(a[1])), out)
+		return values(out, err)
+	case func(float64, []float64, int64, uint32, []int64) error:
+		out := make([]int64, int(integer(a[2])))
+		err := fn(num(a[3]), floats(a[4:]), integer(a[0]), uint32(unsigned(a[1])), out)
+		return values(out, err)
+	default:
+		return result{err: fmt.Errorf("unsupported fixture shape %T", f)}
+	}
 }
 
 func loadCases(tb testing.TB) *fixture.Table {
@@ -148,43 +164,53 @@ func kindName(err error) string {
 // checkRow checks both implementations independently against the oracle, then
 // compares their outputs with twice the fixture bound. Integers remain exact.
 func checkRow(t *testing.T, row []string, a, b result) bool {
- t.Helper()
- if kindName(a.err) != kindName(b.err) || kindName(a.err) != strings.ReplaceAll(row[4], "-", "") {
-  t.Fatalf("%s/%s: Go error %v, cgo error %v, want %s", row[0], row[1], a.err, b.err, row[4])
- }
- if a.err != nil { return false }
- i := int(integer(row[3]))
- if i >= len(a.values) || i >= len(b.values) { t.Fatalf("missing output: %v", row) }
- av, bv := a.values[i], b.values[i]
- if x, ok := av.(float64); ok {
-  y := bv.(float64)
-  o, bound := num(row[5]), num(row[7])*0x1p-52*num(row[6])
-  if !(math.Abs(x-o) <= bound && math.Abs(y-o) <= bound && math.Abs(x-y) <= 2*bound) {
-   t.Errorf("%s/%s[%d]: Go %v cgo %v oracle %v bound %v", row[0], row[1], i, x, y, o, bound)
-  }
-  return math.Float64bits(x) == math.Float64bits(y)
- }
- if fmt.Sprint(av) != row[5] || fmt.Sprint(bv) != row[5] {
-  t.Errorf("%s/%s[%d]: Go %v cgo %v oracle %s", row[0], row[1], i, av, bv, row[5])
- }
- return fmt.Sprint(av) == fmt.Sprint(bv)
+	t.Helper()
+	if kindName(a.err) != kindName(b.err) || kindName(a.err) != strings.ReplaceAll(row[4], "-", "") {
+		t.Fatalf("%s/%s: Go error %v, cgo error %v, want %s", row[0], row[1], a.err, b.err, row[4])
+	}
+	if a.err != nil {
+		return false
+	}
+	i := int(integer(row[3]))
+	if i >= len(a.values) || i >= len(b.values) {
+		t.Fatalf("missing output: %v", row)
+	}
+	av, bv := a.values[i], b.values[i]
+	if x, ok := av.(float64); ok {
+		y := bv.(float64)
+		o, bound := num(row[5]), num(row[7])*0x1p-52*num(row[6])
+		if !(math.Abs(x-o) <= bound && math.Abs(y-o) <= bound && math.Abs(x-y) <= 2*bound) {
+			t.Errorf("%s/%s[%d]: Go %v cgo %v oracle %v bound %v", row[0], row[1], i, x, y, o, bound)
+		}
+		return math.Float64bits(x) == math.Float64bits(y)
+	}
+	if fmt.Sprint(av) != row[5] || fmt.Sprint(bv) != row[5] {
+		t.Errorf("%s/%s[%d]: Go %v cgo %v oracle %s", row[0], row[1], i, av, bv, row[5])
+	}
+	return fmt.Sprint(av) == fmt.Sprint(bv)
 }
 
 func TestAgreementOnFixtureRows(t *testing.T) {
- table := loadCases(t)
- rows, sameBits := 0, 0
- seen := map[string]int{}
- for _, row := range table.Rows {
-  pair, ok := functions[row[0]]
-  if !ok { continue }
-  rows++
-  seen[row[0]]++
-  if checkRow(t, row, invoke(pair.goImpl, row), invoke(pair.cgoImpl, row)) { sameBits++ }
- }
- for name := range functions {
-  if seen[name] == 0 { t.Errorf("no rows of %s", name) }
- }
- t.Logf("rows=%d equal-bits value rows=%d (error rows excluded)", rows, sameBits)
+	table := loadCases(t)
+	rows, sameBits := 0, 0
+	seen := map[string]int{}
+	for _, row := range table.Rows {
+		pair, ok := functions[row[0]]
+		if !ok {
+			continue
+		}
+		rows++
+		seen[row[0]]++
+		if checkRow(t, row, invoke(pair.goImpl, row), invoke(pair.cgoImpl, row)) {
+			sameBits++
+		}
+	}
+	for name := range functions {
+		if seen[name] == 0 {
+			t.Errorf("no rows of %s", name)
+		}
+	}
+	t.Logf("rows=%d equal-bits value rows=%d (error rows excluded)", rows, sameBits)
 }
 
 // TestInvalidInputType checks the error type and the input name for invalid input.
