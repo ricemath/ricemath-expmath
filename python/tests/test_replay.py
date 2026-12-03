@@ -169,6 +169,19 @@ def expected_status(row: Row) -> int:
     return (row.status & 255) + 256 * (layout.c_positions[position] + 1)
 
 
+def compare_error(row: Row, error: rm.ExpmathError) -> None:
+    """Compare decoded C error kind, position and detail invariants."""
+    kind = row.status & 255
+    assert error.kind == kind
+    assert error.kind_name == {1: "invalid_input", 2: "no_value"}[kind]
+    assert error.position == ((expected_status(row) >> 8) - 1 if kind == 1 else None)
+    assert error.reason, "error detail must include a reason"
+    assert all(
+        getattr(error, name) is None
+        for name in ("expected", "found", "index", "expected_value", "found_value")
+    ), "core error detail numeric fields must remain unset"
+
+
 def compare_call(row: Row) -> None:
     """Call the public wrapper and compare status, detail field and every bit."""
     assert 0 <= row.number < len(FUNCTIONS), f"unmapped function number {row.number}"
@@ -186,15 +199,7 @@ def compare_call(row: Row) -> None:
         result = function(*args)
     except rm.ExpmathError as error:
         status, field = error.status, error.name or "-"
-        kind = row.status & 255
-        assert error.kind == kind
-        assert error.kind_name == {1: "invalid_input", 2: "no_value"}[kind]
-        assert error.position == ((expected_status(row) >> 8) - 1 if kind == 1 else None)
-        assert error.reason, "error detail must include a reason"
-        assert all(
-            getattr(error, name) is None
-            for name in ("expected", "found", "index", "expected_value", "found_value")
-        ), "core error detail numeric fields must remain unset"
+        compare_error(row, error)
     assert (status, field) == (expected_status(row), row.field)
     if status:
         assert not row.outputs, "an error must have no result slots"
