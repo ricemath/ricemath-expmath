@@ -26,79 +26,32 @@ class Detail(ct.Structure):
     ]
 
 
-PROTOTYPES = (
-    ("constant", "c:i32 out:num_out"),
-    ("constant_f32", "c:i32 out:num_out"),
-    ("constant_dd", "c:i32 out_hi:num_out out_lo:num_out"),
-    ("cf_terms", "x:num terms:i64_out terms_len:size out_n:size_out out_complete:i32_out"),
-    ("cf_terms_f32", "x:num terms:i64_out terms_len:size out_n:size_out out_complete:i32_out"),
-    ("convergents", "terms:i64_in terms_len:size p:i64_out p_len:size q:i64_out q_len:size"),
-    ("cf_value", "terms:i64_in terms_len:size out:num_out"),
-    ("cf_value_f32", "terms:i64_in terms_len:size out:num_out"),
-    ("best_rational", "x:num max_den:u32 out_p:i64_out out_q:u32_out"),
-    ("best_rational_f32", "x:num max_den:u32 out_p:i64_out out_q:u32_out"),
-    ("rational_within", "x:num tol:num out_p:i64_out out_q:u32_out"),
-    ("rational_within_f32", "x:num tol:num out_p:i64_out out_q:u32_out"),
-    ("sqrt_cf", "n:u64 terms:u64_out terms_len:size out_a0:u64_out out_period:size_out"),
-    ("pell", "n:u64 out_x:u64_out out_y:u64_out"),
-    (
-        "pade",
-        (
-            "c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size "
-            "work:num_out work_len:size"
-        ),
-    ),
-    (
-        "pade_f32",
-        (
-            "c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size "
-            "work:num_out work_len:size"
-        ),
-    ),
-    ("pade_eval", "num:num_in num_len:size den:num_in den_len:size x:num out:num_out"),
-    ("pade_eval_f32", "num:num_in num_len:size den:num_in den_len:size x:num out:num_out"),
-    ("pslq", "x:num_in x_len:size max_coeff:i64 max_iter:u32 rel:i64_out rel_len:size out:u32_out"),
-    (
-        "pslq_f32",
-        "x:num_in x_len:size max_coeff:i64 max_iter:u32 rel:i64_out rel_len:size out:u32_out",
-    ),
-    ("lll_reduce", "basis:i64_out basis_len:size dim:size out:u32_out"),
-    ("find_poly", "x:num max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size"),
-    ("find_poly_f32", "x:num max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size"),
-    (
-        "identify_linear",
-        (
-            "x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 "
-            "coeffs:i64_out coeffs_len:size"
-        ),
-    ),
-    (
-        "identify_linear_f32",
-        (
-            "x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 "
-            "coeffs:i64_out coeffs_len:size"
-        ),
-    ),
-    ("series_reciprocal", "f:num_in f_len:size out:num_out out_len:size"),
-    ("series_reciprocal_f32", "f:num_in f_len:size out:num_out out_len:size"),
-    ("series_exp", "f:num_in f_len:size out:num_out out_len:size"),
-    ("series_exp_f32", "f:num_in f_len:size out:num_out out_len:size"),
-    ("series_log", "f:num_in f_len:size out:num_out out_len:size"),
-    ("series_log_f32", "f:num_in f_len:size out:num_out out_len:size"),
-    ("hermite_normal_form", "a:i64_out a_len:size cols:size out:size_out"),
-    ("hermite_normal_form_f32", "a:i64_out a_len:size cols:size out:size_out"),
-    ("smith_normal_form", "a:i64_out a_len:size cols:size diag:i64_out diag_len:size out:size_out"),
-    (
-        "smith_normal_form_f32",
-        "a:i64_out a_len:size cols:size diag:i64_out diag_len:size out:size_out",
-    ),
-    ("integer_kernel", "a:i64_in a_len:size cols:size kernel:i64_out kernel_len:size out:size_out"),
-    (
-        "integer_kernel_f32",
-        "a:i64_in a_len:size cols:size kernel:i64_out kernel_len:size out:size_out",
-    ),
-    ("solve_integer", "a:i64_in a_len:size cols:size b:i64_in b_len:size x:i64_out x_len:size"),
-    ("solve_integer_f32", "a:i64_in a_len:size cols:size b:i64_in b_len:size x:i64_out x_len:size"),
+PROTOTYPES = tuple(
+    (name.removesuffix("*") + suffix, params)
+    for line in """constant* c:i32 out:num_out
+constant_dd c:i32 out_hi:num_out out_lo:num_out
+cf_terms* x:num terms:i64_out terms_len:size out_n:size_out out_complete:i32_out
+convergents terms:i64_in terms_len:size p:i64_out p_len:size q:i64_out q_len:size
+cf_value* terms:i64_in terms_len:size out:num_out
+best_rational* x:num max_den:u32 out_p:i64_out out_q:u32_out
+rational_within* x:num tol:num out_p:i64_out out_q:u32_out
+sqrt_cf n:u64 terms:u64_out terms_len:size out_a0:u64_out out_period:size_out
+pell n:u64 out_x:u64_out out_y:u64_out
+pade* c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size work:num_out work_len:size
+pade_eval* num:num_in num_len:size den:num_in den_len:size x:num out:num_out
+pslq* x:num_in x_len:size max_coeff:i64 max_iter:u32 rel:i64_out rel_len:size out:u32_out
+lll_reduce basis:i64_out basis_len:size dim:size out:u32_out
+find_poly* x:num max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size
+identify_linear* x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size
+series_reciprocal* f:num_in f_len:size out:num_out out_len:size
+series_exp* f:num_in f_len:size out:num_out out_len:size
+series_log* f:num_in f_len:size out:num_out out_len:size
+hermite_normal_form* a:i64_out a_len:size cols:size out:size_out
+smith_normal_form* a:i64_out a_len:size cols:size diag:i64_out diag_len:size out:size_out
+integer_kernel* a:i64_in a_len:size cols:size kernel:i64_out kernel_len:size out:size_out
+solve_integer* a:i64_in a_len:size cols:size b:i64_in b_len:size x:i64_out x_len:size""".splitlines()
+    for name, params in [line.split(" ", 1)]
+    for suffix in (("", "_f32") if name.endswith("*") else ("",))
 )
 FIXED = {
     "error_kind": (ct.c_int32, [ct.c_int32]),
