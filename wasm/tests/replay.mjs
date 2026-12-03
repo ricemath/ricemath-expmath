@@ -7,6 +7,13 @@ assert.deepEqual(WebAssembly.Module.imports(module), [], 'module must have no im
 const m = await load(module);
 const e = m.exports;
 const text = await readFile(process.argv[3] ?? 'target/wasm/fixture_results.tsv', 'utf8');
+const skipped = new Map([
+  ['fixtures/cases.tsv', [509, 510, 943, 995, ...Array.from({ length: 36 }, (_, i) => 1208 + i)]],
+  ['fixtures/cases_f32.tsv', [402, 403, 824, 863, ...Array.from({ length: 36 }, (_, i) => 1076 + i)]],
+  ['data/kernel.tsv', [83, 91]],
+  ...['data/series.tsv', 'data/series_f32.tsv'].map(f => [f, [140, 141, 142, 143, 281, 282, 283, 284, 421, 422, 423, 424]]),
+]);
+const covered = new Set();
 // Scalar slots: n number, i signed integer, u unsigned integer; uppercase means slice.
 const formats = ['nn', 'I', 'I', 'nI', 'nI', 'nnI', 'nnI', 'nnnII', 'nnnN', 'nnNN', 'N', 'N', 'N', 'inN', 'ninn', 'ninN', 'un', 'u', 'iiun', 'u', 'un', 'uin', 'uuu', 'inn', 'inin', 'nn', 'nn'];
 const bytes = new DataView(new ArrayBuffer(8));
@@ -37,13 +44,23 @@ function mismatch(label, actual, expected) {
 }
 for (const line of text.trimEnd().split('\n')) {
   assert.equal(end, undefined, 'END must be last');
-  if (line.startsWith('S\t')) continue;
+  if (line.startsWith('S\t')) {
+    const [, label] = line.split('\t');
+    const [file, row] = label.split(':');
+    assert.ok(skipped.get(file)?.includes(Number(row)), `unexpected skipped row ${label}`);
+    assert.ok(!covered.has(label), `duplicate ${label}`);
+    covered.add(label);
+    continue;
+  }
   if (line.startsWith('END ')) { end = Number(line.slice(4)); continue; }
   const [tag, precision, number, label, input, output, status, field, ...extra] = line.split('\t');
   assert.equal(tag, 'R');
   assert.equal(extra.length, 0);
   assert.ok(precision === 'f32' || precision === 'f64');
   const f = Number(number);
+  const id = label.split(':').slice(0, 2).join(':');
+  assert.ok(!covered.has(id), `duplicate ${id}`);
+  covered.add(id);
   assert.ok(Number.isInteger(f) && f >= 0 && f < m.functionNames.length);
   for (const slot of [...split(input), ...split(output)]) assert.match(slot, /^[0-9a-f]{16}$/);
   let actualStatus = 0;
@@ -64,6 +81,13 @@ for (const line of text.trimEnd().split('\n')) {
 assert.equal(count, end, 'row count must equal END');
 assert.ok(count > 0);
 assert.equal(seen.size, m.functionNames.length, 'each function number must have a line');
+for (const file of ['fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/farey.tsv', 'data/kernel.tsv', 'data/normal_forms.tsv', 'data/pell_general.tsv', 'data/quadratic_cf.tsv', 'data/series.tsv', 'data/series_f32.tsv']) {
+  const rows = (await readFile(new URL(`../../tests/${file}`, import.meta.url), 'utf8')).trimEnd().split('\n');
+  rows.forEach((line, i) => {
+    if (line && !line.startsWith('#') && !line.startsWith('function\t')) assert.ok(covered.delete(`${file}:${i + 1}`), `missing ${file}:${i + 1}`);
+  });
+}
+assert.equal(covered.size, 0, 'no extra rows');
 for (const precision of ['f64', 'f32']) {
   const p = m[precision];
   assert.deepEqual(p.bestRational(0.5, 10), p.call('best_rational', [0.5, 10]));
