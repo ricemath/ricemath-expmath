@@ -9,3 +9,4 @@ All six focused tests pass in under 0.01 seconds; clippy is running. Three mutat
 The unrestricted scan is too slow for two complete passes within this session (29 of 440 candidates in several minutes). I will verify the 12 specified mutations directly and retain the partial full-scan evidence; the gate continues.
 Documented eight intended kills, four equivalent mutations, and the simplest loop's lack of an iteration limit. Interrupted the broad pre-change scan after its identify results; a precise 13-candidate scan now checks the listed twelve plus the timeout.
 The second broad run encountered an output lock from the interrupted first run; using a separate target output directory avoids changing lock state or deleting artifacts.
+Focused scan baseline passes; the broad rerun and gate remain active. Keeping exact test inputs and production code fixed while gathering mutation outcomes.
