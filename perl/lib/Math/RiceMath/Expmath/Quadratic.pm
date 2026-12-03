@@ -52,16 +52,16 @@ sub sqrt_cf {
     $n = _big($n);
     my $root = $n->copy->bsqrt;
     return ( $root->bstr, 0 ) if _is_square($n);
-    my ( $m, $d, $a ) = ( Math::BigInt->bzero, Math::BigInt->bone, $root->copy );
+    my ( $m, $d, $term ) = ( Math::BigInt->bzero, Math::BigInt->bone, $root->copy );
     my $period = 0;
     my $twice  = $root->copy->bmul(2);
     while (1) {
-        $m = $d->copy->bmul($a)->bsub($m);
+        $m = $d->copy->bmul($term)->bsub($m);
         $d = $n->copy->bsub( $m->copy->bmul($m) )->bdiv($d);
-        $a = $root->copy->badd($m)->bdiv($d);
-        $terms->[$period] = $a->bstr if $period < @{$terms};
+        $term = $root->copy->badd($m)->bdiv($d);
+        $terms->[$period] = $term->bstr if $period < @{$terms};
         $period++;
-        return ( $root->bstr, $period ) if $a->bcmp($twice) == 0;
+        return ( $root->bstr, $period ) if $term->bcmp($twice) == 0;
     }
     return;
 }
