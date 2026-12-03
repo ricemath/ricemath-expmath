@@ -11,3 +11,4 @@ Gate first run stopped at clang-tidy: split multi-variable declarations and adde
 Full gate has passed C lint (including clang-tidy/cppcheck), workspace tests, 13 document-example tests and C replay/thread tests. Waiting for remaining no_std and Go checks.
 Second gate run passed Rust/C checks and thumb no_std core build, but Go staticcheck could not write its default cache outside the checkout (read-only filesystem). Rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/; no gate steps changed.
 Final content review confirms 15 documented functions, full detail layout and bits, exact captured output, unchanged fixture/test/core files, and only one added gate step; example is 44 lines.
+Writable-cache gate run passed staticcheck and golangci-lint (0 issues); Go race tests are running before cross builds and final C steps.
