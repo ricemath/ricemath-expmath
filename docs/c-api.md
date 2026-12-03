@@ -105,10 +105,9 @@ The integer matrix functions also have `_f32` aliases with identical integer arg
 | `lll` | `integer_kernel` | `const int64_t *a, size_t a_len, size_t cols, int64_t *kernel, size_t kernel_len, size_t *out` | Kernel dimension and row basis |
 | `lll` | `solve_integer` | `const int64_t *a, size_t a_len, size_t cols, const int64_t *b, size_t b_len, int64_t *x, size_t x_len` | Integer solution in x |
 
-The following integer functions also expose `_f32` aliases with the same ABI.
-`pell_general` stores interleaved x,y values: `out_len` counts pairs, so the
-caller provides storage for twice that many `uint64_t` entries. Unused pairs
-stay unchanged. The returned count includes solutions beyond the buffer.
+These integer functions also expose `_f32` aliases with the same ABI.
+`pell_general` writes interleaved x,y values (`2 * out_len` entries), preserves
+unused pairs, and returns the full count even when the buffer is short.
 
 | Rust module | Function after `rm_expmath_` | C arguments | Successful outputs |
 |---|---|---|---|
