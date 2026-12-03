@@ -10,7 +10,8 @@ our $VERSION = '0.1.0';
 use Math::RiceMath::Expmath::Error;
 use Math::RiceMath::Expmath::Contfrac qw(cf_terms convergents cf_value);
 use Math::RiceMath::Expmath::Lll @Math::RiceMath::Expmath::Lll::EXPORT_OK;
-our @EXPORT_OK = ( qw(cf_terms convergents cf_value), @Math::RiceMath::Expmath::Lll::EXPORT_OK );
+use Math::RiceMath::Expmath::Pade @Math::RiceMath::Expmath::Pade::EXPORT_OK;
+our @EXPORT_OK = ( qw(cf_terms convergents cf_value), @Math::RiceMath::Expmath::Lll::EXPORT_OK, @Math::RiceMath::Expmath::Pade::EXPORT_OK );
 
 1;
 
@@ -71,6 +72,37 @@ Requires positive rows/cols, rows + cols <= 8, entries bounded by 2^20. Throws I
 
 Writes canonical integer solution and zeros x tail. Kernel bounds apply; b has rows entries bounded
 by 2^20; x holds at least cols entries. Throws InvalidInput or NoValue for overflow/no solution.
+
+=head2 pade(c, num, den, work)
+
+Writes the Pade numerator and denominator, normalized to den[0] = 1.
+For L = length(num)-1 and M = length(den)-1, c needs L+M+1 finite entries
+and work needs M*(M+1) entries. Extra c and work entries are ignored.
+Returns nothing. Throws InvalidInput before writes for empty outputs, short or
+nonfinite c, or short work; NoValue for singular systems or nonfinite output.
+
+=head2 pade_eval(num, den, x)
+
+Returns num(x)/den(x), using Horner evaluation. Requires nonempty finite
+coefficient arrays and finite x. Throws InvalidInput for invalid arguments,
+or NoValue for a zero/undefined denominator or nonfinite quotient.
+
+=head2 series_reciprocal(f, out)
+
+Writes 1/f through length(out)-1. Requires 1..32 output entries, enough finite
+used f coefficients and nonzero f[0]. Extra f entries are ignored.
+Returns nothing. Throws InvalidInput for these checks or NoValue for nonfinite
+output; the successfully written prefix is retained.
+
+=head2 series_exp(f, out)
+
+Writes exp(f). Uses the same length and finiteness checks and errors as
+series_reciprocal, with no restriction on f[0]. Returns nothing.
+
+=head2 series_log(f, out)
+
+Writes log(f). Uses the same checks and errors as series_reciprocal but requires
+f[0] strictly positive. Returns nothing. All series use increasing powers.
 
 =head2 Errors
 
