@@ -10,7 +10,7 @@ of f64 values.
 | --- | --- | --- |
 | 1 | Module `wasm/` with the calls of 27 functions, this document | done |
 | 2 | JavaScript wrapper | done |
-| 3 | Gate step with the types check and the fixture replay | not started |
+| 3 | Gate step with the types check and the fixture replay | done |
 | 4 | Document and example | not started |
 
 ## Module ABI
@@ -136,3 +136,25 @@ const m = await load(await readFile('target/wasm32-unknown-unknown/release/ricem
 console.log(m.f64.bestRational(0.5, 10)); // { p: 1n, q: 2 }
 console.log(m.f32.pell(2n));             // { x: 3n, y: 2n }
 ```
+
+## Tests and proof of equal bits
+
+`tools/gate.sh` builds the module, checks declarations with `wasm/tests/check-types.mjs`, then runs
+`wasm/examples/fixture_results.rs` and `wasm/tests/replay.mjs` under Node.
+The step prints `SKIPPED:` when Node or the WebAssembly target is absent.
+The native example includes nine fixture files. Each representable row emits tab-separated `R`, precision, function number,
+file:line:case, argument bits, result bits, status, and detail field. Slots have 16 hex digits; `-` means an empty list or field.
+`END` counts `R` rows. `S` identifies each omitted file:line, function, and case.
+The replay checks 3,887 rows, every function number, status, detail field and every result bit
+(including NaNs), with at most 20 differences printed. It rejects missing or duplicate rows and checks three named members
+against `call` in both precisions. Type checks compare exports and declarations, precision objects and `Functions`, and privacy.
+
+The unchanged ABI cannot represent 106 rows. These omissions are checked explicitly:
+
+| Fixture file and physical lines | Reason; native test covering the case |
+| --- | --- |
+| `tests/fixtures/cases.tsv`: 509–510; `cases_f32.tsv`: 402–403 | Independent convergent output lengths; `tests/contfrac.rs::replay_f64_and_f32` |
+| `tests/fixtures/cases.tsv`: 943, 995; `cases_f32.tsv`: 824, 863 | Short relation/coefficient buffers; `tests/pslq.rs::replay_f64_and_f32`, `tests/identify.rs::replay_f64_and_f32` |
+| `tests/data/series.tsv`, `series_f32.tsv`: 140–143, 281–284, 421–424 | Independent input/output lengths; `tests/series.rs::replay_f64_and_f32` |
+| `tests/data/kernel.tsv`: 83, 91 | Host-sized column count exceeds ABI limit; `tests/kernel.rs::replay_every_row` |
+| `tests/fixtures/cases.tsv`: 1208–1243; `cases_f32.tsv`: 1076–1111 | Constants have no numbered ABI; `tests/constants.rs::replay_f64_and_f32` |
