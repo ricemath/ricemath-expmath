@@ -33,3 +33,11 @@ The `loop` has no iteration counter or explicit iteration limit. The real method
 terminates by Euclidean descent and terminal tests; the changed comparison removes
 the interval-crossing terminal case and can continue outside the descent invariant.
 Production code is unchanged; this unbounded mutated loop needs owner follow-up.
+
+Validation: cargo-mutants 27.1.0 was run with the packet's unrestricted command
+before and after the test additions; both broad passes were interrupted because
+440 candidates could not finish within the session budget. The second output
+uses `target/mutants-identify-pade-rerun` because the interrupted first pass held
+its output lock. Every observed broad-pass MISSED entry is included above.
+A separate scan selects all twelve listed locations/operators plus the listed
+timeout, without changing mutation operators or the tested package.
