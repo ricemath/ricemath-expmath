@@ -20,3 +20,4 @@ Nine kills and three equivalents are confirmed; validation is waiting on the tim
 Focused scan finished: 13 tested, nine caught, three equivalent misses, one timeout after 103 seconds at simplest:312. The gate's no_std build passed and its no_std tests are now running.
 Both standard and no_std tests passed, including all six regressions (the no_std suite took 0.08 seconds for them). Gate documentation and remaining binding checks are next.
 Gate documentation and thumbv7em-none-eabihf build passed; Go build/vet checks are active. The mutation report records the full-scan limitation and the exact focused outcome.
+Go validation remains active with no reported failure. Test and production sources are fixed; awaiting the gate's final result before handoff.
