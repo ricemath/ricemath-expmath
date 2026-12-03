@@ -11,7 +11,7 @@ of f64 values.
 | 1 | Module `wasm/` with the calls of 27 functions, this document | done |
 | 2 | JavaScript wrapper | done |
 | 3 | Gate step with the types check and the fixture replay | done |
-| 4 | Document and example | not started |
+| 4 | Document and example | done |
 
 ## Module ABI
 
@@ -125,9 +125,26 @@ module's status name (`invalid_input`, `no_value`, or `bad_call`), `input` is th
 field, and `reason` is the detail reason. Unknown names throw status 100 before any
 module export is called. Wrapper argument type/range failures also throw status 100.
 
-Build with `nice -n 10 cargo build --offline --locked -j 2 --release
--p ricemath-expmath-wasm --target wasm32-unknown-unknown` (on one command line).
-For example, in Node 22 from the repository root:
+## Build
+
+The owner installs the target once as a toolchain setup step:
+
+```sh
+rustup target add wasm32-unknown-unknown
+```
+
+From the repository root, build the module offline:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-expmath-wasm --target wasm32-unknown-unknown
+```
+
+The output is `target/wasm32-unknown-unknown/release/ricemath_expmath_wasm.wasm`.
+The JavaScript wrapper stays in `wasm/js/`; it has no build step.
+
+## Use from Node
+
+Use Node 22 or newer. Read the module bytes, then pass them to `load`:
 
 ```js
 import { readFile } from 'node:fs/promises';
@@ -135,6 +152,45 @@ import { load } from './wasm/js/expmath.js';
 const m = await load(await readFile('target/wasm32-unknown-unknown/release/ricemath_expmath_wasm.wasm'));
 console.log(m.f64.bestRational(0.5, 10)); // { p: 1n, q: 2 }
 console.log(m.f32.pell(2n));             // { x: 3n, y: 2n }
+```
+
+Run this ES module from the repository root, or save it there with an `.mjs` extension.
+The example below takes the module path as its first command-line argument.
+
+## Rules
+
+- Use one instance per thread. Each instance owns argument, result and error storage;
+  calls on the same instance must not overlap. Call `load` separately in each worker.
+- The module import list is empty: `WebAssembly.Module.imports(module)` returns `[]`.
+  There are no WASI, JavaScript or other host imports. The wrapper instantiates with `{}`.
+- `f32` calls round each float input to f32 before calculation and widen float results
+  to JavaScript numbers. Integer arguments remain exact `bigint` values.
+- Argument lists and individual length arguments have a limit of 16,777,216 values.
+  Requests above the limit fail; numerical functions also retain their documented core limits.
+- A Rust panic traps as a `WebAssembly.RuntimeError`. It is not an `ExpmathError`;
+  ordinary input errors carry the status, code, input and reason described above.
+- The JavaScript package is private, has no dependencies and is not published.
+  The Rust workspace member also has publishing disabled. Use the local checkout.
+
+## Example
+
+The program [wasm/js/example.mjs](../wasm/js/example.mjs) calls members from four
+modules, uses both precisions, and prints a core error with its details.
+Every numerical result comes from the WebAssembly module.
+
+```sh
+node wasm/js/example.mjs target/wasm32-unknown-unknown/release/ricemath_expmath_wasm.wasm
+```
+
+The gate compares its output with this block:
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+cf: 2 false 2 1
+rational: 1/2
+pell: 3 2
+pade: 1.6666666666666667
+error: 257 invalid_input n: must not be a perfect square
 ```
 
 ## Tests and proof of equal bits
