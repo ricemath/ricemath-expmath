@@ -301,7 +301,9 @@ fn pell_general(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     a.done()?;
     let mut o = vec![(0_u64, 0_u64); ol];
     out.push(num(quadratic::pell_general(n, c, &mut o)?));
-    o.into_iter().for_each(|p| pair(out, p));
+    for p in o {
+        pair(out, p);
+    }
     Ok(())
 }
 fn pell_next(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
@@ -555,11 +557,10 @@ mod tests {
         let (x, w) = (2.0_f64.sqrt(), [1.0, 2.0_f64.sqrt(), 2.0]);
         let mut c = [0_i64; 3];
         assert!(identify::find_poly(x, 100, 200, &mut c).is_ok());
-        let mut a = vec![x, b(100), 200.0, 3.0];
+        let a = vec![x, b(100), 200.0, 3.0];
         let mut e = Vec::new();
         pi(&mut e, &c);
         same::<f64>(14, &a, &e);
-        a.truncate(0);
         let mut r = [0_i64; 3];
         let it = pslq(&w, 100, 200, &mut r).ok().unwrap_or_default();
         let mut e = vec![f64::from(it)];
@@ -588,7 +589,7 @@ mod tests {
             call::<f64>(0, &[1.0], &mut out),
             Err(Fault::BadCall(_))
         ));
-        assert!(out.is_empty());
+        assert_eq!(out.len(), 0);
         assert!(matches!(
             call::<f64>(99, &[], &mut out),
             Err(Fault::BadCall(_))
