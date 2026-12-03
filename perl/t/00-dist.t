@@ -3,9 +3,9 @@ use strict;
 use warnings;
 
 use Test2::V0;
-use Cwd qw(abs_path);
+use Cwd            qw(abs_path);
 use File::Basename qw(dirname);
-use File::Find qw(find);
+use File::Find     qw(find);
 use File::Spec;
 
 my $dist = abs_path( File::Spec->catdir( dirname(__FILE__), '..' ) );
@@ -23,8 +23,7 @@ sub read_text {
 my @manifest = split /\n/xms, read_text( File::Spec->catfile( $dist, 'MANIFEST' ) );
 my @files;
 find(
-    {
-        no_chdir => 1,
+    {   no_chdir => 1,
         wanted   => sub {
             return if !-f $File::Find::name;
             push @files, File::Spec->abs2rel( $File::Find::name, $dist );
