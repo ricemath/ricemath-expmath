@@ -7,3 +7,5 @@ Expanded reader coverage to all seven tests/data TSV files and special numeric t
 The expanded Perl suite passes 949 assertions in under one second of CPU time; perlcritic accepts the added tests. Rust workspace tests and documentation tests pass; the gate continues through no_std and cross-language checks.
 No_std host tests, Rust documentation, and the microcontroller build pass. The only task changes outside perl/ are the explicitly authorized one-line POD gate fix and this required worker note.
 The first full gate stopped at staticcheck because its default cache is read-only. I will rerun the same gate with writable per-run cache environment variables, without changing the gate checks.
+The rerun has passed Rust and no_std again and reached Go static analysis with writable caches. Replay coverage remains 903 rows: 439 cf_terms, 442 convergents, and 22 cf_value rows, including 32 error rows.
+Go staticcheck and golangci-lint pass with zero issues using the writable caches. The gate is running race tests next; no further source changes are needed.
