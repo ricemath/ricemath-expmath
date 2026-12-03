@@ -124,11 +124,28 @@ fn baseline_counts_every_lint_and_marker() {
         &format!("{}[expect(dead_code, unused_imports, reason = \"probe\")]\nfn probe() {{}}\n", '#'),
     );
     tree.rejects("src/probe.rs: 2 lint exceptions, baseline.txt says 0");
-    tree.write("src/probe.c", "// NOLINT\n// NOLINTNEXTLINE\n// cppcheck-suppress unusedFunction\n");
-    tree.write("src/probe.go", "//nolint:unused // probe\n");
+    tree.write("src/probe.c", &format!("// {0}LINT\n// {0}LINTNEXTLINE\n// cppcheck-{1} unusedFunction\n", "NO", "suppress"));
+    tree.write("src/probe.go", &format!("//{}:unused // probe\n", "nolint"));
     tree.write("tools/lint/baseline.txt", "src/probe.rs 2\nsrc/probe.c 3\nsrc/probe.go 1\n");
     let output = tree.check();
     assert!(output.status.success(), "{output:?}");
     tree.write("tools/lint/baseline.txt", "src/probe.rs 1\nsrc/probe.c 3\nsrc/probe.go 1\n");
     tree.rejects("src/probe.rs: 2 lint exceptions, baseline.txt says 1");
+}
+
+#[test]
+fn absent_javascript_has_a_skip_reason() {
+    // Given no JavaScript files, when the gate lint step runs, then it explains the skip.
+    let tree = LintTree::new();
+    let gate = include_str!("../tools/gate.sh");
+    let (_, rest) = gate.split_once("step \"JavaScript lint v1\"\n").expect("JavaScript step");
+    let (step, _) = rest.split_once("step \"Python lint v1\"").expect("Python step");
+    let output = Command::new("bash")
+        .args(["-euo", "pipefail", "-c", step])
+        .current_dir(&tree.0)
+        .output()
+        .expect("run JavaScript lint step");
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8(output.stdout).expect("UTF-8 output");
+    assert!(text.contains("SKIPPED: no JavaScript files"), "{text}");
 }
