@@ -318,7 +318,7 @@ func BenchmarkCfTermsGo(b *testing.B)  { bench(b, "cf_terms", false) }
 func BenchmarkCfTermsCgo(b *testing.B) { bench(b, "cf_terms", true) }
 
 // The C library has no farey_neighbors function: the Farey benchmarks run
-// best_rational, the nearest fraction with a bounded denominator, which
-// walks the same Farey sequence.
+// best_rational on its first good fixture row. These retained names do not
+// measure FareyNeighbors; see docs/go.md.
 func BenchmarkFareyNeighborsGo(b *testing.B)  { bench(b, "best_rational", false) }
 func BenchmarkFareyNeighborsCgo(b *testing.B) { bench(b, "best_rational", true) }
