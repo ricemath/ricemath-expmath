@@ -185,4 +185,62 @@ else
   echo "SKIPPED: cc is not installed; C library example"
 fi
 
+PATH="$PATH:$HOME/perl5/bin"
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+
+step "Perl: perl -c and podchecker (perl/)"
+perl_test2=false
+if perl -MTest2::V0 -e1 >/dev/null 2>&1; then perl_test2=true; fi
+while IFS= read -r -d '' f; do
+  if [[ "$f" == *.t ]] && ! "$perl_test2"; then
+    echo "SKIPPED: Test2::V0 is not installed; perl -c $f"
+  else
+    perl -Iperl/lib -c "$f"
+  fi
+  if [[ "$f" == *.pm ]]; then
+    pod_output=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$pod_output"; exit 1; }
+    if printf '%s\n' "$pod_output" | grep -Eiq 'warning|error'; then
+      printf '%s\n' "$pod_output"; exit 1
+    fi
+  fi
+done < <(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) -print0 | sort -z)
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+# Check suppression syntax even when perlcritic is unavailable.
+perl -MFile::Find -e '
+  my $bad = 0;
+  find({ no_chdir => 1, wanted => sub {
+    return unless -f $_;
+    open my $fh, "<", $_ or die "$_: $!";
+    while (my $line = <$fh>) {
+      if ($line =~ /##\s*no\s+critic\b/ &&
+          $line !~ /## no critic \([A-Za-z]\w*(?:::\w+)+(?:\s*,\s*[A-Za-z]\w*(?:::\w+)+)*\) -- \S.*$/) {
+        print STDERR "$File::Find::name:$.: suppression needs named policies and a reason\n";
+        $bad = 1;
+      }
+    }
+    close $fh or die "$_: $!";
+  }}, "perl");
+  exit $bad;
+'
+if have perlcritic; then
+  while IFS= read -r -d '' f; do
+    perlcritic --profile perl/.perlcriticrc "$f"
+  done < <(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) -print0 | sort -z)
+fi
+
+step "Perl: perltidy -st shows no change"
+if have perltidy; then
+  while IFS= read -r -d '' f; do
+    perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
+  done < <(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) -print0 | sort -z)
+fi
+
+step "Perl: tests under prove"
+if "$perl_test2"; then
+  prove -I perl/lib -r perl/t
+else
+  echo "SKIPPED: Test2::V0 is not installed; Perl tests under prove"
+fi
+
 printf '\nGATE GREEN\n'
