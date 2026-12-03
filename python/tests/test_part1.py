@@ -1,6 +1,7 @@
 """Part-one contracts using hex bit patterns from one native Rust core run."""
 
 import ast
+import ctypes as ct
 import inspect
 import os
 import struct
@@ -12,7 +13,7 @@ from unittest.mock import patch
 import pytest
 import ricemath_expmath as rm
 from ricemath_expmath._functions import FUNCTIONS, PUBLIC
-from ricemath_expmath._native import LIB
+from ricemath_expmath._native import LIB, Detail
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -120,7 +121,7 @@ def test_error_detail(name: str, suffix: str) -> None:
 
     def record(*args: object) -> int:
         code = function(*args)
-        calls.append((code, args[-1]._obj))
+        calls.append((code, ct.cast(args[-1], ct.POINTER(Detail)).contents))
         return code
 
     with (
