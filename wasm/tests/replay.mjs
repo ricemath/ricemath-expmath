@@ -7,9 +7,11 @@ const m = await load(module);
 const e = m.exports;
 const text = await readFile(process.argv[3] ?? 'target/wasm/fixture_results.tsv', 'utf8');
 const skipped = new Map([
+  // Native coverage: tests/{contfrac,pslq,identify,constants}.rs::replay_f64_and_f32.
   ['fixtures/cases.tsv', [509, 510, 943, 995, ...Array.from({ length: 36 }, (_, i) => 1208 + i)]],
   ['fixtures/cases_f32.tsv', [402, 403, 824, 863, ...Array.from({ length: 36 }, (_, i) => 1076 + i)]],
-  ['data/kernel.tsv', [83, 91]],
+  ['data/kernel.tsv', [83, 91]], // tests/kernel.rs::replay_every_row (host usize range).
+  // Native coverage: tests/series.rs::replay_f64_and_f32 (independent buffer lengths).
   ...['data/series.tsv', 'data/series_f32.tsv'].map(f => [f, [140, 141, 142, 143, 281, 282, 283, 284, 421, 422, 423, 424]]),
 ]);
 const covered = new Set();
