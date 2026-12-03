@@ -125,7 +125,10 @@ fn route_p_invalid_basis_and_no_x() {
 fn exact_pi_basis_both_precisions() {
     fn check<T: Float>() {
         let mut coeffs = [0; 2];
-        assert_eq!(identify_linear(T::PI, &[T::PI], 100, 1000, &mut coeffs), Ok(()));
+        assert_eq!(
+            identify_linear(T::PI, &[T::PI], 100, 1000, &mut coeffs),
+            Ok(())
+        );
         assert_eq!(coeffs, [1, -1]);
     }
     check::<f32>();
