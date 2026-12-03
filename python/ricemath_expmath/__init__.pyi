@@ -1,5 +1,3 @@
-"""Typed public interface with caller-owned mutable output buffers."""
-
 from collections.abc import Sequence
 
 from ._errors import ExpmathError as ExpmathError
