@@ -165,8 +165,8 @@ The example below takes the module path as its first command-line argument.
   There are no WASI, JavaScript or other host imports. The wrapper instantiates with `{}`.
 - `f32` calls round each float input to f32 before calculation and widen float results
   to JavaScript numbers. Integer arguments remain exact `bigint` values.
-- The argument and result buffers each have a limit of 16,777,216 values. Requests
-  above the limit fail; numerical functions also retain their documented core limits.
+- Argument lists and individual length arguments have a limit of 16,777,216 values.
+  Requests above the limit fail; numerical functions also retain their documented core limits.
 - A Rust panic traps as a `WebAssembly.RuntimeError`. It is not an `ExpmathError`;
   ordinary input errors carry the status, code, input and reason described above.
 - The JavaScript package is private, has no dependencies and is not published.
