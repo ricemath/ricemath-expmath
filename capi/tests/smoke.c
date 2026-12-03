@@ -247,12 +247,16 @@ static void check_matrix(void)
     const int64_t b[1] = {4};
     size_t rank = 0;
     CODE(rm_expmath_hermite_normal_form(a, 1, 1, &rank, NULL), 0);
+    CODE(rm_expmath_hermite_normal_form_f32(a, 1, 1, &rank, NULL), 0);
     CHECK(rank == 1 && a[0] == 2);
     CODE(rm_expmath_smith_normal_form(a, 1, 1, out, 1, &rank, NULL), 0);
+    CODE(rm_expmath_smith_normal_form_f32(a, 1, 1, out, 1, &rank, NULL), 0);
     CHECK(rank == 1 && out[0] == 2);
     CODE(rm_expmath_integer_kernel(a, 1, 1, out, 1, &rank, NULL), 0);
+    CODE(rm_expmath_integer_kernel_f32(a, 1, 1, out, 1, &rank, NULL), 0);
     CHECK(rank == 0 && out[0] == 0);
     CODE(rm_expmath_solve_integer(a, 1, 1, b, 1, out, 1, NULL), 0);
+    CODE(rm_expmath_solve_integer_f32(a, 1, 1, b, 1, out, 1, NULL), 0);
     CHECK(out[0] == 2);
 }
 
