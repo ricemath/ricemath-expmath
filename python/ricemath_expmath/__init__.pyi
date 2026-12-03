@@ -1,8 +1,17 @@
 """Typed public interface with caller-owned mutable output buffers."""
+
 from collections.abc import Sequence
-from ._errors import ExpmathError as ExpmathError, InvalidInputError as InvalidInputError, NoValueError as NoValueError, NullPointerError as NullPointerError, PanicError as PanicError, UnknownError as UnknownError
+
+from ._errors import ExpmathError as ExpmathError
+from ._errors import InvalidInputError as InvalidInputError
+from ._errors import NoValueError as NoValueError
+from ._errors import NullPointerError as NullPointerError
+from ._errors import PanicError as PanicError
+from ._errors import UnknownError as UnknownError
 from ._native import LibraryNotFoundError as LibraryNotFoundError
+
 __version__: str
+
 def cf_terms(x: float, terms: list[int]) -> tuple[int, bool]: ...
 def cf_terms_f32(x: float, terms: list[int]) -> tuple[int, bool]: ...
 def convergents(terms: list[int], p: list[int], q: list[int]) -> None: ...

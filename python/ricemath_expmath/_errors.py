@@ -1,4 +1,5 @@
 """Translate a call's own C detail into a typed Python exception."""
+
 from ._native import LIB, Detail
 
 
