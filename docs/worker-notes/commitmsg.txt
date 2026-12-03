@@ -1,0 +1,5 @@
+EXPMATH-PYTHON-4: thread test, checked example, docs/python.md and README, CHANGELOG, PLAN lines
+
+Gate green. The package wraps no constant function, so the example holds the three constant values as literals.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
