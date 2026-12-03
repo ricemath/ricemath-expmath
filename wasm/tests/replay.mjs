@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { load, ExpmathError } from '../js/expmath.js';
-
 const module = await WebAssembly.compile(await readFile(process.argv[2] ?? 'target/wasm/ricemath_expmath_wasm.wasm'));
 assert.deepEqual(WebAssembly.Module.imports(module), [], 'module must have no imports');
 const m = await load(module);
