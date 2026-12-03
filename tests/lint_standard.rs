@@ -39,7 +39,7 @@ impl LintTree {
         tree.write("tools/lint/baseline.txt", "# Only shrinks.\n");
         tree.write(
             "tools/lint/ruff-baseline.toml",
-            "extend = \"ruff.toml\"\n[lint.extend-per-file-ignores]\n\"tools/lint/check_lints.py\" = [\"S603\"]\n",
+            "extend = \"ruff.toml\"\n[lint.extend-per-file-ignores]\n",
         );
         tree
     }
