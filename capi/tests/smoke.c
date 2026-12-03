@@ -240,6 +240,22 @@ static void check_detail(void)
     CHECK(memcmp((const unsigned char *)&d, (const unsigned char *)&zero, sizeof d) == 0);
 }
 
+static void check_matrix(void)
+{
+    int64_t a[1] = {2};
+    int64_t out[1] = {0};
+    const int64_t b[1] = {4};
+    size_t rank = 0;
+    CODE(rm_expmath_hermite_normal_form(a, 1, 1, &rank, NULL), 0);
+    CHECK(rank == 1 && a[0] == 2);
+    CODE(rm_expmath_smith_normal_form(a, 1, 1, out, 1, &rank, NULL), 0);
+    CHECK(rank == 1 && out[0] == 2);
+    CODE(rm_expmath_integer_kernel(a, 1, 1, out, 1, &rank, NULL), 0);
+    CHECK(rank == 0 && out[0] == 0);
+    CODE(rm_expmath_solve_integer(a, 1, 1, b, 1, out, 1, NULL), 0);
+    CHECK(out[0] == 2);
+}
+
 int main(void)
 {
     check_float();
@@ -252,6 +268,7 @@ int main(void)
     check_null_relations();
     check_metadata();
     check_detail();
+    check_matrix();
     (void)printf("%u checks\n", checks);
     return failed;
 }
