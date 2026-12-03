@@ -11,22 +11,62 @@ const BAD: Fault = Fault::BadCall("wrong argument count or value");
 
 /// Function names; the index is the function number.
 pub const FUNCTION_NAMES: [&CStr; 27] = [
-    c"cf_terms", c"convergents", c"cf_value", c"lll_reduce", c"hermite_normal_form",
-    c"smith_normal_form", c"integer_kernel", c"solve_integer", c"pade", c"pade_eval",
-    c"series_reciprocal", c"series_exp", c"series_log", c"pslq", c"find_poly",
-    c"identify_linear", c"sqrt_cf", c"pell", c"quadratic_cf", c"pell_negative", c"pell_nth",
-    c"pell_general", c"pell_general_next", c"farey_neighbors", c"simplest_between",
-    c"best_rational", c"rational_within",
+    c"cf_terms",
+    c"convergents",
+    c"cf_value",
+    c"lll_reduce",
+    c"hermite_normal_form",
+    c"smith_normal_form",
+    c"integer_kernel",
+    c"solve_integer",
+    c"pade",
+    c"pade_eval",
+    c"series_reciprocal",
+    c"series_exp",
+    c"series_log",
+    c"pslq",
+    c"find_poly",
+    c"identify_linear",
+    c"sqrt_cf",
+    c"pell",
+    c"quadratic_cf",
+    c"pell_negative",
+    c"pell_nth",
+    c"pell_general",
+    c"pell_general_next",
+    c"farey_neighbors",
+    c"simplest_between",
+    c"best_rational",
+    c"rational_within",
 ];
 /// Rust parameter names per function, for the position part of a core error code.
 const PARAMS: [&[&str]; 27] = [
-    &["x", "terms"], &["terms", "p", "q"], &["terms"], &["basis", "dim"], &["a", "cols"],
-    &["a", "cols", "diag"], &["a", "cols", "kernel"], &["a", "cols", "b", "x"],
-    &["c", "num", "den", "work"], &["num", "den", "x"], &["f", "out"], &["f", "out"],
-    &["f", "out"], &["x", "max_coeff", "max_iter", "rel"],
-    &["x", "max_coeff", "max_iter", "coeffs"], &["x", "basis", "max_coeff", "max_iter", "coeffs"],
-    &["n", "terms"], &["n"], &["p", "q", "d", "terms"], &["n"], &["n", "k"], &["n", "c", "out"],
-    &["n", "x", "y"], &["p", "q", "n"], &["p1", "q1", "p2", "q2"], &["x", "max_den"],
+    &["x", "terms"],
+    &["terms", "p", "q"],
+    &["terms"],
+    &["basis", "dim"],
+    &["a", "cols"],
+    &["a", "cols", "diag"],
+    &["a", "cols", "kernel"],
+    &["a", "cols", "b", "x"],
+    &["c", "num", "den", "work"],
+    &["num", "den", "x"],
+    &["f", "out"],
+    &["f", "out"],
+    &["f", "out"],
+    &["x", "max_coeff", "max_iter", "rel"],
+    &["x", "max_coeff", "max_iter", "coeffs"],
+    &["x", "basis", "max_coeff", "max_iter", "coeffs"],
+    &["n", "terms"],
+    &["n"],
+    &["p", "q", "d", "terms"],
+    &["n"],
+    &["n", "k"],
+    &["n", "c", "out"],
+    &["n", "x", "y"],
+    &["p", "q", "n"],
+    &["p1", "q1", "p2", "q2"],
+    &["x", "max_den"],
     &["x", "tol"],
 ];
 
@@ -89,13 +129,18 @@ fn floats<T: Float>(s: &[f64]) -> Vec<T> {
     s.iter().map(|v| T::from_f64(*v)).collect()
 }
 fn ints(s: &[f64]) -> Vec<i64> {
-    s.iter().map(|v| i64::from_ne_bytes(v.to_bits().to_ne_bytes())).collect()
+    s.iter()
+        .map(|v| i64::from_ne_bytes(v.to_bits().to_ne_bytes()))
+        .collect()
 }
 fn num(n: usize) -> f64 {
     u32::try_from(n).map_or(0.0, f64::from)
 }
 fn pi(out: &mut Vec<f64>, v: &[i64]) {
-    out.extend(v.iter().map(|i| f64::from_bits(u64::from_ne_bytes(i.to_ne_bytes()))));
+    out.extend(
+        v.iter()
+            .map(|i| f64::from_bits(u64::from_ne_bytes(i.to_ne_bytes()))),
+    );
 }
 fn pu(out: &mut Vec<f64>, v: &[u64]) {
     out.extend(v.iter().map(|u| f64::from_bits(*u)));
@@ -483,7 +528,9 @@ mod tests {
         pi(&mut e, &p);
         pi(&mut e, &q);
         same::<f64>(1, &bi(&[1, 2, 3]), &e);
-        let v = contfrac::cf_value::<f32>(&[3, 7, 15]).ok().unwrap_or_default();
+        let v = contfrac::cf_value::<f32>(&[3, 7, 15])
+            .ok()
+            .unwrap_or_default();
         same::<f32>(2, &bi(&[3, 7, 15]), &[f64::from(v)]);
         let mut m = [1_i64, 0, 5, 1];
         let s = lll::lll_reduce(&mut m, 2).ok().unwrap_or_default();
@@ -519,20 +566,37 @@ mod tests {
         pi(&mut e, &r);
         same::<f64>(13, &[b(100), 200.0, w[0], w[1], w[2]], &e);
         let (p, q) = quadratic::pell(61).ok().unwrap_or_default();
-        same::<f64>(17, &[f64::from_bits(61)], &[f64::from_bits(p), f64::from_bits(q)]);
-        let (p, q) = rational::best_rational(0.333_f32, 100).ok().unwrap_or_default();
+        same::<f64>(
+            17,
+            &[f64::from_bits(61)],
+            &[f64::from_bits(p), f64::from_bits(q)],
+        );
+        let (p, q) = rational::best_rational(0.333_f32, 100)
+            .ok()
+            .unwrap_or_default();
         same::<f32>(25, &[0.333, 100.0], &[b(p), f64::from(q)]);
-        let (p, q) = rational::rational_within(0.333_f64, 0.01).ok().unwrap_or_default();
+        let (p, q) = rational::rational_within(0.333_f64, 0.01)
+            .ok()
+            .unwrap_or_default();
         same::<f64>(26, &[0.333, 0.01], &[b(p), f64::from(q)]);
     }
 
     #[test]
     fn errors_give_c_codes_and_details() {
         let mut out = vec![1.0];
-        assert!(matches!(call::<f64>(0, &[1.0], &mut out), Err(Fault::BadCall(_))));
+        assert!(matches!(
+            call::<f64>(0, &[1.0], &mut out),
+            Err(Fault::BadCall(_))
+        ));
         assert!(out.is_empty());
-        assert!(matches!(call::<f64>(99, &[], &mut out), Err(Fault::BadCall(_))));
-        assert!(matches!(call::<f64>(17, &[f64::from_bits(0)], &mut out), Err(Fault::Core(_))));
+        assert!(matches!(
+            call::<f64>(99, &[], &mut out),
+            Err(Fault::BadCall(_))
+        ));
+        assert!(matches!(
+            call::<f64>(17, &[f64::from_bits(0)], &mut out),
+            Err(Fault::Core(_))
+        ));
         // Addresses are 0 on a 64-bit host, so the exports are checked through the state.
         let _ = rm_expmath_wasm_args(1);
         assert_eq!(rm_expmath_wasm_call(0), RM_EXPMATH_WASM_BAD_CALL);
