@@ -30,7 +30,7 @@ def converted(ctype: type, value: object) -> object:
     """Convert a scalar or buffer, rejecting silent integer narrowing."""
     scalar = getattr(ctype, "_type_", None)
     if isinstance(scalar, type):
-        values = cast("Sequence[object]", value)
+        values: Sequence[object] = cast("Sequence[object]", value)
         element = ctype._type_
         result = (element * len(values))(*(converted(element, v) for v in values))
     else:
