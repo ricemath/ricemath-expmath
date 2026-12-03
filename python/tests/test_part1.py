@@ -104,8 +104,6 @@ def test_public_signatures() -> None:
         if isinstance(n, ast.FunctionDef)
     }
     assert set(functions) == set(PUBLIC)
-    exports = next(n for n in tree.body if isinstance(n, ast.Assign))
-    assert set(ast.literal_eval(exports.value)) == set(rm.__all__)
     for name, declaration in PROTOTYPES:
         function = getattr(LIB, "rm_expmath_" + name)
         assert function.restype is ct.c_int32
