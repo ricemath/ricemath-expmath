@@ -8,3 +8,5 @@ lib/Math/RiceMath/Expmath/Error.pm
 lib/Math/RiceMath/Expmath/Contfrac.pm
 t/lib/Fixture.pm
 t/12-contfrac.t
+lib/Math/RiceMath/Expmath/Lll.pm
+t/13-lll.t
