@@ -1,0 +1,9 @@
+{
+  "name": "@ricemath/expmath",
+  "private": true,
+  "type": "module",
+  "main": "./expmath.js",
+  "types": "./expmath.d.ts",
+  "exports": { ".": { "types": "./expmath.d.ts", "import": "./expmath.js" } },
+  "license": "MIT OR Apache-2.0"
+}
