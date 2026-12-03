@@ -4,3 +4,7 @@ Makefile.PL
 MANIFEST
 lib/Math/RiceMath/Expmath.pm
 t/00-dist.t
+lib/Math/RiceMath/Expmath/Error.pm
+lib/Math/RiceMath/Expmath/Contfrac.pm
+t/lib/Fixture.pm
+t/12-contfrac.t
