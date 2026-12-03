@@ -199,7 +199,7 @@ while IFS= read -r -d '' f; do
   fi
   if [[ "$f" == *.pm ]]; then
     pod_output=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$pod_output"; exit 1; }
-    if printf '%s\n' "$pod_output" | grep -Eiq 'warning|error'; then
+    if printf '%s\n' "$pod_output" | sed '/ pod syntax OK\.$/d' | grep -Eiq 'warning|error'; then
       printf '%s\n' "$pod_output"; exit 1
     fi
   fi
