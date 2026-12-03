@@ -3,11 +3,9 @@ use ricemath_expmath::{Error, Float};
 use ricemath_expmath_wasm::{FUNCTION_NAMES, Fault, call};
 use std::io::{self, Write};
 use std::process::ExitCode;
-
 fn emit(line: &str) -> Result<(), String> {
     writeln!(io::stdout().lock(), "{line}").map_err(|e| e.to_string())
 }
-
 macro_rules! files {
     ($($path:literal),* $(,)?) => { [$(($path, include_str!(concat!("../../tests/", $path)))),*] };
 }
@@ -22,7 +20,6 @@ const FILES: [(&str, &str); 9] = files![
     "data/series.tsv",
     "data/series_f32.tsv",
 ];
-
 fn number(s: &str) -> Result<f64, String> {
     s.parse().map_err(|_| format!("not a number: {s}"))
 }
