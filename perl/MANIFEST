@@ -15,3 +15,5 @@ t/14-pade.t
 lib/Math/RiceMath/Expmath/Pslq.pm
 lib/Math/RiceMath/Expmath/Identify.pm
 t/15-pslq.t
+lib/Math/RiceMath/Expmath/Quadratic.pm
+t/16-quadratic.t
