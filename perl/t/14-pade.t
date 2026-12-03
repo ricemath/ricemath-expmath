@@ -39,7 +39,10 @@ for my $file ('fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/series.tsv',
     for my $r (@{rows("$Bin/../../tests/$file")}) {
         next if $r->{function} !~ /\A(?:pade|pade_eval|series_reciprocal|series_exp|series_log)\z/xms;
         my $key = join q{:}, @{$r}{qw(function case args)};
-        $cache{$key} = [eval { execute($r) }, $@] if !exists $cache{$key};
+        if (!exists $cache{$key}) {
+            my $v = eval { execute($r) };
+            $cache{$key} = [$v, $@];
+        }
         my ($v, $e) = @{$cache{$key}};
         my $want = $r->{error};
         $want =~ s/\Ainvalid:/InvalidInput:/xms if defined $want;
@@ -52,8 +55,8 @@ for my $file ('fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/series.tsv',
         $counts{$r->{function}}++;
     }
 }
-is(\%counts, {pade => 178, pade_eval => 24, series_reciprocal => 280,
-    series_exp => 278, series_log => 282}, 'every fixture row replayed');
+is(\%counts, {pade => 178, pade_eval => 24, series_reciprocal => 282,
+    series_exp => 280, series_log => 284}, 'every fixture row replayed');
 
 # Given short work, when Pade runs, then it rejects before any output writes.
 my @num = (7, 7); my @den = (8, 8); my @work = (9);
