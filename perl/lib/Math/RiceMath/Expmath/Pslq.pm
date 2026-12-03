@@ -8,7 +8,7 @@ use Math::BigInt only => "Calc";
 use Math::RiceMath::Expmath::Error;
 our @EXPORT_OK = qw(pslq);
 our $F32       = 0;          # Internal precision switch for replay of the Rust f32 route.
-sub _f { return $F32 ? unpack( "f", pack "f", $_[0] ) : 0.0 + $_[0]; }
+sub _f { my ($v) = @_; return $F32 ? unpack( "f", pack "f", $v ) : 0.0 + $v; }
 
 sub _invalid {
     my ( $name, $reason ) = @_;
@@ -69,7 +69,7 @@ sub _reduce {
 sub _new {
     my ($x) = @_;
     my $n = @{$x};
-    my ( @s, @y, @h, @b );
+    my ( @s, @y, @h, @matrix );
     my $acc = 0.0;
     for my $k ( reverse 0 .. $n - 1 ) {
         $acc = _f( $acc + _f( $x->[$k] * $x->[$k] ) );
@@ -79,15 +79,15 @@ sub _new {
     _no_value("input norm is not finite and positive") if !isfinite($top) || $top <= 0;
     for my $k ( 0 .. $n - 1 ) { $y[$k] = _f( $x->[$k] / $top ); $s[$k] = _f( $s[$k] / $top ); }
     for my $i ( 0 .. $n - 1 ) {
-        $b[$i]     = [ (0) x $n ];
-        $b[$i][$i] = 1;
-        $h[$i]     = [ (0.0) x ( $n - 1 ) ];
+        $matrix[$i]     = [ (0) x $n ];
+        $matrix[$i][$i] = 1;
+        $h[$i]          = [ (0.0) x ( $n - 1 ) ];
         for my $j ( 0 .. $n - 2 ) {
             $h[$i][$j] = _f( $s[ $j + 1 ] / $s[$j] )                                if $i == $j;
             $h[$i][$j] = -_f( _f( $y[$i] * $y[$j] ) / _f( $s[$j] * $s[ $j + 1 ] ) ) if $i > $j;
         }
     }
-    my $state = { n => $n, y => \@y, h => \@h, b => \@b, tol => $F32 ? 2**-17 : 2**-39 };
+    my $state = { n => $n, y => \@y, h => \@h, b => \@matrix, tol => $F32 ? 2**-17 : 2**-39 };
     for my $i ( 1 .. $n - 1 ) {
         for my $j ( reverse 0 .. $i - 1 ) { _reduce( $state, $i, $j ); }
     }
