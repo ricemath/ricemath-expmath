@@ -8,3 +8,4 @@ All six focused tests pass in under 0.01 seconds; clippy is running. Three mutat
 - 2026-12-03T08:55:19Z launcher: no commit for 61 s; 279 s elapsed. Files changed so far: docs/worker-notes/demand-4d64a5e7bcb2435b96f1ec99b6a484ae.md, tests/mutants_2_identify_pade.rs.
 The unrestricted scan is too slow for two complete passes within this session (29 of 440 candidates in several minutes). I will verify the 12 specified mutations directly and retain the partial full-scan evidence; the gate continues.
 Documented eight intended kills, four equivalent mutations, and the simplest loop's lack of an iteration limit. Interrupted the broad pre-change scan after its identify results; a precise 13-candidate scan now checks the listed twelve plus the timeout.
+The second broad run encountered an output lock from the interrupted first run; using a separate target output directory avoids changing lock state or deleting artifacts.
