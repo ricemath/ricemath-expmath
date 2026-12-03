@@ -1,0 +1,5 @@
+EXPMATH-PERL-7-RATIONAL: fix farey fraction split and drop debug COUNT assertion
+
+Replayed about 309 rows of rational, farey and simplest_between fixtures.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
