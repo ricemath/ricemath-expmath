@@ -14,16 +14,15 @@ class Detail(ct.Structure):
     """Caller-owned mirror of rm_expmath_error_detail."""
 
     _fields_ = [
-        (name, kind)
-        for kind, names in (
-            (ct.c_int32, "code"),
-            (ct.c_uint32, "set"),
-            (ct.c_uint64, "expected found index"),
-            (ct.c_double, "expected_value found_value"),
-            (ct.c_char * 32, "field"),
-            (ct.c_char * 128, "reason"),
-        )
-        for name in names.split()
+        ("code", ct.c_int32),
+        ("set", ct.c_uint32),
+        ("expected", ct.c_uint64),
+        ("found", ct.c_uint64),
+        ("index", ct.c_uint64),
+        ("expected_value", ct.c_double),
+        ("found_value", ct.c_double),
+        ("field", ct.c_char * 32),
+        ("reason", ct.c_char * 128),
     ]
 
 
@@ -62,13 +61,13 @@ FIXED = {
     "error_kind_name": (ct.c_char_p, [ct.c_int32]),
     "version": (ct.c_char_p, []),
 }
-TYPES: dict[str, type] = dict(
-    zip(
-        ("i32", "i64", "u32", "u64", "size"),
-        (ct.c_int32, ct.c_int64, ct.c_uint32, ct.c_uint64, ct.c_size_t),
-        strict=True,
-    )
-)
+TYPES = {
+    "i32": ct.c_int32,
+    "i64": ct.c_int64,
+    "u32": ct.c_uint32,
+    "u64": ct.c_uint64,
+    "size": ct.c_size_t,
+}
 
 
 def kind_type(kind: str, suffix: str) -> type:

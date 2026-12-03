@@ -81,22 +81,8 @@ def test_core_bits(row: list[str]) -> None:
     values = list(result) if isinstance(result, tuple) else [] if result is None else [result]
     scalar_count = len(values)
     # Mutable result buffers in native-runner order, indexed by its function number.
-    positions = (
-        (1,),
-        (1, 2),
-        (),
-        (0,),
-        (0,),
-        (2, 0),
-        (2,),
-        (3,),
-        (1, 2),
-        (),
-        (1,),
-        (1,),
-        (1,),
-        (3,),
-    )
+    layout = "1;1 2;;0;0;2 0;2;3;1 2;;1;1;1;3"
+    positions = [tuple(map(int, item.split())) for item in layout.split(";")]
     for j in positions[int(number)]:
         values.extend(args[j])
     integer = int(number) not in (2, 8, 9, 10, 11, 12)
@@ -118,6 +104,8 @@ def test_public_signatures() -> None:
         if isinstance(n, ast.FunctionDef)
     }
     assert set(functions) == set(PUBLIC)
+    exports = next(n for n in tree.body if isinstance(n, ast.Assign))
+    assert set(ast.literal_eval(exports.value)) == set(rm.__all__)
     for name, declaration in PROTOTYPES:
         function = getattr(LIB, "rm_expmath_" + name)
         assert function.restype is ct.c_int32
