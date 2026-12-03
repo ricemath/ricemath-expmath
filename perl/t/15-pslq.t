@@ -64,9 +64,35 @@ is( \@out, [ -3, 4 ], "polynomial sign" );
 # Given a relation confined to the basis, when identified, then it cannot identify x.
 @out = (0) x 3;
 ok( error_matches(
-        "NoValue", dies { identify_linear( 1.234, [ log(2), 2 * log(2) ], 100, 1000, \@out ) }
+        "NoValue",
+        dies { identify_linear( 1.234, [ log(2), 2 * log(2) ], 100, 1000, \@out ) }
     ),
     "basis-only relation"
 );
+
+# Given i64 arithmetic, when updated, then digits stay exact and each overflow is rejected.
+sub integer_edges {    ## no critic (Subroutines::ProtectPrivateSubs) -- Exercise checked arithmetic beyond the floating relation tolerance.
+    my $max = '9223372036854775807';
+    is( Math::RiceMath::Expmath::Pslq::_mul_add( 1, $max, 0 ), $max, "i64 maximum exact" );
+    is( Math::RiceMath::Expmath::Pslq::_mul_add( 1, '9007199254740992', 1 ),
+        '9007199254740993', "beyond double integer precision" );
+    is( Math::RiceMath::Expmath::Pslq::_mul_add( -1, $max, -1 ),
+        '-9223372036854775808', "i64 minimum exact" );
+    ok( error_matches( "NoValue", dies { Math::RiceMath::Expmath::Pslq::_mul_add( 1, $max, 1 ) } ),
+        "addition overflow"
+    );
+    ok( error_matches(
+            "NoValue", dies { Math::RiceMath::Expmath::Pslq::_mul_add( 2, $max, -$max ) }
+        ),
+        "product checked before cancellation"
+    );
+    return;
+}
+## use critic
+integer_edges();
+for my $x ( 1e300, 1e-300 ) {
+    ok( error_matches( "NoValue", dies { pslq( [ $x, $x ], 100, 100, [ 0, 0 ] ) } ),
+        "unrepresentable norm" );
+}
 done_testing;
 1;

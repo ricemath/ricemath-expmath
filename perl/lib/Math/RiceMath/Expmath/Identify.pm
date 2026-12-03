@@ -2,6 +2,7 @@ package Math::RiceMath::Expmath::Identify;
 use 5.020;
 use strict;
 use warnings;
+use POSIX                         qw(isfinite);
 use Exporter                      qw(import);
 use Math::RiceMath::Expmath::Pslq qw(pslq);
 our @EXPORT_OK = qw(find_poly identify_linear);
