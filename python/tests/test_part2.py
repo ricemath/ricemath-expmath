@@ -21,7 +21,7 @@ def cases() -> list[list[str]]:
         if row[0] == "R" and 14 <= int(row[2]) <= 26 and row[6] == "0":
             groups.setdefault(tuple(row[1:3]), {})[row[4]] = row
     selected = [r for group in groups.values() for r in list(group.values())[:2]]
-    selected += [[r[0], "f32", *r[2:]] for r in selected if r[1] == "f64" and 16 <= int(r[2]) <= 24]
+    selected += [[r[0], "f32", *r[2:]] for r in selected if r[1] == "f64" and 16 <= int(r[2]) <= 24 and ("f32", r[2]) not in groups]
     assert len(selected) == 52
     return selected
 
@@ -71,10 +71,21 @@ def test_core_bits(row: list[str]) -> None:
     assert len(values) == len(expected_bits)
     for j, (actual, bits) in enumerate(zip(values, expected_bits, strict=True)):
         integer = name not in ("quadratic_cf", "pell_general") or j >= count
+        if name in ("farey_neighbors", "simplest_between", "best_rational", "rational_within") and j % 2:
+            integer = False
         if name in ("sqrt_cf",) and j == 1:
             integer = False
         if integer:
-            kind = "q" if name in ("find_poly", "identify_linear", "quadratic_cf") or (name in ("farey_neighbors", "simplest_between", "best_rational", "rational_within") and j % 2 == 0) else "Q"
+            kind = (
+                "q"
+                if name in ("find_poly", "identify_linear", "quadratic_cf")
+                or (
+                    name
+                    in ("farey_neighbors", "simplest_between", "best_rational", "rational_within")
+                    and j % 2 == 0
+                )
+                else "Q"
+            )
             assert actual == decode(bits, kind)[0]
             assert type(actual) is int
         else:
@@ -83,7 +94,10 @@ def test_core_bits(row: list[str]) -> None:
             assert struct.pack(fmt, actual) == struct.pack(fmt, decode(bits)[0])
 
 
-@pytest.mark.parametrize("name,args", [("find_poly", (float("nan"), 10, 20, [0, 0])), ("pell", (4,)), ("best_rational", (1.0, 0))])
+@pytest.mark.parametrize(
+    "name,args",
+    [("find_poly", (float("nan"), 10, 20, [0, 0])), ("pell", (4,)), ("best_rational", (1.0, 0))],
+)
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_error_detail(name: str, args: tuple, suffix: str) -> None:
     """Given invalid input, preserve class, status, name, reason and C position."""
@@ -96,8 +110,16 @@ def test_error_detail(name: str, args: tuple, suffix: str) -> None:
         calls.append((code, detail))
         return code
 
-    with patch.object(LIB, native_name, side_effect=record), pytest.raises(rm.InvalidInputError) as caught:
+    with (
+        patch.object(LIB, native_name, side_effect=record),
+        pytest.raises(rm.InvalidInputError) as caught,
+    ):
         getattr(rm, name + suffix)(*args)
     code, detail = calls.pop()
     error = caught.value
-    assert (error.status, error.name, error.reason, error.position) == (code, detail.field.decode(), detail.reason.decode(), (code >> 8) - 1)
+    assert (error.status, error.name, error.reason, error.position) == (
+        code,
+        detail.field.decode(),
+        detail.reason.decode(),
+        (code >> 8) - 1,
+    )
