@@ -1,8 +1,11 @@
+package main;
+
 use 5.020;
 use strict;
 use warnings;
 
 use Test2::V0;
+use Carp           qw(croak);
 use Cwd            qw(abs_path);
 use File::Basename qw(dirname);
 use File::Find     qw(find);
@@ -12,10 +15,10 @@ my $dist = abs_path( File::Spec->catdir( dirname(__FILE__), '..' ) );
 
 sub read_text {
     my ($path) = @_;
-    open my $handle, '<', $path or die "Cannot read $path: $!";
+    open my $handle, '<', $path or croak "Cannot read $path: $!";
     local $/ = undef;
     my $text = <$handle>;
-    close $handle or die "Cannot close $path: $!";
+    close $handle or croak "Cannot close $path: $!";
     return $text;
 }
 
@@ -46,3 +49,5 @@ ok( defined $version, 'Cargo package version exists' );
 is( $Math::RiceMath::Expmath::VERSION, $version, 'Perl and Cargo versions match' );
 
 done_testing;
+
+1;
