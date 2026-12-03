@@ -108,3 +108,65 @@ fn route_p_invalid_coeff_and_no_relation() {
     let err = pslq(&x32, 100, 1_000, &mut rel).unwrap_err();
     assert!(matches!(err, Error::NoValue { .. }));
 }
+
+/// Given exact dependent pairs, reduction returns a primitive relation in either precision.
+#[test]
+fn exact_dependent_pairs_both_precisions() {
+    fn check<T: Float>() {
+        let mut rel = [0; 2];
+        assert!(pslq(&[T::from_f64(1.5), T::from(3)], 100, 1000, &mut rel).is_ok());
+        assert_eq!(rel, [2, -1]);
+        assert!(pslq(&[T::PI, T::PI], 100, 1000, &mut rel).is_ok());
+        assert_eq!(rel, [1, -1]);
+    }
+    check::<f32>();
+    check::<f64>();
+}
+
+/// Given repeated entries in a longer vector, return the relation between those entries.
+#[test]
+fn exact_repeated_entries_both_precisions() {
+    fn check<T: Float>() {
+        let mut rel = [0; 3];
+        assert!(pslq(&[T::PI, T::from(2).sqrt(), T::PI], 100, 1000, &mut rel).is_ok());
+        assert_eq!(rel, [1, 0, -1]);
+    }
+    check::<f32>();
+    check::<f64>();
+}
+
+/// Given an exact relation above `max_coeff`, reject it without writing the output.
+#[test]
+fn exact_relation_respects_coefficient_bound() {
+    fn check<T: Float>() {
+        let mut rel = [9; 2];
+        assert!(matches!(
+            pslq(&[T::from_f64(1.5), T::from(3)], 1, 1000, &mut rel),
+            Err(Error::NoValue { .. })
+        ));
+        assert_eq!(rel, [9, 9]);
+    }
+    check::<f32>();
+    check::<f64>();
+}
+
+/// Given a pair within the type tolerance, return its relation; preserve the iteration limit.
+#[test]
+fn near_dependent_pair_and_zero_iteration_limit() {
+    fn check<T: Float>() {
+        let offset = if T::MANTISSA_DIGITS > 24 {
+            T::from_f64(1.0 / 1_099_511_627_776.0)
+        } else {
+            T::from_f64(1.0 / 262_144.0)
+        };
+        let mut rel = [0; 2];
+        assert!(pslq(&[T::ONE, T::ONE + offset], 1, 1000, &mut rel).is_ok());
+        assert_eq!(rel, [1, -1]);
+        assert!(matches!(
+            pslq(&[T::PI, T::PI], 100, 0, &mut rel),
+            Err(Error::NoValue { .. })
+        ));
+    }
+    check::<f32>();
+    check::<f64>();
+}
