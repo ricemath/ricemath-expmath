@@ -80,6 +80,9 @@ step "Go: build, vet, standard library only (go/)"
 if have_go "build, vet, standard library only"; then
   test ! -e go/go.sum
   ! grep -q '^require' go/go.mod || { echo 'Go module must use only the standard library'; exit 1; }
+  if command -v cc >/dev/null 2>&1; then
+    cargo build --offline --locked $J --release -p ricemath-expmath-capi
+  fi
   (cd go && go build ./... && go vet ./...)
 fi
 
