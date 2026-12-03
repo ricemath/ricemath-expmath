@@ -192,19 +192,16 @@ mod tests {
         terms: Vec<i64>,
         unsigned: Vec<u64>,
         out: T,
-        hi: f64,
-        lo: f64,
+        dd: [f64; 2],
         n: usize,
         complete: i32,
         p_out: i64,
-        q_out: u32,
-        u: u64,
-        v: u64,
+        uv: [u64; 2],
         count: u32,
     }
     impl<T: Float> State<T> {
-        fn new(c: &Case<'_>) -> Self {
-            let mut s = Self {
+        fn new() -> Self {
+            Self {
                 a: vec![],
                 b: vec![],
                 w: vec![],
@@ -214,76 +211,36 @@ mod tests {
                 terms: vec![],
                 unsigned: vec![],
                 out: T::from(91),
-                hi: 91.0,
-                lo: 91.0,
+                dd: [91.0; 2],
                 n: 91,
                 complete: 91,
                 p_out: 91,
-                q_out: 91,
-                u: 91,
-                v: 91,
+                uv: [91; 2],
                 count: 91,
-            };
-            match c.function {
-                "cf_terms" => s.p = vec![91; c.size(1)],
-                "convergents" => {
-                    s.terms = c.ints(2);
-                    s.p = vec![91; c.size(0)];
-                    s.q = vec![91; c.size(1)];
-                }
-                "cf_value" => s.terms = c.ints(0),
-                "sqrt_cf" => s.unsigned = vec![91; c.size(1)],
-                "pade" => {
-                    s.input = c.floats(3, c.args.len());
-                    s.a = vec![T::from(91); c.size(0) + 1];
-                    s.b = vec![T::from(91); c.size(1) + 1];
-                    s.w = vec![T::from(91); c.size(2)];
-                }
-                "pade_eval" => {
-                    s.a = c.floats(2, 3 + c.size(0));
-                    s.b = c.floats(3 + c.size(0), 4 + c.size(0) + c.size(1));
-                }
-                "pslq" => {
-                    s.input = c.floats(2, c.args.len());
-                    s.p = vec![91; s.input.len() - usize::from(c.label == "short_rel")];
-                }
-                "lll_reduce" => s.p = c.ints(1),
-                "find_poly" => s.p = vec![91; c.size(2) + 1],
-                "identify_linear" => {
-                    s.input = c.floats(4, c.args.len());
-                    s.p = vec![91; c.size(2)];
-                }
-                _ => {}
             }
-            s
         }
         fn bits(&self) -> Vec<i128> {
             let mut bits = vec![
                 i128::from(self.out.to_f64().to_bits()),
-                i128::from(self.hi.to_bits()),
-                i128::from(self.lo.to_bits()),
                 i128::try_from(self.n).unwrap(),
                 i128::from(self.complete),
                 i128::from(self.p_out),
-                i128::from(self.q_out),
-                i128::from(self.u),
-                i128::from(self.v),
                 i128::from(self.count),
             ];
+            bits.extend(self.dd.map(|v| i128::from(v.to_bits())));
+            bits.extend(self.uv.map(i128::from));
             bits.extend(
-                self.a
-                    .iter()
-                    .chain(&self.b)
-                    .chain(&self.w)
-                    .chain(&self.input)
+                [&self.a, &self.b, &self.w, &self.input]
+                    .into_iter()
+                    .flatten()
                     .map(|v| i128::from(v.to_f64().to_bits())),
             );
             bits.extend(
-                self.p
-                    .iter()
-                    .chain(&self.q)
-                    .chain(&self.terms)
-                    .map(|v| i128::from(*v)),
+                [&self.p, &self.q, &self.terms]
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .map(i128::from),
             );
             bits.extend(self.unsigned.iter().map(|v| i128::from(*v)));
             bits
@@ -297,10 +254,12 @@ mod tests {
     }
     fn compare<T: Float>(
         case: &Case<'_>,
+        prepare: impl Fn(&mut State<T>),
         reference: impl Fn(&mut State<T>) -> Result<(), Error>,
         call: impl Fn(&mut State<T>, *mut Detail) -> i32,
     ) -> Result<Outcome, String> {
-        let start = State::new(case);
+        let mut start = State::new();
+        prepare(&mut start);
         let mut expected = start.clone();
         let result = reference(&mut expected);
         let (code, error, expected_detail) =
@@ -348,19 +307,19 @@ mod tests {
         };
     }
     macro_rules! row {
-        ($t:ty, $which:ident, $case:ident, $alias:ident, $core:path, $wide:path, $narrow:path, $s:ident, $expr:expr, ($($arg:expr),*), $v:pat, $write:block) => {{
+        ($t:ty, $which:ident, $case:ident, $alias:ident, $core:path, $wide:path, $narrow:path, $s:ident, $setup:block, $expr:expr, ($($arg:expr),*), $v:pat, $write:block) => {{
             use $core as $alias;
-            compare::<$t>($case, |$s| { let $v = $expr; $write; Ok(()) }, |$s, d| {
+            compare::<$t>($case, |$s| $setup, |$s| { let $v = $expr; $write; Ok(()) }, |$s, d| {
                 // SAFETY: live, aligned, disjoint owned buffers and scalars; empty vectors are non-null.
                 unsafe { select!($which, $wide, $narrow)($($arg),*, d) }
             })
         }};
     }
     macro_rules! define_runner {
-        ($name:ident, $t:ty, $which:ident; $case:ident, $alias:ident; $( $function:literal => $core:path, $wide:path, $narrow:path; $s:ident; $expr:expr; $args:tt; $v:pat => $write:block; )*) => {
+        ($name:ident, $t:ty, $which:ident; $case:ident, $alias:ident; $( $function:literal => $core:path, $wide:path, $narrow:path; $s:ident; $setup:block; $expr:expr; $args:tt; $v:pat => $write:block; )*) => {
             fn $name($case: &Case<'_>) -> Result<Outcome, String> {
                 match $case.function {
-                    $( $function => row!($t, $which, $case, $alias, $core, $wide, $narrow, $s, $expr, $args, $v, $write), )*
+                    $( $function => row!($t, $which, $case, $alias, $core, $wide, $narrow, $s, $setup, $expr, $args, $v, $write), )*
                     _ => panic!("uncovered function"),
                 }
             }
@@ -369,21 +328,21 @@ mod tests {
     macro_rules! call_table {
         ($name:ident, $t:ty, $which:ident) => {
             define_runner! { $name, $t, $which; case, core_fn;
- "constant" => ricemath_expmath::constants::constant, c::rm_expmath_constant, c::rm_expmath_constant_f32; s; core_fn(Constant::ALL[case.size(0)]); (i32::try_from(case.size(0)).unwrap(), &raw mut s.out); v => { s.out = v; };
- "constant_dd" => ricemath_expmath::constants::constant_dd, c::rm_expmath_constant_dd, c::rm_expmath_constant_dd; s; core_fn(Constant::ALL[case.size(0)]); ( i32::try_from(case.size(0)).unwrap(), &raw mut s.hi, &raw mut s.lo ); (hi, lo) => { s.hi = hi; s.lo = lo; };
- "cf_terms" => ricemath_expmath::contfrac::cf_terms, c::rm_expmath_cf_terms, c::rm_expmath_cf_terms_f32; s; core_fn(case.arg::<$t>(0), &mut s.p)?; ( case.arg::<$t>(0), s.p.as_mut_ptr(), s.p.len(), &raw mut s.n, &raw mut s.complete ); (n, b) => { s.n = n; s.complete = i32::from(b); };
- "convergents" => ricemath_expmath::contfrac::convergents, c::rm_expmath_convergents, c::rm_expmath_convergents; s; core_fn(&s.terms, &mut s.p, &mut s.q)?; ( s.terms.as_ptr(), s.terms.len(), s.p.as_mut_ptr(), s.p.len(), s.q.as_mut_ptr(), s.q.len() ); () => {};
- "cf_value" => ricemath_expmath::contfrac::cf_value, c::rm_expmath_cf_value, c::rm_expmath_cf_value_f32; s; core_fn(&s.terms)?; (s.terms.as_ptr(), s.terms.len(), &raw mut s.out); v => { s.out = v; };
- "best_rational" => ricemath_expmath::rational::best_rational, c::rm_expmath_best_rational, c::rm_expmath_best_rational_f32; s; core_fn(case.arg::<$t>(0), u32::try_from(case.uint(1)).unwrap_or(0))?; ( case.arg::<$t>(0), u32::try_from(case.uint(1)).unwrap_or(0), &raw mut s.p_out, &raw mut s.q_out ); (p, q) => { s.p_out = p; s.q_out = q; };
- "rational_within" => ricemath_expmath::rational::rational_within, c::rm_expmath_rational_within, c::rm_expmath_rational_within_f32; s; core_fn(case.arg::<$t>(0), case.arg::<$t>(1))?; ( case.arg::<$t>(0), case.arg::<$t>(1), &raw mut s.p_out, &raw mut s.q_out ); (p, q) => { s.p_out = p; s.q_out = q; };
- "sqrt_cf" => ricemath_expmath::quadratic::sqrt_cf, c::rm_expmath_sqrt_cf, c::rm_expmath_sqrt_cf; s; core_fn(case.uint(0), &mut s.unsigned); ( case.uint(0), s.unsigned.as_mut_ptr(), s.unsigned.len(), &raw mut s.u, &raw mut s.n ); (a, n) => { s.u = a; s.n = n; };
- "pell" => ricemath_expmath::quadratic::pell, c::rm_expmath_pell, c::rm_expmath_pell; s; core_fn(case.uint(0))?; (case.uint(0), &raw mut s.u, &raw mut s.v); (u, v) => { s.u = u; s.v = v; };
- "pade" => ricemath_expmath::pade::pade, c::rm_expmath_pade, c::rm_expmath_pade_f32; s; core_fn(&s.input, &mut s.a, &mut s.b, &mut s.w)?; ( s.input.as_ptr(), s.input.len(), s.a.as_mut_ptr(), s.a.len(), s.b.as_mut_ptr(), s.b.len(), s.w.as_mut_ptr(), s.w.len() ); () => {};
- "pade_eval" => ricemath_expmath::pade::pade_eval, c::rm_expmath_pade_eval, c::rm_expmath_pade_eval_f32; s; core_fn(&s.a, &s.b, case.arg::<$t>(4 + case.size(0) + case.size(1)))?; ( s.a.as_ptr(), s.a.len(), s.b.as_ptr(), s.b.len(), case.arg::<$t>(4 + case.size(0) + case.size(1)), &raw mut s.out ); v => { s.out = v; };
- "pslq" => ricemath_expmath::pslq::pslq, c::rm_expmath_pslq, c::rm_expmath_pslq_f32; s; core_fn(&s.input, case.int(0), case.iterations(), &mut s.p)?; ( s.input.as_ptr(), s.input.len(), case.int(0), case.iterations(), s.p.as_mut_ptr(), s.p.len(), &raw mut s.count ); v => { s.count = v; };
- "lll_reduce" => ricemath_expmath::lll::lll_reduce, c::rm_expmath_lll_reduce, c::rm_expmath_lll_reduce; s; core_fn(&mut s.p, case.size(0))?; (s.p.as_mut_ptr(), s.p.len(), case.size(0), &raw mut s.count); v => { s.count = v; };
- "find_poly" => ricemath_expmath::identify::find_poly, c::rm_expmath_find_poly, c::rm_expmath_find_poly_f32; s; core_fn(case.arg::<$t>(3), case.int(0), case.iterations(), &mut s.p)?; ( case.arg::<$t>(3), case.int(0), case.iterations(), s.p.as_mut_ptr(), s.p.len() ); () => {};
- "identify_linear" => ricemath_expmath::identify::identify_linear, c::rm_expmath_identify_linear, c::rm_expmath_identify_linear_f32; s; core_fn( case.arg::<$t>(3), &s.input, case.int(0), case.iterations(), &mut s.p )?; ( case.arg::<$t>(3), s.input.as_ptr(), s.input.len(), case.int(0), case.iterations(), s.p.as_mut_ptr(), s.p.len() ); () => {};
+ "constant" => ricemath_expmath::constants::constant, c::rm_expmath_constant, c::rm_expmath_constant_f32; s; {}; core_fn(Constant::ALL[case.size(0)]); (i32::try_from(case.size(0)).unwrap(), &raw mut s.out); v => { s.out = v; };
+ "constant_dd" => ricemath_expmath::constants::constant_dd, c::rm_expmath_constant_dd, c::rm_expmath_constant_dd; s; {}; core_fn(Constant::ALL[case.size(0)]); ( i32::try_from(case.size(0)).unwrap(), &raw mut s.dd[0], &raw mut s.dd[1] ); (hi, lo) => { s.dd[0] = hi; s.dd[1] = lo; };
+ "cf_terms" => ricemath_expmath::contfrac::cf_terms, c::rm_expmath_cf_terms, c::rm_expmath_cf_terms_f32; s; { s.p = vec![91; case.size(1)]; }; core_fn(case.arg::<$t>(0), &mut s.p)?; ( case.arg::<$t>(0), s.p.as_mut_ptr(), s.p.len(), &raw mut s.n, &raw mut s.complete ); (n, b) => { s.n = n; s.complete = i32::from(b); };
+ "convergents" => ricemath_expmath::contfrac::convergents, c::rm_expmath_convergents, c::rm_expmath_convergents; s; { s.terms = case.ints(2); s.p = vec![91; case.size(0)]; s.q = vec![91; case.size(1)]; }; core_fn(&s.terms, &mut s.p, &mut s.q)?; ( s.terms.as_ptr(), s.terms.len(), s.p.as_mut_ptr(), s.p.len(), s.q.as_mut_ptr(), s.q.len() ); () => {};
+ "cf_value" => ricemath_expmath::contfrac::cf_value, c::rm_expmath_cf_value, c::rm_expmath_cf_value_f32; s; { s.terms = case.ints(0); }; core_fn(&s.terms)?; (s.terms.as_ptr(), s.terms.len(), &raw mut s.out); v => { s.out = v; };
+ "best_rational" => ricemath_expmath::rational::best_rational, c::rm_expmath_best_rational, c::rm_expmath_best_rational_f32; s; {}; core_fn(case.arg::<$t>(0), u32::try_from(case.uint(1)).unwrap_or(0))?; ( case.arg::<$t>(0), u32::try_from(case.uint(1)).unwrap_or(0), &raw mut s.p_out, &raw mut s.count ); (p, q) => { s.p_out = p; s.count = q; };
+ "rational_within" => ricemath_expmath::rational::rational_within, c::rm_expmath_rational_within, c::rm_expmath_rational_within_f32; s; {}; core_fn(case.arg::<$t>(0), case.arg::<$t>(1))?; ( case.arg::<$t>(0), case.arg::<$t>(1), &raw mut s.p_out, &raw mut s.count ); (p, q) => { s.p_out = p; s.count = q; };
+ "sqrt_cf" => ricemath_expmath::quadratic::sqrt_cf, c::rm_expmath_sqrt_cf, c::rm_expmath_sqrt_cf; s; { s.unsigned = vec![91; case.size(1)]; }; core_fn(case.uint(0), &mut s.unsigned); ( case.uint(0), s.unsigned.as_mut_ptr(), s.unsigned.len(), &raw mut s.uv[0], &raw mut s.n ); (a, n) => { s.uv[0] = a; s.n = n; };
+ "pell" => ricemath_expmath::quadratic::pell, c::rm_expmath_pell, c::rm_expmath_pell; s; {}; core_fn(case.uint(0))?; (case.uint(0), &raw mut s.uv[0], &raw mut s.uv[1]); (u, v) => { s.uv[0] = u; s.uv[1] = v; };
+ "pade" => ricemath_expmath::pade::pade, c::rm_expmath_pade, c::rm_expmath_pade_f32; s; { s.input = case.floats(3, case.args.len()); s.a = vec![T::from(91); case.size(0) + 1]; s.b = vec![T::from(91); case.size(1) + 1]; s.w = vec![T::from(91); case.size(2)]; }; core_fn(&s.input, &mut s.a, &mut s.b, &mut s.w)?; ( s.input.as_ptr(), s.input.len(), s.a.as_mut_ptr(), s.a.len(), s.b.as_mut_ptr(), s.b.len(), s.w.as_mut_ptr(), s.w.len() ); () => {};
+ "pade_eval" => ricemath_expmath::pade::pade_eval, c::rm_expmath_pade_eval, c::rm_expmath_pade_eval_f32; s; { s.a = case.floats(2, 3 + case.size(0)); s.b = case.floats(3 + case.size(0), 4 + case.size(0) + case.size(1)); }; core_fn(&s.a, &s.b, case.arg::<$t>(4 + case.size(0) + case.size(1)))?; ( s.a.as_ptr(), s.a.len(), s.b.as_ptr(), s.b.len(), case.arg::<$t>(4 + case.size(0) + case.size(1)), &raw mut s.out ); v => { s.out = v; };
+ "pslq" => ricemath_expmath::pslq::pslq, c::rm_expmath_pslq, c::rm_expmath_pslq_f32; s; { s.input = case.floats(2, case.args.len()); s.p = vec![91; s.input.len() - usize::from(case.label == "short_rel")]; }; core_fn(&s.input, case.int(0), case.iterations(), &mut s.p)?; ( s.input.as_ptr(), s.input.len(), case.int(0), case.iterations(), s.p.as_mut_ptr(), s.p.len(), &raw mut s.count ); v => { s.count = v; };
+ "lll_reduce" => ricemath_expmath::lll::lll_reduce, c::rm_expmath_lll_reduce, c::rm_expmath_lll_reduce; s; { s.p = case.ints(1); }; core_fn(&mut s.p, case.size(0))?; (s.p.as_mut_ptr(), s.p.len(), case.size(0), &raw mut s.count); v => { s.count = v; };
+ "find_poly" => ricemath_expmath::identify::find_poly, c::rm_expmath_find_poly, c::rm_expmath_find_poly_f32; s; { s.p = vec![91; case.size(2) + 1]; }; core_fn(case.arg::<$t>(3), case.int(0), case.iterations(), &mut s.p)?; ( case.arg::<$t>(3), case.int(0), case.iterations(), s.p.as_mut_ptr(), s.p.len() ); () => {};
+ "identify_linear" => ricemath_expmath::identify::identify_linear, c::rm_expmath_identify_linear, c::rm_expmath_identify_linear_f32; s; { s.input = case.floats(4, case.args.len()); s.p = vec![91; case.size(2)]; }; core_fn( case.arg::<$t>(3), &s.input, case.int(0), case.iterations(), &mut s.p )?; ( case.arg::<$t>(3), s.input.as_ptr(), s.input.len(), case.int(0), case.iterations(), s.p.as_mut_ptr(), s.p.len() ); () => {};
             }
         };
     }
