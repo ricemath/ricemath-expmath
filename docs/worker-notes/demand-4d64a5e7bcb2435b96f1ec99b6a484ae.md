@@ -11,3 +11,4 @@ Documented eight intended kills, four equivalent mutations, and the simplest loo
 The second broad run encountered an output lock from the interrupted first run; using a separate target output directory avoids changing lock state or deleting artifacts.
 Focused scan baseline passes; the broad rerun and gate remain active. Keeping exact test inputs and production code fixed while gathering mutation outcomes.
 The full scan has 440 candidates, including later APIs beyond the listed mutants. The focused scan and gate are still compiling/testing; no source change is needed for the eight non-equivalent cases.
+Focused mutation results confirm the three identify boundary/error-priority kills so far; positive_last remains missed as expected for an equivalent mutation. Gate and remaining candidates are still active.
