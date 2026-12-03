@@ -1,0 +1,77 @@
+package main;
+use 5.020;
+use strict;
+use warnings;
+use Test2::V0;
+use FindBin qw($Bin);
+use lib "$Bin/lib";
+use Fixture qw(rows parse_number check_value error_matches);
+use Math::RiceMath::Expmath qw(pade pade_eval series_reciprocal series_exp series_log);
+
+sub execute {
+    my ($r) = @_;
+    my @a = map { parse_number($_) } split /,/xms, $r->{args};
+    my $fn = Math::RiceMath::Expmath->can($r->{function});
+    if ($r->{function} =~ /\Aseries_/xms) {
+        my $n = shift @a;
+        my @out = (99) x $n;
+        $fn->(\@a, \@out);
+        return \@out;
+    }
+    my ($l, $m) = splice @a, 0, 2;
+    if ($r->{function} eq 'pade') {
+        my $w = shift @a;
+        my @num = (0) x ($l + 1);
+        my @den = (0) x ($m + 1);
+        my @work = (0) x $w;
+        pade(\@a, \@num, \@den, \@work);
+        return [@num, @den];
+    }
+    my @num = splice @a, 0, $l + 1;
+    my @den = splice @a, 0, $m + 1;
+    return [pade_eval(\@num, \@den, $a[0])];
+}
+
+# Given generated rows, when replayed, then O/X bounds and Rust error classes match.
+my %counts;
+for my $file ('fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/series.tsv', 'data/series_f32.tsv') {
+    my %cache;
+    for my $r (@{rows("$Bin/../../tests/$file")}) {
+        next if $r->{function} !~ /\A(?:pade|pade_eval|series_reciprocal|series_exp|series_log)\z/xms;
+        my $key = join q{:}, @{$r}{qw(function case args)};
+        $cache{$key} = [eval { execute($r) }, $@] if !exists $cache{$key};
+        my ($v, $e) = @{$cache{$key}};
+        my $want = $r->{error};
+        $want =~ s/\Ainvalid:/InvalidInput:/xms if defined $want;
+        $want = 'NoValue' if defined $want && $want eq 'no_value';
+        if (defined $want) { ok(error_matches($want, $e), "$file $key error"); }
+        else {
+            ok(!$e && check_value($r, $v->[$r->{index}], $file =~ /f32/xms ? 2**-23 : 2**-52),
+                "$file $key index $r->{index}");
+        }
+        $counts{$r->{function}}++;
+    }
+}
+is(\%counts, {pade => 178, pade_eval => 24, series_reciprocal => 280,
+    series_exp => 278, series_log => 282}, 'every fixture row replayed');
+
+# Given short work, when Pade runs, then it rejects before any output writes.
+my @num = (7, 7); my @den = (8, 8); my @work = (9);
+eval { pade([1, 1, 0.5], \@num, \@den, \@work) };
+ok(error_matches('InvalidInput:work', $@), 'short work error');
+is([@num, @den, @work], [7, 7, 8, 8, 9], 'buffers unchanged');
+
+# Given a pole, when evaluated, then there is no value.
+eval { pade_eval([1], [1, -1], 1) };
+ok(error_matches('NoValue', $@), 'pole');
+
+# Given geometric or elementary series, when transformed, then defining coefficients agree.
+my @out = (0) x 4;
+series_reciprocal([1, -1, 0, 0], \@out);
+is(\@out, [1, 1, 1, 1], 'geometric reciprocal');
+series_exp([0, 1, 0, 0], \@out);
+is(\@out, [1, 1, 0.5, 1/6], 'exponential');
+series_log([1, 1, 0, 0], \@out);
+is(\@out, [0, 1, -0.5, 1/3], 'logarithm');
+done_testing;
+1;
