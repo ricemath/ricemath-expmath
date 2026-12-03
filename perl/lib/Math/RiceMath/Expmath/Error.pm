@@ -15,8 +15,8 @@ sub kind {
     my ($kind) = ref($self) =~ /([^:]+)\z/xms;
     return $kind;
 }
-sub name   { return $_[0]->{name}; }
-sub reason { return $_[0]->{reason}; }
+sub name   { my ($self) = @_; return $self->{name}; }
+sub reason { my ($self) = @_; return $self->{reason}; }
 
 sub message {
     my ($self) = @_;
@@ -30,11 +30,11 @@ sub throw {
     croak $class->new(%fields);
 }
 
-package Math::RiceMath::Expmath::Error::InvalidInput;
-our @ISA = qw(Math::RiceMath::Expmath::Error);
+package Math::RiceMath::Expmath::Error::InvalidInput;    ## no critic (Modules::ProhibitMultiplePackages) -- Variants share the authorized error module.
+use parent -norequire, 'Math::RiceMath::Expmath::Error';
 
-package Math::RiceMath::Expmath::Error::NoValue;
-our @ISA = qw(Math::RiceMath::Expmath::Error);
+package Math::RiceMath::Expmath::Error::NoValue;         ## no critic (Modules::ProhibitMultiplePackages) -- Variants share the authorized error module.
+use parent -norequire, 'Math::RiceMath::Expmath::Error';
 1;
 __END__
 =head1 NAME

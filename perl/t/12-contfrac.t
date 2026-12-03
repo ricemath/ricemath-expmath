@@ -72,5 +72,33 @@ isa_ok( dies { cf_value( [] ) }, ['Math::RiceMath::Expmath::Error::InvalidInput'
 $error = dies { cf_terms( 2**62, \@terms ) };
 isa_ok( $error, ['Math::RiceMath::Expmath::Error::NoValue'] );
 is( "$error", 'no value: x is outside the range 2^-62 <= |x| < 2^62', 'NoValue Display' );
+
+# Given overflow, when recurrence fails, then only completed pairs are written.
+my $max = Math::BigInt->bone()->blsft(63)->bdec()->bstr();
+my @p   = (7) x 2;
+my @q   = (7) x 2;
+$error = dies { convergents( [ $max, 2 ], \@p, \@q ) };
+isa_ok( $error, ['Math::RiceMath::Expmath::Error::NoValue'] );
+is( \@p, [ $max, 7 ], 'numerator prefix survives overflow' );
+is( \@q, [ 1, 7 ], 'denominator prefix survives overflow' );
+is( $error->reason, 'an integer result is outside i64', 'overflow reason' );
+
+# Given oracle bounds, when perturbed, then the reader rejects bad results.
+my ($float)
+    = grep { $_->{function} eq 'cf_value' && defined $_->{x} }
+    @{ rows("$Bin/../../tests/fixtures/cases.tsv") };
+ok( !check_value( $float, parse_number( $float->{o} ) + 1e-12, 2**-52 ), 'bad float rejected' );
+ok( !check_value( { o => "$max" }, Math::BigInt->new($max)->bdec()->bstr(), 2**-52 ),
+    'integer off by one rejected' );
+ok( !check_value( { o => '0.0', scale => '0' }, -0.0, 2**-52 ), 'signed zero checked' );
+ok( !error_matches(
+        'InvalidInput:q',
+        Math::RiceMath::Expmath::Error::InvalidInput->new(
+            name   => 'p',
+            reason => 'test'
+        )
+    ),
+    'wrong argument rejected'
+);
 done_testing;
 1;
