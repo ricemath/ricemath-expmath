@@ -9,10 +9,8 @@ use Exporter qw(import);
 our $VERSION = '0.1.0';
 use Math::RiceMath::Expmath::Error;
 use Math::RiceMath::Expmath::Contfrac qw(cf_terms convergents cf_value);
-use Math::RiceMath::Expmath::Lll
-    qw(lll_reduce hermite_normal_form smith_normal_form integer_kernel solve_integer);
-our @EXPORT_OK
-    = qw(cf_terms convergents cf_value lll_reduce hermite_normal_form smith_normal_form integer_kernel solve_integer);
+use Math::RiceMath::Expmath::Lll @Math::RiceMath::Expmath::Lll::EXPORT_OK;
+our @EXPORT_OK = ( qw(cf_terms convergents cf_value), @Math::RiceMath::Expmath::Lll::EXPORT_OK );
 
 1;
 
