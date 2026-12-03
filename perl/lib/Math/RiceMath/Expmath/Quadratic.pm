@@ -2,10 +2,11 @@ package Math::RiceMath::Expmath::Quadratic;
 use 5.020;
 use strict;
 use warnings;
-use Exporter    qw(import);
+use Exporter qw(import);
 use Math::BigInt;
 use Math::RiceMath::Expmath::Error;
-our @EXPORT_OK = qw(sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next);
+our @EXPORT_OK
+    = qw(sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next);
 
 my $U64_MAX = Math::BigInt->new('18446744073709551615');
 my $I64_MAX = Math::BigInt->new('9223372036854775807');
@@ -34,7 +35,7 @@ sub _step {
     my ( $p, $q, $d, $s ) = @_;
     my $num = $p->copy->badd($s);
     $num->binc if $q->is_neg;
-    my $a = $q->is_neg ? $num->bneg->bdiv( $q->copy->bneg ) : $num->bdiv($q);
+    my $a  = $q->is_neg ? $num->bneg->bdiv( $q->copy->bneg ) : $num->bdiv($q);
     my $np = $a->copy->bmul($q)->bsub($p);
     my $nq = $d->copy->bsub( $np->copy->bmul($np) )->bdiv($q);
     return ( $a, $np, $nq );
@@ -56,9 +57,9 @@ sub sqrt_cf {
     my $period = 0;
     my $twice  = $root->copy->bmul(2);
     while (1) {
-        $m = $d->copy->bmul($term)->bsub($m);
-        $d = $n->copy->bsub( $m->copy->bmul($m) )->bdiv($d);
-        $term = $root->copy->badd($m)->bdiv($d);
+        $m                = $d->copy->bmul($term)->bsub($m);
+        $d                = $n->copy->bsub( $m->copy->bmul($m) )->bdiv($d);
+        $term             = $root->copy->badd($m)->bdiv($d);
         $terms->[$period] = $term->bstr if $period < @{$terms};
         $period++;
         return ( $root->bstr, $period ) if $term->bcmp($twice) == 0;
@@ -71,7 +72,8 @@ sub _convergent {
     my ( $n, $count ) = @_;
     my $root = $n->copy->bsqrt;
     my ( $p, $q ) = ( Math::BigInt->bzero, Math::BigInt->bone );
-    my ( $p2, $q2, $p1, $q1 ) = ( Math::BigInt->bzero, Math::BigInt->bone, Math::BigInt->bone, Math::BigInt->bzero );
+    my ( $p2, $q2, $p1, $q1 )
+        = ( Math::BigInt->bzero, Math::BigInt->bone, Math::BigInt->bone, Math::BigInt->bzero );
     for ( 1 .. $count ) {
         my ( $a, $np, $nq ) = _step( $p, $q, $n, $root );
         _no_value("negative term") if $a->is_neg;
@@ -103,11 +105,14 @@ sub pell_negative {
 
 sub _step_state {
     my ( $state, $d, $s ) = @_;
-    my ( undef, $p, $q ) = _step( @{$state}, $d, $s );
+    my ( undef,  $p, $q ) = _step( @{$state}, $d, $s );
     return [ $p, $q ];
 }
 
-sub _same { my ( $x, $y ) = @_; return $x->[0]->bcmp( $y->[0] ) == 0 && $x->[1]->bcmp( $y->[1] ) == 0; }
+sub _same {
+    my ( $x, $y ) = @_;
+    return $x->[0]->bcmp( $y->[0] ) == 0 && $x->[1]->bcmp( $y->[1] ) == 0;
+}
 
 # Floyd cycle detection; returns (preperiod, period).
 sub _lengths {
@@ -143,6 +148,7 @@ sub quadratic_cf {
     my $start = [ $p, $q ];
     my ( $pre, $period ) = _lengths( $start, $d, $s );
     my $state = $start;
+
     for my $i ( 0 .. $pre + $period - 1 ) {
         last if $i >= @{$terms};
         my ( $a, $np, $nq ) = _step( @{$state}, $d, $s );
@@ -182,10 +188,12 @@ sub pell_general {
     my $mag = $c->copy->babs;
     _invalid( "c", "requires 0 < c*c < n" ) if $c->is_zero || $mag->copy->bmul($mag)->bcmp($n) >= 0;
     my ( $fx, $fy ) = pell($n);
-    my $root  = $n->copy->bsqrt;
+    my $root = $n->copy->bsqrt;
     my ( $p, $q ) = ( Math::BigInt->bzero, Math::BigInt->bone );
-    my ( $p2, $q2, $p1, $q1 ) = ( Math::BigInt->bzero, Math::BigInt->bone, Math::BigInt->bone, Math::BigInt->bzero );
+    my ( $p2, $q2, $p1, $q1 )
+        = ( Math::BigInt->bzero, Math::BigInt->bone, Math::BigInt->bone, Math::BigInt->bzero );
     my $count = 0;
+
     while (1) {
         my ( $a, $np, $nq ) = _step( $p, $q, $n, $root );
         my $x    = $a->copy->bmul($p1)->badd($p2);
