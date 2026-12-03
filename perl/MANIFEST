@@ -12,3 +12,6 @@ lib/Math/RiceMath/Expmath/Lll.pm
 t/13-lll.t
 lib/Math/RiceMath/Expmath/Pade.pm
 t/14-pade.t
+lib/Math/RiceMath/Expmath/Pslq.pm
+lib/Math/RiceMath/Expmath/Identify.pm
+t/15-pslq.t
