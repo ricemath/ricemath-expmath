@@ -5,7 +5,7 @@ from collections.abc import Callable
 from inspect import Parameter, Signature
 
 from ._errors import check
-from ._native import LIB, PROTOTYPES, Detail, kind_type
+from ._native import LIB, PROTOTYPES, Detail, argument
 
 PARAMETERS = (
     "cf_terms:x terms;convergents:terms p q;cf_value:terms;lll_reduce:basis dim;"
@@ -14,13 +14,6 @@ PARAMETERS = (
     "series_reciprocal:f out;series_exp:f out;series_log:f out;pslq:x max_coeff max_iter rel"
 )
 FUNCTIONS = {name: params for row in PARAMETERS.split(";") for name, params in (row.split(":"),)}
-
-
-def buffer(ctype: type, value: list, kind: str, parameter: str) -> ct.Array:
-    """Copy a sequence into disjoint native storage, rejecting integer overflow."""
-    if kind.startswith(("i", "u")) and any(ctype._type_(v).value != v for v in value):
-        raise OverflowError(parameter)
-    return (ctype._type_ * len(value))(*value)
 
 
 def factory(name: str, params: str) -> Callable[..., object]:
@@ -33,21 +26,22 @@ def factory(name: str, params: str) -> Callable[..., object]:
     def call(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
         native, outputs, buffers = [], [], []
-        for declaration in params.split():
-            parameter, kind = declaration.split(":")
-            ctype = kind_type(kind, name)
+        for declaration in params.split(", ")[:-1]:
+            parameter, ctype, mutable = argument(declaration)
             if parameter.endswith("_len"):
                 native.append(len(bound[parameter[:-4]]))
             elif parameter in bound:
                 value = bound[parameter]
-                if kind.endswith(("_in", "_out")):
-                    array = buffer(ctype, value, kind, parameter)
+                if "*" in declaration:
+                    array = (ctype._type_ * len(value))(*value)
+                    if ctype._type_ is ct.c_int64 and list(array) != list(value):
+                        raise OverflowError(parameter)
                     native.append(array)
-                    if kind.endswith("_out"):
+                    if mutable:
                         buffers.append((value, array))
                 else:
                     converted = ctype(value)
-                    if kind != "num" and converted.value != value:
+                    if ctype not in (ct.c_float, ct.c_double) and converted.value != value:
                         raise OverflowError(parameter)
                     native.append(converted)
             else:
@@ -71,10 +65,10 @@ def factory(name: str, params: str) -> Callable[..., object]:
 
 PUBLIC = {
     name: factory(name, params)
-    for name, params in PROTOTYPES
+    for _, name, params in PROTOTYPES
     if name.removesuffix("_f32") in FUNCTIONS
 }
 # Integer-only core functions have no float parameter and share the same ABI.
 for _name in ("convergents", "lll_reduce"):
-    PUBLIC[_name + "_f32"] = factory(_name, dict(PROTOTYPES)[_name])
+    PUBLIC[_name + "_f32"] = factory(_name, {n: p for _, n, p in PROTOTYPES}[_name])
     PUBLIC[_name + "_f32"].__name__ = _name + "_f32"
