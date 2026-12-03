@@ -78,6 +78,8 @@ A suppression has this form and needs a reason:
 ## Example
 
 ```perl
+package main;
+
 use 5.020;
 use strict;
 use warnings;
@@ -102,6 +104,8 @@ my $err = $@;
 if ( !$ok && ref $err && $err->isa('Math::RiceMath::Expmath::Error') ) {
     say 'error: ' . $err->kind . ' ' . $err->name;
 }
+
+1;
 ```
 
 <!-- expected output of perl/examples/example.pl -->
