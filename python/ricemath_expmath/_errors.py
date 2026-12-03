@@ -6,6 +6,12 @@ from ._native import LIB, Detail
 class ExpmathError(Exception):
     """C failure with the complete status, field, reason and optional numbers."""
 
+    expected: int | None
+    found: int | None
+    index: int | None
+    expected_value: float | None
+    found_value: float | None
+
     def __init__(self, status: int, detail: Detail) -> None:
         """Copy detail fields so no native storage escapes the call."""
         self.status, self.kind = status, LIB.rm_expmath_error_kind(status)
@@ -17,11 +23,26 @@ class ExpmathError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-InvalidInputError = type("InvalidInputError", (ExpmathError, ValueError), {})
-NoValueError = type("NoValueError", (ExpmathError, ArithmeticError), {})
-NullPointerError = type("NullPointerError", (ExpmathError, ValueError), {})
-PanicError = type("PanicError", (ExpmathError, ArithmeticError), {})
-UnknownError = type("UnknownError", (ExpmathError,), {})
+class InvalidInputError(ExpmathError, ValueError):
+    """A core argument is outside its domain."""
+
+
+class NoValueError(ExpmathError, ArithmeticError):
+    """The numerical method produced no value."""
+
+
+class NullPointerError(ExpmathError, ValueError):
+    """A required C pointer is null."""
+
+
+class PanicError(ExpmathError, ArithmeticError):
+    """The C boundary caught an internal panic."""
+
+
+class UnknownError(ExpmathError):
+    """An unrecognized C failure kind."""
+
+
 ERRORS = (ExpmathError, InvalidInputError, NoValueError, NullPointerError, PanicError, UnknownError)
 
 

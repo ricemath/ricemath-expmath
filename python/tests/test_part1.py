@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import ricemath_expmath as rm
 from ricemath_expmath._functions import FUNCTIONS
-from ricemath_expmath._native import LIB, PROTOTYPES, Detail
+from ricemath_expmath._native import LIB, Detail
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -134,41 +134,37 @@ def test_public_signatures() -> None:
     assert rm.__version__ == version
 
 
-@pytest.mark.parametrize(
-    ("name", "args"),
-    [
-        ("cf_terms", (float("nan"), [0])),
-        ("lll_reduce", ([1], 0)),
-        ("series_log", ([-1.0], [0.0])),
-        ("pslq", ([1.0], 10, 20, [0])),
-    ],
-)
-def test_error_detail(name: str, args: tuple) -> None:
-    """Given invalid input, preserve the C status, field, reason and position."""
+@pytest.mark.parametrize("name", ["cf_terms", "lll_reduce", "series_log", "pslq"])
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_error_detail(name: str, suffix: str) -> None:
+    """Given invalid input, preserve each module's C detail at both precisions."""
+    scalar = ct.c_float if suffix else ct.c_double
+    ints, floats = (ct.c_int64 * 1)(1), (scalar * 1)(-1)
+    count, complete, iterations = ct.c_size_t(), ct.c_int32(), ct.c_uint32()
+    args, native = {
+        "cf_terms": (
+            (float("nan"), [0]),
+            (float("nan"), ints, 1, ct.byref(count), ct.byref(complete)),
+        ),
+        "lll_reduce": (([1], 0), (ints, 1, 0, ct.byref(iterations))),
+        "series_log": (([-1.0], [0.0]), (floats, 1, (scalar * 1)(), 1)),
+        "pslq": (([1.0], 10, 20, [0]), (floats, 1, 10, 20, ints, 1, ct.byref(iterations))),
+    }[name]
     with pytest.raises(rm.InvalidInputError) as caught:
-        getattr(rm, name)(*args)
-    error = caught.value
-    params = dict(PROTOTYPES)[name].split()
-    position = next(j for j, p in enumerate(params) if p.split(":")[0] == error.name)
-    assert error.status == 1 + 256 * (position + 1)
-    assert error.position == position
+        getattr(rm, name + suffix)(*args)
+    error, detail = caught.value, Detail()
+    # The two integer-only Python twins call the same existing C export.
+    c_name = name if name == "lll_reduce" else name + suffix
+    code = getattr(LIB, "rm_expmath_" + c_name)(*native, ct.byref(detail))
+    assert (error.status, error.name, error.reason) == (
+        code,
+        detail.field.decode(),
+        detail.reason.decode(),
+    )
+    assert error.position == (code >> 8) - 1
     assert error.kind_name == "invalid_input"
-    assert error.reason
     assert error.expected is None
     assert error.found is None
-    detail = Detail()
-    output = ct.c_size_t()
-    complete = ct.c_int32()
-    buffer = (ct.c_int64 * 1)()
-    code = LIB.rm_expmath_cf_terms(
-        float("nan"), buffer, 1, ct.byref(output), ct.byref(complete), ct.byref(detail)
-    )
-    if name == "cf_terms":
-        assert (error.status, error.name, error.reason) == (
-            code,
-            detail.field.decode(),
-            detail.reason.decode(),
-        )
 
 
 def test_missing_library(tmp_path: Path) -> None:

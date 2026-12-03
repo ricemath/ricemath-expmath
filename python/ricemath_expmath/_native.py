@@ -37,12 +37,14 @@ best_rational* x:num max_den:u32 out_p:i64_out out_q:u32_out
 rational_within* x:num tol:num out_p:i64_out out_q:u32_out
 sqrt_cf n:u64 terms:u64_out terms_len:size out_a0:u64_out out_period:size_out
 pell n:u64 out_x:u64_out out_y:u64_out
-pade* c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size work:num_out work_len:size
+pade* c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size \
+work:num_out work_len:size
 pade_eval* num:num_in num_len:size den:num_in den_len:size x:num out:num_out
 pslq* x:num_in x_len:size max_coeff:i64 max_iter:u32 rel:i64_out rel_len:size out:u32_out
 lll_reduce basis:i64_out basis_len:size dim:size out:u32_out
 find_poly* x:num max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size
-identify_linear* x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size
+identify_linear* x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 \
+coeffs:i64_out coeffs_len:size
 series_reciprocal* f:num_in f_len:size out:num_out out_len:size
 series_exp* f:num_in f_len:size out:num_out out_len:size
 series_log* f:num_in f_len:size out:num_out out_len:size
