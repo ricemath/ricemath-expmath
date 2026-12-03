@@ -48,9 +48,7 @@ def prepare(name: str, raw: str) -> tuple:
     def zero(n: float) -> list[int]:
         return [0] * int(n)
 
-    if name == "cf_terms":
-        result = a[0], zero(a[1])
-    elif name == "convergents":
+    if name == "convergents":
         result = i, zero(len(i)), zero(len(i))
     elif name == "cf_value":
         result = (i,)
@@ -69,7 +67,7 @@ def prepare(name: str, raw: str) -> tuple:
     elif name == "pslq":
         result = a[2:], i[0], int(a[1]), zero(len(a) - 2)
     else:
-        result = a, zero(len(a))
+        result = (a[0], zero(a[1])) if name == "cf_terms" else (a, zero(len(a)))
     return result
 
 
