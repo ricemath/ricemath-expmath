@@ -17,20 +17,26 @@ class LibraryNotFoundError(OSError):
 class Detail(ct.Structure):
     """Caller-owned C error detail; numeric fields are presently always unset."""
 
-    _fields_ = [(name, getattr(ct, "c_" + kind.removesuffix("_t")))
-                for kind, name in re.findall(r"^    (\w+) (\w+);", HEADER, re.M)] + [
-                    ("field", ct.c_char * 32), ("reason", ct.c_char * 128)]
+    _fields_ = [
+        (name, getattr(ct, "c_" + kind.removesuffix("_t")))
+        for kind, name in re.findall(r"^    (\w+) (\w+);", HEADER, re.M)
+    ] + [("field", ct.c_char * 32), ("reason", ct.c_char * 128)]
 
 
 # The generated header preserves export order, with outputs and detail last.
-PROTOTYPES = tuple(re.findall(r"^(int32_t |const char \*)rm_expmath_(\w+)\(([^;]+)\);",
-                             HEADER, re.M))
+PROTOTYPES = tuple(
+    re.findall(r"^(int32_t |const char \*)rm_expmath_(\w+)\(([^;]+)\);", HEADER, re.M)
+)
 
 
 def argument(declaration: str) -> tuple[str, type, bool]:
     """Resolve one generated C argument into its name, ctypes type and mutability."""
     kind, name = declaration.replace("const ", "").replace("*", " *").rsplit(" ", 1)
-    scalar = Detail if kind.strip() == "rm_expmath_error_detail" else getattr(ct, "c_" + kind.strip().removesuffix("_t"))
+    scalar = (
+        Detail
+        if kind.strip() == "rm_expmath_error_detail"
+        else getattr(ct, "c_" + kind.strip().removesuffix("_t"))
+    )
     return (
         name.lstrip("*"),
         ct.POINTER(scalar) if name.startswith("*") else scalar,
