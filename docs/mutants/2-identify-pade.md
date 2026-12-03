@@ -45,3 +45,8 @@ The focused scan completed: 13 tested, 9 caught, 3 missed (the equivalents above
 and 1 timeout at `simplest:312:21` after 103 seconds. Its exit code was 3 because
 of the expected equivalent misses and timeout. All six new tests finish well under
 five seconds; the timeout is solely the intentionally mutated loop.
+
+The unchanged `tools/gate.sh` exited 0 with final line `GATE GREEN`, using writable
+XDG, Go, and golangci-lint caches under `target/` after the default staticcheck
+cache proved read-only. Standard and no_std tests, lint, cross builds, C checks,
+and Perl checks passed.
