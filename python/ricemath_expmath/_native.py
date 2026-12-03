@@ -1,105 +1,57 @@
-"""Load the C ABI and declare every prototype in C export order."""
+"""Load the repository C library using its generated header as the ABI manifest."""
 
 import ctypes as ct
 import os
+import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+TYPES = dict(zip("int32_t int64_t uint32_t uint64_t size_t double float".split(),
+                [ct.c_int32, ct.c_int64, ct.c_uint32, ct.c_uint64, ct.c_size_t,
+                 ct.c_double, ct.c_float], strict=True))
+
 
 class LibraryNotFoundError(OSError):
-    """Neither the explicit library nor the repository library could be loaded."""
+    """The requested library or the repository release library could not be loaded."""
 
 
 class Detail(ct.Structure):
-    """Caller-owned mirror of rm_expmath_error_detail."""
+    """Caller-owned C error detail; numeric fields are presently always unset."""
 
-    _fields_ = list(
-        zip(
-            "code set expected found index expected_value found_value field reason".split(),
-            [
-                ct.c_int32,
-                ct.c_uint32,
-                *([ct.c_uint64] * 3),
-                ct.c_double,
-                ct.c_double,
-                ct.c_char * 32,
-                ct.c_char * 128,
-            ],
-            strict=True,
-        )
-    )
+    _fields_ = [(n, TYPES[t]) for n, t in zip(
+        "code set expected found index expected_value found_value".split(),
+        "int32_t uint32_t uint64_t uint64_t uint64_t double double".split(), strict=True
+    )] + [("field", ct.c_char * 32), ("reason", ct.c_char * 128)]
 
 
-PROTOTYPES = tuple(
-    (name.removesuffix("*") + suffix, params)
-    for line in """constant* c:i32 out:num_out
-constant_dd c:i32 out_hi:num_out out_lo:num_out
-cf_terms* x:num terms:i64_out terms_len:size out_n:size_out out_complete:i32_out
-convergents terms:i64_in terms_len:size p:i64_out p_len:size q:i64_out q_len:size
-cf_value* terms:i64_in terms_len:size out:num_out
-best_rational* x:num max_den:u32 out_p:i64_out out_q:u32_out
-rational_within* x:num tol:num out_p:i64_out out_q:u32_out
-sqrt_cf n:u64 terms:u64_out terms_len:size out_a0:u64_out out_period:size_out
-pell n:u64 out_x:u64_out out_y:u64_out
-pade* c:num_in c_len:size num:num_out num_len:size den:num_out den_len:size \
-work:num_out work_len:size
-pade_eval* num:num_in num_len:size den:num_in den_len:size x:num out:num_out
-pslq* x:num_in x_len:size max_coeff:i64 max_iter:u32 rel:i64_out rel_len:size out:u32_out
-lll_reduce basis:i64_out basis_len:size dim:size out:u32_out
-find_poly* x:num max_coeff:i64 max_iter:u32 coeffs:i64_out coeffs_len:size
-identify_linear* x:num basis:num_in basis_len:size max_coeff:i64 max_iter:u32 \
-coeffs:i64_out coeffs_len:size
-series_reciprocal* f:num_in f_len:size out:num_out out_len:size
-series_exp* f:num_in f_len:size out:num_out out_len:size
-series_log* f:num_in f_len:size out:num_out out_len:size
-hermite_normal_form* a:i64_out a_len:size cols:size out:size_out
-smith_normal_form* a:i64_out a_len:size cols:size diag:i64_out diag_len:size out:size_out
-integer_kernel* a:i64_in a_len:size cols:size kernel:i64_out kernel_len:size out:size_out
-solve_integer* a:i64_in a_len:size cols:size b:i64_in b_len:size x:i64_out x_len:size\
-""".splitlines()
-    for name, params in (line.split(" ", 1),)
-    for suffix in (("", "_f32") if name.endswith("*") else ("",))
-)
-FIXED = {
-    "error_kind": (ct.c_int32, [ct.c_int32]),
-    "error_kind_name": (ct.c_char_p, [ct.c_int32]),
-    "version": (ct.c_char_p, []),
-}
-TYPES = dict(
-    zip(
-        "i32 i64 u32 u64 size".split(),
-        [ct.c_int32, ct.c_int64, ct.c_uint32, ct.c_uint64, ct.c_size_t],
-        strict=True,
-    )
-)
+# The generator preserves Rust export order; declarations include outputs and detail last.
+PROTOTYPES = tuple(re.findall(r"(\w+) rm_expmath_(\w+)\(([^;]+)\);",
+                             (ROOT / "capi/include/ricemath_expmath.h").read_text()))
+FIXED = {"error_kind": (ct.c_int32, [ct.c_int32]),
+         "error_kind_name": (ct.c_char_p, [ct.c_int32]), "version": (ct.c_char_p, [])}
 
 
-def kind_type(kind: str, suffix: str) -> type:
-    """Resolve a declaration token at the selected precision."""
-    base = kind.removesuffix("_in").removesuffix("_out")
-    scalar = (
-        (ct.c_float if suffix.endswith("_f32") else ct.c_double) if base == "num" else TYPES[base]
-    )
-    return ct.POINTER(scalar) if kind.endswith(("_in", "_out")) else scalar
+def argument(declaration: str) -> tuple[str, type, bool]:
+    """Resolve one generated C argument into its name, ctypes type and mutability."""
+    kind, name = declaration.replace("const ", "").replace("*", " *").rsplit(" ", 1)
+    scalar = Detail if kind == "rm_expmath_error_detail" else TYPES[kind]
+    return name.lstrip("*"), ct.POINTER(scalar) if name.startswith("*") else scalar, not declaration.startswith("const ")
 
 
 def load() -> ct.CDLL:
-    """Load the explicit path, or the repository release build; declare the ABI."""
+    """Load the override or release build; report both paths on failure."""
     extension = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    filename = f"libricemath_expmath_capi.{extension}"
-    fallback = Path(__file__).resolve().parents[2] / "target/release" / filename
-    explicit = os.environ.get("RICEMATH_EXPMATH_LIB")
+    fallback = ROOT / "target/release" / f"libricemath_expmath_capi.{extension}"
+    explicit = os.environ.get("RICEMATH_EXPMATH_LIB", str(fallback))
     try:
-        library = ct.CDLL(explicit if explicit is not None else str(fallback))
+        library = ct.CDLL(explicit)
     except OSError as error:
-        message = f"RICEMATH_EXPMATH_LIB={explicit!r}; repository library={fallback}: {error}"
-        raise LibraryNotFoundError(message) from error
-    for name, params in PROTOTYPES:
+        raise LibraryNotFoundError(f"RICEMATH_EXPMATH_LIB={explicit}; repository library={fallback}") from error
+    for _, name, params in PROTOTYPES:
         function = getattr(library, "rm_expmath_" + name)
         function.restype = ct.c_int32
-        function.argtypes = [kind_type(p.split(":")[1], name) for p in params.split()] + [
-            ct.POINTER(Detail)
-        ]
+        function.argtypes = [argument(p)[1] for p in params.split(", ")]
     for name, (result, args) in FIXED.items():
         function = getattr(library, "rm_expmath_" + name)
         function.restype, function.argtypes = result, args
