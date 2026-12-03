@@ -99,7 +99,7 @@ say "pell(61) x=$x y=$y";
 say 'cf_value([1, 2, 2, 2]) = ' . cf_value( [ 1, 2, 2, 2 ] );
 say 'pade_eval([1, 1], [1, -1], 0.5) = ' . pade_eval( [ 1, 1 ], [ 1, -1 ], 0.5 );
 
-my $ok = eval { pell(49); 1 };
+my $ok  = eval { pell(49); 1 };
 my $err = $@;
 if ( !$ok && ref $err && $err->isa('Math::RiceMath::Expmath::Error') ) {
     say 'error: ' . $err->kind . ' ' . $err->name;
