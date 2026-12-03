@@ -9,7 +9,7 @@ import ricemath_expmath as rm
 # of pi, its low part, and the float rounding (nine digits are printed).
 PI = math.pi
 PI_LOW = 1.2246467991473532e-16
-PI_F32 = 3.14159274
+PI_F32 = float.fromhex("0x1.921fb6p+1")
 
 
 def main() -> None:
