@@ -263,10 +263,15 @@ static void check_matrix(void)
 static void check_part2(void)
 {
     int64_t terms[4] = {0};
-    int64_t left = 0, right = 0;
-    uint32_t ld = 0, rd = 0;
-    uint64_t x = 0, y = 0, pairs[4] = {0};
-    size_t k = 0, period = 0;
+    int64_t left = 0;
+    int64_t right = 0;
+    uint32_t ld = 0;
+    uint32_t rd = 0;
+    uint64_t x = 0;
+    uint64_t y = 0;
+    uint64_t pairs[4] = {0};
+    size_t k = 0;
+    size_t period = 0;
     CODE(rm_expmath_quadratic_cf(0, 1, 2, terms, 4, &k, &period, NULL), 0);
     CHECK(k == 1 && period == 1 && terms[0] == 1 && terms[1] == 2);
     CODE(rm_expmath_pell_negative(2, &x, &y, NULL), 0);

@@ -71,7 +71,7 @@ def factory(name: str, params: str) -> Callable[..., object]:
         base = name.removesuffix("_f32")
         pairs = bound.get("out") if base == "pell_general" else None
         if pairs is not None:
-            bound["out"] = [v for pair in pairs for v in pair]
+            bound["out"] = [v for x, y in pairs for v in (x, y)]
         native, outputs, buffers = [], [], []
         for parameter, ctype, mutable in map(argument, params.split(", ")[:-1]):
             if parameter.endswith("_len"):

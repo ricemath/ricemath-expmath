@@ -148,3 +148,27 @@ def test_error_detail(name: str, args: tuple, suffix: str) -> None:
         detail.reason.decode(),
         (code >> 8) - 1,
     )
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_buffers_and_ranges(suffix: str) -> None:
+    """Given short buffers or extreme integers, preserve counts and exact values."""
+    general = getattr(rm, "pell_general" + suffix)
+    full = [(99, 99)] * 4
+    count = general(n=13, c=-3, out=full)
+    short = [(0, 0)]
+    assert general(13, -3, short) == count
+    assert short == full[:1]
+    assert general(13, -3, []) == count
+    assert full[count:] == [(99, 99)] * (len(full) - count)
+    with pytest.raises(ValueError, match="unpack"):
+        general(13, -3, [(0,)])
+    terms = [0] * 4
+    sqrt = getattr(rm, "sqrt_cf" + suffix)
+    assert sqrt(2**64 - 1, terms) == sqrt(2**64 - 1, [])
+    with pytest.raises(OverflowError):
+        sqrt(2**64, terms)
+    with pytest.raises(rm.NoValueError) as caught:
+        getattr(rm, "pell_negative" + suffix)(3)
+    assert caught.value.status == 2
+    assert caught.value.position is None
