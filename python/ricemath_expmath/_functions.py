@@ -7,21 +7,13 @@ from inspect import Parameter, Signature
 from ._errors import check
 from ._native import LIB, PROTOTYPES, Detail, kind_type
 
-PARAMETERS = """cf_terms:x terms
-convergents:terms p q
-cf_value:terms
-lll_reduce:basis dim
-hermite_normal_form:a cols
-smith_normal_form:a cols diag
-integer_kernel:a cols kernel
-solve_integer:a cols b x
-pade:c num den work
-pade_eval:num den x
-series_reciprocal:f out
-series_exp:f out
-series_log:f out
-pslq:x max_coeff max_iter rel"""
-FUNCTIONS = {name: params for row in PARAMETERS.splitlines() for name, params in (row.split(":"),)}
+PARAMETERS = (
+    "cf_terms:x terms;convergents:terms p q;cf_value:terms;lll_reduce:basis dim;"
+    "hermite_normal_form:a cols;smith_normal_form:a cols diag;integer_kernel:a cols kernel;"
+    "solve_integer:a cols b x;pade:c num den work;pade_eval:num den x;"
+    "series_reciprocal:f out;series_exp:f out;series_log:f out;pslq:x max_coeff max_iter rel"
+)
+FUNCTIONS = {name: params for row in PARAMETERS.split(";") for name, params in (row.split(":"),)}
 
 
 def buffer(ctype: type, value: list, kind: str, parameter: str) -> ct.Array:

@@ -78,32 +78,28 @@ def test_core_bits(row: list[str]) -> None:
     name = list(FUNCTIONS)[int(number)]
     args = prepare(name, raw)
     result = getattr(rm, name + ("_f32" if precision == "f32" else ""))(*args)
-    buffers = {
-        "cf_terms": [1],
-        "convergents": [1, 2],
-        "lll_reduce": [0],
-        "hermite_normal_form": [0],
-        "smith_normal_form": [2, 0],
-        "integer_kernel": [2],
-        "solve_integer": [3],
-        "pade": [1, 2],
-        "series_reciprocal": [1],
-        "series_exp": [1],
-        "series_log": [1],
-        "pslq": [3],
-    }
     values = list(result) if isinstance(result, tuple) else [] if result is None else [result]
     scalar_count = len(values)
-    for j in buffers.get(name, []):
+    # Mutable result buffers in native-runner order, indexed by its function number.
+    positions = (
+        (1,),
+        (1, 2),
+        (),
+        (0,),
+        (0,),
+        (2, 0),
+        (2,),
+        (3,),
+        (1, 2),
+        (),
+        (1,),
+        (1,),
+        (1,),
+        (3,),
+    )
+    for j in positions[int(number)]:
         values.extend(args[j])
-    integer = name not in {
-        "pade",
-        "pade_eval",
-        "series_reciprocal",
-        "series_exp",
-        "series_log",
-        "cf_value",
-    }
+    integer = int(number) not in (2, 8, 9, 10, 11, 12)
     for j, (actual, bits) in enumerate(zip(values, expected.split(","), strict=True)):
         if integer and j >= scalar_count:
             assert actual == decode(bits, "q")[0]
