@@ -4,6 +4,8 @@ Compute continued fractions, rational approximations, Pell equation solutions, P
 
 A pure Go port of every function is in `go/` (package `expmath`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
 
+A pure Perl port is in `perl/` (not on CPAN); see [docs/perl.md](docs/perl.md).
+
 ## What you can compute
 
 - [Expand continued fractions and compute convergents](docs/guide/continued-fractions-and-convergents.md) of the exact binary float value.
