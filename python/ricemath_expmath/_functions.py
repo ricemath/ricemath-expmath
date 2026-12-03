@@ -21,7 +21,7 @@ PART2_PARAMETERS = (
     "pell_general:n c out;pell_general_next:n x y;farey_neighbors:p q n;"
     "simplest_between:p1 q1 p2 q2;best_rational:x max_den;rational_within:x tol"
 )
-PART2 = dict(row.split(":") for row in PART2_PARAMETERS.split(";"))
+PART2 = {name: params for row in PART2_PARAMETERS.split(";") for name, params in (row.split(":"),)}
 INTEGER_ALIASES = ("convergents", "lll_reduce", "sqrt_cf", "pell")
 
 
