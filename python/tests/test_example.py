@@ -23,7 +23,8 @@ def test_example_matches_document() -> None:
     """Given the example, when run, then its output equals the block of the document."""
     environment = dict(os.environ, PYTHONPATH=str(ROOT / "python"), PYTHONDONTWRITEBYTECODE="1")
     run = subprocess.run(
-        [sys.executable, str(ROOT / "python/examples/example.py")],
+        [sys.executable, "python/examples/example.py"],
+        cwd=ROOT,
         capture_output=True,
         text=True,
         check=True,
