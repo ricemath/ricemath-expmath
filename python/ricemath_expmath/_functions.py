@@ -36,7 +36,7 @@ def factory(name: str, params: str) -> Callable[..., object]:
     """Create a callable that owns every buffer and error detail for its call."""
     base = name.removesuffix("_f32")
     signature = Signature(
-        Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in FUNCTIONS[base].split()
+        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in FUNCTIONS[base].split()]
     )
 
     def call(*args: object, **kwargs: object) -> object:
