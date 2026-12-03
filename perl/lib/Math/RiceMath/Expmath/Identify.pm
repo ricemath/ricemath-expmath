@@ -68,11 +68,10 @@ Math::RiceMath::Expmath::Identify - Polynomial and linear recognition
 
 =head1 DESCRIPTION
 
-C<find_poly(x, max_coeff, max_iter, coeffs)> writes coefficients in increasing
-powers for 2..8 output entries, with the last nonzero coefficient positive.
-C<identify_linear(x, basis, max_coeff, max_iter, coeffs)> writes a relation
-C<c0*x + sum(ci*basis[i-1]) = 0> with c0 positive, using 1..7 finite basis values.
-Output length equals basis length plus one. Both return nothing and throw
-InvalidInput or NoValue. Results at double precision are candidates, not proofs.
+C<find_poly(x, max_coeff, max_iter, coeffs)> writes 2..8 coefficients in increasing
+powers, with the last nonzero coefficient positive. C<identify_linear(x, basis,
+max_coeff, max_iter, coeffs)> writes C<c0*x + sum(ci*basis[i-1]) = 0> with c0 positive;
+use 1..7 finite basis values and one more output entry. Both return nothing, throw
+InvalidInput or NoValue, and produce double-precision candidates, not proofs.
 
 =cut
