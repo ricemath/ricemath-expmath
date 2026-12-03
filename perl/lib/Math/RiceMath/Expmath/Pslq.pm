@@ -20,12 +20,6 @@ sub _no_value {
     return Math::RiceMath::Expmath::Error::NoValue->throw( reason => $reason );
 }
 
-sub _finite {
-    my ( $name, $x ) = @_;
-    _invalid( $name, "must be finite" ) if !isfinite($x);
-    return;
-}
-
 sub _checked {
     my ($v) = @_;
     _no_value("integer overflow")
@@ -149,7 +143,7 @@ sub pslq {
     my ( $x, $max_coeff, $max_iter, $rel ) = @_;
     _invalid( "x", "must have 2 to 8 entries" ) if @{$x} < 2 || @{$x} > 8;
     my @x = map { _f($_) } @{$x};
-    for my $v (@x) { _finite( "x", $v ); }
+    for my $v (@x) { _invalid( "x", "must be finite" ) if !isfinite($v); }
     _invalid( "rel",       "must have one entry per input" ) if @{$rel} != @x;
     _invalid( "max_coeff", "must be at least 1" )            if $max_coeff < 1;
     for my $i ( 0 .. $#x ) {
