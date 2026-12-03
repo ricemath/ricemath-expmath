@@ -1,0 +1,74 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { load, ExpmathError } from '../js/expmath.js';
+
+const module = await WebAssembly.compile(await readFile(process.argv[2] ?? 'target/wasm/ricemath_expmath_wasm.wasm'));
+assert.deepEqual(WebAssembly.Module.imports(module), [], 'module must have no imports');
+const m = await load(module);
+const e = m.exports;
+const text = await readFile(process.argv[3] ?? 'target/wasm/fixture_results.tsv', 'utf8');
+// Scalar slots: n number, i signed integer, u unsigned integer; uppercase means slice.
+const formats = ['nn', 'I', 'I', 'nI', 'nI', 'nnI', 'nnI', 'nnnII', 'nnnN', 'nnNN', 'N', 'N', 'N', 'inN', 'ninn', 'ninN', 'un', 'u', 'iiun', 'u', 'un', 'uin', 'uuu', 'inn', 'inin', 'nn', 'nn'];
+const bytes = new DataView(new ArrayBuffer(8));
+function value(hex, kind) {
+  bytes.setBigUint64(0, BigInt(`0x${hex}`), true);
+  return kind === 'i' ? bytes.getBigInt64(0, true) : kind === 'u' ? bytes.getBigUint64(0, true) : bytes.getFloat64(0, true);
+}
+function argumentsFor(f, slots) {
+  let cursor = 0;
+  return [...formats[f]].map((kind, index) => {
+    if (kind === kind.toLowerCase()) return value(slots[cursor++], kind);
+    let count = slots.length - cursor;
+    if (f === 7 && index === 3) count -= value(slots[1], 'n');
+    if (f === 9 && index === 2) count = value(slots[1], 'n');
+    return Array.from({ length: count }, () => value(slots[cursor++], kind.toLowerCase()));
+  });
+}
+let count = 0;
+let end;
+let differences = 0;
+const seen = new Set();
+const split = s => s === '-' ? [] : s.split(',');
+function mismatch(label, actual, expected) {
+  try { assert.deepEqual(actual, expected); }
+  catch {
+    if (differences++ < 20) console.error(`${label}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+  }
+}
+for (const line of text.trimEnd().split('\n')) {
+  assert.equal(end, undefined, 'END must be last');
+  if (line.startsWith('S\t')) continue;
+  if (line.startsWith('END ')) { end = Number(line.slice(4)); continue; }
+  const [tag, precision, number, label, input, output, status, field, ...extra] = line.split('\t');
+  assert.equal(tag, 'R');
+  assert.equal(extra.length, 0);
+  assert.ok(precision === 'f32' || precision === 'f64');
+  const f = Number(number);
+  assert.ok(Number.isInteger(f) && f >= 0 && f < m.functionNames.length);
+  for (const slot of [...split(input), ...split(output)]) assert.match(slot, /^[0-9a-f]{16}$/);
+  let actualStatus = 0;
+  let actualField = '-';
+  try { m[precision].call(m.functionNames[f], argumentsFor(f, split(input))); }
+  catch (error) {
+    if (!(error instanceof ExpmathError)) throw error;
+    actualStatus = error.status;
+    actualField = error.input || '-';
+  }
+  const view = new DataView(e.memory.buffer);
+  const actual = Array.from({ length: Number(e.rm_expmath_wasm_result_len()) }, (_, i) =>
+    view.getBigUint64(Number(e.rm_expmath_wasm_result_ptr()) + 8 * i, true).toString(16).padStart(16, '0'));
+  mismatch(label, [actualStatus, actualField, actual], [Number(status), field, split(output)]);
+  count++;
+  seen.add(f);
+}
+assert.equal(count, end, 'row count must equal END');
+assert.ok(count > 0);
+assert.equal(seen.size, m.functionNames.length, 'each function number must have a line');
+for (const precision of ['f64', 'f32']) {
+  const p = m[precision];
+  assert.deepEqual(p.bestRational(0.5, 10), p.call('best_rational', [0.5, 10]));
+  assert.deepEqual(p.pell(2n), p.call('pell', [2n]));
+  assert.deepEqual(p.cfTerms(1.5, 4), p.call('cf_terms', [1.5, 4]));
+}
+assert.equal(differences, 0, `${differences} fixture differences`);
+console.log(`wasm replay: ${count} fixture rows with equal bits`);

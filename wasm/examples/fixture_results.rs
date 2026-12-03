@@ -130,6 +130,7 @@ fn replay() -> Result<(), String> {
             };
             // The unchanged ABI has no constants and fixes these output buffer lengths.
             let skip = matches!(function, "constant" | "constant_dd")
+                || case == "huge_cols"
                 || (function == "convergents" && matches!(error.as_str(), "InvalidInput:p" | "InvalidInput:q"))
                 || (function == "pslq" && case == "short_rel")
                 || (function == "identify_linear" && error == "InvalidInput:coeffs")
