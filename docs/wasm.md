@@ -186,6 +186,11 @@ The gate compares its output with this block:
 
 <!-- expected output of wasm/js/example.mjs -->
 ```text
+cf: 2 false 2 1
+rational: 1/2
+pell: 3 2
+pade: 1.6666666666666667
+error: 257 invalid_input n: must not be a perfect square
 ```
 
 ## Tests and proof of equal bits
