@@ -16,6 +16,7 @@ import ricemath_expmath as rm
 class Layout:
     """Runner slot kinds, Python argument builder, and ordered result buffers."""
 
+    c_positions: tuple[int, ...]
     inputs: str
     prepare: Callable
     scalars: str = ""
@@ -23,58 +24,80 @@ class Layout:
 
 
 # d: f64 number (including sizes); q/Q: signed/unsigned integer bit container.
+# C positions map logical Rust arguments to C parameters, counting lengths.
 # A final input kind repeats over the remaining slots. Buffer indices refer to
 # the Python signature; output scalar kinds precede buffers in runner order.
 FUNCTIONS = {
-    "cf_terms": Layout("dd", lambda a: (a[0], [0] * int(a[1])), "dd", ((1, "q"),)),
-    "convergents": Layout("q", lambda a: (a, [0] * len(a), [0] * len(a)), "", ((1, "q"), (2, "q"))),
-    "cf_value": Layout("q", lambda a: (a,), "d"),
-    "lll_reduce": Layout("dq", lambda a: (a[1:], int(a[0])), "d", ((0, "q"),)),
-    "hermite_normal_form": Layout("dq", lambda a: (a[1:], int(a[0])), "d", ((0, "q"),)),
+    "cf_terms": Layout((0, 1), "dd", lambda a: (a[0], [0] * int(a[1])), "dd", ((1, "q"),)),
+    "convergents": Layout(
+        (0, 2, 4), "q", lambda a: (a, [0] * len(a), [0] * len(a)), "", ((1, "q"), (2, "q"))
+    ),
+    "cf_value": Layout((0,), "q", lambda a: (a,), "d"),
+    "lll_reduce": Layout((0, 2), "dq", lambda a: (a[1:], int(a[0])), "d", ((0, "q"),)),
+    "hermite_normal_form": Layout((0, 2), "dq", lambda a: (a[1:], int(a[0])), "d", ((0, "q"),)),
     "smith_normal_form": Layout(
-        "ddq", lambda a: (a[2:], int(a[0]), [0] * int(a[1])), "d", ((2, "q"), (0, "q"))
+        (0, 2, 3), "ddq", lambda a: (a[2:], int(a[0]), [0] * int(a[1])), "d", ((2, "q"), (0, "q"))
     ),
     "integer_kernel": Layout(
-        "ddq", lambda a: (a[2:], int(a[0]), [0] * int(a[1])), "d", ((2, "q"),)
+        (0, 2, 3), "ddq", lambda a: (a[2:], int(a[0]), [0] * int(a[1])), "d", ((2, "q"),)
     ),
     "solve_integer": Layout(
+        (0, 2, 3, 5),
         "dddq",
         lambda a: (a[3 : len(a) - int(a[1])], int(a[0]), a[len(a) - int(a[1]) :], [0] * int(a[2])),
         "",
         ((3, "q"),),
     ),
     "pade": Layout(
+        (0, 2, 4, 6),
         "d",
         lambda a: (a[3:], [0.0] * int(a[0]), [0.0] * int(a[1]), [0.0] * int(a[2])),
         "",
         ((1, "d"), (2, "d")),
     ),
     "pade_eval": Layout(
-        "d", lambda a: itemgetter(slice(2, 2 + int(a[1])), slice(2 + int(a[1]), None), 0)(a), "d"
+        (0, 2, 4),
+        "d",
+        lambda a: itemgetter(slice(2, 2 + int(a[1])), slice(2 + int(a[1]), None), 0)(a),
+        "d",
     ),
-    "series_reciprocal": Layout("d", lambda a: (a, [0.0] * len(a)), "", ((1, "d"),)),
-    "series_exp": Layout("d", lambda a: (a, [0.0] * len(a)), "", ((1, "d"),)),
-    "series_log": Layout("d", lambda a: (a, [0.0] * len(a)), "", ((1, "d"),)),
-    "pslq": Layout("qdd", lambda a: (a[2:], a[0], int(a[1]), [0] * (len(a) - 2)), "d", ((3, "q"),)),
+    "series_reciprocal": Layout((0, 2), "d", lambda a: (a, [0.0] * len(a)), "", ((1, "d"),)),
+    "series_exp": Layout((0, 2), "d", lambda a: (a, [0.0] * len(a)), "", ((1, "d"),)),
+    "series_log": Layout((0, 2), "d", lambda a: (a, [0.0] * len(a)), "", ((1, "d"),)),
+    "pslq": Layout(
+        (0, 2, 3, 4),
+        "qdd",
+        lambda a: (a[2:], a[0], int(a[1]), [0] * (len(a) - 2)),
+        "d",
+        ((3, "q"),),
+    ),
     "find_poly": Layout(
-        "dqdd", lambda a: (a[0], a[1], int(a[2]), [0] * int(a[3])), "", ((3, "q"),)
+        (0, 1, 2, 3), "dqdd", lambda a: (a[0], a[1], int(a[2]), [0] * int(a[3])), "", ((3, "q"),)
     ),
     "identify_linear": Layout(
-        "dqdd", lambda a: (a[0], a[3:], a[1], int(a[2]), [0] * (len(a) - 2)), "", ((4, "q"),)
+        (0, 1, 3, 4, 5),
+        "dqdd",
+        lambda a: (a[0], a[3:], a[1], int(a[2]), [0] * (len(a) - 2)),
+        "",
+        ((4, "q"),),
     ),
-    "sqrt_cf": Layout("Qd", lambda a: (a[0], [0] * int(a[1])), "Qd", ((1, "Q"),)),
-    "pell": Layout("Q", tuple, "QQ"),
+    "sqrt_cf": Layout((0, 1), "Qd", lambda a: (a[0], [0] * int(a[1])), "Qd", ((1, "Q"),)),
+    "pell": Layout((0,), "Q", tuple, "QQ"),
     "quadratic_cf": Layout(
-        "qqQd", lambda a: (a[0], a[1], a[2], [0] * int(a[3])), "dd", ((3, "q"),)
+        (0, 1, 2, 3), "qqQd", lambda a: (a[0], a[1], a[2], [0] * int(a[3])), "dd", ((3, "q"),)
     ),
-    "pell_negative": Layout("Q", tuple, "QQ"),
-    "pell_nth": Layout("Qd", lambda a: (a[0], int(a[1])), "QQ"),
-    "pell_general": Layout("Qqd", lambda a: (a[0], a[1], [(0, 0)] * int(a[2])), "d", ((2, "Q"),)),
-    "pell_general_next": Layout("Q", tuple, "QQ"),
-    "farey_neighbors": Layout("qdd", lambda a: (a[0], int(a[1]), int(a[2])), "qdqd"),
-    "simplest_between": Layout("qdqd", lambda a: (a[0], int(a[1]), a[2], int(a[3])), "qd"),
-    "best_rational": Layout("dd", lambda a: (a[0], int(a[1])), "qd"),
-    "rational_within": Layout("dd", tuple, "qd"),
+    "pell_negative": Layout((0,), "Q", tuple, "QQ"),
+    "pell_nth": Layout((0, 1), "Qd", lambda a: (a[0], int(a[1])), "QQ"),
+    "pell_general": Layout(
+        (0, 1, 2), "Qqd", lambda a: (a[0], a[1], [(0, 0)] * int(a[2])), "d", ((2, "Q"),)
+    ),
+    "pell_general_next": Layout((0, 1, 2), "Q", tuple, "QQ"),
+    "farey_neighbors": Layout((0, 1, 2), "qdd", lambda a: (a[0], int(a[1]), int(a[2])), "qdqd"),
+    "simplest_between": Layout(
+        (0, 1, 2, 3), "qdqd", lambda a: (a[0], int(a[1]), a[2], int(a[3])), "qd"
+    ),
+    "best_rational": Layout((0, 1), "dd", lambda a: (a[0], int(a[1])), "qd"),
+    "rational_within": Layout((0, 1), "dd", tuple, "qd"),
 }
 
 
@@ -137,6 +160,15 @@ def bits(value: float, kind: str) -> str:
     return struct.pack("<" + kind, value if kind == "d" else int(value))[::-1].hex()
 
 
+def expected_status(row: Row) -> int:
+    """Translate a logical Rust argument position to the documented C position."""
+    if row.status < 256:
+        return row.status
+    layout = tuple(FUNCTIONS.values())[row.number]
+    position = (row.status >> 8) - 1
+    return (row.status & 255) + 256 * (layout.c_positions[position] + 1)
+
+
 def compare_call(row: Row) -> None:
     """Call the public wrapper and compare status, detail field and every bit."""
     assert 0 <= row.number < len(FUNCTIONS), f"unmapped function number {row.number}"
@@ -154,7 +186,16 @@ def compare_call(row: Row) -> None:
         result = function(*args)
     except rm.ExpmathError as error:
         status, field = error.status, error.name or "-"
-    assert (status, field) == (row.status, row.field)
+        kind = row.status & 255
+        assert error.kind == kind
+        assert error.kind_name == {1: "invalid_input", 2: "no_value"}[kind]
+        assert error.position == ((expected_status(row) >> 8) - 1 if kind == 1 else None)
+        assert error.reason, "error detail must include a reason"
+        assert all(
+            getattr(error, name) is None
+            for name in ("expected", "found", "index", "expected_value", "found_value")
+        ), "core error detail numeric fields must remain unset"
+    assert (status, field) == (expected_status(row), row.field)
     if status:
         assert not row.outputs, "an error must have no result slots"
     else:
@@ -198,3 +239,29 @@ def test_results_variable_required(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("RICEMATH_EXPMATH_RESULTS", raising=False)
     with pytest.raises(AssertionError, match="RICEMATH_EXPMATH_RESULTS"):
         read_rows()
+
+
+@pytest.mark.parametrize(
+    ("name", "logical_position", "c_position"),
+    [
+        ("convergents", 2, 4),
+        ("pade", 3, 6),
+        ("pade_eval", 2, 4),
+        ("pslq", 1, 2),
+        ("identify_linear", 4, 5),
+        ("solve_integer", 3, 5),
+        ("cf_terms", 1, 1),
+    ],
+)
+def test_c_argument_positions(name: str, logical_position: int, c_position: int) -> None:
+    """Given logical argument positions, when translated, then C lengths count."""
+    row = Row(
+        "f64", tuple(FUNCTIONS).index(name), "position", (), (), 257 + 256 * logical_position, "-"
+    )
+    assert expected_status(row) == 257 + 256 * c_position
+
+
+@pytest.mark.parametrize("status", [0, 2])
+def test_positionless_status_unchanged(status: int) -> None:
+    """Given success or no value, when translated, then no position is added."""
+    assert expected_status(Row("f64", 0, "status", (), (), status, "-")) == status
