@@ -12,8 +12,6 @@ from ricemath_expmath._functions import PART2
 from ricemath_expmath._native import LIB, Detail
 from test_part1 import decode
 
-NAMES = list(PART2)
-
 
 def cases() -> list[list[str]]:
     """Select two distinct successful inputs per function from the Rust run."""
@@ -54,18 +52,16 @@ def prepare(name: str, raw: str) -> tuple:
 
 def flatten(value: object) -> list:
     """Flatten nested output pairs while preserving every integer bit."""
-    return (
-        [item for v in value for item in flatten(v)]
-        if isinstance(value, (tuple, list))
-        else [value]
-    )
+    if isinstance(value, (tuple, list)):
+        return [item for v in value for item in flatten(v)]
+    return [value]
 
 
 @pytest.mark.parametrize("row", cases())
 def test_core_bits(row: list[str]) -> None:
     """Given two valid inputs, both precision names return exact Rust core bits."""
     _, precision, number, _, raw, expected, *_ = row
-    name = NAMES[int(number) - 14]
+    name = list(PART2)[int(number) - 14]
     args = prepare(name, raw)
     result = getattr(rm, name + ("_f32" if precision == "f32" else ""))(*args)
     values = [] if result is None else flatten(result)
@@ -117,12 +113,10 @@ def test_error_detail(name: str, args: tuple, suffix: str) -> None:
         getattr(rm, name + suffix)(*args)
     code, detail = calls.pop()
     error = caught.value
-    assert (error.status, error.name, error.reason, error.position) == (
-        code,
-        detail.field.decode(),
-        detail.reason.decode(),
-        (code >> 8) - 1,
-    )
+    assert error.status == code
+    assert error.name == detail.field.decode()
+    assert error.reason == detail.reason.decode()
+    assert error.position == (code >> 8) - 1
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
