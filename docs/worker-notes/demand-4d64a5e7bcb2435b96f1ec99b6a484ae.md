@@ -23,3 +23,5 @@ Gate documentation and thumbv7em-none-eabihf build passed; Go build/vet checks a
 Go validation remains active with no reported failure. Test and production sources are fixed; awaiting the gate's final result before handoff.
 Go build/vet and formatting checks passed; staticcheck and golangci-lint are running. No gate failure has been reported.
 The gate stopped because staticcheck tried writing its default cache on a read-only filesystem. Rerunning the unchanged gate with XDG, Go, and golangci-lint caches under target/ fixes this environment restriction without changing project files.
+Gate rerun is active with writable target-local caches. The test code and mutation findings remain unchanged; waiting for full gate completion.
+The cache-adjusted gate rerun passed lint and is repeating the standard/no_std suites from cached builds. All reported tests remain green.
