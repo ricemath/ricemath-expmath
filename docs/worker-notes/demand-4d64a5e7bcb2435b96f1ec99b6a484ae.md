@@ -35,3 +35,4 @@ Awaiting the Go static-analysis stage; the writable-cache rerun has not reported
 Go static analysis completed with zero issues. Race tests and benchmarks are now active; the cache restriction is resolved.
 Race-enabled Go validation is still compiling/running with its fresh cache and has reported no failure. Waiting for the configured gate rather than skipping language checks.
 The Go race stage continues without error output. Authoring is complete and no further file changes are planned beyond recording the final gate outcome.
+The configured gate continues through the remaining binding checks; no new source changes are needed. Awaiting its final status.
