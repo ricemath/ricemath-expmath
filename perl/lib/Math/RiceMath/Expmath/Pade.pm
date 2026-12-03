@@ -153,7 +153,9 @@ Math::RiceMath::Expmath::Pade - Pade approximants and truncated series
 The five functions documented in L<Math::RiceMath::Expmath> use increasing-power
 Taylor coefficients and caller-owned array references. They preserve the Rust
 operation order with double-precision arithmetic and throw structured errors.
-No runtime dependencies outside the Perl core are needed.
+F32 fixture inputs are evaluated as doubles; f32-only overflow does not throw
+unless the double result is also nonfinite. No runtime dependencies outside
+the Perl core are needed.
 
 =head1 LICENSE
 

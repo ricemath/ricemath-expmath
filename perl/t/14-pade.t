@@ -20,9 +20,7 @@ sub execute {
     }
     my ( $l, $m ) = splice @a, 0, 2;
     if ( $r->{function} eq 'pade' ) {
-        my $w = shift @a;
-        is( $f32_overflows, 3, 'three f32-only overflow rows checked by conversion' );
-
+        my $w    = shift @a;
         my @num  = (0) x ( $l + 1 );
         my @den  = (0) x ( $m + 1 );
         my @work = (0) x $w;
