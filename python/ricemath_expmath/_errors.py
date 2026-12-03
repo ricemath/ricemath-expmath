@@ -23,25 +23,11 @@ class ExpmathError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-class InvalidInputError(ExpmathError, ValueError):
-    """A core argument is outside its domain."""
-
-
-class NoValueError(ExpmathError, ArithmeticError):
-    """The numerical method produced no value."""
-
-
-class NullPointerError(ExpmathError, ValueError):
-    """A required C pointer is null."""
-
-
-class PanicError(ExpmathError, ArithmeticError):
-    """The C boundary caught an internal panic."""
-
-
-class UnknownError(ExpmathError):
-    """An unrecognized C failure kind."""
-
+InvalidInputError = type("InvalidInputError", (ExpmathError, ValueError), {})
+NoValueError = type("NoValueError", (ExpmathError, ArithmeticError), {})
+NullPointerError = type("NullPointerError", (ExpmathError, ValueError), {})
+PanicError = type("PanicError", (ExpmathError, ArithmeticError), {})
+UnknownError = type("UnknownError", (ExpmathError,), {})
 
 ERRORS = (ExpmathError, InvalidInputError, NoValueError, NullPointerError, PanicError, UnknownError)
 
