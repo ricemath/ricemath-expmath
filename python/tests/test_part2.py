@@ -89,6 +89,7 @@ def test_core_bits(row: list[str]) -> None:
     count = len(values)
     if name in ("find_poly", "identify_linear", "sqrt_cf", "quadratic_cf", "pell_general"):
         values += flatten(args[-1])
+    assert all(type(value) is int for value in values)
     expected_bits = expected.split(",")
     assert len(values) == len(expected_bits)
     for j, (actual, bits) in enumerate(zip(values, expected_bits, strict=True)):
@@ -112,7 +113,6 @@ def test_core_bits(row: list[str]) -> None:
                 else "Q"
             )
             assert actual == decode(bits, kind)[0]
-            assert type(actual) is int
         else:
             # f32 uses struct.pack("<f", v); the runner widens float slots to f64.
             fmt = "<f" if precision == "f32" else "<d"
