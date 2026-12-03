@@ -62,7 +62,7 @@ FIXED = {
     "error_kind_name": (ct.c_char_p, [ct.c_int32]),
     "version": (ct.c_char_p, []),
 }
-TYPES = dict(
+TYPES: dict[str, type] = dict(
     zip(
         ("i32", "i64", "u32", "u64", "size"),
         (ct.c_int32, ct.c_int64, ct.c_uint32, ct.c_uint64, ct.c_size_t),
