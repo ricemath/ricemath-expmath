@@ -23,6 +23,8 @@ static void check(int passed, const char *name)
 #define FLOAT_CHECKS(suffix, type, pi_value) \
 static void check_float##suffix(void) \
 { \
+    type series_out[2] = {0}; \
+    const type exp_series[2] = {0, 1}; \
     type value = 0; \
     const type series[2] = {1, 1}; \
     const type relation[2] = {3, 4}; \
@@ -51,6 +53,12 @@ static void check_float##suffix(void) \
     CHECK(num[0] == 1 && den[0] == 1 && den[1] == -1); \
     CODE(rm_expmath_pade_eval##suffix(num, 1, den, 2, (type)0.5, &value, NULL), 0); \
     CHECK(value == 2); \
+    CODE(rm_expmath_series_reciprocal##suffix(series, 2, series_out, 2, NULL), 0); \
+    CHECK(series_out[0] == 1 && series_out[1] == -1); \
+    CODE(rm_expmath_series_exp##suffix(exp_series, 2, series_out, 2, NULL), 0); \
+    CHECK(series_out[0] == 1 && series_out[1] == 1); \
+    CODE(rm_expmath_series_log##suffix(series, 2, series_out, 2, NULL), 0); \
+    CHECK(series_out[0] == 0 && series_out[1] == 1); \
     CODE(rm_expmath_pslq##suffix(relation, 2, 100, 200, rel, 2, &iterations, NULL), 0); \
     CHECK(rel[0] == 4 && rel[1] == -3); \
     CODE(rm_expmath_find_poly##suffix((type)0.75, 100, 1000, rel, 2, NULL), 0); \
