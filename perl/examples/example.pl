@@ -7,7 +7,7 @@ use Math::RiceMath::Expmath qw(best_rational pell sqrt_cf cf_value pade_eval);
 my ( $p, $q ) = best_rational( 0.75, 100 );
 say "best_rational(0.75, 100) = $p/$q";
 
-my @terms;
+my @terms = (0) x 4;
 my ( $root, $period ) = sqrt_cf( 23, \@terms );
 say "sqrt_cf(23) root=$root period=$period terms=@terms";
 

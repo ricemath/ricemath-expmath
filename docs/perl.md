@@ -25,7 +25,9 @@ use Math::RiceMath::Expmath qw(best_rational pell);
 
 ## API
 
-Output arrays are array references that the function writes into. A function that returns a list returns it in list context.
+Output arrays are array references with slots allocated by the caller; functions write into those slots.
+For example, `my @terms = (0) x 4` provides four slots for `sqrt_cf`.
+A function that returns a list returns it in list context.
 
 | Function | Arguments | Result |
 | --- | --- | --- |
@@ -48,10 +50,10 @@ Output arrays are array references that the function writes into. A function tha
 | `sqrt_cf` | n, terms | `(root, period)` |
 | `pell` | n | `(x, y)` |
 | `pell_negative` | n | `(x, y)` |
-| `quadratic_cf` | see the module POD | see the module POD |
-| `pell_nth` | see the module POD | see the module POD |
-| `pell_general` | see the module POD | see the module POD |
-| `pell_general_next` | see the module POD | see the module POD |
+| `quadratic_cf` | p, q, d, terms | `(preperiod, period)`; fills terms |
+| `pell_nth` | n, k | `(x, y)` as decimal strings |
+| `pell_general` | n, c, out | solution count; fills out with `[x, y]` pairs |
+| `pell_general_next` | n, x, y | next `(x, y)` as decimal strings |
 | `farey_neighbors` | p, q, n | `(lp, lq, rp, rq)` |
 | `simplest_between` | p1, q1, p2, q2 | `(p, q)` |
 | `best_rational` | x, max_den | `(p, q)` |
@@ -85,7 +87,7 @@ use Math::RiceMath::Expmath qw(best_rational pell sqrt_cf cf_value pade_eval);
 my ( $p, $q ) = best_rational( 0.75, 100 );
 say "best_rational(0.75, 100) = $p/$q";
 
-my @terms;
+my @terms = (0) x 4;
 my ( $root, $period ) = sqrt_cf( 23, \@terms );
 say "sqrt_cf(23) root=$root period=$period terms=@terms";
 
