@@ -110,44 +110,34 @@ mod tests {
         }
         result
     }
-    // Independent C argument positions; length parameters account for the gaps.
-    fn parameters(function: &str) -> &'static [&'static str] {
-        match function {
-            "constant" => &["c", "out"],
-            "constant_dd" => &["c", "out_hi", "out_lo"],
-            "cf_terms" => &["x", "terms", "terms_len", "out_n", "out_complete"],
-            "convergents" => &["terms", "terms_len", "p", "p_len", "q", "q_len"],
-            "cf_value" => &["terms", "terms_len", "out"],
-            "best_rational" => &["x", "max_den", "out_p", "out_q"],
-            "rational_within" => &["x", "tol", "out_p", "out_q"],
-            "sqrt_cf" => &["n", "terms", "terms_len", "out_a0", "out_period"],
-            "pell" => &["n", "out_x", "out_y"],
-            "pade" => &[
-                "c", "c_len", "num", "num_len", "den", "den_len", "work", "work_len",
-            ],
-            "pade_eval" => &["num", "num_len", "den", "den_len", "x", "out"],
-            "pslq" => &[
-                "x",
-                "x_len",
-                "max_coeff",
-                "max_iter",
-                "rel",
-                "rel_len",
-                "out",
-            ],
-            "lll_reduce" => &["basis", "basis_len", "dim", "out"],
-            "find_poly" => &["x", "max_coeff", "max_iter", "coeffs", "coeffs_len"],
-            "identify_linear" => &[
-                "x",
-                "basis",
-                "basis_len",
-                "max_coeff",
-                "max_iter",
-                "coeffs",
-                "coeffs_len",
-            ],
-            _ => panic!("uncovered function"),
-        }
+    // Independent parameter names and explicit positions of permitted core errors.
+    macro_rules! error_table {
+        ($( $function:literal => $params:expr; $( $field:literal : $position:literal ),*; )*) => {
+            fn parameters(function: &str) -> &'static [&'static str] {
+                match function { $( $function => $params, )* _ => panic!("uncovered function") }
+            }
+            fn position(function: &str, field: &str) -> i32 {
+                match (function, field) { $( $( ($function, $field) => $position, )* )*
+                    _ => panic!("missing error position: {function} {field}"), }
+            }
+        };
+    }
+    error_table! {
+        "constant" => &["c", "out"];;
+        "constant_dd" => &["c", "out_hi", "out_lo"];;
+        "cf_terms" => &["x", "terms", "terms_len", "out_n", "out_complete"]; "x": 0, "terms": 1;
+        "convergents" => &["terms", "terms_len", "p", "p_len", "q", "q_len"]; "terms": 0, "p": 2, "q": 4;
+        "cf_value" => &["terms", "terms_len", "out"]; "terms": 0;
+        "best_rational" => &["x", "max_den", "out_p", "out_q"]; "x": 0, "max_den": 1;
+        "rational_within" => &["x", "tol", "out_p", "out_q"]; "x": 0, "tol": 1;
+        "sqrt_cf" => &["n", "terms", "terms_len", "out_a0", "out_period"];;
+        "pell" => &["n", "out_x", "out_y"]; "n": 0;
+        "pade" => &["c", "c_len", "num", "num_len", "den", "den_len", "work", "work_len"]; "c": 0, "num": 2, "den": 4, "work": 6;
+        "pade_eval" => &["num", "num_len", "den", "den_len", "x", "out"]; "num": 0, "den": 2, "x": 4;
+        "pslq" => &["x", "x_len", "max_coeff", "max_iter", "rel", "rel_len", "out"]; "x": 0, "max_coeff": 2, "rel": 4;
+        "lll_reduce" => &["basis", "basis_len", "dim", "out"]; "basis": 0, "dim": 2;
+        "find_poly" => &["x", "max_coeff", "max_iter", "coeffs", "coeffs_len"]; "x": 0, "max_coeff": 1, "coeffs": 3;
+        "identify_linear" => &["x", "basis", "basis_len", "max_coeff", "max_iter", "coeffs", "coeffs_len"]; "x": 0, "basis": 1, "max_coeff": 3, "coeffs": 5;
     }
     fn expected_code(function: &str, error: &Error) -> (i32, String) {
         let kind = match error {
@@ -157,36 +147,7 @@ mod tests {
         };
         match error {
             Error::InvalidInput { name, .. } => {
-                let position = match (function, *name) {
-                    (
-                        "cf_terms" | "best_rational" | "rational_within" | "identify_linear"
-                        | "find_poly" | "pslq",
-                        "x",
-                    )
-                    | ("convergents" | "cf_value", "terms")
-                    | ("pell", "n")
-                    | ("pade", "c")
-                    | ("pade_eval", "num")
-                    | ("lll_reduce", "basis") => 0,
-                    ("cf_terms", "terms")
-                    | ("best_rational", "max_den")
-                    | ("rational_within", "tol")
-                    | ("find_poly", "max_coeff")
-                    | ("identify_linear", "basis") => 1,
-                    ("convergents", "p")
-                    | ("pade", "num")
-                    | ("pade_eval", "den")
-                    | ("pslq", "max_coeff")
-                    | ("lll_reduce", "dim") => 2,
-                    ("find_poly", "coeffs") | ("identify_linear", "max_coeff") => 3,
-                    ("convergents", "q")
-                    | ("pade", "den")
-                    | ("pade_eval", "x")
-                    | ("pslq", "rel") => 4,
-                    ("identify_linear", "coeffs") => 5,
-                    ("pade", "work") => 6,
-                    _ => panic!("missing error position: {function} {name}"),
-                };
+                let position = position(function, name);
                 (kind + 256 * (position + 1), format!("InvalidInput:{name}"))
             }
             Error::NoValue { .. } => (kind, "NoValue".into()),
