@@ -21,7 +21,7 @@ def block(path: str, marker: str) -> str:
 
 def test_example_matches_document() -> None:
     """Given the example, when run, then its output equals the block of the document."""
-    environment = dict(os.environ, PYTHONPATH=str(ROOT / "python"), PYTHONDONTWRITEBYTECODE="1")
+    environment = os.environ | {"PYTHONPATH": str(ROOT / "python"), "PYTHONDONTWRITEBYTECODE": "1"}
     run = subprocess.run(
         [sys.executable, "python/examples/example.py"],
         cwd=ROOT,
@@ -46,5 +46,5 @@ def test_block_equals_c_block() -> None:
 def test_table_names_every_export() -> None:
     """Given the API table, when read, then it names every name of __all__."""
     text = (ROOT / "docs/python.md").read_text()
-    missing = [name for name in rm.__all__ if name not in text]
+    missing = [name for name in vars(rm)["__all__"] if name not in text]
     assert not missing, missing
