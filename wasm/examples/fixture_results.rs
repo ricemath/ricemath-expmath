@@ -25,22 +25,23 @@ fn number(s: &str) -> Result<f64, String> {
 }
 fn integer(s: &str) -> Result<f64, String> {
     let n: i128 = s.parse().map_err(|_| format!("not an integer: {s}"))?;
-    let bits = if n < 0 {
-        u64::from_ne_bytes(i64::try_from(n).map_err(|e| e.to_string())?.to_ne_bytes())
-    } else {
-        u64::try_from(n).map_err(|e| e.to_string())?
-    };
+    let bits = u64::try_from(n)
+        .or_else(|_| i64::try_from(n).map(|v| u64::from_ne_bytes(v.to_ne_bytes())))
+        .map_err(|e| e.to_string())?;
     Ok(f64::from_bits(bits))
 }
 fn encode(parts: &[&str], kinds: &str) -> Result<Vec<f64>, String> {
+    let kinds: Vec<_> = kinds.chars().collect();
     parts
         .iter()
-        .zip(
-            kinds
-                .chars()
-                .chain(core::iter::repeat(kinds.chars().last().unwrap_or('n'))),
-        )
-        .map(|(s, k)| if k == 'i' { integer(s) } else { number(s) })
+        .enumerate()
+        .map(|(j, s)| {
+            if kinds.get(j).or(kinds.last()) == Some(&'i') {
+                integer(s)
+            } else {
+                number(s)
+            }
+        })
         .collect()
 }
 fn size(n: usize) -> Result<f64, String> {
