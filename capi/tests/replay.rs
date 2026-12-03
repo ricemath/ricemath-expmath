@@ -4,7 +4,6 @@ mod tests {
     use core::{ffi::c_char, ptr};
     use ricemath_expmath::{Constant, Error, Float};
     use ricemath_expmath_capi::{self as c, RmExpmathErrorDetail as Detail};
-
     const FILES: [(&str, &str); 2] = [
         ("cases.tsv", include_str!("../../tests/fixtures/cases.tsv")),
         (
@@ -168,57 +167,33 @@ mod tests {
             reason: [c_char::from_ne_bytes([fill]); 128],
         }
     }
-    fn detail_bits(d: Detail) -> Vec<i128> {
-        let mut bits = vec![
-            i128::from(d.code),
-            i128::from(d.set),
-            i128::from(d.expected),
-            i128::from(d.found),
-            i128::from(d.index),
-            i128::from(d.expected_value.to_bits()),
-            i128::from(d.found_value.to_bits()),
-        ];
-        bits.extend(d.field.into_iter().chain(d.reason).map(i128::from));
-        bits
+    macro_rules! state {
+        ($( $field:ident: $ty:ty = $initial:expr; )*) => {
+            #[derive(Clone, Debug)]
+            struct State<T> { $( $field: $ty, )* }
+            impl<T: Float> State<T> {
+                fn new() -> Self { Self { $( $field: $initial, )* } }
+            }
+        };
     }
-    #[derive(Clone, Debug)]
-    struct State<T> {
-        a: Vec<T>,
-        b: Vec<T>,
-        w: Vec<T>,
-        input: Vec<T>,
-        p: Vec<i64>,
-        q: Vec<i64>,
-        terms: Vec<i64>,
-        unsigned: Vec<u64>,
-        out: T,
-        dd: [f64; 2],
-        n: usize,
-        complete: i32,
-        p_out: i64,
-        uv: [u64; 2],
-        count: u32,
+    state! {
+        a: Vec<T> = vec![];
+        b: Vec<T> = vec![];
+        w: Vec<T> = vec![];
+        input: Vec<T> = vec![];
+        p: Vec<i64> = vec![];
+        q: Vec<i64> = vec![];
+        terms: Vec<i64> = vec![];
+        unsigned: Vec<u64> = vec![];
+        out: T = T::from(91);
+        dd: [f64; 2] = [91.0; 2];
+        n: usize = 91;
+        complete: i32 = 91;
+        p_out: i64 = 91;
+        uv: [u64; 2] = [91; 2];
+        count: u32 = 91;
     }
     impl<T: Float> State<T> {
-        fn new() -> Self {
-            Self {
-                a: vec![],
-                b: vec![],
-                w: vec![],
-                input: vec![],
-                p: vec![],
-                q: vec![],
-                terms: vec![],
-                unsigned: vec![],
-                out: T::from(91),
-                dd: [91.0; 2],
-                n: 91,
-                complete: 91,
-                p_out: 91,
-                uv: [91; 2],
-                count: 91,
-            }
-        }
         fn bits(&self) -> Vec<i128> {
             let mut bits = vec![
                 i128::from(self.out.to_f64().to_bits()),
@@ -250,7 +225,8 @@ mod tests {
     struct Outcome {
         code: i32,
         bits: Vec<i128>,
-        detail: Vec<i128>,
+        detail: Detail,
+        detail_values: [u64; 2],
     }
     fn compare<T: Float>(
         case: &Case<'_>,
@@ -279,12 +255,17 @@ mod tests {
         let outcome = Outcome {
             code: call(&mut actual, &raw mut d),
             bits: actual.bits(),
-            detail: detail_bits(d),
+            detail: d,
+            detail_values: [d.expected_value.to_bits(), d.found_value.to_bits()],
         };
         let wanted = Outcome {
             code,
             bits: expected.bits(),
-            detail: detail_bits(expected_detail),
+            detail: expected_detail,
+            detail_values: [
+                expected_detail.expected_value.to_bits(),
+                expected_detail.found_value.to_bits(),
+            ],
         };
         let null_ok = code == 0 || {
             let mut fresh = start;
@@ -309,7 +290,7 @@ mod tests {
     macro_rules! row {
         ($t:ty, $which:ident, $case:ident, $alias:ident, $core:path, $wide:path, $narrow:path, $s:ident, $setup:block, $expr:expr, ($($arg:expr),*), $v:pat, $write:block) => {{
             use $core as $alias;
-            compare::<$t>($case, |$s| $setup, |$s| { let $v = $expr; $write; Ok(()) }, |$s, d| {
+            compare::<$t>($case, |$s| { let _ = &$s; $setup }, |$s| { let $v = $expr; $write; Ok(()) }, |$s, d| {
                 // SAFETY: live, aligned, disjoint owned buffers and scalars; empty vectors are non-null.
                 unsafe { select!($which, $wide, $narrow)($($arg),*, d) }
             })
@@ -337,7 +318,7 @@ mod tests {
  "rational_within" => ricemath_expmath::rational::rational_within, c::rm_expmath_rational_within, c::rm_expmath_rational_within_f32; s; {}; core_fn(case.arg::<$t>(0), case.arg::<$t>(1))?; ( case.arg::<$t>(0), case.arg::<$t>(1), &raw mut s.p_out, &raw mut s.count ); (p, q) => { s.p_out = p; s.count = q; };
  "sqrt_cf" => ricemath_expmath::quadratic::sqrt_cf, c::rm_expmath_sqrt_cf, c::rm_expmath_sqrt_cf; s; { s.unsigned = vec![91; case.size(1)]; }; core_fn(case.uint(0), &mut s.unsigned); ( case.uint(0), s.unsigned.as_mut_ptr(), s.unsigned.len(), &raw mut s.uv[0], &raw mut s.n ); (a, n) => { s.uv[0] = a; s.n = n; };
  "pell" => ricemath_expmath::quadratic::pell, c::rm_expmath_pell, c::rm_expmath_pell; s; {}; core_fn(case.uint(0))?; (case.uint(0), &raw mut s.uv[0], &raw mut s.uv[1]); (u, v) => { s.uv[0] = u; s.uv[1] = v; };
- "pade" => ricemath_expmath::pade::pade, c::rm_expmath_pade, c::rm_expmath_pade_f32; s; { s.input = case.floats(3, case.args.len()); s.a = vec![T::from(91); case.size(0) + 1]; s.b = vec![T::from(91); case.size(1) + 1]; s.w = vec![T::from(91); case.size(2)]; }; core_fn(&s.input, &mut s.a, &mut s.b, &mut s.w)?; ( s.input.as_ptr(), s.input.len(), s.a.as_mut_ptr(), s.a.len(), s.b.as_mut_ptr(), s.b.len(), s.w.as_mut_ptr(), s.w.len() ); () => {};
+ "pade" => ricemath_expmath::pade::pade, c::rm_expmath_pade, c::rm_expmath_pade_f32; s; { s.input = case.floats(3, case.args.len()); s.a = vec![<$t>::from(91_u16); case.size(0) + 1]; s.b = vec![<$t>::from(91_u16); case.size(1) + 1]; s.w = vec![<$t>::from(91_u16); case.size(2)]; }; core_fn(&s.input, &mut s.a, &mut s.b, &mut s.w)?; ( s.input.as_ptr(), s.input.len(), s.a.as_mut_ptr(), s.a.len(), s.b.as_mut_ptr(), s.b.len(), s.w.as_mut_ptr(), s.w.len() ); () => {};
  "pade_eval" => ricemath_expmath::pade::pade_eval, c::rm_expmath_pade_eval, c::rm_expmath_pade_eval_f32; s; { s.a = case.floats(2, 3 + case.size(0)); s.b = case.floats(3 + case.size(0), 4 + case.size(0) + case.size(1)); }; core_fn(&s.a, &s.b, case.arg::<$t>(4 + case.size(0) + case.size(1)))?; ( s.a.as_ptr(), s.a.len(), s.b.as_ptr(), s.b.len(), case.arg::<$t>(4 + case.size(0) + case.size(1)), &raw mut s.out ); v => { s.out = v; };
  "pslq" => ricemath_expmath::pslq::pslq, c::rm_expmath_pslq, c::rm_expmath_pslq_f32; s; { s.input = case.floats(2, case.args.len()); s.p = vec![91; s.input.len() - usize::from(case.label == "short_rel")]; }; core_fn(&s.input, case.int(0), case.iterations(), &mut s.p)?; ( s.input.as_ptr(), s.input.len(), case.int(0), case.iterations(), s.p.as_mut_ptr(), s.p.len(), &raw mut s.count ); v => { s.count = v; };
  "lll_reduce" => ricemath_expmath::lll::lll_reduce, c::rm_expmath_lll_reduce, c::rm_expmath_lll_reduce; s; { s.p = case.ints(1); }; core_fn(&mut s.p, case.size(0))?; (s.p.as_mut_ptr(), s.p.len(), case.size(0), &raw mut s.count); v => { s.count = v; };
@@ -348,7 +329,6 @@ mod tests {
     }
     call_table!(run64, f64, wide);
     call_table!(run32, f32, narrow);
-
     #[test]
     fn replay() {
         let mut failures = Vec::new();
