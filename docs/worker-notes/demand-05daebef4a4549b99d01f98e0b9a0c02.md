@@ -10,3 +10,4 @@ Workspace test compilation is still running with no new diagnostics. Continuing 
 Workspace, C API, WebAssembly and documentation tests passed; validation report matches. The full gate is now running no_std host tests.
 Rust no_std tests, documentation and microcontroller build passed. Go staticcheck hit a read-only external cache; rerunning with XDG_CACHE_HOME under target/ and the complete toolchain.
 The rerun with a writable cache has repeated all Rust checks successfully and is continuing toward the language-binding steps.
+Go staticcheck and golangci-lint now pass with the writable cache (0 issues). The gate is running race tests and benchmarks.
