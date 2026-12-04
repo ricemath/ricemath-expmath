@@ -1,9 +1,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <windows.h>
 #include "xll_abi.h"
 #include "ricemath_expmath.h"
 

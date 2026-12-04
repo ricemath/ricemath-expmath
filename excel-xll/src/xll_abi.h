@@ -1,9 +1,9 @@
 #ifndef EXPMATH_XLL_ABI_H
 #define EXPMATH_XLL_ABI_H
 /* Own interoperability declarations; only 64-bit Windows is supported. */
-#include <windows.h>
-#include <stddef.h>
-#include <stdint.h>
+#include <windows.h> // IWYU pragma: export
+#include <stddef.h> // IWYU pragma: export
+#include <stdint.h> // IWYU pragma: export
 typedef uint16_t XCHAR;
 typedef struct XLOPER12 XLOPER12;
 struct XLOPER12 {
