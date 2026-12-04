@@ -3,9 +3,9 @@ function out = cf_value(terms)
 %   out = ricemath.expmath.cf_value(terms)
 %
 %   Inputs:
-%     terms  int64, unitless integer (real vector or scalar; lengths count entries)
+%     terms  int64, unitless integer (real vector or scalar)
 %   Outputs:
-%     out  array of the input shape, class of the C output
+%     out  class of the C output; buffers are column vectors
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

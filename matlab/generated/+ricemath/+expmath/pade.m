@@ -3,9 +3,9 @@ function result = pade(c, num_len, den_len)
 %   result = ricemath.expmath.pade(c, num_len, den_len)
 %
 %   Inputs:
-%     c  double, unitless real (real vector or scalar; lengths count entries)
-%     num_len  uint64, unitless integer (real vector or scalar; lengths count entries)
-%     den_len  uint64, unitless integer (real vector or scalar; lengths count entries)
+%     c  double, unitless real (real vector or scalar)
+%     num_len  uint64, unitless integer (real vector or scalar)
+%     den_len  uint64, unitless integer (real vector or scalar)
 %   Outputs:
 %     result  struct with fields num, den
 %   Errors:

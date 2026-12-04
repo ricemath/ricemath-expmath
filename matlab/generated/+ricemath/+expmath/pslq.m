@@ -3,9 +3,9 @@ function result = pslq(x, max_coeff, max_iter)
 %   result = ricemath.expmath.pslq(x, max_coeff, max_iter)
 %
 %   Inputs:
-%     x  double, unitless real (real vector or scalar; lengths count entries)
-%     max_coeff  int64, unitless integer (real vector or scalar; lengths count entries)
-%     max_iter  uint32, unitless integer (real vector or scalar; lengths count entries)
+%     x  double, unitless real (real vector or scalar)
+%     max_coeff  int64, unitless integer (real vector or scalar)
+%     max_iter  uint32, unitless integer (real vector or scalar)
 %   Outputs:
 %     result  struct with fields rel, out
 %   Errors:

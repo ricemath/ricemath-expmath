@@ -3,9 +3,9 @@ function result = quadratic_cf(p, q, d)
 %   result = ricemath.expmath.quadratic_cf(p, q, d)
 %
 %   Inputs:
-%     p  int64, unitless integer (real vector or scalar; lengths count entries)
-%     q  int64, unitless integer (real vector or scalar; lengths count entries)
-%     d  uint64, unitless integer (real vector or scalar; lengths count entries)
+%     p  int64, unitless integer (real vector or scalar)
+%     q  int64, unitless integer (real vector or scalar)
+%     d  uint64, unitless integer (real vector or scalar)
 %   Outputs:
 %     result  struct with fields terms, out_k, out_period
 %   Errors:

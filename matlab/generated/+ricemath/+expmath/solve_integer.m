@@ -3,11 +3,11 @@ function x = solve_integer(a, cols, b)
 %   x = ricemath.expmath.solve_integer(a, cols, b)
 %
 %   Inputs:
-%     a  int64, unitless integer (real vector or scalar; lengths count entries)
-%     cols  uint64, unitless integer (real vector or scalar; lengths count entries)
-%     b  int64, unitless integer (real vector or scalar; lengths count entries)
+%     a  int64, unitless integer (real vector or scalar)
+%     cols  uint64, unitless integer (real vector or scalar)
+%     b  int64, unitless integer (real vector or scalar)
 %   Outputs:
-%     x  array of the input shape, class of the C output
+%     x  class of the C output; buffers are column vectors
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

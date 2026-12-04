@@ -3,7 +3,7 @@ function result = sqrt_cf(n)
 %   result = ricemath.expmath.sqrt_cf(n)
 %
 %   Inputs:
-%     n  uint64, unitless integer (real vector or scalar; lengths count entries)
+%     n  uint64, unitless integer (real vector or scalar)
 %   Outputs:
 %     result  struct with fields terms, out_a0, out_period
 %   Errors:
