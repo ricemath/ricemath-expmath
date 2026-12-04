@@ -21,3 +21,5 @@ The gate passed Perl syntax and pod checks using unmodified files, and is contin
 Perl critic and formatting checks passed; Perl test files are passing as the suite progresses. Continuing the full gate without disabling checks.
 All 4,080 Perl tests passed; WebAssembly replay matched 3,887 rows and all 146 Python tests passed. MATLAB lint passed and the MEX checks are running.
 MATLAB and Octave checks passed, including fixture replay with zero differences. The gate is now running Excel checks before the final XLL group.
+All 20 Excel tests and the add-in build passed. Windows Rust static-library compilation passed; XLL compilation and lint are running.
+XLL cross-compilation passed. The gate is completing XLL clang-tidy/cppcheck before its final Wine harness.
