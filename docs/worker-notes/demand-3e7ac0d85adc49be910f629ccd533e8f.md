@@ -5,3 +5,4 @@ Reproduced all six findings with direct tsc input; the project config resolves o
 Direct strict TypeScript checking now passes all six sites; configured tsc, Node syntax, clippy, fixture integrity, and lint baseline checks pass. The full gate is running through language replay tests.
 Rust workspace tests, C replay tests, no_std tests, documentation, and microcontroller build pass. Public declaration files and arithmetic remain unchanged; waiting for the remaining Go, Perl, WebAssembly, and Python gate steps.
 The gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerunning unchanged gate with tool cache environment variables pointing into target/.
+Workspace-local cache overrides resolved the sandbox failure. Go staticcheck/golangci-lint report zero issues, and Go race tests pass; gate continues through cross builds and remaining binding checks.
