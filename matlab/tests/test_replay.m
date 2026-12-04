@@ -88,8 +88,8 @@ function bits = hex_bits(parts)
     end
     digits = double(char(parts));
     digits = digits - 48 - 39 * (digits >= 97);
-    high = digits(:, 1:8) * (16 .^ (7:-1:0))';
-    low = digits(:, 9:16) * (16 .^ (7:-1:0))';
+    high = digits(:, 1:8) * (16.^(7:-1:0))';
+    low = digits(:, 9:16) * (16.^(7:-1:0))';
     bits = reshape(bitor(bitshift(uint64(high), 32), uint64(low)), 1, []);
 end
 
@@ -130,7 +130,10 @@ function args = arguments_for(f, raw, use_single)
             values = bits;
         else
             values = typecast(bits, 'double');
-            if use_single
+            float_arg = (any(f == [0, 14, 15, 25]) && j == 1) || f == 26 || ...
+                        (f == 8 && j == 4) || (f == 9 && j ~= 2) || ...
+                        any(f == [10, 11, 12]) || (f == 13 && j == 3) || (f == 15 && j == 4);
+            if use_single && float_arg
                 values = single(values);
             end
         end
@@ -207,7 +210,7 @@ function r = native_result(name, r, args)
             r = {double(r.out), r.diag, r.a};
         case 'integer_kernel'
             r = {double(r.out), [r.kernel; ...
-                 zeros(args{end}.kernel_len - numel(r.kernel), 1, 'int64')]};
+                                 zeros(args{end}.kernel_len - numel(r.kernel), 1, 'int64')]};
         case 'pslq'
             r = {double(r.out), r.rel};
         case 'sqrt_cf'
