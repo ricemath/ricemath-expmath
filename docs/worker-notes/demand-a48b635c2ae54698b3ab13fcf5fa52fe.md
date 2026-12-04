@@ -12,3 +12,4 @@ Updated build tests also pass; TypeScript checks all existing and new test modul
 Standard and no_std Rust tests and documentation checks passed; gate is progressing through language-port checks.
 Full gate stopped at Go staticcheck because its default cache is read-only. Retrying with XDG and golangci caches under target, without changing project configuration.
 Cache redirection cleared the filesystem blocker; the gate has reached Go static analysis again. All Excel source and test type checks remain clean.
+Go static analysis and race tests passed with writable caches; cross-platform builds are running. Excel implementation remains within the 400-line task limit, excluding generated metadata.
