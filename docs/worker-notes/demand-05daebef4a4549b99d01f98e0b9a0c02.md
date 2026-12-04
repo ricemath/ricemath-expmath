@@ -8,3 +8,4 @@ All 8 Rust lint-standard regression tests pass. The full gate now passes formatt
 The full gate passed C, JavaScript, Python and shell lint; workspace test binaries are compiling. No prerequisite skip or fallback was introduced.
 Workspace test compilation is still running with no new diagnostics. Continuing the full gate using the complete installed 1.100.1 toolchain.
 Workspace, C API, WebAssembly and documentation tests passed; validation report matches. The full gate is now running no_std host tests.
+Rust no_std tests, documentation and microcontroller build passed. Go staticcheck hit a read-only external cache; rerunning with XDG_CACHE_HOME under target/ and the complete toolchain.
