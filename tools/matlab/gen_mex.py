@@ -21,6 +21,7 @@ KINDS = {
     "int64_t": ("RMX_I64", "int64"),
     "uint32_t": ("RMX_U32", "uint32"),
     "uint64_t": ("RMX_U64", "uint64"),
+    "size_t": ("RMX_U64", "uint64"),
 }
 
 
@@ -60,6 +61,188 @@ def split(params: list) -> tuple | None:
     if any(t not in KINDS for t, _ in ins + outs):
         return None
     return ins, outs
+
+
+# Output lengths not inferable from inputs are explicit wrapper arguments.
+LENGTHS = {"cf_terms": ["terms_len"], "pade": ["num_len", "den_len"],
+           "find_poly": ["coeffs_len"], "series_reciprocal": ["out_len"],
+           "series_exp": ["out_len"], "series_log": ["out_len"]}
+INOUT = {"lll_reduce": "basis", "hermite_normal_form": "a", "smith_normal_form": "a"}
+GROW = {
+    "sqrt_cf": ("terms", "out_period"),
+    "quadratic_cf": ("terms", "out_k + out_period"),
+    "pell_general": ("out", "out_count"),
+}
+
+
+def slices(name: str, params: list) -> tuple:
+    """Return public inputs and outputs for a buffer function."""
+    buffers = {n for _, n, s, _ in params if s and any(q[1] == n + "_len" for q in params)}
+    ins = [(t, n) for t, n, s, c in params if c or n == INOUT.get(name)
+           or (not s and (t != "size_t" or n in ("cols", "dim")))]
+    ins += [("size_t", n) for n in LENGTHS.get(name, [])]
+    outs = [(t, n) for t, n, s, c in params if s and not c and n != "work"]
+    return ins, outs, buffers
+
+
+def slice_sizes(name: str, params: list) -> dict:
+    """Infer output and workspace lengths from the C buffer contracts."""
+    ins, _outs, buffers = slices(name, params)
+    names = {n: i for i, (_, n) in enumerate(ins)}
+    sizes = {n + "_len": f"mxGetNumberOfElements(args[{names[n]}])"
+             for n in buffers if n in names}
+    sizes.update({
+        "p_len": "terms_len", "q_len": "terms_len", "rel_len": "x_len",
+        "coeffs_len": "basis_len + 1", "work_len": "den_len ? (den_len - 1) * den_len : 0",
+        "diag_len": "cols ? (a_len / cols < cols ? a_len / cols : cols) : 0",
+        "kernel_len": "cols * cols",
+    })
+    sizes.update({n: f"rmx_length(args[{names[n]}])" for n in LENGTHS.get(name, [])})
+    if name == "solve_integer":
+        sizes["x_len"] = "cols"
+    if name in GROW:
+        sizes[GROW[name][0] + "_len"] = "0"
+    return sizes
+
+
+def slice_storage(name: str, params: list) -> list:
+    """Declare scalars, buffer lengths and scalar outputs in C parameter order."""
+    ins, _, buffers = slices(name, params)
+    names = {n: i for i, (_, n) in enumerate(ins)}
+    sizes = slice_sizes(name, params)
+    lines = [
+        f"    {t} {n} = *({t} *)rmx_data(args[{names[n]}], {KINDS[t][0]}, single, 1);"
+        for t, n, stars, _ in params
+        if (not stars and t != "size_t") or n in ("cols", "dim")
+    ]
+    # Declare lengths in pointer order so derived sizes refer to preceding lengths.
+    for t, n, stars, _ in params:
+        if t == "size_t" and not stars and n not in ("cols", "dim"):
+            lines.append(f"    size_t {n} = {sizes[n]};")
+    for t, n, stars, _ in params:
+        if stars and n not in buffers:
+            lines.append(f"    {t} {n} = 0;")
+    return lines
+
+
+def slice_buffers(name: str, params: list) -> list:
+    """Allocate distinct typed buffers, copying inputs that are mutated in place."""
+    ins, _, buffers = slices(name, params)
+    names = {n: i for i, (_, n) in enumerate(ins)}
+    lines = []
+    for t, n, _stars, _ in params:
+        if n in buffers:
+            length = f"2 * {n}_len" if name == "pell_general" else f"{n}_len"
+            if n in names:
+                lines.append(
+                    f"    mxArray *v_{n} = rmx_vector(args[{names[n]}], {KINDS[t][0]}, single);"
+                )
+            else:
+                lines.append(f"    mxArray *v_{n} = rmx_buffer({length}, {KINDS[t][0]}, single);")
+    return lines
+
+
+def slice_result(name: str, params: list) -> list:
+    """Pack scalar outputs and column vectors into the public result."""
+    _, outs, buffers = slices(name, params)
+    lines = []
+    if name == "cf_terms":
+        lines.append("    mxSetM(v_terms, (mwSize)out_n);")
+    if name == "integer_kernel":
+        lines.append("    mxSetM(v_kernel, (mwSize)(out * cols));")
+    for t, n in outs:
+        if n not in buffers:
+            ct = "uint64_t" if t == "size_t" else t
+            lines += [
+                f"    mxArray *v_{n} = rmx_buffer(1, {KINDS[t][0]}, single);",
+                f"    *({ct} *)mxGetData(v_{n}) = {n};",
+            ]
+    if len(outs) == 1:
+        return [*lines, f"    return v_{outs[0][1]};"]
+    fields = ", ".join(f'"{n}"' for _, n in outs)
+    lines += [
+        f"    const char *fields[] = {{{fields}}};",
+        f"    mxArray *result = mxCreateStructMatrix(1, 1, {len(outs)}, fields);",
+    ]
+    lines += [f"    mxSetFieldByNumber(result, 0, {i}, v_{n});" for i, (_, n) in enumerate(outs)]
+    return [*lines, "    return result;"]
+
+
+def slice_call(name: str, params: list, suffix: str) -> list:
+    """Generate a C call, probing and growing counted buffers once."""
+    _, outs, buffers = slices(name, params)
+    grow = GROW.get(name)
+    lines = slice_storage(name, params)
+    if grow:
+        lines.append("    for (int pass = 0; pass < 2; pass++) {")
+    lines += slice_buffers(name, params)
+    args = [
+        f"({t} *)mxGetData(v_{n})" if n in buffers else "&" + n if stars else n
+        for t, n, stars, _ in params
+    ]
+    lines += [
+        "    rm_expmath_error_detail detail;",
+        f"    int32_t status = rm_expmath_{name}{suffix}({', '.join([*args, '&detail'])});",
+    ]
+    for _t, n, _stars, _ in params:
+        if n in buffers and n not in {q[1] for q in outs}:
+            lines.append(f"    mxDestroyArray(v_{n});")
+    lines += ["    if (status != 0) {", "        fail(status, &detail);", "    }"]
+    if grow:
+        n, count = grow
+        lines += [
+            "    if (pass == 0) {",
+            f"        mxDestroyArray(v_{n});",
+            f"        {n}_len = {count};",
+            "        continue;",
+            "    }",
+        ]
+    lines += slice_result(name, params)
+    if grow:
+        lines += ["    }", "    return NULL;"]
+    return lines
+
+
+def slice_table(funcs: dict) -> list:
+    """Generate the buffer entry points and dispatcher."""
+    lines = []
+    for name, f in funcs.items():
+        if name in HELPERS or split(f["f64"]):
+            continue
+        for key, suffix in (("f64", ""), ("f32", "_f32")):
+            if f[key]:
+                lines += [
+                    f"static mxArray *slice_{name}{suffix}(int single, const mxArray *const *args)",
+                    "{",
+                    "    (void)single;",
+                    *slice_call(name, f[key], suffix),
+                    "}",
+                    "",
+                ]
+    names = ", ".join(f'"{n}"' for n in funcs if n not in HELPERS)
+    lines += [
+        f"static const char *const RMX_NAMES[] = {{{names}}};",
+        "#define RMX_ALL_COUNT (sizeof RMX_NAMES / sizeof RMX_NAMES[0])",
+    ]
+    lines += [
+        "static mxArray *run_slice(const char *name, int single, int nin,",
+        "                          const mxArray *const *args)",
+        "{",
+    ]
+    for name, f in funcs.items():
+        if name in HELPERS or split(f["f64"]):
+            continue
+        ins, _, _ = slices(name, f["f64"])
+        lines += [
+            f'    if (strcmp(name, "{name}") == 0) {{',
+            f"        if (nin != {len(ins)}) {{",
+            '            mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");',
+            "        }",
+        ]
+        if f["f32"]:
+            lines += [f"        if (single) {{ return slice_{name}_f32(1, args); }}"]
+        lines += [f"        return slice_{name}(0, args);", "    }"]
+    return [*lines, "    return NULL;", "}", ""]
 
 
 def variant(name: str, params: list, suffix: str) -> str:
@@ -115,6 +298,7 @@ def table(funcs: dict) -> str:
         "};",
         "#define RMX_COUNT (sizeof RMX_TABLE / sizeof RMX_TABLE[0])",
         "",
+        *slice_table(funcs),
         "#endif",
         "",
     ]
@@ -129,7 +313,8 @@ def describe(t: str, n: str, doc: str) -> str:
 
 def wrapper(name: str, f: dict) -> str:
     """Return the text of one wrapper file."""
-    ins, outs = split(f["f64"])
+    shape = split(f["f64"])
+    ins, outs = shape or slices(name, f["f64"])[:2]
     names = ", ".join(n for _, n in ins)
     res = outs[0][1] if len(outs) == 1 else "result"
     if len(outs) == 1:
@@ -143,7 +328,10 @@ def wrapper(name: str, f: dict) -> str:
         "%",
         "%   Inputs:",
     ]
-    lines += [describe(t, n, "scalar or array; arrays broadcast") for t, n in ins]
+    if not shape:
+        out_doc += "; buffers are column vectors, matrices row-major"
+    arg_doc = "scalar or array; arrays broadcast" if shape else "real vector or scalar"
+    lines += [describe(t, n, arg_doc) for t, n in ins]
     lines += [
         "%   Outputs:",
         out_doc,
@@ -188,14 +376,14 @@ def files() -> dict:
         OUT / "miss_hit.cfg": "enable: false\n",
         WRAP / "version.m": version_wrapper(),
     }
-    out.update({WRAP / f"{n}.m": wrapper(n, f) for n, f in bound(funcs).items()})
+    out.update({WRAP / f"{n}.m": wrapper(n, f) for n, f in funcs.items() if n not in HELPERS})
     return out
 
 
 def skipped() -> list:
     """Return the names left out of the gateway."""
     allf = parse(HEADER.read_text())
-    return [n for n in allf if n not in HELPERS and n not in bound(allf)]
+    return [n for n in allf if n not in HELPERS and not allf[n]["f64"]]
 
 
 def main() -> int:
@@ -206,8 +394,13 @@ def main() -> int:
     ap.add_argument("--list-skipped", action="store_true", help="print the left-out functions")
     a = ap.parse_args()
     if a.list or a.list_skipped:
-        names = skipped() if a.list_skipped else [*bound(parse(HEADER.read_text())), "version"]
-        print("\n".join(names))
+        names = (
+            skipped()
+            if a.list_skipped
+            else [n for n in parse(HEADER.read_text()) if n not in HELPERS] + ["version"]
+        )
+        if names:
+            print("\n".join(names))
         return 0
     want = files()
     if a.check:
