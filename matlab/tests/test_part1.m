@@ -54,14 +54,14 @@ end
 
 %!test
 %! % The version equals the one in Cargo.toml.
-%! here = fileparts(mfilename('fullpath'));
+%! here = fileparts(which('test_part1'));
 %! text = fileread(fullfile(here, '..', '..', 'Cargo.toml'));
 %! tok = regexp(text, '\nversion\s*=\s*"([^"]+)"', 'tokens', 'once');
 %! assert(ricemath.expmath.version(), tok{1});
 
 %!test
 %! % Every bound function has a wrapper in the generated namespace folder.
-%! here = fileparts(mfilename('fullpath'));
+%! here = fileparts(which('test_part1'));
 %! names = ricemath_expmath_mex('functions');
 %! assert(numel(names) > 0);
 %! for k = 1:numel(names)
