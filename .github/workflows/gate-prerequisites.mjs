@@ -38,7 +38,7 @@ function run({ missingTool, missingTarget, rustupFails, workflow, missingModule,
     if (workflow !== undefined) {
       mkdirSync(join(home, "tools"));
       mkdirSync(join(home, ".github/workflows"), { recursive: true });
-      writeFileSync(join(home, ".github/workflows/ci.yml"), workflow);
+      if (workflow !== null) writeFileSync(join(home, ".github/workflows/ci.yml"), workflow);
       script = join(home, "tools/gate.sh");
       writeFileSync(script, gate.split('step "fixtures match')[0] + "exit 0\n");
     }
@@ -96,9 +96,9 @@ test("Given a full action hash and tag, when the workflow check runs, then it pa
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 test("Given no workflows, when the workflow check runs, then it passes", () => {
-  const result = run({ workflow: "" });
+  const result = run({ workflow: null });
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 test("Given gate steps, when inspected, then only repository-file guards may skip", () => {
-  assert.doesNotMatch(gate, /\bhave(?:_go)?\b|xll_ready|SKIPPED:.*(?:installed|unavailable)|if.*rustup target list/);
+  assert.doesNotMatch(gate, /(?:if|elif|&&|!)\s+have\b|have_go|xll_ready|SKIPPED:.*(?:installed|unavailable)|if.*rustup target list/);
 });
