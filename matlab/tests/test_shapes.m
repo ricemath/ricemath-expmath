@@ -75,3 +75,7 @@ end
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.series_exp([0, 1], 3)
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_value(1.5)
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.convergents([])
+
+%!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_terms(1.5, sparse(2))
+%!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_terms(1.5, -1)
+%!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_terms(1.5, 1.5)
