@@ -5,7 +5,7 @@ function result = sqrt_cf(n)
 %   Inputs:
 %     n  uint64, unitless integer (real vector or scalar)
 %   Outputs:
-%     result  struct with fields terms, out_a0, out_period
+%     result  struct with fields terms, out_a0, out_period; buffers are column vectors, matrices row-major
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

@@ -269,9 +269,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         return;
     }
     if (strcmp(name, "functions") == 0) {
-        plhs[0] = mxCreateCellMatrix(1, (mwSize)RMX_COUNT);
-        for (size_t i = 0; i < RMX_COUNT; i++) {
-            mxSetCell(plhs[0], (mwIndex)i, mxCreateString(RMX_TABLE[i].name));
+        plhs[0] = mxCreateCellMatrix(1, (mwSize)RMX_ALL_COUNT);
+        for (size_t i = 0; i < RMX_ALL_COUNT; i++) {
+            mxSetCell(plhs[0], (mwIndex)i, mxCreateString(RMX_NAMES[i]));
         }
         return;
     }
