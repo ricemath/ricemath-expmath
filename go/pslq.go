@@ -14,7 +14,7 @@ func newRelationState[T Float](x []T) (relationState[T], error) {
 	var s [8]T
 	acc := T(0)
 	for k := len(x) - 1; k >= 0; k-- {
-		acc = T(x[k]*x[k]) + acc
+		acc += T(x[k] * x[k])
 		s[k] = sqrt(acc)
 	}
 	top := s[0]
@@ -53,7 +53,7 @@ func (s *relationState[T]) reduce(i, j int) error {
 		return nil
 	}
 	qf := fromI64[T](q)
-	s.y[j] = T(qf*s.y[i]) + s.y[j]
+	s.y[j] += T(qf * s.y[i])
 	for k := 0; k <= j; k++ {
 		s.h[i][k] -= T(qf * s.h[j][k])
 	}
