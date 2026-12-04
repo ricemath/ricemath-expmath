@@ -16,7 +16,7 @@ function [result, err] = ricemath_expmath_call(name, varargin)
     for k = 1:numel(varargin)
         x = varargin{k};
         if k == numel(varargin) && isstruct(x)
-            use_single = use_single || (isfield(x, 'precision') && x.precision == 32);
+            use_single = use_single || isequal(getfield_default(x, 'precision'), 32);
             continue
         end
         if ~(isnumeric(x) || islogical(x)) || ~isreal(x)
@@ -46,5 +46,12 @@ function [result, err] = ricemath_expmath_call(name, varargin)
     end
     if nargout < 2
         error(['ricemath:expmath:' err.kind_name], '%s', err.message);
+    end
+end
+
+function value = getfield_default(s, name)
+    value = [];
+    if isfield(s, name)
+        value = s.(name);
     end
 end

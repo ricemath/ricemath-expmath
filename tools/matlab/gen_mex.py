@@ -187,11 +187,15 @@ def slice_call(name: str, params: list, suffix: str) -> list:
     for _t, n, _stars, _ in params:
         if n in buffers and n not in {q[1] for q in outs}:
             lines.append(f"    mxDestroyArray(v_{n});")
-    lines += ["    if (status != 0) {", "        *error = failure(status, &detail);", "        return mxCreateDoubleMatrix(0, 0, mxREAL);", "    }"]
+    lines += [
+        "    if (status != 0) {", "        *error = failure(status, &detail);",
+        "        return mxCreateDoubleMatrix(0, 0, mxREAL);", "    }",
+    ]
     if grow:
         n, count = grow
         lines += [
-            f'    if (pass == 0 && (lengths == NULL || mxGetField(lengths, 0, "{grow[0]}_len") == NULL)) {{',
+            f'    if (pass == 0 && (lengths == NULL || '
+            f'mxGetField(lengths, 0, "{grow[0]}_len") == NULL)) {{',
             f"        mxDestroyArray(v_{n});",
             f"        {n}_len = {count};",
             "        continue;",
@@ -212,7 +216,8 @@ def slice_table(funcs: dict) -> list:
         for key, suffix in (("f64", ""), ("f32", "_f32")):
             if f[key]:
                 lines += [
-                    f"static mxArray *slice_{name}{suffix}(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)",
+                    f"static mxArray *slice_{name}{suffix}(int single, const mxArray *const *args,",
+                    "                                    mxArray **error, const mxArray *lengths)",
                     "{",
                     "    (void)single;",
                     *slice_call(name, f[key], suffix),
@@ -241,7 +246,8 @@ def slice_table(funcs: dict) -> list:
             f"        const mxArray *lengths = nin == {len(ins) + 1} ? args[nin - 1] : NULL;",
         ]
         if f["f32"]:
-            lines += [f"        if (single) {{ return slice_{name}_f32(1, args, error, lengths); }}"]
+            lines += [f"        if (single) {{ return slice_{name}_f32(1, args, error, lengths); }}"
+                      ]
         lines += [f"        return slice_{name}(0, args, error, lengths);", "    }"]
     return [*lines, "    return NULL;", "}", ""]
 
@@ -319,6 +325,7 @@ def wrapper(name: str, f: dict) -> str:
     names = ", ".join(n for _, n in ins)
     tail = "" if shape else ", varargin{:}"
     signature = names if shape else names + ", varargin"
+    call_args = "".join(", " + n for _, n in ins) + tail
     res = outs[0][1] if len(outs) == 1 else "result"
     if len(outs) == 1:
         out_doc = f"%     {res}  array of the input shape, class of the C output"
@@ -347,9 +354,9 @@ def wrapper(name: str, f: dict) -> str:
         "%",
         f"%   {COPYRIGHT}",
         "    if nargout < 2",
-        f"        {res} = ricemath_expmath_call('{name}'{''.join(', ' + n for _, n in ins)}{tail});",
+        f"        {res} = ricemath_expmath_call('{name}'{call_args});",
         "    else",
-        f"        [{res}, err] = ricemath_expmath_call('{name}'{''.join(', ' + n for _, n in ins)}{tail});",
+        f"        [{res}, err] = ricemath_expmath_call('{name}'{call_args});",
         "    end",
         "end",
         "",
