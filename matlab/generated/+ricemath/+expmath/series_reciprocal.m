@@ -3,10 +3,10 @@ function out = series_reciprocal(f, out_len)
 %   out = ricemath.expmath.series_reciprocal(f, out_len)
 %
 %   Inputs:
-%     f  double, unitless real (real vector or scalar; lengths count entries)
-%     out_len  uint64, unitless integer (real vector or scalar; lengths count entries)
+%     f  double, unitless real (real vector or scalar)
+%     out_len  uint64, unitless integer (real vector or scalar)
 %   Outputs:
-%     out  array of the input shape, class of the C output
+%     out  class of the C output; buffers are column vectors
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

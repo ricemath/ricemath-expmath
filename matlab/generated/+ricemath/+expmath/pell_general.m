@@ -3,8 +3,8 @@ function result = pell_general(n, c)
 %   result = ricemath.expmath.pell_general(n, c)
 %
 %   Inputs:
-%     n  uint64, unitless integer (real vector or scalar; lengths count entries)
-%     c  int64, unitless integer (real vector or scalar; lengths count entries)
+%     n  uint64, unitless integer (real vector or scalar)
+%     c  int64, unitless integer (real vector or scalar)
 %   Outputs:
 %     result  struct with fields out, out_count
 %   Errors:

@@ -3,8 +3,8 @@ function result = hermite_normal_form(a, cols)
 %   result = ricemath.expmath.hermite_normal_form(a, cols)
 %
 %   Inputs:
-%     a  int64, unitless integer (real vector or scalar; lengths count entries)
-%     cols  uint64, unitless integer (real vector or scalar; lengths count entries)
+%     a  int64, unitless integer (real vector or scalar)
+%     cols  uint64, unitless integer (real vector or scalar)
 %   Outputs:
 %     result  struct with fields a, out
 %   Errors:

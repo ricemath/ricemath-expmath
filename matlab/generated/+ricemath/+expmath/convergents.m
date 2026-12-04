@@ -3,7 +3,7 @@ function result = convergents(terms)
 %   result = ricemath.expmath.convergents(terms)
 %
 %   Inputs:
-%     terms  int64, unitless integer (real vector or scalar; lengths count entries)
+%     terms  int64, unitless integer (real vector or scalar)
 %   Outputs:
 %     result  struct with fields p, q
 %   Errors:

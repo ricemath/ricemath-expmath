@@ -3,8 +3,8 @@ function result = cf_terms(x, terms_len)
 %   result = ricemath.expmath.cf_terms(x, terms_len)
 %
 %   Inputs:
-%     x  double, unitless real (real vector or scalar; lengths count entries)
-%     terms_len  uint64, unitless integer (real vector or scalar; lengths count entries)
+%     x  double, unitless real (real vector or scalar)
+%     terms_len  uint64, unitless integer (real vector or scalar)
 %   Outputs:
 %     result  struct with fields terms, out_n, out_complete
 %   Errors:

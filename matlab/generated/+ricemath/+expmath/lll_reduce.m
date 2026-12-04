@@ -3,8 +3,8 @@ function result = lll_reduce(basis, dim)
 %   result = ricemath.expmath.lll_reduce(basis, dim)
 %
 %   Inputs:
-%     basis  int64, unitless integer (real vector or scalar; lengths count entries)
-%     dim  uint64, unitless integer (real vector or scalar; lengths count entries)
+%     basis  int64, unitless integer (real vector or scalar)
+%     dim  uint64, unitless integer (real vector or scalar)
 %   Outputs:
 %     result  struct with fields basis, out
 %   Errors:

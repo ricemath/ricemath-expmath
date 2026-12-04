@@ -3,12 +3,12 @@ function coeffs = find_poly(x, max_coeff, max_iter, coeffs_len)
 %   coeffs = ricemath.expmath.find_poly(x, max_coeff, max_iter, coeffs_len)
 %
 %   Inputs:
-%     x  double, unitless real (real vector or scalar; lengths count entries)
-%     max_coeff  int64, unitless integer (real vector or scalar; lengths count entries)
-%     max_iter  uint32, unitless integer (real vector or scalar; lengths count entries)
-%     coeffs_len  uint64, unitless integer (real vector or scalar; lengths count entries)
+%     x  double, unitless real (real vector or scalar)
+%     max_coeff  int64, unitless integer (real vector or scalar)
+%     max_iter  uint32, unitless integer (real vector or scalar)
+%     coeffs_len  uint64, unitless integer (real vector or scalar)
 %   Outputs:
-%     coeffs  array of the input shape, class of the C output
+%     coeffs  class of the C output; buffers are column vectors
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.
