@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { ExpmathError, load, STATUS } from "../../wasm/js/expmath.js";
@@ -46,7 +47,7 @@ await test("invalid inputs name the input and map to NUM", (): void => {
     (): unknown => lll_reduce([[1]], 9),
   ])
     assert.throws(fn, /#NUM!.*(?:x|terms|p|dim)/u);
-  assert.throws((): unknown => cf_terms(2 ** 62, 4), /#NUM!/u);
+  assert.throws((): unknown => cf_terms(2 ** 62, 4), /#NUM!.*x/u);
   assert.throws((): unknown => cf_value([[2 ** 63]]), /#NUM!.*terms/u);
   assert.deepEqual(convergents([[2 ** 53, 1]], 2, 2), [
     [String(2 ** 53), "9007199254740993", 1, 1],
@@ -69,5 +70,43 @@ await test("error factory receives mapped codes; unrelated exceptions pass throu
         throw other;
       }),
     other,
+  );
+});
+
+const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
+const excelGate = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
+await test("missing Excel tools skip explicitly and finish green", (): void => {
+  const result = spawnSync(
+    "bash",
+    [
+      "-c",
+      `set -euo pipefail
+step() { :; }
+have() { echo "SKIPPED: $1 is not installed"; return 1; }
+${excelGate}`,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  for (const tool of ["tsc", "eslint", "prettier", "node"]) {
+    assert.ok(result.stdout.includes(`SKIPPED: ${tool}`));
+  }
+  assert.equal(result.stdout.trim().split("\n").at(-1), "GATE GREEN");
+});
+await test("gate rejects lint exceptions without a rule or reason and reports the line", (): void => {
+  const check = /awk '([\s\S]*?)' "\$file"/u.exec(excelGate)?.[1];
+  assert.ok(check);
+  const directive = "// eslint-" + "disable-next-line";
+  for (const text of [directive, `${directive} some-rule`, `${directive} -- reason`]) {
+    const result = spawnSync("awk", [check], { input: text, encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /-:1:.*named rule/u);
+  }
+  assert.equal(
+    spawnSync("awk", [check], {
+      input: `${directive} some-rule -- required reason`,
+      encoding: "utf8",
+    }).status,
+    0,
   );
 });
