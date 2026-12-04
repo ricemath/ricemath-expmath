@@ -24,7 +24,7 @@ typedef struct rmx_entry {
     int32_t (*call)(int, const double *, void *const *, rm_expmath_error_detail *);
 } rmx_entry;
 
-#include "ricemath_expmath_mex_table.h"
+
 
 static size_t kind_size(int kind, int single)
 {
@@ -81,6 +81,91 @@ static void fail(int32_t status, const rm_expmath_error_detail *d)
                    d->reason[0] ? d->reason : "call failed");
     mexErrMsgIdAndTxt(id, "%s", msg);
 }
+
+/* A non-null allocation backs even a zero-length C slice. */
+static mxArray *rmx_buffer(size_t n, int kind, int single)
+{
+    if (n > 16777216) {
+        mexErrMsgIdAndTxt(RMX_INVALID, "%s", "buffer length exceeds gateway limit");
+    }
+    mxArray *a = mxCreateNumericMatrix((mwSize)(n ? n : 1), 1,
+                                      kind_class(kind, single), mxREAL);
+    mxSetM(a, (mwSize)n);
+    return a;
+}
+
+static double rmx_number(const mxArray *a, size_t i)
+{
+    const void *p = mxGetData(a);
+    switch (mxGetClassID(a)) {
+    case mxDOUBLE_CLASS: return ((const double *)p)[i];
+    case mxSINGLE_CLASS: return (double)((const float *)p)[i];
+    case mxINT8_CLASS: return (double)((const int8_t *)p)[i];
+    case mxUINT8_CLASS: return (double)((const uint8_t *)p)[i];
+    case mxINT16_CLASS: return (double)((const int16_t *)p)[i];
+    case mxUINT16_CLASS: return (double)((const uint16_t *)p)[i];
+    case mxINT32_CLASS: return (double)((const int32_t *)p)[i];
+    case mxUINT32_CLASS: return (double)((const uint32_t *)p)[i];
+    case mxINT64_CLASS: return (double)((const int64_t *)p)[i];
+    case mxUINT64_CLASS: return (double)((const uint64_t *)p)[i];
+    case mxLOGICAL_CLASS: return (double)((const mxLogical *)p)[i];
+    default: mexErrMsgIdAndTxt(RMX_INVALID, "%s", "expected real numeric input");
+    }
+    return 0;
+}
+
+static mxArray *rmx_vector(const mxArray *a, int kind, int single)
+{
+    if ((!mxIsNumeric(a) && !mxIsLogical(a)) || mxIsComplex(a) || mxIsSparse(a) ||
+        mxGetNumberOfDimensions(a) > 2 ||
+        (mxGetM(a) > 1 && mxGetN(a) > 1)) {
+        mexErrMsgIdAndTxt(RMX_INVALID, "%s", "expected a real full vector");
+    }
+    size_t n = mxGetNumberOfElements(a);
+    mxArray *v = rmx_buffer(n, kind, single);
+    if (mxGetClassID(a) == kind_class(kind, single)) {
+        if (n) memcpy(mxGetData(v), mxGetData(a), n * kind_size(kind, single));
+        return v;
+    }
+    for (size_t i = 0; i < n; i++) {
+        double x = rmx_number(a, i);
+        if (!in_range(kind, x)) {
+            mexErrMsgIdAndTxt(RMX_INVALID, "%s", "input is not an integer in range");
+        }
+        void *p = mxGetData(v);
+        switch (kind) {
+        case RMX_F:
+            if (single) ((float *)p)[i] = (float)x;
+            else ((double *)p)[i] = x;
+            break;
+        case RMX_I32: ((int32_t *)p)[i] = (int32_t)x; break;
+        case RMX_I64: ((int64_t *)p)[i] = (int64_t)x; break;
+        case RMX_U32: ((uint32_t *)p)[i] = (uint32_t)x; break;
+        default: ((uint64_t *)p)[i] = (uint64_t)x; break;
+        }
+    }
+    return v;
+}
+
+static void *rmx_data(const mxArray *a, int kind, int single, size_t count)
+{
+    if (mxGetNumberOfElements(a) != count) {
+        mexErrMsgIdAndTxt(RMX_INVALID, "%s", "expected a scalar");
+    }
+    return mxGetData(rmx_vector(a, kind, single));
+}
+
+static size_t rmx_length(const mxArray *a)
+{
+    double x = mxGetScalar(a);
+    if (mxGetNumberOfElements(a) != 1 || !isfinite(x) || x < 0 ||
+        x > 16777216 || floor(x) != x) {
+        mexErrMsgIdAndTxt(RMX_INVALID, "%s", "expected a nonnegative buffer length");
+    }
+    return (size_t)x;
+}
+
+#include "ricemath_expmath_mex_table.h"
 
 static const rmx_entry *find_entry(const char *name)
 {
@@ -193,6 +278,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     const rmx_entry *e = find_entry(name);
     if (e == NULL) {
+        mxArray *result = run_slice(name, single, nrhs - 1, &prhs[1]);
+        if (result != NULL) {
+            plhs[0] = result;
+            return;
+        }
         mexErrMsgIdAndTxt(RMX_INVALID, "unknown function: %s", name);
         return;
     }
@@ -200,5 +290,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         return;
     }
-    run(e, single, &prhs[1], &plhs[0]);
+    mxArray *converted[RMX_MAX_IN];
+    for (int j = 0; j < e->nin; j++) {
+        mxArray *input = (mxArray *)prhs[j + 1];
+        if (mexCallMATLAB(1, &converted[j], 1, &input, "double") != 0) return;
+    }
+    run(e, single, (const mxArray *const *)converted, &plhs[0]);
+    for (int j = 0; j < e->nin; j++) mxDestroyArray(converted[j]);
 }

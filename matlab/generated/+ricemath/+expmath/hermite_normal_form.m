@@ -1,0 +1,16 @@
+function result = hermite_normal_form(a, cols)
+% HERMITE_NORMAL_FORM Call integer matrix `hermite_normal_form`.
+%   result = ricemath.expmath.hermite_normal_form(a, cols)
+%
+%   Inputs:
+%     a  int64, unitless integer (real vector or scalar; lengths count entries)
+%     cols  uint64, unitless integer (real vector or scalar; lengths count entries)
+%   Outputs:
+%     result  struct with fields a, out
+%   Errors:
+%     ricemath:expmath:<kind name> with the error detail text; a single
+%     input gives the _f32 export and single results.
+%
+%   Copyright (c) 2026 Kevin J. Rice
+    result = ricemath_expmath_call('hermite_normal_form', a, cols);
+end

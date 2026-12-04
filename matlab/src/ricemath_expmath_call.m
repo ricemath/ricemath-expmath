@@ -19,7 +19,7 @@ function result = ricemath_expmath_call(name, varargin)
             error('ricemath:expmath:invalid_input', 'inputs must be real numeric arrays');
         end
         use_single = use_single || isa(x, 'single');
-        varargin{k} = double(x);
+
     end
     if use_single
         name = [name '_f32'];
