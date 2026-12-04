@@ -4,3 +4,4 @@ Design: one table of 27 functions (number as in the results file) with UDF shape
 Rule R6(j): rows with an integer above 2^53 are skipped by one exact rule and counted.
 - 2026-12-04T15:43:06Z launcher: no commit for 60 s; 455 s elapsed. Files changed so far: docs/worker-notes/demand-2acccdcfe50a49dd91a389403392e0f8.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/tests/harness.c, excel-xll/tests/replay.c.
 - 2026-12-04T15:44:07Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/worker-notes/demand-2acccdcfe50a49dd91a389403392e0f8.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/tests/harness.c, excel-xll/tests/replay.c.
+- 2026-12-04T15:45:08Z launcher: no commit for 60 s; 576 s elapsed. Files changed so far: docs/worker-notes/demand-2acccdcfe50a49dd91a389403392e0f8.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/tests/harness.c, excel-xll/tests/replay.c.
