@@ -19,7 +19,7 @@ export function cf_terms(x: number, terms: number): Cell[][] {
 /**
  * Compute every convergent of a simple continued fraction.
  * @customfunction CONVERGENTS
- * @param terms Unitless i64 integer range, nonempty; entries after the first >= 1, row by row.
+ * @param terms Unitless i64 integer or digit-text range, nonempty; entries after the first >= 1, row by row.
  * @param p Unitless numerator output length, integer equal to the number of terms.
  * @param q Unitless denominator output length, integer equal to the number of terms.
  * @returns Unitless row: p numerators then q denominators; large integers as digit text.
@@ -36,7 +36,7 @@ export function convergents(terms: Integer[][], p: number, q: number): Cell[][] 
 /**
  * Evaluate a simple continued fraction by backward recurrence.
  * @customfunction CF_VALUE
- * @param terms Unitless i64 integer range, nonempty; entries after the first >= 1, row by row.
+ * @param terms Unitless i64 integer or digit-text range, nonempty; entries after the first >= 1, row by row.
  * @returns Unitless double value of the continued fraction.
  */
 export function cf_value(terms: Integer[][]): number {
@@ -70,6 +70,12 @@ function integers(range: Integer[][], name: string): bigint[] {
 }
 function count(value: number, name: string): number {
   return integer(value, name, 0, 16777216);
+}
+function series(f: number[][], out: number): number[] {
+  integer(out, "out", 1, 32);
+  if (f.flat().length < out)
+    throw new ExpmathError(STATUS.INVALID_INPUT, "invalid_input", "f", "too few coefficients");
+  return f.flat().slice(0, out);
 }
 function cells(value: unknown): Cell[] {
   if (typeof value === "bigint") return [cell(value)];
@@ -106,7 +112,7 @@ export function smith_normal_form(a: Integer[][], cols: number, diag: number): C
  * @customfunction INTEGER_KERNEL
  * @param a Unitless i64 matrix, row by row; at most 8 rows and columns.
  * @param cols Unitless column count, integer 1 through 8.
- * @param kernel Unitless output capacity, integer at least cols squared.
+ * @param kernel Unitless output capacity, integer at least cols * nullity.
  * @returns Unitless row: rank, then kernel entries; large integers as digit text.
  */
 export function integer_kernel(a: Integer[][], cols: number, kernel: number): Cell[][] {
@@ -155,7 +161,7 @@ export function pade_eval(num: number[][], den: number[][], x: number): number {
  * @returns Unitless column of Taylor coefficients; large integers as digit text.
  */
 export function series_reciprocal(f: number[][], out: number): Cell[][] {
-  return call(() => column(engine().f64.seriesReciprocal(f.flat().slice(0, integer(out, "out", 1, 32)))));
+  return call(() => column(engine().f64.seriesReciprocal(series(f, out))));
 }
 
 /** Compute Taylor coefficients of the exponential.
@@ -165,7 +171,7 @@ export function series_reciprocal(f: number[][], out: number): Cell[][] {
  * @returns Unitless column of Taylor coefficients; large integers as digit text.
  */
 export function series_exp(f: number[][], out: number): Cell[][] {
-  return call(() => column(engine().f64.seriesExp(f.flat().slice(0, integer(out, "out", 1, 32)))));
+  return call(() => column(engine().f64.seriesExp(series(f, out))));
 }
 
 /** Compute Taylor coefficients of the logarithm.
@@ -175,7 +181,7 @@ export function series_exp(f: number[][], out: number): Cell[][] {
  * @returns Unitless column of Taylor coefficients; large integers as digit text.
  */
 export function series_log(f: number[][], out: number): Cell[][] {
-  return call(() => column(engine().f64.seriesLog(f.flat().slice(0, integer(out, "out", 1, 32)))));
+  return call(() => column(engine().f64.seriesLog(series(f, out))));
 }
 
 /** Find a candidate integer relation with PSLQ.

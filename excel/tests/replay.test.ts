@@ -8,6 +8,15 @@ import { bits, decode, fixtures, results, split } from "./lib/fixtures.ts";
 
 type Input = number | string | (number | string)[][];
 const formats = ["nn", "I", "I", "nI", "nI", "nnI", "nnI", "nnnII", "nnnN", "nnNN", "N", "N", "N", "inN", "ninn", "ninN", "un", "u", "iiun", "u", "un", "uin", "uuu", "inn", "inin", "nn", "nn"];
+function bindings(members: string[], bound: object): void {
+  for (const member of members.filter((name: string): boolean => name !== "call")) {
+    const name = member.replace(/[A-Z]/gu, (letter: string): string => `_${letter.toLowerCase()}`);
+    assert.equal(typeof Reflect.get(bound, name), "function", `missing custom function for ${member}`);
+  }
+}
+await test("a missing adapter fails and names its wrapper member", (): void => {
+  assert.throws((): void => bindings(["pellGeneralNext"], {}), /pellGeneralNext/u);
+});
 const outputs = ["nnI", "I", "n", "nI", "nI", "nI", "nI", "I", "N", "n", "N", "N", "N", "nI", "I", "I", "inI", "I", "nnI", "I", "I", "nI", "I", "inin", "in", "in", "in"];
 function inputs(f: number, slots: string[]): Input[] {
   let cursor = 0;
@@ -40,17 +49,16 @@ await test("every f64 wrapper member has one custom function and every fixture r
   assert.ok(path, "RICEMATH_EXPMATH_WASM must name the wasm module");
   const wrapper = await load(await readFile(path));
   setEngine(wrapper);
-  for (const member of Object.keys(wrapper.f64).filter((name: string): boolean => name !== "call")) {
-    const name = member.replace(/[A-Z]/gu, (letter: string): string => `_${letter.toLowerCase()}`);
-    assert.equal(typeof Reflect.get(custom, name), "function", `missing custom function for ${member}`);
-  }
+  bindings(Object.keys(wrapper.f64), custom);
   const remaining = await fixtures();
   const seen = new Set<string>();
   let count = 0;
   let total = 0;
+  let end: number | undefined;
   for (const row of records) {
     const [tag, precision = "", number = "", label = "", input = "", output = "", status = ""] = row;
-    if (tag === "END 3887") continue;
+    assert.equal(end, undefined, "END must be last");
+    if (tag?.startsWith("END ")) { end = Number(tag.slice(4)); continue; }
     if (tag === "S") { assert.ok(remaining.delete(precision), `unknown omission ${precision}`); continue; }
     assert.equal(tag, "R");
     total++;
@@ -75,8 +83,23 @@ await test("every f64 wrapper member has one custom function and every fixture r
     count++;
     seen.add(name ?? "");
   }
-  assert.equal(total, 3887);
+  assert.equal(total, end, "native result count must equal END");
+  assert.ok(total > 0);
   assert.equal(remaining.size, 0, "every fixture is accounted for");
   assert.equal(seen.size, wrapper.functionNames.length);
   console.log(`Excel replay: ${count} f64 rows with equal bits; 0 unbound rows`);
+});
+
+await test("integer text inputs and independent output lengths are validated", (): void => {
+  for (const value of ["1.5", "1e2", " 2", "", "18446744073709551616", -1, Infinity, NaN, 1.5])
+    assert.throws((): unknown => custom.pell(value), /#NUM!/u);
+  assert.throws((): unknown => custom.cf_value([["9223372036854775808"]]), /#NUM!.*terms/u);
+  assert.throws((): unknown => custom.pslq([[1, 2]], 10, 1, 1), /#NUM!.*rel/u);
+  assert.throws((): unknown => custom.identify_linear(1, [[1]], 10, 1, 1), /#NUM!.*coeffs/u);
+  for (const fn of [custom.series_reciprocal, custom.series_exp, custom.series_log]) {
+    assert.throws((): unknown => fn([[1]], 2), /#NUM!.*f/u);
+    assert.throws((): unknown => fn([[1]], 0), /#NUM!.*out/u);
+    assert.deepEqual(fn([[1, NaN]], 1), fn([[1]], 1));
+  }
+  assert.deepEqual(custom.pell("2"), custom.pell(2));
 });
