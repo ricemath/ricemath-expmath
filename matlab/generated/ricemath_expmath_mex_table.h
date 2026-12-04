@@ -910,6 +910,8 @@ static mxArray *slice_pell_general_f32(int single, const mxArray *const *args)
     return NULL;
 }
 
+static const char *const RMX_NAMES[] = {"constant", "constant_dd", "cf_terms", "convergents", "cf_value", "best_rational", "rational_within", "sqrt_cf", "pell", "pade", "pade_eval", "pslq", "lll_reduce", "find_poly", "identify_linear", "series_reciprocal", "series_exp", "series_log", "hermite_normal_form", "smith_normal_form", "integer_kernel", "solve_integer", "pell_negative", "pell_nth", "pell_general_next", "simplest_between", "farey_neighbors", "quadratic_cf", "pell_general"};
+#define RMX_ALL_COUNT (sizeof RMX_NAMES / sizeof RMX_NAMES[0])
 static mxArray *run_slice(const char *name, int single, int nin,
                           const mxArray *const *args)
 {
@@ -917,7 +919,7 @@ static mxArray *run_slice(const char *name, int single, int nin,
         if (nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_cf_terms_f32(1, args);
+        if (single) { return slice_cf_terms_f32(1, args); }
         return slice_cf_terms(0, args);
     }
     if (strcmp(name, "convergents") == 0) {
@@ -930,7 +932,7 @@ static mxArray *run_slice(const char *name, int single, int nin,
         if (nin != 1) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_cf_value_f32(1, args);
+        if (single) { return slice_cf_value_f32(1, args); }
         return slice_cf_value(0, args);
     }
     if (strcmp(name, "sqrt_cf") == 0) {
@@ -943,21 +945,21 @@ static mxArray *run_slice(const char *name, int single, int nin,
         if (nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_pade_f32(1, args);
+        if (single) { return slice_pade_f32(1, args); }
         return slice_pade(0, args);
     }
     if (strcmp(name, "pade_eval") == 0) {
         if (nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_pade_eval_f32(1, args);
+        if (single) { return slice_pade_eval_f32(1, args); }
         return slice_pade_eval(0, args);
     }
     if (strcmp(name, "pslq") == 0) {
         if (nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_pslq_f32(1, args);
+        if (single) { return slice_pslq_f32(1, args); }
         return slice_pslq(0, args);
     }
     if (strcmp(name, "lll_reduce") == 0) {
@@ -970,77 +972,77 @@ static mxArray *run_slice(const char *name, int single, int nin,
         if (nin != 4) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_find_poly_f32(1, args);
+        if (single) { return slice_find_poly_f32(1, args); }
         return slice_find_poly(0, args);
     }
     if (strcmp(name, "identify_linear") == 0) {
         if (nin != 4) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_identify_linear_f32(1, args);
+        if (single) { return slice_identify_linear_f32(1, args); }
         return slice_identify_linear(0, args);
     }
     if (strcmp(name, "series_reciprocal") == 0) {
         if (nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_series_reciprocal_f32(1, args);
+        if (single) { return slice_series_reciprocal_f32(1, args); }
         return slice_series_reciprocal(0, args);
     }
     if (strcmp(name, "series_exp") == 0) {
         if (nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_series_exp_f32(1, args);
+        if (single) { return slice_series_exp_f32(1, args); }
         return slice_series_exp(0, args);
     }
     if (strcmp(name, "series_log") == 0) {
         if (nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_series_log_f32(1, args);
+        if (single) { return slice_series_log_f32(1, args); }
         return slice_series_log(0, args);
     }
     if (strcmp(name, "hermite_normal_form") == 0) {
         if (nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_hermite_normal_form_f32(1, args);
+        if (single) { return slice_hermite_normal_form_f32(1, args); }
         return slice_hermite_normal_form(0, args);
     }
     if (strcmp(name, "smith_normal_form") == 0) {
         if (nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_smith_normal_form_f32(1, args);
+        if (single) { return slice_smith_normal_form_f32(1, args); }
         return slice_smith_normal_form(0, args);
     }
     if (strcmp(name, "integer_kernel") == 0) {
         if (nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_integer_kernel_f32(1, args);
+        if (single) { return slice_integer_kernel_f32(1, args); }
         return slice_integer_kernel(0, args);
     }
     if (strcmp(name, "solve_integer") == 0) {
         if (nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_solve_integer_f32(1, args);
+        if (single) { return slice_solve_integer_f32(1, args); }
         return slice_solve_integer(0, args);
     }
     if (strcmp(name, "quadratic_cf") == 0) {
         if (nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_quadratic_cf_f32(1, args);
+        if (single) { return slice_quadratic_cf_f32(1, args); }
         return slice_quadratic_cf(0, args);
     }
     if (strcmp(name, "pell_general") == 0) {
         if (nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) return slice_pell_general_f32(1, args);
+        if (single) { return slice_pell_general_f32(1, args); }
         return slice_pell_general(0, args);
     }
     return NULL;

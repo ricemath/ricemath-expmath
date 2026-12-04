@@ -8,7 +8,7 @@ function coeffs = identify_linear(x, basis, max_coeff, max_iter)
 %     max_coeff  int64, unitless integer (real vector or scalar)
 %     max_iter  uint32, unitless integer (real vector or scalar)
 %   Outputs:
-%     coeffs  class of the C output; buffers are column vectors
+%     coeffs  array of the input shape, class of the C output; buffers are column vectors, matrices row-major
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

@@ -6,7 +6,7 @@ function result = cf_terms(x, terms_len)
 %     x  double, unitless real (real vector or scalar)
 %     terms_len  uint64, unitless integer (real vector or scalar)
 %   Outputs:
-%     result  struct with fields terms, out_n, out_complete
+%     result  struct with fields terms, out_n, out_complete; buffers are column vectors, matrices row-major
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

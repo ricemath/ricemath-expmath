@@ -7,7 +7,7 @@ function result = quadratic_cf(p, q, d)
 %     q  int64, unitless integer (real vector or scalar)
 %     d  uint64, unitless integer (real vector or scalar)
 %   Outputs:
-%     result  struct with fields terms, out_k, out_period
+%     result  struct with fields terms, out_k, out_period; buffers are column vectors, matrices row-major
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

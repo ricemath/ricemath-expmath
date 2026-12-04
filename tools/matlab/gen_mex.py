@@ -45,9 +45,7 @@ def parse(text: str) -> dict:
             t, _, n = a.rpartition(" ")
             base = t.replace("const ", "").strip()
             params.append((base, n.lstrip("*"), n.count("*"), "const" in t))
-        entry = funcs.setdefault(
-            name.removesuffix("_f32"), {"doc": doc, "f64": None, "f32": None}
-        )
+        entry = funcs.setdefault(name.removesuffix("_f32"), {"doc": doc, "f64": None, "f32": None})
         entry["f32" if name.endswith("_f32") else "f64"] = params[:-1]
         if not name.endswith("_f32"):
             entry["doc"] = doc
@@ -56,9 +54,7 @@ def parse(text: str) -> dict:
 
 def split(params: list) -> tuple | None:
     """Return (inputs, outputs), or None when a slice, buffer or callback is needed."""
-    if any(
-        p[3] or p[0] == "size_t" or (p[2] and p[1].endswith("_len")) for p in params
-    ):
+    if any(p[3] or p[0] == "size_t" or (p[2] and p[1].endswith("_len")) for p in params):
         return None
     ins = [(t, n) for t, n, s, _ in params if not s]
     outs = [(t, n) for t, n, s, _ in params if s]
@@ -86,11 +82,7 @@ GROW = {
 
 def slices(name: str, params: list) -> tuple:
     """Return public inputs and outputs for a buffer function."""
-    buffers = {
-        n
-        for _, n, stars, _ in params
-        if stars and any(q[1] == n + "_len" for q in params)
-    }
+    buffers = {n for _, n, stars, _ in params if stars and any(q[1] == n + "_len" for q in params)}
     ins = [
         (t, n)
         for t, n, stars, const in params
@@ -100,9 +92,7 @@ def slices(name: str, params: list) -> tuple:
         or (not stars and n in ("cols", "dim"))
     ]
     ins += [("size_t", n) for n in LENGTHS.get(name, [])]
-    outs = [
-        (t, n) for t, n, stars, const in params if stars and not const and n != "work"
-    ]
+    outs = [(t, n) for t, n, stars, const in params if stars and not const and n != "work"]
     return ins, outs, buffers
 
 
@@ -110,26 +100,19 @@ def slice_sizes(name: str, params: list) -> dict:
     """Infer output and workspace lengths from the C buffer contracts."""
     ins, _outs, buffers = slices(name, params)
     names = {n: i for i, (_, n) in enumerate(ins)}
-    sizes = {
-        n + "_len": f"mxGetNumberOfElements(args[{names[n]}])"
-        for n in buffers
-        if n in names
-    }
+    sizes = {n + "_len": f"mxGetNumberOfElements(args[{names[n]}])" for n in buffers if n in names}
     sizes.update({n: f"rmx_length(args[{names[n]}])" for n in LENGTHS.get(name, [])})
     sizes.update({"p_len": "terms_len", "q_len": "terms_len", "rel_len": "x_len"})
-    if name == "identify_linear":
-        sizes["coeffs_len"] = "basis_len + 1"
-    if name == "pade":
-        sizes["work_len"] = "den_len ? (den_len - 1) * den_len : 0"
-    if name == "smith_normal_form":
-        sizes["diag_len"] = "cols ? (a_len / cols < cols ? a_len / cols : cols) : 0"
-    if name == "integer_kernel":
-        sizes["kernel_len"] = "cols * cols"
-    if name == "solve_integer":
-        sizes["x_len"] = "cols"
-    grow = GROW.get(name)
-    if grow:
-        sizes[grow[0] + "_len"] = "0"
+    inferred = {
+        "identify_linear": {"coeffs_len": "basis_len + 1"},
+        "pade": {"work_len": "den_len ? (den_len - 1) * den_len : 0"},
+        "smith_normal_form": {"diag_len": "cols ? (a_len / cols < cols ? a_len / cols : cols) : 0"},
+        "integer_kernel": {"kernel_len": "cols * cols"},
+        "solve_integer": {"x_len": "cols"},
+    }
+    sizes.update(inferred.get(name, {}))
+    if name in GROW:
+        sizes[GROW[name][0] + "_len"] = "0"
     return sizes
 
 
@@ -167,9 +150,7 @@ def slice_buffers(name: str, params: list) -> list:
                     f"    mxArray *v_{n} = rmx_vector(args[{names[n]}], {KINDS[t][0]}, single);"
                 )
             else:
-                lines.append(
-                    f"    mxArray *v_{n} = rmx_buffer({length}, {KINDS[t][0]}, single);"
-                )
+                lines.append(f"    mxArray *v_{n} = rmx_buffer({length}, {KINDS[t][0]}, single);")
     return lines
 
 
@@ -195,10 +176,7 @@ def slice_result(name: str, params: list) -> list:
         f"    const char *fields[] = {{{fields}}};",
         f"    mxArray *result = mxCreateStructMatrix(1, 1, {len(outs)}, fields);",
     ]
-    lines += [
-        f"    mxSetFieldByNumber(result, 0, {i}, v_{n});"
-        for i, (_, n) in enumerate(outs)
-    ]
+    lines += [f"    mxSetFieldByNumber(result, 0, {i}, v_{n});" for i, (_, n) in enumerate(outs)]
     return [*lines, "    return result;"]
 
 
@@ -253,6 +231,11 @@ def slice_table(funcs: dict) -> list:
                     "}",
                     "",
                 ]
+    names = ", ".join(f'"{n}"' for n in funcs if n not in HELPERS)
+    lines += [
+        f"static const char *const RMX_NAMES[] = {{{names}}};",
+        "#define RMX_ALL_COUNT (sizeof RMX_NAMES / sizeof RMX_NAMES[0])",
+    ]
     lines += [
         "static mxArray *run_slice(const char *name, int single, int nin,",
         "                          const mxArray *const *args)",
@@ -269,7 +252,7 @@ def slice_table(funcs: dict) -> list:
             "        }",
         ]
         if f["f32"]:
-            lines += [f"        if (single) return slice_{name}_f32(1, args);"]
+            lines += [f"        if (single) {{ return slice_{name}_f32(1, args); }}"]
         lines += [f"        return slice_{name}(0, args);", "    }"]
     return [*lines, "    return NULL;", "}", ""]
 
@@ -347,7 +330,7 @@ def wrapper(name: str, f: dict) -> str:
     names = ", ".join(n for _, n in ins)
     res = outs[0][1] if len(outs) == 1 else "result"
     if len(outs) == 1:
-        out_doc = f"%     {res}  class of the C output; buffers are column vectors"
+        out_doc = f"%     {res}  array of the input shape, class of the C output"
     else:
         out_doc = "%     result  struct with fields " + ", ".join(n for _, n in outs)
     lines = [
@@ -357,6 +340,8 @@ def wrapper(name: str, f: dict) -> str:
         "%",
         "%   Inputs:",
     ]
+    if not shape:
+        out_doc += "; buffers are column vectors, matrices row-major"
     arg_doc = "scalar or array; arrays broadcast" if shape else "real vector or scalar"
     lines += [describe(t, n, arg_doc) for t, n in ins]
     lines += [
@@ -403,9 +388,7 @@ def files() -> dict:
         OUT / "miss_hit.cfg": "enable: false\n",
         WRAP / "version.m": version_wrapper(),
     }
-    out.update(
-        {WRAP / f"{n}.m": wrapper(n, f) for n, f in funcs.items() if n not in HELPERS}
-    )
+    out.update({WRAP / f"{n}.m": wrapper(n, f) for n, f in funcs.items() if n not in HELPERS})
     return out
 
 
@@ -418,19 +401,15 @@ def skipped() -> list:
 def main() -> int:
     """Write, check or list."""
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument(
-        "--check", action="store_true", help="fail with a diff on a stale file"
-    )
+    ap.add_argument("--check", action="store_true", help="fail with a diff on a stale file")
     ap.add_argument("--list", action="store_true", help="print the bound functions")
-    ap.add_argument(
-        "--list-skipped", action="store_true", help="print the left-out functions"
-    )
+    ap.add_argument("--list-skipped", action="store_true", help="print the left-out functions")
     a = ap.parse_args()
     if a.list or a.list_skipped:
         names = (
             skipped()
             if a.list_skipped
-            else [*bound(parse(HEADER.read_text())), "version"]
+            else [n for n in parse(HEADER.read_text()) if n not in HELPERS] + ["version"]
         )
         if names:
             print("\n".join(names))

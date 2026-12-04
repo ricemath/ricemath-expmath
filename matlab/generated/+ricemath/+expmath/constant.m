@@ -5,7 +5,7 @@ function out = constant(c)
 %   Inputs:
 %     c  int32, unitless integer (scalar or array; arrays broadcast)
 %   Outputs:
-%     out  class of the C output; buffers are column vectors
+%     out  array of the input shape, class of the C output
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

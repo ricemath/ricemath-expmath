@@ -6,7 +6,7 @@ function result = integer_kernel(a, cols)
 %     a  int64, unitless integer (real vector or scalar)
 %     cols  uint64, unitless integer (real vector or scalar)
 %   Outputs:
-%     result  struct with fields kernel, out
+%     result  struct with fields kernel, out; buffers are column vectors, matrices row-major
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

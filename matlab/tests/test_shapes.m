@@ -59,3 +59,21 @@ end
 %! assert(r.out_count, uint64(1));
 
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.lll_reduce([1, 2, 3], 2)
+
+%!test
+%! % Empty and truncated buffers are legal where supported; slices never broadcast.
+%! r = ricemath.expmath.convergents([]);
+%! assert(size(r.p), [0, 1]);
+%! r = ricemath.expmath.cf_terms(1.5, 1);
+%! assert(r.terms, int64(1));
+%! assert(r.out_complete, int32(0));
+%! assert(isempty(ricemath.expmath.sqrt_cf(4).terms));
+%! assert(ricemath.expmath.cf_value(int64(2 ^ 53) + int64(1)), double(2 ^ 53));
+%! r = ricemath.expmath.pade(single([1, 1, 0.5]), 2, 2);
+%! assert(typecast(r.num, 'uint32'), typecast(single([1; 0.5]), 'uint32'));
+%! assert(typecast(ricemath.expmath.series_exp(single([0, 1, 0]), 3), 'uint32'), ...
+%!        typecast(single([1; 1; 0.5]), 'uint32'));
+
+%!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_value(ones(2))
+%!error id=ricemath:expmath:invalid_input ricemath.expmath.series_exp([0, 1], 3)
+%!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_value(1.5)

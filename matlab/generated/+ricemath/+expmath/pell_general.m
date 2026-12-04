@@ -6,7 +6,7 @@ function result = pell_general(n, c)
 %     n  uint64, unitless integer (real vector or scalar)
 %     c  int64, unitless integer (real vector or scalar)
 %   Outputs:
-%     result  struct with fields out, out_count
+%     result  struct with fields out, out_count; buffers are column vectors, matrices row-major
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.
