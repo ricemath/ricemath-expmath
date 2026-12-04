@@ -186,3 +186,14 @@ await test("Given wrapper errors, when mapped, then every kind preserves its inp
     42,
   );
 });
+
+await test("Given multiple invalid inputs, when adapters run, then Rust input order is preserved", (): void => {
+  setErrorFactory((code: string, message: string): Error => new Error(`${code}: ${message}`));
+  assert.throws((): unknown => cf_terms(NaN, 0), /#NUM!: x:/u);
+  assert.throws((): unknown => cf_terms(Infinity, 1.5), /#NUM!: x:/u);
+  assert.throws((): unknown => convergents([], 1, 1), /#NUM!: terms:/u);
+  assert.throws((): unknown => convergents([[1, 0]], 0, 0), /#NUM!: terms:/u);
+  assert.throws((): unknown => convergents([[1, -1]], 0, 0), /#NUM!: terms:/u);
+  assert.throws((): unknown => convergents([[1, 2]], 0, 0), /#NUM!: p:/u);
+  assert.throws((): unknown => convergents([[1, 2]], 2, 0), /#NUM!: q:/u);
+});
