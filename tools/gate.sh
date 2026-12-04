@@ -326,4 +326,59 @@ else
   echo "SKIPPED: octave or mkoctfile is not installed"
 fi
 
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ] && have node; then
+  node excel/tools/addin.mjs functions-json --check
+else
+  echo "SKIPPED: node or excel/tools/addin.mjs is unavailable"
+fi
+step "Excel: tsc --strict --noEmit"
+if have tsc; then
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+  else
+    echo "SKIPPED: @types/node is not installed; Excel test types"
+  fi
+fi
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+while IFS= read -r -d '' file; do
+  awk '
+    /eslint-disable/ && $0 !~ /^[[:space:]]*\/\/ eslint-disable-next-line (@[a-zA-Z0-9_-]+\/)?([a-zA-Z0-9_-]+\/)?[a-zA-Z0-9_][a-zA-Z0-9_-]* -- [^[:space:]].*$/ {
+      print FILENAME ":" FNR ": eslint-disable needs a named rule and -- <reason>"; bad = 1
+    }
+    END { exit bad }
+  ' "$file"
+done < <(find excel -type f \( -name '*.ts' -o -name '*.js' -o -name '*.mjs' \) -print0)
+if have eslint; then
+  if [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+    eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+  else
+    echo "SKIPPED: typescript-eslint is not installed"
+  fi
+fi
+if have prettier; then prettier --config excel/package.json --check excel; fi
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ] && have node; then
+  node excel/tools/addin.mjs check-manifest
+else
+  echo "SKIPPED: node or excel/manifest.xml is unavailable"
+fi
+step "Excel: custom functions under Node over the wasm module"
+if ! have node; then
+  :
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
+else
+  RICEMATH_EXPMATH_WASM="$PWD/target/wasm/ricemath_expmath_wasm.wasm" RICEMATH_EXPMATH_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+fi
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ] && have node && have tsc; then
+  node excel/tools/addin.mjs build target/excel/dist
+else
+  echo "SKIPPED: node, tsc or excel/tools/addin.mjs is unavailable"
+fi
+
 printf '\nGATE GREEN\n'
