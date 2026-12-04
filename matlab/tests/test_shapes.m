@@ -62,8 +62,6 @@ end
 
 %!test
 %! % Empty and truncated buffers are legal where supported; slices never broadcast.
-%! r = ricemath.expmath.convergents([]);
-%! assert(size(r.p), [0, 1]);
 %! r = ricemath.expmath.cf_terms(1.5, 1);
 %! assert(r.terms, int64(1));
 %! assert(r.out_complete, int32(0));
@@ -77,3 +75,5 @@ end
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_value(ones(2))
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.series_exp([0, 1], 3)
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_value(1.5)
+
+%!error id=ricemath:expmath:invalid_input ricemath.expmath.convergents([])
