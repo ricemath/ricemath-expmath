@@ -94,7 +94,7 @@ static XLOPER12 text(const char *s, XCHAR *buf) {
     for (size_t i = 0; i < n; ++i) { buf[i + 1] = (unsigned char)s[i]; }
     buf[0] = (XCHAR)n; XLOPER12 v = {0}; v.xltype = xltypeStr; v.val.str = buf; return v;
 }
-int WINAPI xlAutoOpen(void) {
+int WINAPI xlAutoOpen(void) { // NOLINT(misc-include-cleaner): MinGW provides WINAPI through windows.h.
     FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12"); // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
     memcpy((void *)&callback, (const void *)&address, sizeof callback);
     if (callback == NULL) { return 0; }

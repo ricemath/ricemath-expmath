@@ -9,3 +9,4 @@ Cross compilation now passes -Werror. Clang must use the MinGW platform headers 
 Focused binaries build. Wine needs a writable XDG_RUNTIME_DIR under target because the sandbox blocks /run/user; testing with a private runtime directory. Clang include ownership is being corrected without disabling checks.
 Full gate stopped at existing Go staticcheck because its default cache is read-only. Will rerun with explicit writable cache environment; testing Wine TMPDIR separately.
 Wine itself cannot create /run/user/1001/wine in this sandbox, even with private TMPDIR and XDG_RUNTIME_DIR. No host runtime directories were changed. Cppcheck bounds and const findings corrected; scoped clang exceptions address MinGW umbrella-header ownership only.
+Both XLL artifacts compile with the full warning set. Cppcheck is clean. Remaining runtime validation is blocked by Wine startup in the read-only host runtime directory; full gate continues through Go cross builds.
