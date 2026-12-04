@@ -9,3 +9,4 @@ The no_std host tests, documentation build, microcontroller build, Go build/vet 
 The gate stopped on a read-only staticcheck cache under the home directory, not a code finding. Restarted the unmodified gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in the permitted temporary directory.
 With writable cache settings, Go staticcheck and golangci-lint passed (0 issues). The gate reached race-detector tests and benchmarks; source, public APIs, fixture files and lint baselines remain unchanged.
 Go race tests passed for both packages, and all benchmarks ran once successfully. Cross-platform builds are running; the remaining gate checks cover C, Perl, wasm and other wrappers.
+Go cross builds and all C checks passed. The gate stopped in its Perl file loop with a malformed script pathname; investigating whether the execution environment's output wrapper altered find output, without changing protected gate or unrelated Perl files.
