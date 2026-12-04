@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { ExpmathError, load, STATUS } from '../../wasm/js/expmath.js';
+import { call, engine, setEngine, setErrorFactory } from '../src/engine.ts';
+import { cf_terms, cf_value, convergents, lll_reduce } from '../src/functions.ts';
+
+await test('engine requires initialization', (): void => {
+  assert.throws((): unknown => engine(), /initialized/u);
+});
+const path = process.env.RICEMATH_EXPMATH_WASM;
+assert.ok(path, 'RICEMATH_EXPMATH_WASM must name the wasm module');
+const wrapper = await load(await readFile(path));
+setEngine(wrapper);
+
+await test('four adapters preserve wrapper values and field order', (): void => {
+  const cf = wrapper.f64.cfTerms(Math.PI, 4);
+  assert.deepEqual(cf_terms(Math.PI, 4), [[cf.n, cf.complete, ...cf.terms.map(Number)]]);
+  const terms = [[3, 7], [15, 1]];
+  const cv = wrapper.f64.convergents(terms.flat().map(BigInt));
+  assert.deepEqual(convergents(terms, 4, 4), [[...cv.p.map(Number), ...cv.q.map(Number)]]);
+  const expected = wrapper.f64.cfValue(terms.flat().map(BigInt));
+  const bits = (value: number): bigint => {
+    const bytes = new DataView(new ArrayBuffer(8));
+    bytes.setFloat64(0, value);
+    return bytes.getBigUint64(0);
+  };
+  assert.equal(bits(cf_value(terms)), bits(expected));
+  const basis = [[1, 1], [1, 0]];
+  const reduced = wrapper.f64.lllReduce(2, basis.flat().map(BigInt));
+  assert.deepEqual(lll_reduce(basis, 2), [[reduced.swaps, ...reduced.basis.map(Number)]]);
+});
+
+await test('invalid inputs name the input and map to NUM', (): void => {
+  for (const fn of [
+    (): unknown => cf_terms(NaN, 4),
+    (): unknown => cf_terms(1, 1.5),
+    (): unknown => cf_value([[Infinity]]),
+    (): unknown => convergents([[1]], 0, 1),
+    (): unknown => lll_reduce([[1]], 9),
+  ]) assert.throws(fn, /#NUM!.*(?:x|terms|p|dim)/u);
+  assert.throws((): unknown => cf_terms(2 ** 62, 4), /#NUM!/u);
+  assert.throws((): unknown => cf_value([[2 ** 63]]), /#NUM!.*terms/u);
+  assert.deepEqual(convergents([[2 ** 53, 1]], 2, 2), [
+    [String(2 ** 53), '9007199254740993', 1, 1],
+  ]);
+});
+
+await test('error factory receives mapped codes; unrelated exceptions pass through', (): void => {
+  setErrorFactory((code: string, message: string): Error => new Error(`${code}: ${message}`));
+  assert.throws((): unknown => call((): never => {
+    throw new ExpmathError(STATUS.PANIC, 'panic', '', 'failure');
+  }), /#VALUE!.*failure/u);
+  const other = new Error('unrelated');
+  assert.throws((): unknown => call((): never => { throw other; }), other);
+});
