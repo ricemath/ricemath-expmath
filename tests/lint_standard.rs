@@ -214,10 +214,7 @@ fn javascript_syntax_failure_stops_the_gate() {
     // Given a failing Node syntax check, when the step runs, then its failure stops the gate.
     let tree = LintTree::new();
     tree.write("tools/probe.js", "const = ;\n");
-    let output = javascript_step(
-        &tree,
-        "node() { echo \"$*\"; return 23; }",
-    );
+    let output = javascript_step(&tree, "node() { echo \"$*\"; return 23; }");
     assert_eq!(output.status.code(), Some(23), "{output:?}");
     let text = String::from_utf8(output.stdout).expect("UTF-8 output");
     assert!(text.contains("--check tools/probe.js"), "{text}");
