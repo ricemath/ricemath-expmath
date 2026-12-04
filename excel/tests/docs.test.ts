@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 const documentUrl = new URL("../../docs/excel.md", import.meta.url);
 const document = await readFile(documentUrl, "utf8");
@@ -31,7 +32,7 @@ await test("Given the head, when the Excel example runs, then its output equals 
   assert.ok(modulePath, "RICEMATH_EXPMATH_WASM must name the wasm module");
   const result = spawnSync(
     process.execPath,
-    ["--experimental-strip-types", exampleUrl.pathname, modulePath],
+    ["--experimental-strip-types", fileURLToPath(exampleUrl), modulePath],
     { encoding: "utf8", timeout: 10000 },
   );
   assert.equal(result.status, 0, result.stderr);
