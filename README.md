@@ -122,6 +122,8 @@ The C library is not published.
 
 ## JavaScript and WebAssembly
 
+- [Excel add-in](docs/excel.md)
+
 The private JavaScript wrapper loads the local WebAssembly module and provides f64 and f32 calls from Node or a browser.
 The packages are not published; see [docs/wasm.md](docs/wasm.md) for build instructions, usage rules and a checked Node example.
 
@@ -131,6 +133,7 @@ The package `python/ricemath_expmath/` calls the C library with `ctypes` and the
 It gives the same bits and error fields as the Rust core. It is not published: there is no wheel and no PyPI upload.
 See [docs/python.md](docs/python.md) for setup, the API table and a checked example.
 
+- MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
 ## Citations and licence
 
 The [specifications](spec/) record these method citations with `read: none` and
