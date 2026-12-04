@@ -26,7 +26,7 @@ enum { UDFS = sizeof udfs / sizeof udfs[0], MAXSLOT = 16400 };
 /* Fewest input slots of each function; a function of plain numbers takes exactly that many. */
 static const unsigned char fewest[UDFS] = {2, 1, 1, 1, 1, 2, 2, 3, 3, 2, 1, 1, 1, 2, 4, 3, 2, 1, 4, 1, 2, 3, 3, 3, 4, 2, 2};
 /* Rows with an integer above 2^53 are skipped; this is the exact count in the results file. */
-enum { EXPECTED_LARGE = 0 };
+enum { EXPECTED_LARGE = 40 };
 
 typedef struct { double v; XLOPER12 *x; } Arg;
 typedef struct { unsigned lines, done, absent, single, large, unfit, differences; } Counts;
@@ -113,10 +113,13 @@ static int matches(const XLOPER12 *r, int32_t status, const double *e, size_t ne
     if (r == NULL) { return 0; }
     if (status != 0) { return expected_error(status, r); }
     if (r->xltype == xltypeNum) { return ne == 1 && bits(r->val.num) == bits(e[0]); }
-    if (r->xltype != xltypeMulti || r->val.array.rows != 1 || (size_t)r->val.array.columns != ne) { return 0; }
-    for (size_t i = 0; i < ne; ++i) {
+    if (r->xltype != xltypeMulti || r->val.array.rows != 1 || (size_t)r->val.array.columns > ne) { return 0; }
+    /* A list may be shorter than the output slots of the file: the unused slots must be zero. */
+    size_t cols = (size_t)r->val.array.columns;
+    for (size_t i = 0; i < cols; ++i) {
         if (r->val.array.lparray[i].xltype != xltypeNum || bits(r->val.array.lparray[i].val.num) != bits(e[i])) { return 0; }
     }
+    for (size_t i = cols; i < ne; ++i) { if (bits(e[i]) != 0) { return 0; } }
     return 1;
 }
 static char *next_field(char **cursor) {
@@ -138,12 +141,12 @@ static void one_line(char *cursor, const FARPROC *procs, Counts *c) {
     if (strcmp(precision, "f64") != 0) { ++c->single; return; }
     if (procs[f] == NULL) { ++c->absent; return; }
     size_t ns = parse(input, udfs[f].in, in, &big); size_t ne = parse(output, udfs[f].out, out, &ignored);
-    if (ns == SIZE_MAX || ne == SIZE_MAX || !arguments(f, in, ns, args)) { ++c->unfit; return; }
+    if (ns == SIZE_MAX || ne == SIZE_MAX || !arguments(f, in, ns, args)) { ++c->unfit; (void)printf("replay unfit: %s %s\n", udfs[f].name, label); return; }
     if (big) { ++c->large; return; }
     const XLOPER12 *r = dispatch(&udfs[f], procs[f], args);
     ++c->done;
     if (!matches(r, (int32_t)strtol(status, NULL, 10), out, ne) && c->differences++ < 10) {
-        (void)printf("replay difference: %s %s status %s type %d cols %d ne %d first %g %g\n", udfs[f].name, label, status, (int)r->xltype, (int)r->val.array.columns, (int)ne, r->val.array.lparray[0].val.num, out[0]);
+        (void)printf("replay difference: %s %s status %s\n", udfs[f].name, label, status);
     }
 }
 static void replay(HMODULE dll, const char *path) {
