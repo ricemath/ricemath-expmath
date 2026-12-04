@@ -5,3 +5,5 @@ Toolchain checks passed: mingw-w64, Windows Rust target, Wine, clang-tidy and cp
 The harness failed first on the absent ABI header. Fresh declarations, four shape helpers, registration, provenance and gate steps are now written; next run the focused cross build and linters.
 Windows static library built successfully. First clang-tidy run found direct-include, declaration and bit-comparison issues; these are corrected before rerunning the focused gate.
 The focused -Werror build exposed a MinGW isfinite macro conversion warning; finite integer bounds already exclude infinities and NaNs, so removed the redundant macro call. The full gate has reached Rust tests.
+Cross compilation now passes -Werror. Clang must use the MinGW platform headers without GCC builtin intrinsic headers; adjusted discovery from the import library location.
+Focused binaries build. Wine needs a writable XDG_RUNTIME_DIR under target because the sandbox blocks /run/user; testing with a private runtime directory. Clang include ownership is being corrected without disabling checks.
