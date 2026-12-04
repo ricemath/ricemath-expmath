@@ -175,10 +175,14 @@ await test("Given wrapper errors, when mapped, then every kind preserves its inp
     assert.throws(
       (): unknown =>
         call((): never => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- Verify primitive exceptions pass through unchanged.
           throw thrown;
         }),
       (error: unknown): boolean => error === thrown,
     );
   }
-  assert.equal(call((): number => 42), 42);
+  assert.equal(
+    call((): number => 42),
+    42,
+  );
 });
