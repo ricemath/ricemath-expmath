@@ -65,11 +65,12 @@ function bad(reason, input = '') {
  */
 export async function load(source) {
   const module = source instanceof WebAssembly.Module ? source :
-    await WebAssembly.compile(ArrayBuffer.isView(source) ?
-      new Uint8Array(source.buffer, source.byteOffset, source.byteLength) : source);
+    await WebAssembly.compile(/** @type {BufferSource} */ (ArrayBuffer.isView(source) ?
+      new Uint8Array(source.buffer, source.byteOffset, source.byteLength) : source));
   const { exports } = await WebAssembly.instantiate(module, {});
-  const memory = exports.memory;
-  if (!(memory instanceof WebAssembly.Memory)) bad('missing exported memory');
+  const exportedMemory = exports.memory;
+  if (!(exportedMemory instanceof WebAssembly.Memory)) bad('missing exported memory');
+  const memory = exportedMemory;
   /** @param {string} name @param {...number} args @returns {number} */
   function invoke(name, ...args) {
     const fn = exports[`rm_expmath_wasm_${name}`];
@@ -156,8 +157,9 @@ export async function load(source) {
           const arg = bound ? args[specs.findIndex(s => s[0] === bound)] : undefined;
           const count = bound ? (Array.isArray(arg) ? arg.length : Number(arg)) :
             (length - cursor) / (type === 'P' ? 2 : 1);
-          value = Object.freeze(Array.from({ length: count }, () => type === 'P' ?
-            Object.freeze({ x: scalar('u'), y: scalar('u') }) : scalar(type.toLowerCase())));
+          // Each format produces a homogeneous number, bigint, or Pell-pair array.
+          value = /** @type {Field} */ (Object.freeze(Array.from({ length: count }, () => type === 'P' ?
+            Object.freeze({ x: scalar('u'), y: scalar('u') }) : scalar(type.toLowerCase()))));
         } else value = scalar(type);
         if (!field) return /** @type {Result} */ (value);
         result[field] = value;
@@ -166,7 +168,7 @@ export async function load(source) {
     }
     const api = /** @type {Functions} */ ({ call });
     for (const [member, name] of MEMBERS) {
-      api[member] = (...args) => call(name, args);
+      api[member] = /** @param {...Argument} args */ (...args) => call(name, args);
     }
     return Object.freeze(api);
   }
