@@ -28,8 +28,7 @@ function test_replay()
             ended = true;
             continue
         end
-        assert(numel(row), 8);
-        assert(row{1}, 'R');
+        assert(numel(row) == 8 && strcmp(row{1}, 'R'));
         name = names{str2double(row{3}) + 1};
         seen{end + 1} = name;
         count = count + 1;
@@ -93,18 +92,6 @@ function bits = hex_bits(parts)
     bits = reshape(bitor(bitshift(uint64(high), 32), uint64(low)), 1, []);
 end
 
-function v = decode(hex, kind)
-    bits = bitor(bitshift(uint64(hex2dec(hex(1:8))), 32), uint64(hex2dec(hex(9:16))));
-    switch lower(kind)
-        case 'i'
-            v = typecast(bits, 'int64');
-        case 'u'
-            v = bits;
-        otherwise
-            v = typecast(bits, 'double');
-    end
-end
-
 function args = arguments_for(f, raw, use_single)
     formats = {'nn', 'I', 'I', 'nI', 'nI', 'nnI', 'nnI', 'nnnII', ...
                'nnnN', 'nnNN', 'N', 'N', 'N', 'inN', 'ninn', 'ninN', ...
@@ -118,9 +105,9 @@ function args = arguments_for(f, raw, use_single)
         if kind ~= lower(kind)
             n = numel(raw) - cursor + 1;
             if f == 7 && j == 4
-                n = n - decode(raw{2}, 'n');
+                n = n - typecast(hex_bits(raw(2)), 'double');
             elseif f == 9 && j == 3
-                n = decode(raw{2}, 'n');
+                n = typecast(hex_bits(raw(2)), 'double');
             end
         end
         bits = hex_bits(raw(cursor:cursor + n - 1));
@@ -178,6 +165,7 @@ function a = public_args(f, a)
 end
 
 function status = c_status(name, field, core_status)
+    % The producer numbers Rust parameters; C positions also count lengths.
     status = core_status;
     if mod(core_status, 256) ~= 1
         return
