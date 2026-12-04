@@ -18,7 +18,7 @@ static XLOPER12 *error(int32_t code) {
     result.val.err = kind == RM_EXPMATH_INVALID_INPUT || kind == RM_EXPMATH_NO_VALUE ? xlerrNum : xlerrValue;
     return &result;
 }
-static int integer(double x, double lo, double hi) { return isfinite(x) && x >= lo && x <= hi && trunc(x) == x; }
+static int integer(double x, double lo, double hi) { return x >= lo && x <= hi && trunc(x) == x; }
 static void number(size_t i, double x) { if (i < CAP + 2U) { cells[i].xltype = xltypeNum; cells[i].val.num = x; } }
 static XLOPER12 *row(size_t n) {
     result.xltype = xltypeMulti; result.val.array.lparray = cells;
