@@ -124,7 +124,9 @@ static mxArray *rmx_vector(const mxArray *a, int kind, int single)
     size_t n = mxGetNumberOfElements(a);
     mxArray *v = rmx_buffer(n, kind, single);
     if (mxGetClassID(a) == kind_class(kind, single)) {
-        if (n) memcpy(mxGetData(v), mxGetData(a), n * kind_size(kind, single));
+        if (n) {
+            memcpy(mxGetData(v), mxGetData(a), n * kind_size(kind, single));
+        }
         return v;
     }
     for (size_t i = 0; i < n; i++) {
@@ -135,8 +137,11 @@ static mxArray *rmx_vector(const mxArray *a, int kind, int single)
         void *p = mxGetData(v);
         switch (kind) {
         case RMX_F:
-            if (single) ((float *)p)[i] = (float)x;
-            else ((double *)p)[i] = x;
+            if (single) {
+                ((float *)p)[i] = (float)x;
+            } else {
+                ((double *)p)[i] = x;
+            }
             break;
         case RMX_I32: ((int32_t *)p)[i] = (int32_t)x; break;
         case RMX_I64: ((int64_t *)p)[i] = (int64_t)x; break;
@@ -183,7 +188,8 @@ static const mxArray *input_shape(const rmx_entry *e, const mxArray *const *args
     const mxArray *shape = NULL;
     *count = 1;
     for (int j = 0; j < e->nin; j++) {
-        if (!mxIsDouble(args[j]) || mxIsComplex(args[j])) {
+        if ((!mxIsNumeric(args[j]) && !mxIsLogical(args[j])) ||
+            mxIsComplex(args[j]) || mxIsSparse(args[j])) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "inputs must be real numeric arrays");
         }
         size_t cnt = mxGetNumberOfElements(args[j]);
@@ -220,8 +226,7 @@ static void run(const rmx_entry *e, int single, const mxArray *const *args, mxAr
         void *out[RMX_MAX_OUT];
         rm_expmath_error_detail d;
         for (int j = 0; j < e->nin; j++) {
-            const double *p = mxGetPr(args[j]);
-            in[j] = mxGetNumberOfElements(args[j]) == 1 ? p[0] : p[i];
+            in[j] = rmx_number(args[j], mxGetNumberOfElements(args[j]) == 1 ? 0 : i);
             if (!in_range(e->in_kind[j], in[j])) {
                 mexErrMsgIdAndTxt(RMX_INVALID, "%s", "input is not an integer in range");
             }
@@ -290,11 +295,5 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         return;
     }
-    mxArray *converted[RMX_MAX_IN];
-    for (int j = 0; j < e->nin; j++) {
-        mxArray *input = (mxArray *)prhs[j + 1];
-        if (mexCallMATLAB(1, &converted[j], 1, &input, "double") != 0) return;
-    }
-    run(e, single, (const mxArray *const *)converted, &plhs[0]);
-    for (int j = 0; j < e->nin; j++) mxDestroyArray(converted[j]);
+    run(e, single, &prhs[1], &plhs[0]);
 }

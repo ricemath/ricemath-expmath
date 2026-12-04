@@ -108,7 +108,7 @@ def slices(name: str, params: list) -> tuple:
 
 def slice_sizes(name: str, params: list) -> dict:
     """Infer output and workspace lengths from the C buffer contracts."""
-    ins, outs, buffers = slices(name, params)
+    ins, _outs, buffers = slices(name, params)
     names = {n: i for i, (_, n) in enumerate(ins)}
     sizes = {
         n + "_len": f"mxGetNumberOfElements(args[{names[n]}])"

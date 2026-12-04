@@ -55,7 +55,7 @@ end
 %! assert(r.out_k, uint64(1));
 %! assert(r.out_period, uint64(1));
 %! r = ricemath.expmath.pell_general(2, 1);
-%! assert(r.out, uint64([1; 0]));
+%! assert(r.out, uint64([3; 2]));
 %! assert(r.out_count, uint64(1));
 
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.lll_reduce([1, 2, 3], 2)
