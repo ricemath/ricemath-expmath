@@ -9,6 +9,7 @@ function [result, err] = simplest_between(p1, q1, p2, q2)
 %     q2  uint32, unitless integer (scalar or array; arrays broadcast)
 %   Outputs:
 %     result  struct with fields out_p, out_q
+%     err  [] on success; C status and detail in the two-output error form
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.

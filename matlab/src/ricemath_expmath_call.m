@@ -15,6 +15,9 @@ function [result, err] = ricemath_expmath_call(name, varargin)
     use_single = false;
     for k = 1:numel(varargin)
         x = varargin{k};
+        if k == numel(varargin) && isstruct(x)
+            continue
+        end
         if ~(isnumeric(x) || islogical(x)) || ~isreal(x)
             error('ricemath:expmath:invalid_input', 'inputs must be real numeric arrays');
         end

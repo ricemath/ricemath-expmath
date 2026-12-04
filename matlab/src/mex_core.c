@@ -177,6 +177,16 @@ static size_t rmx_length(const mxArray *a)
     return (size_t)x;
 }
 
+static size_t rmx_extent(const mxArray *lengths, const char *name, size_t fallback)
+{
+    if (lengths == NULL) { return fallback; }
+    if (!mxIsStruct(lengths) || mxGetNumberOfElements(lengths) != 1) {
+        mexErrMsgIdAndTxt(RMX_INVALID, "%s", "expected a scalar buffer-length struct");
+    }
+    const mxArray *v = mxGetField(lengths, 0, name);
+    return v == NULL ? fallback : rmx_length(v);
+}
+
 #include "ricemath_expmath_mex_table.h"
 
 static const rmx_entry *find_entry(const char *name)

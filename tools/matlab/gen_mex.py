@@ -118,7 +118,7 @@ def slice_storage(name: str, params: list) -> list:
     # Declare lengths in pointer order so derived sizes refer to preceding lengths.
     for t, n, stars, _ in params:
         if t == "size_t" and not stars and n not in ("cols", "dim"):
-            lines.append(f"    size_t {n} = {sizes[n]};")
+            lines.append(f'    size_t {n} = rmx_extent(lengths, "{n}", {sizes[n]});')
     for t, n, stars, _ in params:
         if stars and n not in buffers:
             lines.append(f"    {t} {n} = 0;")
@@ -191,7 +191,7 @@ def slice_call(name: str, params: list, suffix: str) -> list:
     if grow:
         n, count = grow
         lines += [
-            "    if (pass == 0) {",
+            f'    if (pass == 0 && (lengths == NULL || mxGetField(lengths, 0, "{grow[0]}_len") == NULL)) {{',
             f"        mxDestroyArray(v_{n});",
             f"        {n}_len = {count};",
             "        continue;",
@@ -212,7 +212,7 @@ def slice_table(funcs: dict) -> list:
         for key, suffix in (("f64", ""), ("f32", "_f32")):
             if f[key]:
                 lines += [
-                    f"static mxArray *slice_{name}{suffix}(int single, const mxArray *const *args, mxArray **error)",
+                    f"static mxArray *slice_{name}{suffix}(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)",
                     "{",
                     "    (void)single;",
                     *slice_call(name, f[key], suffix),
@@ -235,13 +235,14 @@ def slice_table(funcs: dict) -> list:
         ins, _, _ = slices(name, f["f64"])
         lines += [
             f'    if (strcmp(name, "{name}") == 0) {{',
-            f"        if (nin != {len(ins)}) {{",
+            f"        if (nin != {len(ins)} && nin != {len(ins) + 1}) {{",
             '            mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");',
             "        }",
+            f"        const mxArray *lengths = nin == {len(ins) + 1} ? args[nin - 1] : NULL;",
         ]
         if f["f32"]:
-            lines += [f"        if (single) {{ return slice_{name}_f32(1, args, error); }}"]
-        lines += [f"        return slice_{name}(0, args, error);", "    }"]
+            lines += [f"        if (single) {{ return slice_{name}_f32(1, args, error, lengths); }}"]
+        lines += [f"        return slice_{name}(0, args, error, lengths);", "    }"]
     return [*lines, "    return NULL;", "}", ""]
 
 
@@ -316,13 +317,15 @@ def wrapper(name: str, f: dict) -> str:
     shape = split(f["f64"])
     ins, outs = shape or slices(name, f["f64"])[:2]
     names = ", ".join(n for _, n in ins)
+    tail = "" if shape else ", varargin{:}"
+    signature = names if shape else names + ", varargin"
     res = outs[0][1] if len(outs) == 1 else "result"
     if len(outs) == 1:
         out_doc = f"%     {res}  array of the input shape, class of the C output"
     else:
         out_doc = "%     result  struct with fields " + ", ".join(n for _, n in outs)
     lines = [
-        f"function [{res}, err] = {name}({names})",
+        f"function [{res}, err] = {name}({signature})",
         f"% {name.upper()} {f['doc']}",
         f"%   {res} = ricemath.expmath.{name}({names})",
         "%",
@@ -330,20 +333,23 @@ def wrapper(name: str, f: dict) -> str:
     ]
     if not shape:
         out_doc += "; buffers are column vectors, matrices row-major"
+    if not shape:
+        lines += ["%     varargin  optional struct of explicit C buffer lengths"]
     arg_doc = "scalar or array; arrays broadcast" if shape else "real vector or scalar"
     lines += [describe(t, n, arg_doc) for t, n in ins]
     lines += [
         "%   Outputs:",
         out_doc,
+        "%     err  [] on success; C status and detail in the two-output error form",
         "%   Errors:",
         "%     ricemath:expmath:<kind name> with the error detail text; a single",
         "%     input gives the _f32 export and single results.",
         "%",
         f"%   {COPYRIGHT}",
         "    if nargout < 2",
-        f"        {res} = ricemath_expmath_call('{name}'{''.join(', ' + n for _, n in ins)});",
+        f"        {res} = ricemath_expmath_call('{name}'{''.join(', ' + n for _, n in ins)}{tail});",
         "    else",
-        f"        [{res}, err] = ricemath_expmath_call('{name}'{''.join(', ' + n for _, n in ins)});",
+        f"        [{res}, err] = ricemath_expmath_call('{name}'{''.join(', ' + n for _, n in ins)}{tail});",
         "    end",
         "end",
         "",
