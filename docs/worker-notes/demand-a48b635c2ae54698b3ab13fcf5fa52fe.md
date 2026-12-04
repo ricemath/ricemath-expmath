@@ -3,3 +3,5 @@ Write focused Node tests first, then validate metadata drift, manifest resources
 Run the configured project gate and record its outcome; leave git writes to the launcher.
 Gate hooks already invoke all three planned commands; the CodeGraph index contains no source symbols.
 Network access is forbidden for this run, so Microsoft documentation will not be fetched; implementation uses existing interfaces.
+Tests were written and observed failing before implementation; metadata generation and 27-id map coverage now pass.
+The manifest check initially treated resid references as URLs; restricting URL checks to literal resources fixes that distinction.
