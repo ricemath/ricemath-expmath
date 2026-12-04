@@ -1,13 +1,13 @@
 function test_part1()
-% TEST_PART1 Part-one tests of the MEX gateway; run them with run_tests.
-%   test_part1()
-%
-%   Outputs:
-%     none
-%   Errors:
-%     none
-%
-%   Copyright (c) 2026 Kevin J. Rice
+    % TEST_PART1 Part-one tests of the MEX gateway; run them with run_tests.
+    %   test_part1()
+    %
+    %   Outputs:
+    %     none
+    %   Errors:
+    %     none
+    %
+    %   Copyright (c) 2026 Kevin J. Rice
     test(mfilename('fullpath'));
 end
 
