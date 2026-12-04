@@ -83,11 +83,13 @@ static void check_exports(void) {
     }
     (void)fclose(header);
 }
-static void expect(int32_t code, const XLOPER12 *r, const double *e, size_t n) {
+static void expect_row(int32_t code, const XLOPER12 *r, const double *e, size_t n) {
     if (code != 0) { check(r != NULL && r->xltype == xltypeErr); }
     else if (n == 1 && r != NULL && r->xltype == xltypeNum) { check(bits(r->val.num) == bits(e[0])); }
     else { row_equal(r, e, n); }
 }
+/* The C call runs first; the expected row is read after it. */
+#define expect(code, r, e, n) do { int32_t c_ = (code); const XLOPER12 *r_ = (r); expect_row(c_, r_, (e), (n)); } while (0)
 static const XLOPER12 *udf(HMODULE dll, size_t f, const Arg *a) {
     char name[64]; (void)snprintf(name, sizeof name, "xll_%s", udfs[f].name);
     used = 0; return dispatch(&udfs[f], GetProcAddress(dll, name), a);
