@@ -106,9 +106,7 @@ function xml(text) {
     if (attributes.some((m) => /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)/iu.test(m[2])))
       fail("Malformed XML attribute");
     if (!stack.length) roots++;
-    const attrs = Object.fromEntries(
-      [...tag[2].matchAll(/([\w:]+)="([^"]*)"/gu)].map((m) => [m[1], m[2]]),
-    );
+    const attrs = Object.fromEntries(attributes.map((m) => [m[1], m[2]]));
     nodes.push({ name: tag[1], attrs });
     if (!tag[3]) stack.push(tag[1]);
   }
