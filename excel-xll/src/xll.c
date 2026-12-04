@@ -79,8 +79,8 @@ static XLOPER12 *shape_QB(XLOPER12 *input, double dim) {
 #define Q_PASS x
 #define QB_ARGS XLOPER12 *x, double y
 #define QB_PASS x, y
-#define UDF(fn, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##fn(shape##_ARGS);  /* NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations. */ \
-    XLOPER12 *WINAPI xll_##fn(shape##_ARGS) { return shape_##shape(shape##_PASS); } // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
+#define UDF(fn, id, shape, help) XLL_EXPORT XLOPER12 *xll_##fn(shape##_ARGS);  \
+    XLOPER12 *xll_##fn(shape##_ARGS) { return shape_##shape(shape##_PASS); } // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
 #include "udf_list.h"
 #undef UDF
 typedef struct { const char *proc, *types, *name, *help; } Registration;
