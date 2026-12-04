@@ -51,14 +51,16 @@ static void row_equal(const XLOPER12 *v, const double *values, size_t n) {
 static void error_equal(const XLOPER12 *v) { check(v->xltype == xltypeErr && v->val.err == xlerrNum); }
 int main(int argc, char **argv) {
     if (argc < 2) { return 2; }
-    HMODULE dll = LoadLibraryA(argv[1]);
+    WCHAR path[32768];
+    if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 32768) == 0) { return 2; }
+    HMODULE dll = LoadLibraryW(path);
     if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 2; }
-    int (WINAPI *open_xll)(void) = (void *)GetProcAddress(dll, "xlAutoOpen");
-    int (WINAPI *close_xll)(void) = (void *)GetProcAddress(dll, "xlAutoClose");
-    Terms terms = (void *)GetProcAddress(dll, "xll_cf_terms");
-    Convergents conv = (void *)GetProcAddress(dll, "xll_convergents");
-    Value value = (void *)GetProcAddress(dll, "xll_cf_value");
-    Reduce reduce = (void *)GetProcAddress(dll, "xll_lll_reduce");
+    int (WINAPI *open_xll)(void), (WINAPI *close_xll)(void);
+    Terms terms; Convergents conv; Value value; Reduce reduce;
+#define LOAD(var, name) do { FARPROC address = GetProcAddress(dll, name); memcpy(&(var), &address, sizeof(var)); } while (0)
+    LOAD(open_xll, "xlAutoOpen"); LOAD(close_xll, "xlAutoClose");
+    LOAD(terms, "xll_cf_terms"); LOAD(conv, "xll_convergents"); LOAD(value, "xll_cf_value"); LOAD(reduce, "xll_lll_reduce");
+#undef LOAD
     if (open_xll == NULL || close_xll == NULL || terms == NULL || conv == NULL || value == NULL || reduce == NULL) { return 2; }
     check(open_xll() == 1);
     for (size_t i = 0; i < 4; ++i) { check(registrations[i] == 1); }
