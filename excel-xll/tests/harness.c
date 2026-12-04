@@ -1,11 +1,11 @@
-#include "xll_abi.h"
-#include "ricemath_expmath.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <windows.h>
+#include "xll_abi.h"
+#include "ricemath_expmath.h"
 
 static unsigned registrations[4], failures, frees, coerces;
 static const char *const names[] = {"CF_TERMS", "CONVERGENTS", "CF_VALUE", "LLL_REDUCE"};

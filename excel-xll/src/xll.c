@@ -1,10 +1,10 @@
-#include "xll_abi.h"
-#include "ricemath_expmath.h"
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <windows.h>
 #include <string.h>
+#include "xll_abi.h"
+#include "ricemath_expmath.h"
 
 enum { CAP = 16382 };
 static ExcelCallback callback;
