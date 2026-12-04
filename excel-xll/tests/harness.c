@@ -119,13 +119,13 @@ static void c_bits(HMODULE dll) {
            (e[0] = (double)k, e[1] = (double)period, e[2] = (double)c[0], e[3] = (double)c[1], e[4] = (double)c[2], e), 5);
     a[0] = plain(1.4142135623730951); a[1] = plain(100); a[2] = plain(1000); a[3] = plain(3);
     expect(rm_expmath_find_poly(1.4142135623730951, 100, 1000, c, 3, NULL), udf(dll, 14, a), (e[0] = (double)c[0], e[1] = (double)c[1], e[2] = (double)c[2], e), 3);
-    int64_t m[4] = {2, 4, 6, 8}; double cellsv[4] = {2, 4, 6, 8}; size_t out = 0;
+    int64_t m[4] = {2, 4, 6, 8}; const double cellsv[4] = {2, 4, 6, 8}; size_t out = 0;
     a[0] = range(cellsv, 4, 0); a[1] = plain(2);
     expect(rm_expmath_hermite_normal_form(m, 4, 2, &out, NULL), udf(dll, 4, a),
            (e[0] = (double)out, e[1] = (double)m[0], e[2] = (double)m[1], e[3] = (double)m[2], e[4] = (double)m[3], e), 5);
-    double s[3] = {0, 1, 0.5}; double o[3] = {0}; a[0] = range(s, 3, 0);
+    const double s[3] = {0, 1, 0.5}; double o[3] = {0}; a[0] = range(s, 3, 0);
     expect(rm_expmath_series_exp(s, 3, o, 3, NULL), udf(dll, 11, a), o, 3);
-    double num[2] = {1, 1}; double den[2] = {1, 0.5}; double value = 0;
+    const double num[2] = {1, 1}; const double den[2] = {1, 0.5}; double value = 0;
     a[0] = range(num, 2, 0); a[1] = range(den, 2, 1); a[2] = plain(0.5); used = 0;
     expect(rm_expmath_pade_eval(num, 2, den, 2, 0.5, &value, NULL), udf(dll, 9, a), &value, 1);
 }
