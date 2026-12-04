@@ -15,3 +15,4 @@ Go race tests and benchmarks passed. Cross-compilation checks are running; no so
 The gate continues through Go cross-compilation with no new failures; waiting for the remaining binding checks.
 Go cross-builds and all C checks passed. Perl syntax checking failed because a discovered module path contains literal truncation-marker text; inspecting tracked paths without editing out-of-scope Perl files.
 The Perl files are intact: a command-output shim on PATH truncates find results even inside pipelines. /usr/bin/find returns all 9 real module paths. Rerunning the gate with system utilities before that shim, plus the complete toolchain and writable cache.
+- 2026-12-04T19:05:44Z launcher: no commit for 60 s; 624 s elapsed. Files changed so far: docs/worker-notes/demand-05daebef4a4549b99d01f98e0b9a0c02.md, tests/lint_standard.rs.
