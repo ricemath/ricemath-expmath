@@ -30,12 +30,12 @@ static void doc_result(char *line, size_t room, const char *formula, const XLOPE
     }
 }
 static void doc_examples(HMODULE dll, char lines[DOC_EXAMPLES][256]) {
-    Arg a[5] = {0}; double terms[] = {1, 2, 2};
+    Arg a[5] = {0}; const double terms[] = {1, 2, 2};
     used = 0; a[0] = range(terms, 3, 0);
     doc_result(lines[0], 256, "=EXPMATH.CF_VALUE({1,2,2})", udf(dll, 2, a));
     a[0] = plain(2);
     doc_result(lines[1], 256, "=EXPMATH.PELL(2)", udf(dll, 17, a));
-    double num[] = {1, 0.5}; double den[] = {1, -0.5};
+    const double num[] = {1, 0.5}; const double den[] = {1, -0.5};
     used = 0; a[0] = range(num, 2, 0); a[1] = range(den, 2, 1); a[2] = plain(0.5);
     doc_result(lines[2], 256, "=EXPMATH.PADE_EVAL({1,0.5},{1,-0.5},0.5)", udf(dll, 9, a));
     a[0] = plain(4);

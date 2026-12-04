@@ -7,3 +7,5 @@ Added docs.c and harness integration first; cross-build and static checks runnin
 Cross-build dispatch requires five argument slots; fixed. Wine blocked by read-only /run/user/1001/wine; trying writable temporary runtime.
 - 2026-12-04T16:14:23Z launcher: no commit for 60 s; 243 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-20cefbe3c2ab4143a06602edd3c1c95e.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
 Wrote the full guide and README bullet. Static analysis also reports two pre-existing errors in protected xll.c; harness warnings fixed within scope.
+Full gate running. Found writable Wine runtime via a private bubblewrap mount; retrying harness without changing project configuration.
+Gate stops at lint exception baseline, so removed include suppressions. Existing replay include and protected xll.c/replay.c diagnostics prevent a green static gate.
