@@ -12,7 +12,6 @@ J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
 
-
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 require_tool() {
   command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"
@@ -58,7 +57,7 @@ for workflow in .github/workflows/*.yml; do
   while IFS= read -r line || [ -n "$line" ]; do
     line_number=$((line_number + 1))
     if [[ "$line" =~ ^[[:space:]]*(-[[:space:]]+)?uses: ]]; then
-      if [[ ! "$line" =~ ^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_./-]+)?@[a-fA-F0-9]{40}[[:space:]]\ #[[:space:]][^[:space:]].*$ ]]; then
+      if [[ ! "$line" =~ ^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_./-]+)?@[a-fA-F0-9]{40}\ \#\ [^[:space:]].*$ ]]; then
         fail "$workflow:$line_number: workflow action is not pinned by full commit hash with a tag"
       fi
     fi
