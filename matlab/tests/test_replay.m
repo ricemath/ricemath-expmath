@@ -8,7 +8,8 @@ function test_replay()
                       'smith_normal_form integer_kernel solve_integer pade pade_eval ' ...
                       'series_reciprocal series_exp series_log pslq find_poly identify_linear ' ...
                       'sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general ' ...
-                      'pell_general_next farey_neighbors simplest_between best_rational rational_within']);
+                      'pell_general_next farey_neighbors simplest_between ' ...
+                      'best_rational rational_within']);
     seen = {};
     count = 0;
     differences = 0;
@@ -36,7 +37,7 @@ function test_replay()
             if isempty(e)
                 assert(str2double(row{7}), 0);
                 assert(row{8}, '-');
-                assert(result_bits(r), slots(row{6}));
+                assert(result_bits(native_result(name, r, args)), slots(row{6}));
             else
                 assert(double(e.status), str2double(row{7}));
                 field = e.field;
@@ -124,13 +125,13 @@ end
 function a = public_args(f, a)
     switch f
         case {3, 4}
-            % Public wrappers use the same dimension-first order.
+            a = a([2, 1]);
         case 5
-            a = a([1, 3]);
+            a = a([3, 1]);
         case 6
-            a = a([1, 3]);
+            a = a([3, 1]);
         case 7
-            a = a([1, 4, 5]);
+            a = a([4, 1, 5]);
         case 8
             a = a([4, 1, 2]);
         case 9
@@ -146,8 +147,37 @@ function a = public_args(f, a)
     end
 end
 
+function r = native_result(name, r, args)
+    switch name
+        case 'cf_terms'
+            r = {double(r.out_n), double(r.out_complete), ...
+                 [r.terms; zeros(args{2} - numel(r.terms), 1, 'int64')]};
+        case {'lll_reduce', 'hermite_normal_form'}
+            fields = fieldnames(r);
+            r = {double(r.out), r.(fields{1})};
+        case 'smith_normal_form'
+            r = {double(r.out), r.diag, r.a};
+        case 'integer_kernel'
+            r = {double(r.out), r.kernel};
+        case 'pslq'
+            r = {double(r.out), r.rel};
+        case 'sqrt_cf'
+            r = {r.out_a0, double(r.out_period), r.terms};
+        case 'quadratic_cf'
+            r = {double(r.out_k), double(r.out_period), r.terms};
+        case 'pell_general'
+            r = {double(r.out_count), r.out};
+    end
+end
+
 function out = result_bits(value)
     out = {};
+    if iscell(value)
+        for k = 1:numel(value)
+            out = [out, result_bits(value{k})];
+        end
+        return
+    end
     if isstruct(value)
         fields = fieldnames(value);
         for k = 1:numel(fields)
@@ -155,15 +185,16 @@ function out = result_bits(value)
         end
         return
     end
-    for k = 1:numel(value)
-        if isa(value, 'int64')
-            bits = typecast(value(k), 'uint64');
-        elseif isa(value, 'uint64')
-            bits = value(k);
-        else
-            bits = typecast(double(value(k)), 'uint64');
-        end
-        out{end + 1} = lower(dec2hex(bits, 16));
+    if isa(value, 'int64')
+        bits = typecast(value(:), 'uint64');
+    elseif isa(value, 'uint64')
+        bits = value(:);
+    else
+        bits = typecast(double(value(:)), 'uint64');
+    end
+    out = cellstr(lower(dec2hex(bits, 16)))';
+    if isempty(value)
+        out = {};
     end
 end
 
