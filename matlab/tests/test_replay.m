@@ -15,8 +15,6 @@ function test_replay()
     differences = 0;
     ended = false;
     last_key = '';
-    args = {};
-    expected_bits = uint64([]);
     for k = 1:numel(lines)
         assert(~ended, 'END must be last');
         row = strsplit(lines{k}, '\t');
@@ -234,6 +232,7 @@ function out = result_bits(value)
     end
     out = reshape(bits, 1, []);
 end
+
 %!test
 %! test_replay();
 %!test

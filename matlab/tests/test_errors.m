@@ -2,6 +2,7 @@ function test_errors()
     % TEST_ERRORS Both public output forms preserve core error details.
     %   Copyright (c) 2026 Kevin J. Rice
 end
+
 %!test
 %! % Given invalid input, both forms expose the Rust Display text and C detail.
 %! [r, e] = ricemath.expmath.pell(uint64(4));
