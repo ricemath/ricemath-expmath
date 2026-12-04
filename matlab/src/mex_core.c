@@ -162,6 +162,9 @@ static void *rmx_data(const mxArray *a, int kind, int single, size_t count)
 
 static size_t rmx_length(const mxArray *a)
 {
+    if ((!mxIsNumeric(a) && !mxIsLogical(a)) || mxIsComplex(a) || mxIsSparse(a)) {
+        mexErrMsgIdAndTxt(RMX_INVALID, "%s", "expected a real full numeric length");
+    }
     double x = mxGetScalar(a);
     if (mxGetNumberOfElements(a) != 1 || !isfinite(x) || x < 0 ||
         x > 16777216 || floor(x) != x) {
