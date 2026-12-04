@@ -1,6 +1,6 @@
 import { call, cell, engine, integer } from "./engine.ts";
 import { ExpmathError, STATUS } from "../../wasm/js/expmath.js";
-import type { Result } from "../../wasm/js/expmath.js";
+import type { Functions, Result } from "../../wasm/js/expmath.js";
 import type { Cell } from "./engine.ts";
 /**
  * Expand the exact binary value as a simple continued fraction.
@@ -10,7 +10,7 @@ import type { Cell } from "./engine.ts";
  * @returns Unitless row: n, complete (TRUE/FALSE), then terms in order; large integers as text.
  */
 export function cf_terms(x: number, terms: number): Cell[][] {
-  return spill(() => engine().f64.cfTerms(x, integer(terms, "terms", 1, 16777214)));
+  return spill(() => api().cfTerms(x, integer(terms, "terms", 1, 16777214)));
 }
 /**
  * Compute every convergent of a simple continued fraction.
@@ -25,7 +25,7 @@ export function convergents(terms: Range, p: number, q: number): Cell[][] {
     const values = integers(terms, "terms");
     integer(p, "p", values.length, values.length);
     integer(q, "q", values.length, values.length);
-    return engine().f64.convergents(values);
+    return api().convergents(values);
   });
 }
 /**
@@ -35,7 +35,7 @@ export function convergents(terms: Range, p: number, q: number): Cell[][] {
  * @returns Unitless double value of the continued fraction.
  */
 export function cf_value(terms: Range): number {
-  return call((): number => engine().f64.cfValue(integers(terms, "terms")));
+  return call((): number => api().cfValue(integers(terms, "terms")));
 }
 /**
  * Reduce a small integer lattice basis using LLL with delta = 3/4.
@@ -45,18 +45,16 @@ export function cf_value(terms: Range): number {
  * @returns Unitless row: swaps, then reduced basis in row order; large integers as text.
  */
 export function lll_reduce(basis: Range, dim: number): Cell[][] {
-  return spill(() => engine().f64.lllReduce(integer(dim, "dim", 1, 8), integers(basis, "basis")));
+  return spill(() => api().lllReduce(integer(dim, "dim", 1, 8), integers(basis, "basis")));
+}
+function api(): Functions {
+  return engine().f64;
 }
 type Int = number | string;
 type Range = Int[][];
-function i64(value: Int, name: string, unsigned = false): bigint {
-  if (typeof value === "number" ? !Number.isInt(value) : !/^-?\d+$/u.test(value))
-    throw new ExpmathError(
-      STATUS.INVALID_INPUT,
-      "invalid_input",
-      name,
-      "expected integer or digit text",
-    );
+function i64(value: Int, name = "max_coeff", unsigned = false): bigint {
+  if (typeof value === "number" ? !Number.isInteger(value) : !/^-?\d+$/u.test(value))
+    throw new ExpmathError(STATUS.INVALID_INPUT, "invalid_input", name, "expected integer text");
   const result = BigInt(value);
   if (result < (unsigned ? 0n : -(1n << 63n)) || result >= 1n << (unsigned ? 64n : 63n))
     throw new ExpmathError(STATUS.INVALID_INPUT, "invalid_input", name, "outside 64-bit range");
@@ -68,7 +66,7 @@ function integers(range: Range, name: string): bigint[] {
 function size(value: number, name: string): number {
   return integer(value, name, 0, 16777216);
 }
-function u32(value: number, name: string): number {
+function u32(value: number, name = "max_iter"): number {
   return integer(value, name, 0, 4294967295);
 }
 function u64(value: Int, name: string): bigint {
@@ -101,7 +99,7 @@ function spill(fn: () => Result, list = false): Cell[][] {
  * @returns Unitless row: rank, then matrix entries; large integers as digit text.
  */
 export function hermite_normal_form(a: Range, cols: number): Cell[][] {
-  return spill(() => engine().f64.hermiteNormalForm(size(cols, "cols"), integers(a, "a")));
+  return spill(() => api().hermiteNormalForm(size(cols, "cols"), integers(a, "a")));
 }
 /** Compute Smith normal form.
  * @customfunction SMITH_NORMAL_FORM
@@ -112,7 +110,7 @@ export function hermite_normal_form(a: Range, cols: number): Cell[][] {
  */
 export function smith_normal_form(a: Range, cols: number, diag: number): Cell[][] {
   return spill(() =>
-    engine().f64.smithNormalForm(size(cols, "cols"), size(diag, "diag"), integers(a, "a")),
+    api().smithNormalForm(size(cols, "cols"), size(diag, "diag"), integers(a, "a")),
   );
 }
 /** Compute an integer kernel basis.
@@ -124,7 +122,7 @@ export function smith_normal_form(a: Range, cols: number, diag: number): Cell[][
  */
 export function integer_kernel(a: Range, cols: number, kernel: number): Cell[][] {
   return spill(() =>
-    engine().f64.integerKernel(size(cols, "cols"), size(kernel, "kernel"), integers(a, "a")),
+    api().integerKernel(size(cols, "cols"), size(kernel, "kernel"), integers(a, "a")),
   );
 }
 /** Solve an integer linear system.
@@ -138,7 +136,7 @@ export function integer_kernel(a: Range, cols: number, kernel: number): Cell[][]
 export function solve_integer(a: Range, cols: number, b: Range, x: number): Cell[][] {
   return spill(
     () =>
-      engine().f64.solveInteger(
+      api().solveInteger(
         size(cols, "cols"),
         b.flat().length,
         size(x, "x"),
@@ -157,9 +155,7 @@ export function solve_integer(a: Range, cols: number, b: Range, x: number): Cell
  * @returns Unitless row: numerator then denominator coefficients.
  */
 export function pade(c: number[][], num: number, den: number, work: number): Cell[][] {
-  return spill(() =>
-    engine().f64.pade(size(num, "num"), size(den, "den"), size(work, "work"), c.flat()),
-  );
+  return spill(() => api().pade(size(num, "num"), size(den, "den"), size(work, "work"), c.flat()));
 }
 /** Evaluate a Pade approximant.
  * @customfunction PADE_EVAL
@@ -169,7 +165,7 @@ export function pade(c: number[][], num: number, den: number, work: number): Cel
  * @returns Unitless double quotient.
  */
 export function pade_eval(num: number[][], den: number[][], x: number): number {
-  return call(() => engine().f64.padeEval(x, num.flat().length, num.flat(), den.flat()));
+  return call(() => api().padeEval(x, num.flat().length, num.flat(), den.flat()));
 }
 /** Compute Taylor coefficients of the reciprocal; f0 must be nonzero.
  * @customfunction SERIES_RECIPROCAL
@@ -178,7 +174,7 @@ export function pade_eval(num: number[][], den: number[][], x: number): number {
  * @returns Unitless column of Taylor coefficients.
  */
 export function series_reciprocal(f: number[][], out: number): Cell[][] {
-  return spill(() => engine().f64.seriesReciprocal(series(f, out)), true);
+  return spill(() => api().seriesReciprocal(series(f, out)), true);
 }
 /** Compute Taylor coefficients of the exponential.
  * @customfunction SERIES_EXP
@@ -187,7 +183,7 @@ export function series_reciprocal(f: number[][], out: number): Cell[][] {
  * @returns Unitless column of Taylor coefficients.
  */
 export function series_exp(f: number[][], out: number): Cell[][] {
-  return spill(() => engine().f64.seriesExp(series(f, out)), true);
+  return spill(() => api().seriesExp(series(f, out)), true);
 }
 /** Compute Taylor coefficients of the logarithm; f0 must be positive.
  * @customfunction SERIES_LOG
@@ -196,7 +192,7 @@ export function series_exp(f: number[][], out: number): Cell[][] {
  * @returns Unitless column of Taylor coefficients.
  */
 export function series_log(f: number[][], out: number): Cell[][] {
-  return spill(() => engine().f64.seriesLog(series(f, out)), true);
+  return spill(() => api().seriesLog(series(f, out)), true);
 }
 /** Find a candidate integer relation with PSLQ.
  * @customfunction PSLQ
@@ -209,7 +205,7 @@ export function series_log(f: number[][], out: number): Cell[][] {
 export function pslq(x: number[][], max_coeff: Int, max_iter: number, rel: number): Cell[][] {
   return spill(() => {
     integer(rel, "rel", x.flat().length, x.flat().length);
-    return engine().f64.pslq(i64(max_coeff, "max_coeff"), u32(max_iter, "max_iter"), x.flat());
+    return api().pslq(i64(max_coeff), u32(max_iter), x.flat());
   });
 }
 /** Find a candidate integer polynomial.
@@ -222,13 +218,7 @@ export function pslq(x: number[][], max_coeff: Int, max_iter: number, rel: numbe
  */
 export function find_poly(x: number, max_coeff: Int, max_iter: number, coeffs: number): Cell[][] {
   return spill(
-    () =>
-      engine().f64.findPoly(
-        x,
-        i64(max_coeff, "max_coeff"),
-        u32(max_iter, "max_iter"),
-        size(coeffs, "coeffs"),
-      ),
+    () => api().findPoly(x, i64(max_coeff), u32(max_iter), size(coeffs, "coeffs")),
     true,
   );
 }
@@ -250,12 +240,7 @@ export function identify_linear(
 ): Cell[][] {
   return spill(() => {
     integer(coeffs, "coeffs", basis.flat().length + 1, basis.flat().length + 1);
-    return engine().f64.identifyLinear(
-      x,
-      i64(max_coeff, "max_coeff"),
-      u32(max_iter, "max_iter"),
-      basis.flat(),
-    );
+    return api().identifyLinear(x, i64(max_coeff), u32(max_iter), basis.flat());
   }, true);
 }
 /** Expand a square root as a periodic continued fraction.
@@ -265,7 +250,7 @@ export function identify_linear(
  * @returns Unitless row: a0, period, then terms; large integers as digit text.
  */
 export function sqrt_cf(n: Int, terms: number): Cell[][] {
-  return spill(() => engine().f64.sqrtCf(u64(n, "n"), size(terms, "terms")));
+  return spill(() => api().sqrtCf(u64(n, "n"), size(terms, "terms")));
 }
 /** Find the fundamental Pell solution.
  * @customfunction PELL
@@ -273,7 +258,7 @@ export function sqrt_cf(n: Int, terms: number): Cell[][] {
  * @returns Unitless row: x, y; large integers as digit text.
  */
 export function pell(n: Int): Cell[][] {
-  return spill(() => engine().f64.pell(u64(n, "n")));
+  return spill(() => api().pell(u64(n, "n")));
 }
 /** Find the fundamental solution of x*x - n*y*y = -1.
  * @customfunction PELL_NEGATIVE
@@ -281,7 +266,7 @@ export function pell(n: Int): Cell[][] {
  * @returns Unitless row: x, y; large integers as digit text.
  */
 export function pell_negative(n: Int): Cell[][] {
-  return spill(() => engine().f64.pellNegative(u64(n, "n")));
+  return spill(() => api().pellNegative(u64(n, "n")));
 }
 /** Expand a quadratic irrational.
  * @customfunction QUADRATIC_CF
@@ -293,7 +278,7 @@ export function pell_negative(n: Int): Cell[][] {
  */
 export function quadratic_cf(p: Int, q: Int, d: Int, terms: number): Cell[][] {
   return spill(() =>
-    engine().f64.quadraticCf(i64(p, "p"), i64(q, "q"), u64(d, "d"), size(terms, "terms")),
+    api().quadraticCf(i64(p, "p"), i64(q, "q"), u64(d, "d"), size(terms, "terms")),
   );
 }
 /** Find a positive Pell solution by index.
@@ -303,7 +288,7 @@ export function quadratic_cf(p: Int, q: Int, d: Int, terms: number): Cell[][] {
  * @returns Unitless row: x, y; large integers as digit text.
  */
 export function pell_nth(n: Int, k: number): Cell[][] {
-  return spill(() => engine().f64.pellNth(u64(n, "n"), u32(k, "k")));
+  return spill(() => api().pellNth(u64(n, "n"), u32(k, "k")));
 }
 /** Find generalized Pell solution classes.
  * @customfunction PELL_GENERAL
@@ -313,7 +298,7 @@ export function pell_nth(n: Int, k: number): Cell[][] {
  * @returns Unitless row: count, then x and y of each pair; large integers as digit text.
  */
 export function pell_general(n: Int, c: Int, out: number): Cell[][] {
-  return spill(() => engine().f64.pellGeneral(u64(n, "n"), i64(c, "c"), size(out, "out")));
+  return spill(() => api().pellGeneral(u64(n, "n"), i64(c, "c"), size(out, "out")));
 }
 /** Advance a generalized Pell solution.
  * @customfunction PELL_GENERAL_NEXT
@@ -323,7 +308,7 @@ export function pell_general(n: Int, c: Int, out: number): Cell[][] {
  * @returns Unitless row: x, y; large integers as digit text.
  */
 export function pell_general_next(n: Int, x: Int, y: Int): Cell[][] {
-  return spill(() => engine().f64.pellGeneralNext(u64(n, "n"), u64(x, "x"), u64(y, "y")));
+  return spill(() => api().pellGeneralNext(u64(n, "n"), u64(x, "x"), u64(y, "y")));
 }
 /** Find the Farey neighbors of a reduced fraction.
  * @customfunction FAREY_NEIGHBORS
@@ -333,7 +318,7 @@ export function pell_general_next(n: Int, x: Int, y: Int): Cell[][] {
  * @returns Unitless row: p1, q1, p2, q2; large integers as digit text.
  */
 export function farey_neighbors(p: Int, q: number, n: number): Cell[][] {
-  return spill(() => engine().f64.fareyNeighbors(i64(p, "p"), u32(q, "q"), u32(n, "n")));
+  return spill(() => api().fareyNeighbors(i64(p, "p"), u32(q, "q"), u32(n, "n")));
 }
 /** Find the simplest fraction strictly between ordered endpoints.
  * @customfunction SIMPLEST_BETWEEN
@@ -345,7 +330,7 @@ export function farey_neighbors(p: Int, q: number, n: number): Cell[][] {
  */
 export function simplest_between(p1: Int, q1: number, p2: Int, q2: number): Cell[][] {
   return spill(() =>
-    engine().f64.simplestBetween(i64(p1, "p1"), u32(q1, "q1"), i64(p2, "p2"), u32(q2, "q2")),
+    api().simplestBetween(i64(p1, "p1"), u32(q1, "q1"), i64(p2, "p2"), u32(q2, "q2")),
   );
 }
 /** Find the nearest fraction with bounded denominator.
@@ -355,7 +340,7 @@ export function simplest_between(p1: Int, q1: number, p2: Int, q2: number): Cell
  * @returns Unitless row: p, q; large integers as digit text.
  */
 export function best_rational(x: number, max_den: number): Cell[][] {
-  return spill(() => engine().f64.bestRational(x, u32(max_den, "max_den")));
+  return spill(() => api().bestRational(x, u32(max_den, "max_den")));
 }
 /** Find the smallest denominator within a tolerance.
  * @customfunction RATIONAL_WITHIN
@@ -364,5 +349,5 @@ export function best_rational(x: number, max_den: number): Cell[][] {
  * @returns Unitless row: p, q; large integers as digit text.
  */
 export function rational_within(x: number, tol: number): Cell[][] {
-  return spill(() => engine().f64.rationalWithin(x, tol));
+  return spill(() => api().rationalWithin(x, tol));
 }
