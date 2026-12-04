@@ -4,7 +4,8 @@ import type { Expmath } from "../../wasm/js/expmath.js";
 export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
 export type Cell = number | boolean | string;
 let active: Expmath | undefined;
-let errorFactory = (code: ExcelErrorCode, message: string): Error => new Error(`${code}: ${message}`);
+let errorFactory = (code: ExcelErrorCode, message: string): Error =>
+  new Error(`${code}: ${message}`);
 
 export function setEngine(value: Expmath): void {
   active = value;
