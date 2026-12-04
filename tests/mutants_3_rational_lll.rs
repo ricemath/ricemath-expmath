@@ -2,7 +2,7 @@
 use ricemath_expmath::lll::integer_kernel;
 use ricemath_expmath::quadratic::quadratic_cf;
 use ricemath_expmath::rational::{farey_neighbors, simplest_between};
-use ricemath_expmath::{Error, best_rational};
+use ricemath_expmath::{Error, best_rational, pslq};
 
 #[test]
 fn farey_closed_magnitude_and_order_limits() {
@@ -76,4 +76,21 @@ fn quadratic_numerator_limit_is_inclusive() {
     assert_eq!(terms, [(1 << 20) + 1, 2]);
     assert_eq!(quadratic_cf(-(1 << 20), 1, 2, &mut terms), Ok((1, 1)));
     assert_eq!(terms, [-(1 << 20) + 1, 2]);
+}
+
+#[test]
+fn open_interval_selects_integer_nearest_zero() {
+    assert_eq!(simplest_between(-2, 1, 1, 2), Ok((0, 1)));
+    assert_eq!(simplest_between(0, 1, 3, 1), Ok((1, 1)));
+}
+
+#[test]
+fn pslq_norm_bound_equality_uses_iteration_limit() {
+    let mut relation = [0; 2];
+    assert_eq!(
+        pslq(&[1.0, libm::sqrt(7.0)], 2, 1, &mut relation),
+        Err(Error::NoValue {
+            reason: "iteration limit reached"
+        })
+    );
 }
