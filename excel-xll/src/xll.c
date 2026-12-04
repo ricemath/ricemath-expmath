@@ -213,7 +213,8 @@ static XLOPER12 *call_pell_nth(double x, double y) {
 }
 static XLOPER12 *call_pell_general(double x, double y, double z) {
     size_t count = 0;
-    if (!u64ok(x) || !i64ok(y) || !integer(z, 0, (double)(CAP / 2U))) { return error(INVALID); }
+    const size_t half = CAP / 2U;
+    if (!u64ok(x) || !i64ok(y) || !integer(z, 0, (double)half)) { return error(INVALID); }
     size_t pairs = (size_t)z;
     if (pairs > CAP / 2U) { return error(INVALID); }
     memset(upool, 0, 2 * pairs * sizeof upool[0]);
