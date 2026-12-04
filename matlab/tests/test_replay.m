@@ -39,7 +39,8 @@ function test_replay()
                 assert(row{8}, '-');
                 assert(result_bits(native_result(name, r, args)), slots(row{6}));
             else
-                assert(double(e.status), str2double(row{7}));
+                assert(double(e.status), c_status(name, row{8}, str2double(row{7})));
+                assert(e.code, e.status);
                 field = e.field;
                 if isempty(field)
                     field = '-';
@@ -102,23 +103,29 @@ function args = arguments_for(f, raw, use_single)
                 n = decode(raw{2}, 'n');
             end
         end
-        values = cellfun(@(s) decode(s, kind), raw(cursor:cursor + n - 1));
-        if isempty(values) && lower(kind) == 'i'
-            values = int64([]);
+        hex = char(raw(cursor:cursor + n - 1));
+        if n == 0
+            bits = uint64([]);
+        else
+            bits = bitor(bitshift(uint64(hex2dec(hex(:, 1:8))), 32), ...
+                         uint64(hex2dec(hex(:, 9:16))));
         end
-        if use_single && lower(kind) == 'n'
-            values = single(values);
+        if lower(kind) == 'i'
+            values = typecast(bits, 'int64');
+        elseif lower(kind) == 'u'
+            values = bits;
+        else
+            values = typecast(bits, 'double');
+            if use_single
+                values = single(values);
+            end
         end
         args{j} = values;
         cursor = cursor + n;
     end
     args = public_args(f, args);
-    % Integer-only arguments still select the f32 floating result export.
-    if use_single && any(f == [0, 2, 3, 4, 5, 6, 7])
-        % cf_value needs a floating precision selector supplied separately below.
-        if f == 2
-            args{1} = single(args{1});
-        end
+    if use_single && f == 2
+        args{2} = struct('precision', 32);
     end
 end
 
@@ -127,13 +134,17 @@ function a = public_args(f, a)
         case {3, 4}
             a = a([2, 1]);
         case 5
-            a = a([3, 1]);
+            a{4} = struct('diag_len', a{2});
+            a = a([3, 1, 4]);
         case 6
-            a = a([3, 1]);
+            a{4} = struct('kernel_len', a{2});
+            a = a([3, 1, 4]);
         case 7
-            a = a([4, 1, 5]);
+            a{6} = struct('x_len', a{3});
+            a = a([4, 1, 5, 6]);
         case 8
-            a = a([4, 1, 2]);
+            a{5} = struct('work_len', a{3});
+            a = a([4, 1, 2, 5]);
         case 9
             a = a([3, 4, 1]);
         case {10, 11, 12}
@@ -142,9 +153,32 @@ function a = public_args(f, a)
             a = a([3, 1, 2]);
         case 15
             a = a([1, 4, 2, 3]);
-        case {16, 18, 21}
-            a = a(1:end - 1);
+        case {16, 18}
+            a{end} = struct('terms_len', a{end});
+        case 21
+            a{end} = struct('out_len', a{end});
     end
+end
+
+function status = c_status(name, field, core_status)
+    status = core_status;
+    if mod(core_status, 256) ~= 1
+        return
+    end
+    persistent header
+    if isempty(header)
+        here = fileparts(mfilename('fullpath'));
+        header = fileread(fullfile(here, '../../capi/include/ricemath_expmath.h'));
+    end
+    params = regexp(header, ['int32_t rm_expmath_' name '\(([^;]+)\);'], 'tokens', 'once');
+    params = strsplit(params{1}, ', ');
+    for k = 1:numel(params)
+        if ~isempty(regexp(params{k}, ['[ *]' field '$'], 'once'))
+            status = 1 + 256 * k;
+            return
+        end
+    end
+    error('test:field', 'unknown C error field');
 end
 
 function r = native_result(name, r, args)
