@@ -18,3 +18,5 @@ Review: guide covers 27 registrations, unsigned install/unblock, declarations, e
 Gate retry passed Go staticcheck with the writable cache and continued through binding tests; no protected file changed.
 Go race tests and benchmark smoke runs passed; gate is compiling the cross-platform Go targets. Focused XLL documentation checks are already green.
 Waiting for the complete gate; no further implementation changes. Existing XLL clang-tidy and fixture replay failures remain outside the document row scope.
+Final: guide, README bullet and 87-line C documentation check implemented. Strict cross-build and all five focused Wine cases pass; README-only-bullet and guide wording checks pass.
+Final gate retry exits 2 at the existing Perl syntax-check step because its named Perl script does not exist. No GATE GREEN. Separate XLL checks show protected xll.c/replay.c lint failures, suspicious .c includes (including docs.c), and 260 fixture replay differences. No protected paths or lint baselines changed; no git writes performed.
