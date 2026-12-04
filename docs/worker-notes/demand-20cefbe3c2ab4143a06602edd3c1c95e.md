@@ -2,3 +2,4 @@ Implement the XLL user guide and executable documentation check within the named
 Write the C harness check first and demonstrate its failure before adding the document.
 Check registration coverage, computed example output, and a deliberate document mismatch.
 Add only the README binding bullet; run the project gate and record its result.
+Read XLL registration, ABI, replay harness, binding docs and gate commands; next add failing documentation check.
