@@ -5,3 +5,5 @@ The listed Go files have no suppression comments, and the Rust baseline already 
 The configured golangci-lint completed with 0 issues. All listed sites are already clear in the merged base, so the task's skip-already-fixed instruction applies; no source or baseline edits are needed. Started all Go tests and the full project gate.
 Pure Go tests passed in 0.132 s; the early cgo test lacked the not-yet-built static C library. The gate builds that library before its Go tests. Rust clippy and both lint-baseline checks passed; gate continues.
 After the C release build, all Go and cgo tests passed (0.195 s and 0.079 s). Workspace Rust tests, C replay, wasm host tests and validation-report comparison passed; gate is checking no_std next.
+The no_std host tests, documentation build, microcontroller build, Go build/vet and Go formatting checks passed. The gate is now running Go static analysis and will continue through the language bindings.
+The gate stopped on a read-only staticcheck cache under the home directory, not a code finding. Restarted the unmodified gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in the permitted temporary directory.
