@@ -25,7 +25,10 @@ KINDS = {
 
 
 def parse(text: str) -> dict:
-    """Return {name: {"doc", "f64", "f32"}} from the header; params are (type, name, stars, const)."""
+    """Return {name: {"doc", "f64", "f32"}} from the header.
+
+    Params are (type, name, stars, const).
+    """
     funcs: dict = {}
     doc = ""
     for line in text.splitlines():
@@ -39,7 +42,8 @@ def parse(text: str) -> dict:
         params = []
         for a in args.split(", "):
             t, _, n = a.rpartition(" ")
-            params.append((t.replace("const ", "").strip(), n.lstrip("*"), n.count("*"), "const" in t))
+            base = t.replace("const ", "").strip()
+            params.append((base, n.lstrip("*"), n.count("*"), "const" in t))
         entry = funcs.setdefault(name.removesuffix("_f32"), {"doc": doc, "f64": None, "f32": None})
         entry["f32" if name.endswith("_f32") else "f64"] = params[:-1]
         if not name.endswith("_f32"):
@@ -95,7 +99,8 @@ def table(funcs: dict) -> str:
             "    (void)out;",
         ]
         if f["f32"]:
-            lines += ["    if (single) {", f"        return {variant(name, f['f32'], '_f32')};", "    }"]
+            ret = f"        return {variant(name, f['f32'], '_f32')};"
+            lines += ["    if (single) {", ret, "    }"]
         lines += [f"    return {variant(name, f['f64'], '')};", "}", ""]
         ik = ", ".join(KINDS[t][0] for t, _ in ins)
         ok = ", ".join(KINDS[t][0] for t, _ in outs)
