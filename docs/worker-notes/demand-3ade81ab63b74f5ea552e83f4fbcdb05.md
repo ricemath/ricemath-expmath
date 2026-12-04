@@ -7,3 +7,4 @@ Pure Go tests passed in 0.132 s; the early cgo test lacked the not-yet-built sta
 After the C release build, all Go and cgo tests passed (0.195 s and 0.079 s). Workspace Rust tests, C replay, wasm host tests and validation-report comparison passed; gate is checking no_std next.
 The no_std host tests, documentation build, microcontroller build, Go build/vet and Go formatting checks passed. The gate is now running Go static analysis and will continue through the language bindings.
 The gate stopped on a read-only staticcheck cache under the home directory, not a code finding. Restarted the unmodified gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in the permitted temporary directory.
+With writable cache settings, Go staticcheck and golangci-lint passed (0 issues). The gate reached race-detector tests and benchmarks; source, public APIs, fixture files and lint baselines remain unchanged.
