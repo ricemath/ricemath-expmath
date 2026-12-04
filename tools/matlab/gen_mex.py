@@ -118,7 +118,12 @@ def slice_storage(name: str, params: list) -> list:
     # Declare lengths in pointer order so derived sizes refer to preceding lengths.
     for t, n, stars, _ in params:
         if t == "size_t" and not stars and n not in ("cols", "dim"):
-            lines.append(f'    size_t {n} = rmx_extent(lengths, "{n}", {sizes[n]});')
+            if n.removesuffix("_len") in names:
+                index = names[n.removesuffix("_len")]
+                value = f'rmx_input_extent(lengths, "{n}", args[{index}])'
+            else:
+                value = f'rmx_extent(lengths, "{n}", {sizes[n]})'
+            lines.append(f"    size_t {n} = {value};")
     for t, n, stars, _ in params:
         if stars and n not in buffers:
             lines.append(f"    {t} {n} = 0;")
