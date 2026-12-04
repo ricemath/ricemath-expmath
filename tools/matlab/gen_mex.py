@@ -101,16 +101,15 @@ def slice_sizes(name: str, params: list) -> dict:
     ins, _outs, buffers = slices(name, params)
     names = {n: i for i, (_, n) in enumerate(ins)}
     sizes = {n + "_len": f"mxGetNumberOfElements(args[{names[n]}])" for n in buffers if n in names}
+    sizes.update({
+        "p_len": "terms_len", "q_len": "terms_len", "rel_len": "x_len",
+        "coeffs_len": "basis_len + 1", "work_len": "den_len ? (den_len - 1) * den_len : 0",
+        "diag_len": "cols ? (a_len / cols < cols ? a_len / cols : cols) : 0",
+        "kernel_len": "cols * cols",
+    })
     sizes.update({n: f"rmx_length(args[{names[n]}])" for n in LENGTHS.get(name, [])})
-    sizes.update({"p_len": "terms_len", "q_len": "terms_len", "rel_len": "x_len"})
-    inferred = {
-        "identify_linear": {"coeffs_len": "basis_len + 1"},
-        "pade": {"work_len": "den_len ? (den_len - 1) * den_len : 0"},
-        "smith_normal_form": {"diag_len": "cols ? (a_len / cols < cols ? a_len / cols : cols) : 0"},
-        "integer_kernel": {"kernel_len": "cols * cols"},
-        "solve_integer": {"x_len": "cols"},
-    }
-    sizes.update(inferred.get(name, {}))
+    if name == "solve_integer":
+        sizes["x_len"] = "cols"
     if name in GROW:
         sizes[GROW[name][0] + "_len"] = "0"
     return sizes
