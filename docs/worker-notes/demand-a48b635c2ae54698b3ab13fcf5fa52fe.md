@@ -6,3 +6,4 @@ Network access is forbidden for this run, so Microsoft documentation will not be
 Tests were written and observed failing before implementation; metadata generation and 27-id map coverage now pass.
 The manifest check initially treated resid references as URLs; restricting URL checks to literal resources fixes that distinction.
 Build now passes and preserves wrapper imports. Focused tests found a namespace mutation targeting the display label; corrected it to mutate the namespace resource.
+All four new Node tests pass in about three seconds; strict Excel lint passes. Full gate is running.
