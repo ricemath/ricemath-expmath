@@ -17,3 +17,4 @@ The real lint gate rejects all new exceptions through its frozen baseline. Remov
 Clang-tidy now passes with no suppressions, using direct MinGW headers. Frozen lint baseline remains unchanged. Full gate rerun is active with actual system find and writable Go caches.
 PE import inspection found a libgcc DLL dependency from C thread-local storage. Added static libgcc linkage to the XLL so Excel and Wine need only Windows runtime DLLs.
 Commit provenance wording: Excel C API facts: public Microsoft reference, own declarations (owner decision 2026-12-04). The four named C signatures are unchanged; later C exports remain outside this row.
+Measured XLL steps: cached Rust build under 1 second, cross link 4 seconds, clang-tidy/cppcheck 10 seconds. Missing-compiler simulation prints four SKIPPED lines and ends GATE GREEN. Wine startup is blocked, so successful fresh/kept-prefix timings are unavailable.
