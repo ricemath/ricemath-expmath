@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { ExpmathError, load, STATUS } from "../../wasm/js/expmath.js";
@@ -98,7 +99,10 @@ await test("gate rejects lint exceptions without a rule or reason and reports th
   assert.ok(check);
   const directive = "// eslint-" + "disable-next-line";
   for (const text of [directive, `${directive} some-rule`, `${directive} -- reason`]) {
-    const result = spawnSync("awk", [check], { input: text, encoding: "utf8" });
+    const result: SpawnSyncReturns<string> = spawnSync("awk", [check], {
+      input: text,
+      encoding: "utf8",
+    });
     assert.equal(result.status, 1);
     assert.match(result.stdout, /-:1:.*named rule/u);
   }
