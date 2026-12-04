@@ -1,9 +1,0 @@
-EXPMATH-MATLAB-1: MEX gateway generator, wrappers, miss_hit config and MATLAB gate steps
-
-Adds tools/matlab/gen_mex.py, matlab/src (mex_core.c, call.m), matlab/generated,
-matlab/tests, matlab/miss_hit.cfg, four MATLAB gate steps and AGENTS.md item 10.
-Bound: 10 scalar functions plus version; the 19 slice/buffer functions are listed by
---list-skipped. Octave, clang-tidy, cppcheck, miss_hit and the full gate were not run
-on this host; MATLAB step seconds are therefore not recorded.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
