@@ -21,7 +21,7 @@ typedef struct rmx_entry {
     int in_kind[RMX_MAX_IN];
     int out_kind[RMX_MAX_OUT];
     const char *out_name[RMX_MAX_OUT];
-    int32_t (*call)(int, const double *, void *const *, rm_expmath_error_detail *);
+    int32_t (*call)(int, const void *const *, void *const *, rm_expmath_error_detail *);
 } rmx_entry;
 
 
@@ -72,14 +72,18 @@ static int in_range(int kind, double v)
     }
 }
 
-static void fail(int32_t status, const rm_expmath_error_detail *d)
+static mxArray *failure(int32_t status, const rm_expmath_error_detail *d)
 {
-    char id[96];
-    char msg[256];
-    (void)snprintf(id, sizeof id, RMX_ID "%s", rm_expmath_error_kind_name(status));
-    (void)snprintf(msg, sizeof msg, "%s%s%s", d->field, d->field[0] ? ": " : "",
-                   d->reason[0] ? d->reason : "call failed");
-    mexErrMsgIdAndTxt(id, "%s", msg);
+    const char *names[] = {"status", "code", "kind_name", "field", "reason"};
+    mxArray *e = mxCreateStructMatrix(1, 1, 5, names);
+    mxArray *code = mxCreateNumericMatrix(1, 1, mxINT32_CLASS, mxREAL);
+    *(int32_t *)mxGetData(code) = status;
+    mxSetField(e, 0, "status", code);
+    mxSetField(e, 0, "code", mxDuplicateArray(code));
+    mxSetField(e, 0, "kind_name", mxCreateString(rm_expmath_error_kind_name(status)));
+    mxSetField(e, 0, "field", mxCreateString(d->field));
+    mxSetField(e, 0, "reason", mxCreateString(d->reason));
+    return e;
 }
 
 /* A non-null allocation backs even a zero-length C slice. */
@@ -208,7 +212,7 @@ static const mxArray *input_shape(const rmx_entry *e, const mxArray *const *args
     return shape;
 }
 
-static void run(const rmx_entry *e, int single, const mxArray *const *args, mxArray **result)
+static void run(const rmx_entry *e, int single, const mxArray *const *args, mxArray **result, mxArray **error)
 {
     size_t count = 0;
     const mxArray *shape = input_shape(e, args, &count);
@@ -225,21 +229,29 @@ static void run(const rmx_entry *e, int single, const mxArray *const *args, mxAr
         arrays[k] = mxCreateNumericArray(nd, src, kind_class(e->out_kind[k], use_f32), mxREAL);
     }
     for (size_t i = 0; i < count; i++) {
-        double in[RMX_MAX_IN];
+        const void *in[RMX_MAX_IN];
+        mxArray *inputs[RMX_MAX_IN];
         void *out[RMX_MAX_OUT];
         rm_expmath_error_detail d;
         for (int j = 0; j < e->nin; j++) {
-            in[j] = rmx_number(args[j], mxGetNumberOfElements(args[j]) == 1 ? 0 : i);
-            if (!in_range(e->in_kind[j], in[j])) {
-                mexErrMsgIdAndTxt(RMX_INVALID, "%s", "input is not an integer in range");
-            }
+            size_t index = mxGetNumberOfElements(args[j]) == 1 ? 0 : i;
+            mxArray *element = mxCreateNumericMatrix(1, 1, mxGetClassID(args[j]), mxREAL);
+            memcpy(mxGetData(element), (const char *)mxGetData(args[j]) +
+                   index * mxGetElementSize(args[j]), mxGetElementSize(args[j]));
+            inputs[j] = rmx_vector(element, e->in_kind[j], use_f32);
+            mxDestroyArray(element);
+            in[j] = mxGetData(inputs[j]);
         }
         for (int k = 0; k < e->nout; k++) {
             out[k] = (char *)mxGetData(arrays[k]) + i * kind_size(e->out_kind[k], use_f32);
         }
         int32_t status = e->call(use_f32, in, out, &d);
+        for (int j = 0; j < e->nin; j++) { mxDestroyArray(inputs[j]); }
         if (status != 0) {
-            fail(status, &d);
+            for (int k = 0; k < e->nout; k++) { mxDestroyArray(arrays[k]); }
+            *error = failure(status, &d);
+            *result = mxCreateDoubleMatrix(0, 0, mxREAL);
+            return;
         }
     }
     if (e->nout == 1) {
@@ -263,8 +275,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mexErrMsgIdAndTxt(RMX_INVALID, "%s", "first argument must be a function name");
         return;
     }
-    if (nlhs > 1) {
-        mexErrMsgIdAndTxt(RMX_INVALID, "%s", "at most one output");
+    if (nlhs > 2) {
+        mexErrMsgIdAndTxt(RMX_INVALID, "%s", "at most two outputs");
         return;
     }
     if (strcmp(name, "version") == 0) {
@@ -278,6 +290,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         return;
     }
+    mxArray *error = mxCreateDoubleMatrix(0, 0, mxREAL);
     int single = 0;
     size_t len = strlen(name);
     if (len > 4 && strcmp(name + len - 4, "_f32") == 0) {
@@ -286,9 +299,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     const rmx_entry *e = find_entry(name);
     if (e == NULL) {
-        mxArray *result = run_slice(name, single, nrhs - 1, &prhs[1]);
+        mxArray *result = run_slice(name, single, nrhs - 1, &prhs[1], &error);
         if (result != NULL) {
             plhs[0] = result;
+            if (nlhs > 1) { plhs[1] = error; } else { mxDestroyArray(error); }
             return;
         }
         mexErrMsgIdAndTxt(RMX_INVALID, "unknown function: %s", name);
@@ -298,5 +312,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         return;
     }
-    run(e, single, &prhs[1], &plhs[0]);
+    run(e, single, &prhs[1], &plhs[0], &error);
+    if (nlhs > 1) { plhs[1] = error; } else { mxDestroyArray(error); }
 }

@@ -1,4 +1,4 @@
-function result = quadratic_cf(p, q, d)
+function [result, err] = quadratic_cf(p, q, d)
 % QUADRATIC_CF Expand a quadratic irrational, returning prefix and period lengths.
 %   result = ricemath.expmath.quadratic_cf(p, q, d)
 %
@@ -13,5 +13,9 @@ function result = quadratic_cf(p, q, d)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('quadratic_cf', p, q, d);
+    if nargout < 2
+        result = ricemath_expmath_call('quadratic_cf', p, q, d);
+    else
+        [result, err] = ricemath_expmath_call('quadratic_cf', p, q, d);
+    end
 end

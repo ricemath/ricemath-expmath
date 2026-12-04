@@ -1,4 +1,4 @@
-function result = pell_nth(n, k)
+function [result, err] = pell_nth(n, k)
 % PELL_NTH Call `pell_nth` with integer arguments at either precision.
 %   result = ricemath.expmath.pell_nth(n, k)
 %
@@ -12,5 +12,9 @@ function result = pell_nth(n, k)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('pell_nth', n, k);
+    if nargout < 2
+        result = ricemath_expmath_call('pell_nth', n, k);
+    else
+        [result, err] = ricemath_expmath_call('pell_nth', n, k);
+    end
 end

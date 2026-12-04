@@ -1,4 +1,4 @@
-function out = series_exp(f, out_len)
+function [out, err] = series_exp(f, out_len)
 % SERIES_EXP Compute truncated exp series coefficients.
 %   out = ricemath.expmath.series_exp(f, out_len)
 %
@@ -12,5 +12,9 @@ function out = series_exp(f, out_len)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_expmath_call('series_exp', f, out_len);
+    if nargout < 2
+        out = ricemath_expmath_call('series_exp', f, out_len);
+    else
+        [out, err] = ricemath_expmath_call('series_exp', f, out_len);
+    end
 end

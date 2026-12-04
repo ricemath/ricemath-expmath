@@ -1,4 +1,4 @@
-function result = rational_within(x, tol)
+function [result, err] = rational_within(x, tol)
 % RATIONAL_WITHIN Return the fraction of smallest denominator within tolerance.
 %   result = ricemath.expmath.rational_within(x, tol)
 %
@@ -12,5 +12,9 @@ function result = rational_within(x, tol)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('rational_within', x, tol);
+    if nargout < 2
+        result = ricemath_expmath_call('rational_within', x, tol);
+    else
+        [result, err] = ricemath_expmath_call('rational_within', x, tol);
+    end
 end

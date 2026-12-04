@@ -1,4 +1,4 @@
-function result = farey_neighbors(p, q, n)
+function [result, err] = farey_neighbors(p, q, n)
 % FAREY_NEIGHBORS Call `farey_neighbors` with integer arguments at either precision.
 %   result = ricemath.expmath.farey_neighbors(p, q, n)
 %
@@ -13,5 +13,9 @@ function result = farey_neighbors(p, q, n)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('farey_neighbors', p, q, n);
+    if nargout < 2
+        result = ricemath_expmath_call('farey_neighbors', p, q, n);
+    else
+        [result, err] = ricemath_expmath_call('farey_neighbors', p, q, n);
+    end
 end

@@ -1,4 +1,4 @@
-function x = solve_integer(a, cols, b)
+function [x, err] = solve_integer(a, cols, b)
 % SOLVE_INTEGER Call integer matrix `solve_integer`.
 %   x = ricemath.expmath.solve_integer(a, cols, b)
 %
@@ -13,5 +13,9 @@ function x = solve_integer(a, cols, b)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    x = ricemath_expmath_call('solve_integer', a, cols, b);
+    if nargout < 2
+        x = ricemath_expmath_call('solve_integer', a, cols, b);
+    else
+        [x, err] = ricemath_expmath_call('solve_integer', a, cols, b);
+    end
 end

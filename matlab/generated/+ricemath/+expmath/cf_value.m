@@ -1,4 +1,4 @@
-function out = cf_value(terms)
+function [out, err] = cf_value(terms)
 % CF_VALUE Evaluate continued fraction terms.
 %   out = ricemath.expmath.cf_value(terms)
 %
@@ -11,5 +11,9 @@ function out = cf_value(terms)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_expmath_call('cf_value', terms);
+    if nargout < 2
+        out = ricemath_expmath_call('cf_value', terms);
+    else
+        [out, err] = ricemath_expmath_call('cf_value', terms);
+    end
 end

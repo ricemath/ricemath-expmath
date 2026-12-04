@@ -1,4 +1,4 @@
-function result = sqrt_cf(n)
+function [result, err] = sqrt_cf(n)
 % SQRT_CF Return the integer part and period of sqrt(n), writing at most one period.
 %   result = ricemath.expmath.sqrt_cf(n)
 %
@@ -11,5 +11,9 @@ function result = sqrt_cf(n)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('sqrt_cf', n);
+    if nargout < 2
+        result = ricemath_expmath_call('sqrt_cf', n);
+    else
+        [result, err] = ricemath_expmath_call('sqrt_cf', n);
+    end
 end

@@ -1,4 +1,4 @@
-function result = integer_kernel(a, cols)
+function [result, err] = integer_kernel(a, cols)
 % INTEGER_KERNEL Call integer matrix `integer_kernel`.
 %   result = ricemath.expmath.integer_kernel(a, cols)
 %
@@ -12,5 +12,9 @@ function result = integer_kernel(a, cols)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('integer_kernel', a, cols);
+    if nargout < 2
+        result = ricemath_expmath_call('integer_kernel', a, cols);
+    else
+        [result, err] = ricemath_expmath_call('integer_kernel', a, cols);
+    end
 end

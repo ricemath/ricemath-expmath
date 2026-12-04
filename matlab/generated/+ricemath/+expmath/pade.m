@@ -1,4 +1,4 @@
-function result = pade(c, num_len, den_len)
+function [result, err] = pade(c, num_len, den_len)
 % PADE Build a Pade approximant with denominator constant coefficient one.
 %   result = ricemath.expmath.pade(c, num_len, den_len)
 %
@@ -13,5 +13,9 @@ function result = pade(c, num_len, den_len)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('pade', c, num_len, den_len);
+    if nargout < 2
+        result = ricemath_expmath_call('pade', c, num_len, den_len);
+    else
+        [result, err] = ricemath_expmath_call('pade', c, num_len, den_len);
+    end
 end

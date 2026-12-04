@@ -1,4 +1,4 @@
-function out = series_log(f, out_len)
+function [out, err] = series_log(f, out_len)
 % SERIES_LOG Compute truncated log series coefficients.
 %   out = ricemath.expmath.series_log(f, out_len)
 %
@@ -12,5 +12,9 @@ function out = series_log(f, out_len)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_expmath_call('series_log', f, out_len);
+    if nargout < 2
+        out = ricemath_expmath_call('series_log', f, out_len);
+    else
+        [out, err] = ricemath_expmath_call('series_log', f, out_len);
+    end
 end

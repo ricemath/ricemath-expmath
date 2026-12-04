@@ -1,4 +1,4 @@
-function coeffs = find_poly(x, max_coeff, max_iter, coeffs_len)
+function [coeffs, err] = find_poly(x, max_coeff, max_iter, coeffs_len)
 % FIND_POLY Find an integer polynomial with the given root.
 %   coeffs = ricemath.expmath.find_poly(x, max_coeff, max_iter, coeffs_len)
 %
@@ -14,5 +14,9 @@ function coeffs = find_poly(x, max_coeff, max_iter, coeffs_len)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    coeffs = ricemath_expmath_call('find_poly', x, max_coeff, max_iter, coeffs_len);
+    if nargout < 2
+        coeffs = ricemath_expmath_call('find_poly', x, max_coeff, max_iter, coeffs_len);
+    else
+        [coeffs, err] = ricemath_expmath_call('find_poly', x, max_coeff, max_iter, coeffs_len);
+    end
 end

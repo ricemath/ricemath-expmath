@@ -1,4 +1,4 @@
-function out = pade_eval(num, den, x)
+function [out, err] = pade_eval(num, den, x)
 % PADE_EVAL Evaluate the rational function given by numerator and denominator coefficients.
 %   out = ricemath.expmath.pade_eval(num, den, x)
 %
@@ -13,5 +13,9 @@ function out = pade_eval(num, den, x)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_expmath_call('pade_eval', num, den, x);
+    if nargout < 2
+        out = ricemath_expmath_call('pade_eval', num, den, x);
+    else
+        [out, err] = ricemath_expmath_call('pade_eval', num, den, x);
+    end
 end
