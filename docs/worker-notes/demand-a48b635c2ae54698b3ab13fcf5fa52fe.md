@@ -18,3 +18,5 @@ Gate now stops in the pre-existing Perl stage: its script path is being rewritte
 The launcher find shim truncates NUL-delimited file lists. The raw /usr/bin/find returns correct filenames; rerunning the unchanged gate with a shell function selecting that executable.
 Using system find fixed Perl filename handling. The unchanged gate now reaches Perl lint with earlier stages passing.
 - 2026-12-04T12:48:00Z launcher: no commit for 60 s; 612 s elapsed. Files changed so far: docs/worker-notes/demand-a48b635c2ae54698b3ab13fcf5fa52fe.md, excel/generated/functions.json, excel/manifest.xml, excel/src/functions.html, excel/src/register.ts, excel/tests/addin.test.ts, excel/tools/addin.mjs.
+Full tools/gate.sh exited zero and ended GATE GREEN, using writable caches and system find to avoid launcher environment defects.
+Final runtime smoke passed with actual wasm: delayed initialization, all 27 associations, a numerical call, and native Office error mapping. Work is complete; no push, publication, or git write was performed.
