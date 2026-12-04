@@ -245,7 +245,8 @@ static void run(const rmx_entry *e, int single, const mxArray *const *args, mxAr
         rm_expmath_error_detail d;
         for (int j = 0; j < e->nin; j++) {
             size_t index = mxGetNumberOfElements(args[j]) == 1 ? 0 : i;
-            mxArray *element = mxCreateNumericMatrix(1, 1, mxGetClassID(args[j]), mxREAL);
+            mxArray *element = mxIsLogical(args[j]) ? mxCreateLogicalMatrix(1, 1) :
+                mxCreateNumericMatrix(1, 1, mxGetClassID(args[j]), mxREAL);
             memcpy(mxGetData(element), (const char *)mxGetData(args[j]) +
                    index * mxGetElementSize(args[j]), mxGetElementSize(args[j]));
             inputs[j] = rmx_vector(element, e->in_kind[j], use_f32);
