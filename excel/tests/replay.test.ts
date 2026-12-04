@@ -44,34 +44,16 @@ function inputs(f: number, slots: string[]): Input[] {
       ),
     ];
   });
-  const [a = 0, b = 0, c = 0, d = 0, e = 0] = args;
-  const length = (v: Input): number => (Array.isArray(v) ? v.flat().length : 0);
-  switch (f) {
-    case 1:
-      return [a, length(a), length(a)];
-    case 3:
-    case 4:
-      return [b, a];
-    case 5:
-    case 6:
-      return [c, a, b];
-    case 7:
-      return [d, a, e, c];
-    case 8:
-      return [d, a, b, c];
-    case 9:
-      return [c, d, a];
-    case 10:
-    case 11:
-    case 12:
-      return [a, length(a)];
-    case 13:
-      return [c, a, b, length(c)];
-    case 15:
-      return [a, d, b, c, length(d) + 1];
-    default:
-      return args;
-  }
+  const order =
+    "01 0LL 0 10 10 201 201 3042 3012 230 0L 0L 0L 201L 0123 0312L 01 0 0123 0 01 012 012 012 0123 01 01".split(
+      " ",
+    )[f];
+  assert.ok(order);
+  const range = args.find(Array.isArray);
+  const length = Array.isArray(range) ? range.flat().length : 0;
+  return [...order].map((key: string): Input =>
+    key === "L" ? length + Number(f === 15) : (args[Number(key)] ?? 0),
+  );
 }
 async function documentation(names: readonly string[]): Promise<void> {
   const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
@@ -116,8 +98,15 @@ await test("every f64 wrapper member has one custom function and every fixture r
   let total = 0;
   let end: number | undefined;
   for (const row of records) {
-    const [tag, precision = "", number = "", label = "", input = "", output = "", status = ""] =
-      row;
+    const [
+      tag = "",
+      precision = "",
+      number = "",
+      label = "",
+      input = "",
+      output = "",
+      status = "",
+    ] = row;
     assert.equal(end, undefined, "END must be last");
     if (tag?.startsWith("END ")) {
       end = Number(tag.slice(4));
@@ -144,10 +133,8 @@ await test("every f64 wrapper member has one custom function and every fixture r
       args
         .flat(2)
         .some(
-          (value: number | string): boolean =>
-            typeof value === "string" &&
-            (BigInt(value) > BigInt(Number.MAX_SAFE_INTEGER) ||
-              BigInt(value) < BigInt(Number.MIN_SAFE_INTEGER)),
+          (v: number | string): boolean =>
+            typeof v === "string" && !Number.isSafeInteger(Number(v)),
         )
     )
       textRows++;
