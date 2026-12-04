@@ -1,3 +1,0 @@
-EXPMATH-REFACTORY-4: pslq.go assignOp fixes (partial)
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
