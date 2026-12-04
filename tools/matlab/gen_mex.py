@@ -64,14 +64,9 @@ def split(params: list) -> tuple | None:
 
 
 # Output lengths not inferable from inputs are explicit wrapper arguments.
-LENGTHS = {
-    "cf_terms": ["terms_len"],
-    "pade": ["num_len", "den_len"],
-    "find_poly": ["coeffs_len"],
-    "series_reciprocal": ["out_len"],
-    "series_exp": ["out_len"],
-    "series_log": ["out_len"],
-}
+LENGTHS = {"cf_terms": ["terms_len"], "pade": ["num_len", "den_len"],
+           "find_poly": ["coeffs_len"], "series_reciprocal": ["out_len"],
+           "series_exp": ["out_len"], "series_log": ["out_len"]}
 INOUT = {"lll_reduce": "basis", "hermite_normal_form": "a", "smith_normal_form": "a"}
 GROW = {
     "sqrt_cf": ("terms", "out_period"),
