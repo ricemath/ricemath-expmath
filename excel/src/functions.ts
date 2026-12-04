@@ -89,7 +89,7 @@ function column(value: Result): Cell[][] { return cells(value).map((v: Cell): Ce
 
 /** Compute row Hermite normal form.
  * @customfunction HERMITE_NORMAL_FORM
- * @param a Unitless i64 matrix, row by row; at most 8 rows and columns.
+ * @param a Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.
  * @param cols Unitless column count, integer 1 through 8.
  * @returns Unitless row: rank, then matrix entries; large integers as digit text.
  */
@@ -99,7 +99,7 @@ export function hermite_normal_form(a: Integer[][], cols: number): Cell[][] {
 
 /** Compute Smith normal form.
  * @customfunction SMITH_NORMAL_FORM
- * @param a Unitless i64 matrix, row by row; at most 8 rows and columns.
+ * @param a Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.
  * @param cols Unitless column count, integer 1 through 8.
  * @param diag Unitless diagonal capacity, integer at least min(rows, cols).
  * @returns Unitless row: rank, diagonal entries, then matrix entries; large integers as digit text.
@@ -110,9 +110,9 @@ export function smith_normal_form(a: Integer[][], cols: number, diag: number): C
 
 /** Compute an integer kernel basis.
  * @customfunction INTEGER_KERNEL
- * @param a Unitless i64 matrix, row by row; at most 8 rows and columns.
+ * @param a Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.
  * @param cols Unitless column count, integer 1 through 8.
- * @param kernel Unitless output capacity, integer at least cols * nullity.
+ * @param kernel Unitless output capacity, integer at least cols * cols.
  * @returns Unitless row: rank, then kernel entries; large integers as digit text.
  */
 export function integer_kernel(a: Integer[][], cols: number, kernel: number): Cell[][] {
@@ -121,7 +121,7 @@ export function integer_kernel(a: Integer[][], cols: number, kernel: number): Ce
 
 /** Solve an integer linear system.
  * @customfunction SOLVE_INTEGER
- * @param a Unitless i64 matrix, row by row; at most 8 rows and columns.
+ * @param a Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.
  * @param cols Unitless column count, integer 1 through 8.
  * @param b Unitless i64 right-hand side range, one entry per row.
  * @param x Unitless solution capacity, integer equal to cols.
@@ -137,7 +137,7 @@ export function solve_integer(a: Integer[][], cols: number, b: Integer[][], x: n
  * @param num Unitless numerator capacity, positive integer.
  * @param den Unitless denominator capacity, positive integer.
  * @param work Unitless work capacity, integer at least den * (den - 1).
- * @returns Unitless row: numerator then denominator coefficients; large integers as digit text.
+ * @returns Unitless row: numerator then denominator coefficients.
  */
 export function pade(c: number[][], num: number, den: number, work: number): Cell[][] {
   return call(() => row(engine().f64.pade(count(num, "num"), count(den, "den"), count(work, "work"), c.flat())));
@@ -148,17 +148,17 @@ export function pade(c: number[][], num: number, den: number, work: number): Cel
  * @param num Unitless nonempty finite coefficients, increasing powers.
  * @param den Unitless nonempty finite coefficients, increasing powers.
  * @param x Unitless finite evaluation point.
- * @returns Unitless double quotient; large integers as digit text.
+ * @returns Unitless double quotient.
  */
 export function pade_eval(num: number[][], den: number[][], x: number): number {
   return call(() => engine().f64.padeEval(x, num.flat().length, num.flat(), den.flat()));
 }
 
-/** Compute Taylor coefficients of the reciprocal.
+/** Compute Taylor coefficients of the reciprocal; f0 must be nonzero.
  * @customfunction SERIES_RECIPROCAL
- * @param f Unitless finite Taylor coefficients; at least out entries; reciprocal needs nonzero f0, log positive f0.
+ * @param f Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.
  * @param out Unitless output capacity, integer 1 through 32.
- * @returns Unitless column of Taylor coefficients; large integers as digit text.
+ * @returns Unitless column of Taylor coefficients.
  */
 export function series_reciprocal(f: number[][], out: number): Cell[][] {
   return call(() => column(engine().f64.seriesReciprocal(series(f, out))));
@@ -166,19 +166,19 @@ export function series_reciprocal(f: number[][], out: number): Cell[][] {
 
 /** Compute Taylor coefficients of the exponential.
  * @customfunction SERIES_EXP
- * @param f Unitless finite Taylor coefficients; at least out entries; reciprocal needs nonzero f0, log positive f0.
+ * @param f Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.
  * @param out Unitless output capacity, integer 1 through 32.
- * @returns Unitless column of Taylor coefficients; large integers as digit text.
+ * @returns Unitless column of Taylor coefficients.
  */
 export function series_exp(f: number[][], out: number): Cell[][] {
   return call(() => column(engine().f64.seriesExp(series(f, out))));
 }
 
-/** Compute Taylor coefficients of the logarithm.
+/** Compute Taylor coefficients of the logarithm; f0 must be positive.
  * @customfunction SERIES_LOG
- * @param f Unitless finite Taylor coefficients; at least out entries; reciprocal needs nonzero f0, log positive f0.
+ * @param f Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.
  * @param out Unitless output capacity, integer 1 through 32.
- * @returns Unitless column of Taylor coefficients; large integers as digit text.
+ * @returns Unitless column of Taylor coefficients.
  */
 export function series_log(f: number[][], out: number): Cell[][] {
   return call(() => column(engine().f64.seriesLog(series(f, out))));
@@ -240,7 +240,7 @@ export function pell(n: Integer): Cell[][] {
   return call(() => row(engine().f64.pell(exact(n, "n", true))));
 }
 
-/** Find the fundamental Pell solution.
+/** Find the fundamental solution of x*x - n*y*y = -1.
  * @customfunction PELL_NEGATIVE
  * @param n Unitless nonsquare u64 integer or digit text.
  * @returns Unitless row: x, y; large integers as digit text.
