@@ -30,7 +30,7 @@ static void doc_result(char *line, size_t room, const char *formula, const XLOPE
     }
 }
 static void doc_examples(HMODULE dll, char lines[DOC_EXAMPLES][256]) {
-    Arg a[3] = {0}; double terms[] = {1, 2, 2};
+    Arg a[5] = {0}; double terms[] = {1, 2, 2};
     used = 0; a[0] = range(terms, 3, 0);
     doc_result(lines[0], 256, "=EXPMATH.CF_VALUE({1,2,2})", udf(dll, 2, a));
     a[0] = plain(2);
