@@ -23,3 +23,4 @@ All 4,080 Perl tests passed; WebAssembly replay matched 3,887 rows and all 146 P
 MATLAB and Octave checks passed, including fixture replay with zero differences. The gate is now running Excel checks before the final XLL group.
 All 20 Excel tests and the add-in build passed. Windows Rust static-library compilation passed; XLL compilation and lint are running.
 XLL cross-compilation passed. The gate is completing XLL clang-tidy/cppcheck before its final Wine harness.
+XLL compilation and lint passed. Wine hit a read-only /run/user runtime directory; checking the final harness with XDG_RUNTIME_DIR inside target/ before the final full rerun.
