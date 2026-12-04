@@ -12,6 +12,10 @@ import type { Cell } from "./engine.ts";
  */
 export function cf_terms(x: number, terms: number): Cell[][] {
   return call((): Cell[][] => {
+    // Match the core input order before checking the Excel output capacity.
+    if (!Number.isFinite(x)) {
+      throw new ExpmathError(STATUS.INVALID_INPUT, "invalid_input", "x", "must be finite");
+    }
     const result = engine().f64.cfTerms(x, integer(terms, "terms", 1, 16777214));
     return [[result.n, result.complete, ...result.terms.map(cell)]];
   });
@@ -27,6 +31,14 @@ export function cf_terms(x: number, terms: number): Cell[][] {
 export function convergents(terms: Range, p: number, q: number): Cell[][] {
   return call((): Cell[][] => {
     const values = integers(terms, "terms");
+    if (values.length === 0 || values.slice(1).some((value: bigint): boolean => value < 1n)) {
+      throw new ExpmathError(
+        STATUS.INVALID_INPUT,
+        "invalid_input",
+        "terms",
+        "must be nonempty with positive terms after the first",
+      );
+    }
     integer(p, "p", values.length, values.length);
     integer(q, "q", values.length, values.length);
     const result = engine().f64.convergents(values);
