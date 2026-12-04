@@ -8,3 +8,5 @@ The manifest check initially treated resid references as URLs; restricting URL c
 Build now passes and preserves wrapper imports. Focused tests found a namespace mutation targeting the display label; corrected it to mutate the namespace resource.
 All four new Node tests pass in about three seconds; strict Excel lint passes. Full gate is running.
 Gate has passed Rust clippy, source/fixture checks, and lint stages; Rust tests are running. Build test now checks wasm copying when the module exists and the skip message otherwise.
+Updated build tests also pass; TypeScript checks all existing and new test modules. No source file outside Excel changed apart from the required worker notes.
+Standard and no_std Rust tests and documentation checks passed; gate is progressing through language-port checks.
