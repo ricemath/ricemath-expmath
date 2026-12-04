@@ -21,7 +21,7 @@ static int text_equal(const XLOPER12 *v, const char *s) {
 }
 static void check(int ok) { if (!ok) { ++failures; } }
 static uint64_t bits(double x) { uint64_t u = 0; memcpy(&u, &x, sizeof u); return u; }
-#include "replay.c" // NOLINT(bugprone-suspicious-include)
+#include "replay.inc"
 static int is_registered(size_t i, const XLOPER12 *proc, const XLOPER12 *kinds, const XLOPER12 *name) {
     char text[96]; char upper[64]; size_t n = strlen(udfs[i].name);
     for (size_t j = 0; j <= n; ++j) { upper[j] = (char)(udfs[i].name[j] >= 'a' && udfs[i].name[j] <= 'z' ? udfs[i].name[j] - 32 : udfs[i].name[j]); }
@@ -94,7 +94,7 @@ static const XLOPER12 *udf(HMODULE dll, size_t f, const Arg *a) {
     char name[64]; (void)snprintf(name, sizeof name, "xll_%s", udfs[f].name);
     used = 0; return dispatch(&udfs[f], GetProcAddress(dll, name), a);
 }
-#include "docs.c" // NOLINT(bugprone-suspicious-include)
+#include "docs.inc"
 /* One valid input for each scalar-argument UDF and three range UDFs, compared with the C bits. */
 static void c_bits(HMODULE dll) {
     uint64_t x = 0; uint64_t y = 0; int64_t p = 0; int64_t p2 = 0; uint32_t q = 0; uint32_t q2 = 0; double e[8] = {0}; Arg a[5] = {0};
