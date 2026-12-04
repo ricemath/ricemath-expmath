@@ -122,7 +122,7 @@ cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p 
 The gate also obtains native link libraries with `cargo rustc --print
 native-static-libs`. It links `excel-xll/src/xll.c` with the static library using
 `-static-libgcc -shared`; it links `excel-xll/tests/harness.c` as the executable.
-`docs.c` and `replay.c` are included in that translation unit. No SDK download,
+`docs.inc` and `replay.inc` are included in that translation unit. No SDK download,
 signing operation or certificate is part of the build. A successful complete
 gate ends with `GATE GREEN`; inspect `SKIPPED:` messages for missing tools.
 
@@ -190,7 +190,7 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtm
 
 The prefix is isolated in `target/xll/wine`. DLL overrides disable `mscoree` and
 `mshtml` so Wine needs neither its .NET nor HTML component for this harness.
-`excel-xll/tests/docs.c` checks one table entry for every registered Excel id,
+`excel-xll/tests/docs.inc` checks one table entry for every registered Excel id,
 then compares the marked text block with results of the exported UDFs. A
 missing document or changed example fails; the first differing line is printed.
 To check only registration and this document, use the same Wine command with
