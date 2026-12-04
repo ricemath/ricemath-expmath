@@ -7,3 +7,4 @@ Tests were written and observed failing before implementation; metadata generati
 The manifest check initially treated resid references as URLs; restricting URL checks to literal resources fixes that distinction.
 Build now passes and preserves wrapper imports. Focused tests found a namespace mutation targeting the display label; corrected it to mutate the namespace resource.
 All four new Node tests pass in about three seconds; strict Excel lint passes. Full gate is running.
+Gate has passed Rust clippy, source/fixture checks, and lint stages; Rust tests are running. Build test now checks wasm copying when the module exists and the skip message otherwise.
