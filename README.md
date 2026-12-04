@@ -6,6 +6,8 @@ A pure Go port of every function is in `go/` (package `expmath`, standard librar
 
 A pure Perl port is in `perl/` (not on CPAN); see [docs/perl.md](docs/perl.md).
 
+- MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
+
 ## What you can compute
 
 - [Expand continued fractions and compute convergents](docs/guide/continued-fractions-and-convergents.md) of the exact binary float value.
