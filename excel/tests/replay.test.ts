@@ -7,35 +7,10 @@ import * as custom from "../src/functions.ts";
 import { bits, decode, fixtures, results, split } from "./lib/fixtures.ts";
 
 type Input = number | string | (number | string)[][];
-const formats = [
-  "nn",
-  "I",
-  "I",
-  "nI",
-  "nI",
-  "nnI",
-  "nnI",
-  "nnnII",
-  "nnnN",
-  "nnNN",
-  "N",
-  "N",
-  "N",
-  "inN",
-  "ninn",
-  "ninN",
-  "un",
-  "u",
-  "iiun",
-  "u",
-  "un",
-  "uin",
-  "uuu",
-  "inn",
-  "inin",
-  "nn",
-  "nn",
-];
+const formats =
+  "nn I I nI nI nnI nnI nnnII nnnN nnNN N N N inN ninn ninN un u iiun u un uin uuu inn inin nn nn".split(
+    " ",
+  );
 function bindings(members: string[], bound: object): void {
   for (const member of members.filter((name: string): boolean => name !== "call")) {
     const name = member.replace(/[A-Z]/gu, (letter: string): string => `_${letter.toLowerCase()}`);
@@ -47,40 +22,16 @@ function bindings(members: string[], bound: object): void {
   }
 }
 await test("a missing adapter fails and names its wrapper member", (): void => {
-  assert.throws((): void => bindings(["pellGeneralNext"], {}), /pellGeneralNext/u);
+  assert.throws((): void => {
+    bindings(["pellGeneralNext"], {});
+  }, /pellGeneralNext/u);
 });
-const outputs = [
-  "nnI",
-  "I",
-  "n",
-  "nI",
-  "nI",
-  "nI",
-  "nI",
-  "I",
-  "N",
-  "n",
-  "N",
-  "N",
-  "N",
-  "nI",
-  "I",
-  "I",
-  "inI",
-  "I",
-  "nnI",
-  "I",
-  "I",
-  "nI",
-  "I",
-  "inin",
-  "in",
-  "in",
-  "in",
-];
+const outputs = "nnI I n nI nI nI nI I N n N N N nI I I inI I nnI I I nI I inin in in in".split(
+  " ",
+);
 function inputs(f: number, slots: string[]): Input[] {
   let cursor = 0;
-  const args = [...(formats[f] ?? "")].map((kind: string, index: number): Input => {
+  const args = ((formats[f] ?? "").match(/./gu) ?? []).map((kind: string, index: number): Input => {
     if (kind === kind.toLowerCase()) return decode(slots[cursor++] ?? "", kind);
     let count = slots.length - cursor;
     if (f === 7 && index === 3) count -= Number(decode(slots[1] ?? ""));
@@ -114,13 +65,18 @@ function inputs(f: number, slots: string[]): Input[] {
       return [a, length(a)];
     case 13:
       return [c, a, b, length(c)];
-    case 14:
-      return [a, b, c, d];
     case 15:
       return [a, d, b, c, length(d) + 1];
     default:
       return args;
   }
+}
+async function documentation(names: readonly string[]): Promise<void> {
+  const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
+  const ids = [...source.matchAll(/@customfunction ([A-Z_]+)/gu)].map(
+    (match: RegExpMatchArray): string | undefined => match[1],
+  );
+  assert.deepEqual(ids.sort(), names.map((name: string): string => name.toUpperCase()).sort());
 }
 await test("every f64 wrapper member has one custom function and every fixture result replays", async (): Promise<void> => {
   const records = await results();
@@ -132,14 +88,7 @@ await test("every f64 wrapper member has one custom function and every fixture r
   const remaining = await fixtures();
   const seen = new Set<string>();
   assert.deepEqual(Object.keys(custom).sort(), [...wrapper.functionNames].sort());
-  const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
-  const ids = [...source.matchAll(/@customfunction ([A-Z_]+)/gu)].map(
-    (match: RegExpMatchArray): string | undefined => match[1],
-  );
-  assert.deepEqual(
-    ids.sort(),
-    wrapper.functionNames.map((name: string): string => name.toUpperCase()).sort(),
-  );
+  await documentation(wrapper.functionNames);
   let textRows = 0;
   let count = 0;
   let total = 0;
@@ -167,7 +116,7 @@ await test("every f64 wrapper member has one custom function and every fixture r
     const name = wrapper.functionNames[f];
     assert.equal(name, fixture[0]);
     const fn: unknown = Reflect.get(custom, name ?? "");
-    assert.equal(typeof fn, "function", `missing custom function ${name}`);
+    assert.equal(typeof fn, "function", `missing custom function ${name ?? "unknown"}`);
     const args = inputs(f, split(input));
     if (
       args
@@ -206,7 +155,7 @@ await test("every f64 wrapper member has one custom function and every fixture r
   assert.equal(seen.size, wrapper.functionNames.length);
   assert.ok(textRows >= 33, "large i64/u64 inputs replay through digit text");
   console.log(
-    `Excel replay: ${count} f64 rows with equal bits; ${textRows} use large integer text; 0 unbound rows`,
+    `Excel replay: ${String(count)} f64 rows with equal bits; ${String(textRows)} use large integer text; 0 unbound rows`,
   );
 });
 

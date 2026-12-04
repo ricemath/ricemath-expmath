@@ -33,7 +33,7 @@ export async function fixtures(): Promise<Map<string, string[]>> {
       .split("\n")
       .forEach((line: string, i: number): void => {
         if (line && !line.startsWith("#") && !line.startsWith("function\t"))
-          rows.set(`${file}:${i + 1}`, line.split("\t"));
+          rows.set(`${file}:${String(i + 1)}`, line.split("\t"));
       });
   }
   return rows;
