@@ -11,3 +11,4 @@ Gate has passed Rust clippy, source/fixture checks, and lint stages; Rust tests 
 Updated build tests also pass; TypeScript checks all existing and new test modules. No source file outside Excel changed apart from the required worker notes.
 Standard and no_std Rust tests and documentation checks passed; gate is progressing through language-port checks.
 Full gate stopped at Go staticcheck because its default cache is read-only. Retrying with XDG and golangci caches under target, without changing project configuration.
+Cache redirection cleared the filesystem blocker; the gate has reached Go static analysis again. All Excel source and test type checks remain clean.
