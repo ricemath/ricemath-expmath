@@ -3,8 +3,9 @@ import type { Expmath } from "../../wasm/js/expmath.js";
 
 export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
 export type Cell = number | boolean | string;
+type ErrorFactory = (code: ExcelErrorCode, message: string) => unknown;
 let active: Expmath | undefined;
-let errorFactory = (code: ExcelErrorCode, message: string): Error =>
+let errorFactory: ErrorFactory = (code: ExcelErrorCode, message: string): Error =>
   new Error(`${code}: ${message}`);
 
 export function setEngine(value: Expmath): void {
@@ -14,7 +15,7 @@ export function engine(): Expmath {
   if (!active) throw new Error("Excel engine has not been initialized");
   return active;
 }
-export function setErrorFactory(factory: (code: ExcelErrorCode, message: string) => Error): void {
+export function setErrorFactory(factory: ErrorFactory): void {
   errorFactory = factory;
 }
 export function call<T>(fn: () => T): T {

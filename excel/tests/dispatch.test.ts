@@ -74,6 +74,15 @@ await test("error factory receives mapped codes; unrelated exceptions pass throu
   );
 });
 
+await test("Office error factories may return structured error objects", (): void => {
+  const officeError = { code: "#NUM!", message: "invalid x" };
+  setErrorFactory((): object => officeError);
+  assert.throws(
+    (): unknown => cf_terms(NaN, 1),
+    (error: unknown): boolean => error === officeError,
+  );
+});
+
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
 const excelGate = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
 await test("missing Excel tools skip explicitly and finish green", (): void => {
