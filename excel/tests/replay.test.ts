@@ -18,7 +18,9 @@ function bindings(members: string[], bound: object): void {
   }
 }
 await test("missing adapters name their wrapper member", (): void => {
-  assert.throws((): void => bindings(["pellGeneralNext"], {}), /pellGeneralNext/u);
+  assert.throws((): void => {
+    bindings(["pellGeneralNext"], {});
+  }, /pellGeneralNext/u);
 });
 function inputs(f: number, slots: string[]): Input[] {
   let cursor = 0;

@@ -16,19 +16,11 @@ export function bits(value: number | boolean | string, kind: string): string {
 export const split = (field: string): string[] => (field === "-" ? [] : field.split(","));
 export async function fixtures(): Promise<Map<string, string[]>> {
   const rows = new Map<string, string[]>();
-  for (const file of [
-    "fixtures/cases.tsv",
-    "fixtures/cases_f32.tsv",
-    "data/farey.tsv",
-    "data/kernel.tsv",
-    "data/normal_forms.tsv",
-    "data/pell_general.tsv",
-    "data/quadratic_cf.tsv",
-    "data/series.tsv",
-    "data/series_f32.tsv",
-  ]) {
-    const text = await readFile(new URL(`../../../tests/${file}`, import.meta.url), "utf8");
-    text
+  const files =
+    "fixtures/cases.tsv fixtures/cases_f32.tsv data/farey.tsv data/kernel.tsv data/normal_forms.tsv data/pell_general.tsv data/quadratic_cf.tsv data/series.tsv data/series_f32.tsv";
+  for (const file of files.split(" ")) {
+    const lines = await readFile(new URL(`../../../tests/${file}`, import.meta.url), "utf8");
+    lines
       .trimEnd()
       .split("\n")
       .forEach((line: string, i: number): void => {
