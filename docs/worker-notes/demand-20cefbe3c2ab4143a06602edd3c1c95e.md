@@ -14,3 +14,4 @@ Rebuilt with strict gcc successfully. Running isolated missing-document, matchin
 Missing document and changed example fail correctly; matching document passes. Each Wine check took under 2 seconds. README differs from dependency base by exactly one bullet; required guide wording passes.
 Full gate passed Rust tests/docs/no_std then hit read-only external staticcheck cache; rerunning with XDG_CACHE_HOME in target/. Protected source remains untouched.
 Edge cases pass: missing function table row and extra example line both fail. Strict gcc build succeeds; all changes confined to four task paths plus required worker notes.
+Review: guide covers 27 registrations, unsigned install/unblock, declarations, exact build/lint flags and checked output. Document checks and README comparison pass; awaiting final gate result.
