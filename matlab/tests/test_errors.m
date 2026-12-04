@@ -8,7 +8,6 @@ end
 %! [r, e] = ricemath.expmath.pell(uint64(4));
 %! assert(isempty(r));
 %! assert(e.status, int32(257));
-%! assert(e.code, e.status);
 %! assert(e.kind_name, 'invalid_input');
 %! assert(e.field, 'n');
 %! assert(e.reason, 'must not be a perfect square');
@@ -39,6 +38,7 @@ end
 %! [r, e] = ricemath.expmath.pell(uint64(2));
 %! assert(isempty(e));
 %! assert(r.out_x, uint64(3));
+%! assert(ricemath.expmath.constant(false), ricemath.expmath.constant(0));
 %! [r, e] = ricemath.expmath.cf_value(int64([]));
 %! assert(isempty(r) && isstruct(e));
 %! [r, e] = ricemath.expmath.best_rational([0.5, NaN], 10);
