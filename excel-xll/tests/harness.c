@@ -172,6 +172,6 @@ int main(int argc, char **argv) {
     error_equal(conv(&range, 4, 4));
     check(coerces > 0 && frees >= coerces + 1); check(close_xll() == 1);
     replay(dll, argv[2]);
-    (void)printf("XLL: %zu registrations and UDF comparisons, %u failures\n", (size_t)UDFS, failures);
+    (void)printf("XLL: %u registrations and UDF comparisons, %u failures\n", (unsigned)UDFS, failures);
     (void)FreeLibrary(dll); return failures == 0 ? 0 : 1;
 }
