@@ -20,10 +20,10 @@ static int text_equal(const XLOPER12 *v, const char *s) {
 }
 static void check(int ok) { if (!ok) { ++failures; } }
 static uint64_t bits(double x) { uint64_t u = 0; memcpy(&u, &x, sizeof u); return u; }
-#include "replay.c"
+#include "replay.inc"
 static int is_registered(size_t i, const XLOPER12 *proc, const XLOPER12 *kinds, const XLOPER12 *name) {
     char text[96]; char upper[64]; size_t n = strlen(udfs[i].name);
-    for (size_t j = 0; j <= n; ++j) { upper[j] = udfs[i].name[j] >= 'a' && udfs[i].name[j] <= 'z' ? (char)(udfs[i].name[j] - 32) : udfs[i].name[j]; }
+    for (size_t j = 0; j <= n; ++j) { upper[j] = (char)(udfs[i].name[j] >= 'a' && udfs[i].name[j] <= 'z' ? udfs[i].name[j] - 32 : udfs[i].name[j]); }
     (void)snprintf(text, sizeof text, "EXPMATH.%s", upper);
     if (!text_equal(name, text)) { return 0; }
     (void)snprintf(text, sizeof text, "xll_%s", udfs[i].name);
@@ -93,6 +93,7 @@ static const XLOPER12 *udf(HMODULE dll, size_t f, const Arg *a) {
     char name[64]; (void)snprintf(name, sizeof name, "xll_%s", udfs[f].name);
     used = 0; return dispatch(&udfs[f], GetProcAddress(dll, name), a);
 }
+#include "docs.inc"
 /* One valid input for each scalar-argument UDF and three range UDFs, compared with the C bits. */
 static void c_bits(HMODULE dll) {
     uint64_t x = 0; uint64_t y = 0; int64_t p = 0; int64_t p2 = 0; uint32_t q = 0; uint32_t q2 = 0; double e[8] = {0}; Arg a[5] = {0};
@@ -117,13 +118,13 @@ static void c_bits(HMODULE dll) {
            (e[0] = (double)k, e[1] = (double)period, e[2] = (double)c[0], e[3] = (double)c[1], e[4] = (double)c[2], e), 5);
     a[0] = plain(1.4142135623730951); a[1] = plain(100); a[2] = plain(1000); a[3] = plain(3);
     expect(rm_expmath_find_poly(1.4142135623730951, 100, 1000, c, 3, NULL), udf(dll, 14, a), (e[0] = (double)c[0], e[1] = (double)c[1], e[2] = (double)c[2], e), 3);
-    int64_t m[4] = {2, 4, 6, 8}; double cellsv[4] = {2, 4, 6, 8}; size_t out = 0;
+    int64_t m[4] = {2, 4, 6, 8}; const double cellsv[4] = {2, 4, 6, 8}; size_t out = 0;
     a[0] = range(cellsv, 4, 0); a[1] = plain(2);
     expect(rm_expmath_hermite_normal_form(m, 4, 2, &out, NULL), udf(dll, 4, a),
            (e[0] = (double)out, e[1] = (double)m[0], e[2] = (double)m[1], e[3] = (double)m[2], e[4] = (double)m[3], e), 5);
-    double s[3] = {0, 1, 0.5}; double o[3] = {0}; a[0] = range(s, 3, 0);
+    const double s[3] = {0, 1, 0.5}; double o[3] = {0}; a[0] = range(s, 3, 0);
     expect(rm_expmath_series_exp(s, 3, o, 3, NULL), udf(dll, 11, a), o, 3);
-    double num[2] = {1, 1}; double den[2] = {1, 0.5}; double value = 0;
+    const double num[2] = {1, 1}; const double den[2] = {1, 0.5}; double value = 0;
     a[0] = range(num, 2, 0); a[1] = range(den, 2, 1); a[2] = plain(0.5); used = 0;
     expect(rm_expmath_pade_eval(num, 2, den, 2, 0.5, &value, NULL), udf(dll, 9, a), &value, 1);
 }
@@ -142,33 +143,37 @@ int main(int argc, char **argv) {
     if (open_xll == NULL || close_xll == NULL || terms == NULL || conv == NULL || value == NULL || reduce == NULL) { return 2; }
     check(open_xll() == 1);
     for (size_t i = 0; i < UDFS; ++i) { check(registrations[i] == 1); }
+    check_docs(dll);
+    if (strcmp(argv[2], "--docs-only") == 0) {
+        check(close_xll() == 1); (void)FreeLibrary(dll); return failures == 0 ? 0 : 1;
+    }
     check_exports(); c_bits(dll);
     int64_t a[4] = {1, 2, 3, 4}; int64_t p[4]; int64_t q[4]; size_t n = 0; int32_t complete = 0;
     check(rm_expmath_cf_terms(1.5, a, 4, &n, &complete, NULL) == 0);
     double expected[16] = {(double)n, (double)complete};
     for (size_t i = 0; i < n && i < 4; ++i) { expected[i + 2] = (double)a[i]; }
     row_equal(terms(1.5, 4), expected, n + 2); error_equal(terms(NAN, 4)); error_equal(terms(1, 0));
-    XLOPER12 cells[4] = {0}; XLOPER12 range = {0};
+    XLOPER12 cells[4] = {0}; XLOPER12 rng = {0};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = (double)(i + 1); a[i] = (int64_t)(i + 1); }
-    range.xltype = xltypeMulti; range.val.array.lparray = cells; range.val.array.rows = 2; range.val.array.columns = 2;
+    rng.xltype = xltypeMulti; rng.val.array.lparray = cells; rng.val.array.rows = 2; rng.val.array.columns = 2;
     double out = 0;
     check(rm_expmath_cf_value(a, 4, &out, NULL) == 0);
-    const XLOPER12 *v = value(&range); check(v->xltype == xltypeNum && bits(out) == bits(v->val.num));
+    const XLOPER12 *v = value(&rng); check(v->xltype == xltypeNum && bits(out) == bits(v->val.num));
     check(rm_expmath_convergents(a, 4, p, 4, q, 4, NULL) == 0);
     for (size_t i = 0; i < 4; ++i) { expected[i] = (double)p[i]; expected[i + 4] = (double)q[i]; }
-    row_equal(conv(&range, 4, 4), expected, 8); error_equal(conv(&range, 3, 4));
-    cells[1].val.num = 0; error_equal(value(&range)); cells[1].val.num = 2;
+    row_equal(conv(&rng, 4, 4), expected, 8); error_equal(conv(&rng, 3, 4));
+    cells[1].val.num = 0; error_equal(value(&rng)); cells[1].val.num = 2;
     uint32_t swaps = 0;
     check(rm_expmath_lll_reduce(a, 4, 2, &swaps, NULL) == 0); expected[0] = (double)swaps;
     for (size_t i = 0; i < 4; ++i) { expected[i + 1] = (double)a[i]; }
-    row_equal(reduce(&range, 2), expected, 5); error_equal(reduce(&range, 0));
-    cells[0].val.num = 1.5; error_equal(value(&range));
-    error_equal(terms(1, 1.5)); error_equal(reduce(&range, 9));
-    range.val.array.rows = -1; error_equal(value(&range)); range.val.array.rows = 2;
+    row_equal(reduce(&rng, 2), expected, 5); error_equal(reduce(&rng, 0));
+    cells[0].val.num = 1.5; error_equal(value(&rng));
+    error_equal(terms(1, 1.5)); error_equal(reduce(&rng, 9));
+    rng.val.array.rows = -1; error_equal(value(&rng)); rng.val.array.rows = 2;
     XLOPER12 overflow[4] = {0};
-    memcpy(overflow, cells, sizeof overflow); range.val.array.lparray = overflow;
+    memcpy(overflow, cells, sizeof overflow); rng.val.array.lparray = overflow;
     overflow[0].val.num = 0; overflow[1].val.num = 0x1p62; overflow[2].val.num = 0x1p62; overflow[3].val.num = 0x1p62;
-    error_equal(conv(&range, 4, 4));
+    error_equal(conv(&rng, 4, 4));
     check(coerces > 0 && frees >= coerces + 1); check(close_xll() == 1);
     replay(dll, argv[2]);
     (void)printf("XLL: %u registrations and UDF comparisons, %u failures\n", (unsigned)UDFS, failures);
