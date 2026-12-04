@@ -28,7 +28,8 @@ pkg('install', '-local', archive);
 ```
 
 `build_pkg` stages the helper sources, generated namespace, MEX, DESCRIPTION,
-an INDEX from `gen_mex.py --list`, and both licence files under `out_dir`.
+an INDEX from `gen_mex.py --list`, both licence files, and the required
+COPYING file (a copy of LICENSE-MIT) under `out_dir`.
 It rejects output inside the checkout and removes its temporary staging folder.
 Python 3 is needed for the build inventory; the installed package needs neither
 Python nor the checkout. Remove checkout paths before loading the package:
@@ -69,18 +70,18 @@ Arguments are dimensionless; lengths and iterations are counts.
 |---|---|---|
 | `best_rational` and `best_rational_f32` | `ricemath.expmath.best_rational(x, max_den)` | out_p, out_q |
 | `cf_terms` and `cf_terms_f32` | `ricemath.expmath.cf_terms(x, terms_len, varargin)` | terms, out_n, out_complete |
-| `cf_value` and `cf_value_f32` | `ricemath.expmath.cf_value(terms, varargin)` | array of the input shape, class of the C output; buffers are column vectors, matrices row-major |
-| `constant` and `constant_f32` | `ricemath.expmath.constant(c)` | array of the input shape, class of the C output |
+| `cf_value` and `cf_value_f32` | `ricemath.expmath.cf_value(terms, varargin)` | Floating scalar value |
+| `constant` and `constant_f32` | `ricemath.expmath.constant(c)` | Floating array with broadcast input shape |
 | `constant_dd` | `ricemath.expmath.constant_dd(c)` | out_hi, out_lo |
 | `convergents` | `ricemath.expmath.convergents(terms, varargin)` | p, q |
 | `farey_neighbors` and `farey_neighbors_f32` | `ricemath.expmath.farey_neighbors(p, q, n)` | left_num, left_den, right_num, right_den |
-| `find_poly` and `find_poly_f32` | `ricemath.expmath.find_poly(x, max_coeff, max_iter, coeffs_len, varargin)` | array of the input shape, class of the C output; buffers are column vectors, matrices row-major |
+| `find_poly` and `find_poly_f32` | `ricemath.expmath.find_poly(x, max_coeff, max_iter, coeffs_len, varargin)` | Integer coefficient column, increasing powers |
 | `hermite_normal_form` and `hermite_normal_form_f32` | `ricemath.expmath.hermite_normal_form(a, cols, varargin)` | a, out |
-| `identify_linear` and `identify_linear_f32` | `ricemath.expmath.identify_linear(x, basis, max_coeff, max_iter, varargin)` | array of the input shape, class of the C output; buffers are column vectors, matrices row-major |
+| `identify_linear` and `identify_linear_f32` | `ricemath.expmath.identify_linear(x, basis, max_coeff, max_iter, varargin)` | Integer relation column on [x, basis...] |
 | `integer_kernel` and `integer_kernel_f32` | `ricemath.expmath.integer_kernel(a, cols, varargin)` | kernel, out |
 | `lll_reduce` | `ricemath.expmath.lll_reduce(basis, dim, varargin)` | basis, out |
 | `pade` and `pade_f32` | `ricemath.expmath.pade(c, num_len, den_len, varargin)` | num, den |
-| `pade_eval` and `pade_eval_f32` | `ricemath.expmath.pade_eval(num, den, x, varargin)` | array of the input shape, class of the C output; buffers are column vectors, matrices row-major |
+| `pade_eval` and `pade_eval_f32` | `ricemath.expmath.pade_eval(num, den, x, varargin)` | Floating scalar value |
 | `pell` | `ricemath.expmath.pell(n)` | out_x, out_y |
 | `pell_general` and `pell_general_f32` | `ricemath.expmath.pell_general(n, c, varargin)` | out, out_count |
 | `pell_general_next` and `pell_general_next_f32` | `ricemath.expmath.pell_general_next(n, x, y)` | out_x, out_y |
@@ -89,12 +90,12 @@ Arguments are dimensionless; lengths and iterations are counts.
 | `pslq` and `pslq_f32` | `ricemath.expmath.pslq(x, max_coeff, max_iter, varargin)` | rel, out |
 | `quadratic_cf` and `quadratic_cf_f32` | `ricemath.expmath.quadratic_cf(p, q, d, varargin)` | terms, out_k, out_period |
 | `rational_within` and `rational_within_f32` | `ricemath.expmath.rational_within(x, tol)` | out_p, out_q |
-| `series_exp` and `series_exp_f32` | `ricemath.expmath.series_exp(f, out_len, varargin)` | array of the input shape, class of the C output; buffers are column vectors, matrices row-major |
-| `series_log` and `series_log_f32` | `ricemath.expmath.series_log(f, out_len, varargin)` | array of the input shape, class of the C output; buffers are column vectors, matrices row-major |
-| `series_reciprocal` and `series_reciprocal_f32` | `ricemath.expmath.series_reciprocal(f, out_len, varargin)` | array of the input shape, class of the C output; buffers are column vectors, matrices row-major |
+| `series_exp` and `series_exp_f32` | `ricemath.expmath.series_exp(f, out_len, varargin)` | Floating coefficient column for exp(f) |
+| `series_log` and `series_log_f32` | `ricemath.expmath.series_log(f, out_len, varargin)` | Floating coefficient column for log(f) |
+| `series_reciprocal` and `series_reciprocal_f32` | `ricemath.expmath.series_reciprocal(f, out_len, varargin)` | Floating coefficient column for 1/f |
 | `simplest_between` and `simplest_between_f32` | `ricemath.expmath.simplest_between(p1, q1, p2, q2)` | out_p, out_q |
 | `smith_normal_form` and `smith_normal_form_f32` | `ricemath.expmath.smith_normal_form(a, cols, varargin)` | a, diag, out |
-| `solve_integer` and `solve_integer_f32` | `ricemath.expmath.solve_integer(a, cols, b, varargin)` | array of the input shape, class of the C output; buffers are column vectors, matrices row-major |
+| `solve_integer` and `solve_integer_f32` | `ricemath.expmath.solve_integer(a, cols, b, varargin)` | Integer solution column |
 | `sqrt_cf` | `ricemath.expmath.sqrt_cf(n, varargin)` | terms, out_a0, out_period |
 | `version` | `ricemath.expmath.version()` | char row, the version of the C library |
 

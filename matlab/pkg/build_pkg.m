@@ -11,7 +11,9 @@ function archive = build_pkg(out_dir, mex_file)
     metadata = fileread(fullfile(root, 'matlab', 'pkg', 'DESCRIPTION'));
     version = regexp(metadata, 'Version: ([^\n]+)', 'tokens', 'once');
     name = ['ricemath-expmath-' version{1}];
-    mkdir(out_dir);
+    if ~exist(out_dir, 'dir')
+        mkdir(out_dir);
+    end
     stage = tempname(out_dir);
     mkdir(stage);
     cleanup = onCleanup(@() rmdir(stage, 's'));
