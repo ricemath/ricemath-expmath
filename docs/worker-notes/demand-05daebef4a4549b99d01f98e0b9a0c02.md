@@ -6,3 +6,4 @@ The explicit 1.100.1 toolchain matches the active compiler version and includes 
 The explicit-toolchain gate reached cargo fmt and found an existing formatting defect in the authorized lint regression test. Formatting that test, then rerunning its Rust tests and the full gate.
 All 8 Rust lint-standard regression tests pass. The full gate now passes formatting, clippy and lint-standard checks and is building the C library.
 The full gate passed C, JavaScript, Python and shell lint; workspace test binaries are compiling. No prerequisite skip or fallback was introduced.
+Workspace test compilation is still running with no new diagnostics. Continuing the full gate using the complete installed 1.100.1 toolchain.
