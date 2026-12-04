@@ -107,7 +107,13 @@ await test("gate rejects lint exceptions without a rule or reason and reports th
   const check = /awk '([\s\S]*?)' "\$file"/u.exec(excelGate)?.[1];
   assert.ok(check);
   const directive = "// eslint-" + "disable-next-line";
-  for (const text of [directive, `${directive} some-rule`, `${directive} -- reason`]) {
+  for (const text of [
+    directive,
+    `${directive} some-rule`,
+    `${directive} -- reason`,
+    `${directive} / -- reason`,
+    `${directive} some-rule --   `,
+  ]) {
     const result: SpawnSyncReturns<string> = spawnSync("awk", [check], {
       input: text,
       encoding: "utf8",
@@ -115,11 +121,13 @@ await test("gate rejects lint exceptions without a rule or reason and reports th
     assert.equal(result.status, 1);
     assert.match(result.stdout, /-:1:.*named rule/u);
   }
-  assert.equal(
-    spawnSync("awk", [check], {
-      input: `${directive} some-rule -- required reason`,
-      encoding: "utf8",
-    }).status,
-    0,
-  );
+  for (const rule of ["some-rule", "@typescript-eslint/only-throw-error"]) {
+    assert.equal(
+      spawnSync("awk", [check], {
+        input: `${directive} ${rule} -- required reason`,
+        encoding: "utf8",
+      }).status,
+      0,
+    );
+  }
 });
