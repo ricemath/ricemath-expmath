@@ -144,7 +144,11 @@ int main(int argc, char **argv) {
     if (open_xll == NULL || close_xll == NULL || terms == NULL || conv == NULL || value == NULL || reduce == NULL) { return 2; }
     check(open_xll() == 1);
     for (size_t i = 0; i < UDFS; ++i) { check(registrations[i] == 1); }
-    check_exports(); c_bits(dll); check_docs(dll);
+    check_docs(dll);
+    if (strcmp(argv[2], "--docs-only") == 0) {
+        check(close_xll() == 1); (void)FreeLibrary(dll); return failures == 0 ? 0 : 1;
+    }
+    check_exports(); c_bits(dll);
     int64_t a[4] = {1, 2, 3, 4}; int64_t p[4]; int64_t q[4]; size_t n = 0; int32_t complete = 0;
     check(rm_expmath_cf_terms(1.5, a, 4, &n, &complete, NULL) == 0);
     double expected[16] = {(double)n, (double)complete};
