@@ -1,0 +1,16 @@
+function result = integer_kernel(a, cols)
+% INTEGER_KERNEL Call integer matrix `integer_kernel`.
+%   result = ricemath.expmath.integer_kernel(a, cols)
+%
+%   Inputs:
+%     a  int64, unitless integer (real vector or scalar; lengths count entries)
+%     cols  uint64, unitless integer (real vector or scalar; lengths count entries)
+%   Outputs:
+%     result  struct with fields kernel, out
+%   Errors:
+%     ricemath:expmath:<kind name> with the error detail text; a single
+%     input gives the _f32 export and single results.
+%
+%   Copyright (c) 2026 Kevin J. Rice
+    result = ricemath_expmath_call('integer_kernel', a, cols);
+end

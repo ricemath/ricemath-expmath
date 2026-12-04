@@ -1,0 +1,16 @@
+function result = cf_terms(x, terms_len)
+% CF_TERMS Expand a float into continued fraction terms.
+%   result = ricemath.expmath.cf_terms(x, terms_len)
+%
+%   Inputs:
+%     x  double, unitless real (real vector or scalar; lengths count entries)
+%     terms_len  uint64, unitless integer (real vector or scalar; lengths count entries)
+%   Outputs:
+%     result  struct with fields terms, out_n, out_complete
+%   Errors:
+%     ricemath:expmath:<kind name> with the error detail text; a single
+%     input gives the _f32 export and single results.
+%
+%   Copyright (c) 2026 Kevin J. Rice
+    result = ricemath_expmath_call('cf_terms', x, terms_len);
+end
