@@ -52,6 +52,11 @@ await test("every f64 wrapper member has one custom function and every fixture r
   bindings(Object.keys(wrapper.f64), custom);
   const remaining = await fixtures();
   const seen = new Set<string>();
+  assert.deepEqual(Object.keys(custom).sort(), [...wrapper.functionNames].sort());
+  const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
+  const ids = [...source.matchAll(/@customfunction ([A-Z_]+)/gu)].map((match: RegExpMatchArray): string | undefined => match[1]);
+  assert.deepEqual(ids.sort(), wrapper.functionNames.map((name: string): string => name.toUpperCase()).sort());
+  let textRows = 0;
   let count = 0;
   let total = 0;
   let end: number | undefined;
@@ -72,7 +77,9 @@ await test("every f64 wrapper member has one custom function and every fixture r
     assert.equal(name, fixture[0]);
     const fn: unknown = Reflect.get(custom, name ?? "");
     assert.equal(typeof fn, "function", `missing custom function ${name}`);
-    const invoke = (): unknown => Reflect.apply(fn as (...args: Input[]) => unknown, undefined, inputs(f, split(input)));
+    const args = inputs(f, split(input));
+    if (args.flat(2).some((value: number | string): boolean => typeof value === "string" && (BigInt(value) > BigInt(Number.MAX_SAFE_INTEGER) || BigInt(value) < BigInt(Number.MIN_SAFE_INTEGER)))) textRows++;
+    const invoke = (): unknown => Reflect.apply(fn as (...args: Input[]) => unknown, undefined, args);
     if (Number(status)) assert.throws(invoke, /#NUM!/u, label);
     else {
       const result = invoke();
@@ -87,7 +94,8 @@ await test("every f64 wrapper member has one custom function and every fixture r
   assert.ok(total > 0);
   assert.equal(remaining.size, 0, "every fixture is accounted for");
   assert.equal(seen.size, wrapper.functionNames.length);
-  console.log(`Excel replay: ${count} f64 rows with equal bits; 0 unbound rows`);
+  assert.equal(textRows, 33, "large i64/u64 inputs replay through digit text");
+  console.log(`Excel replay: ${count} f64 rows with equal bits; ${textRows} use large integer text; 0 unbound rows`);
 });
 
 await test("integer text inputs and independent output lengths are validated", (): void => {
