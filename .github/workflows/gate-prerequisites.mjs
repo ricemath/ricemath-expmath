@@ -164,3 +164,44 @@ test("Given the CI workflow, when inspected, then push and pull requests run set
     previous = position;
   }
 });
+
+test('Given explicitly empty CFF owner fields, when the release step runs, then it passes', () => {
+  const result = checkRelease(citation + '\norcid: ""\ndoi: ""\ndate-released: ""\n', zenodoText());
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+for (const key of ["orcid", "date-released"]) {
+  test(`Given a filled CFF ${key}, when the release step runs, then it fails`, () => {
+    const result = checkRelease(citation + `\n  ${key}: "filled"\n`, zenodoText());
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(`${key} must be empty`), result.stderr);
+  });
+}
+for (const [name, mutate, message] of [
+  ["mismatched title", (data) => { data.title = "different"; }, "title must match"],
+  ["wrong license", (data) => { data.license = "different"; }, "license must be"],
+  ["filled publication date", (data) => { data.publication_date = "filled"; }, "publication_date must be empty"],
+  ["filled creator ORCID", (data) => { data.creators.push({ name: "Rice, Kevin J.", orcid: "filled" }); }, "creator orcid must be empty"],
+  ["missing DOI", (data) => { delete data.doi; }, "doi must be empty"],
+  ["missing creators", (data) => { delete data.creators; }, "creators must be a nonempty list"],
+]) {
+  test(`Given ${name} in Zenodo metadata, when the release step runs, then it fails`, () => {
+    const data = JSON.parse(zenodoText());
+    mutate(data);
+    const result = checkRelease(citation, JSON.stringify(data));
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(message), result.stderr);
+  });
+}
+for (const key of ["cff-version", "title", "license"]) {
+  test(`Given missing CFF ${key}, when the release step runs, then it fails`, () => {
+    const changed = citation.split("\n").filter((line) => !line.startsWith(`${key}:`)).join("\n");
+    const result = checkRelease(changed, zenodoText());
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(key), result.stderr);
+  });
+}
+test("Given malformed JSON, when the release step runs, then it fails", () => {
+  const result = checkRelease(citation, "{");
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /release files:/);
+});
