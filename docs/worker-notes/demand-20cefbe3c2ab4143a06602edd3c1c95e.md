@@ -5,3 +5,4 @@ Add only the README binding bullet; run the project gate and record its result.
 Read XLL registration, ABI, replay harness, binding docs and gate commands; next add failing documentation check.
 Added docs.c and harness integration first; cross-build and static checks running before the guide exists.
 Cross-build dispatch requires five argument slots; fixed. Wine blocked by read-only /run/user/1001/wine; trying writable temporary runtime.
+- 2026-12-04T16:14:23Z launcher: no commit for 60 s; 243 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-20cefbe3c2ab4143a06602edd3c1c95e.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
