@@ -38,11 +38,16 @@ export async function fixtures(): Promise<Map<string, string[]>> {
   }
   return rows;
 }
-export async function results(): Promise<string[][]> {
+type Record = [string, string, string, string, string, string, string];
+export async function results(): Promise<Record[]> {
   const path = process.env.RICEMATH_EXPMATH_RESULTS;
   assert.ok(path, "RICEMATH_EXPMATH_RESULTS must name the native results file");
-  return (await readFile(path, "utf8"))
+  const lines = (await readFile(path, "utf8"))
     .trimEnd()
     .split("\n")
     .map((line: string): string[] => line.split("\t"));
+  const end = lines.pop()?.[0];
+  assert.equal(end, `END ${String(lines.filter((r: string[]): boolean => r[0] === "R").length)}`);
+  assert.ok(lines.every((r: string[]): boolean => r[0] === "R" || r[0] === "S"));
+  return lines as Record[];
 }
