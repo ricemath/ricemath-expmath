@@ -6,6 +6,7 @@ function [out, err] = constant(c)
 %     c  int32, unitless integer (scalar or array; arrays broadcast)
 %   Outputs:
 %     out  array of the input shape, class of the C output
+%     err  [] on success; C status and detail in the two-output error form
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.
