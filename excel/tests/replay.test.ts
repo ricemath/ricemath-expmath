@@ -80,6 +80,26 @@ async function documentation(names: readonly string[]): Promise<void> {
   );
   assert.deepEqual(ids.sort(), names.map((name: string): string => name.toUpperCase()).sort());
 }
+function sameBits(result: unknown, f: number, output: string, label: string): void {
+  if (Array.isArray(result)) {
+    const list = [7, 10, 11, 12, 14, 15].includes(f);
+    assert.ok(
+      list
+        ? result.every((r: unknown): boolean => Array.isArray(r) && r.length === 1)
+        : result.length === 1,
+      `spill shape ${label}`,
+    );
+  }
+  const cells = (Array.isArray(result) ? result.flat() : [result]) as (number | boolean | string)[];
+  const kinds = outputs[f] ?? "";
+  assert.deepEqual(
+    cells.map((value: number | boolean | string, i: number): string =>
+      bits(value, (kinds[i] ?? kinds.at(-1) ?? "n").toLowerCase() === "n" ? "n" : "i"),
+    ),
+    split(output),
+    label,
+  );
+}
 await test("every f64 wrapper member has one custom function and every fixture result replays", async (): Promise<void> => {
   const records = await results();
   const path = process.env.RICEMATH_EXPMATH_WASM;
@@ -134,20 +154,7 @@ await test("every f64 wrapper member has one custom function and every fixture r
     const invoke = (): unknown =>
       Reflect.apply(fn as (...args: Input[]) => unknown, undefined, args);
     if (Number(status)) assert.throws(invoke, /#NUM!/u, label);
-    else {
-      const result = invoke();
-      const cells = (Array.isArray(result) ? result.flat() : [result]) as (
-        number | boolean | string
-      )[];
-      const kinds = outputs[f] ?? "";
-      assert.deepEqual(
-        cells.map((value: number | boolean | string, i: number): string =>
-          bits(value, (kinds[i] ?? kinds.at(-1) ?? "n").toLowerCase() === "n" ? "n" : "i"),
-        ),
-        split(output),
-        label,
-      );
-    }
+    else sameBits(invoke(), f, output, label);
     count++;
     seen.add(name ?? "");
   }
