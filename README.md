@@ -123,6 +123,7 @@ The C library is not published.
 ## JavaScript and WebAssembly
 
 - [Excel add-in](docs/excel.md)
+- [Excel XLL](docs/excel-xll.md)
 
 The private JavaScript wrapper loads the local WebAssembly module and provides f64 and f32 calls from Node or a browser.
 The packages are not published; see [docs/wasm.md](docs/wasm.md) for build instructions, usage rules and a checked Node example.
