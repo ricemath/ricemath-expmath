@@ -154,27 +154,27 @@ int main(int argc, char **argv) {
     double expected[16] = {(double)n, (double)complete};
     for (size_t i = 0; i < n && i < 4; ++i) { expected[i + 2] = (double)a[i]; }
     row_equal(terms(1.5, 4), expected, n + 2); error_equal(terms(NAN, 4)); error_equal(terms(1, 0));
-    XLOPER12 cells[4] = {0}; XLOPER12 range = {0};
+    XLOPER12 cells[4] = {0}; XLOPER12 rng = {0};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = (double)(i + 1); a[i] = (int64_t)(i + 1); }
-    range.xltype = xltypeMulti; range.val.array.lparray = cells; range.val.array.rows = 2; range.val.array.columns = 2;
+    rng.xltype = xltypeMulti; rng.val.array.lparray = cells; rng.val.array.rows = 2; rng.val.array.columns = 2;
     double out = 0;
     check(rm_expmath_cf_value(a, 4, &out, NULL) == 0);
-    const XLOPER12 *v = value(&range); check(v->xltype == xltypeNum && bits(out) == bits(v->val.num));
+    const XLOPER12 *v = value(&rng); check(v->xltype == xltypeNum && bits(out) == bits(v->val.num));
     check(rm_expmath_convergents(a, 4, p, 4, q, 4, NULL) == 0);
     for (size_t i = 0; i < 4; ++i) { expected[i] = (double)p[i]; expected[i + 4] = (double)q[i]; }
-    row_equal(conv(&range, 4, 4), expected, 8); error_equal(conv(&range, 3, 4));
-    cells[1].val.num = 0; error_equal(value(&range)); cells[1].val.num = 2;
+    row_equal(conv(&rng, 4, 4), expected, 8); error_equal(conv(&rng, 3, 4));
+    cells[1].val.num = 0; error_equal(value(&rng)); cells[1].val.num = 2;
     uint32_t swaps = 0;
     check(rm_expmath_lll_reduce(a, 4, 2, &swaps, NULL) == 0); expected[0] = (double)swaps;
     for (size_t i = 0; i < 4; ++i) { expected[i + 1] = (double)a[i]; }
-    row_equal(reduce(&range, 2), expected, 5); error_equal(reduce(&range, 0));
-    cells[0].val.num = 1.5; error_equal(value(&range));
-    error_equal(terms(1, 1.5)); error_equal(reduce(&range, 9));
-    range.val.array.rows = -1; error_equal(value(&range)); range.val.array.rows = 2;
+    row_equal(reduce(&rng, 2), expected, 5); error_equal(reduce(&rng, 0));
+    cells[0].val.num = 1.5; error_equal(value(&rng));
+    error_equal(terms(1, 1.5)); error_equal(reduce(&rng, 9));
+    rng.val.array.rows = -1; error_equal(value(&rng)); rng.val.array.rows = 2;
     XLOPER12 overflow[4] = {0};
-    memcpy(overflow, cells, sizeof overflow); range.val.array.lparray = overflow;
+    memcpy(overflow, cells, sizeof overflow); rng.val.array.lparray = overflow;
     overflow[0].val.num = 0; overflow[1].val.num = 0x1p62; overflow[2].val.num = 0x1p62; overflow[3].val.num = 0x1p62;
-    error_equal(conv(&range, 4, 4));
+    error_equal(conv(&rng, 4, 4));
     check(coerces > 0 && frees >= coerces + 1); check(close_xll() == 1);
     replay(dll, argv[2]);
     (void)printf("XLL: %u registrations and UDF comparisons, %u failures\n", (unsigned)UDFS, failures);
