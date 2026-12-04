@@ -1,9 +1,9 @@
 #ifndef EXPMATH_XLL_ABI_H
 #define EXPMATH_XLL_ABI_H
 /* Own interoperability declarations; only 64-bit Windows is supported. */
-#include <windows.h> // IWYU pragma: export
-#include <stddef.h> // IWYU pragma: export
-#include <stdint.h> // IWYU pragma: export
+#include <windows.h>
+#include <stddef.h>
+#include <stdint.h>
 typedef uint16_t XCHAR;
 typedef struct XLOPER12 XLOPER12;
 struct XLOPER12 {
@@ -30,5 +30,5 @@ typedef int (WINAPI *ExcelCallback)(int, int, XLOPER12 **, XLOPER12 *);
 #define XLL_EXPORT __declspec(dllexport)
 XLL_EXPORT int WINAPI xlAutoOpen(void);
 XLL_EXPORT int WINAPI xlAutoClose(void);
-XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
+XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 #endif

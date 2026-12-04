@@ -1,5 +1,7 @@
 #include <math.h>
 #include <string.h>
+#include <stdint.h>
+#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_expmath.h"
 
@@ -16,7 +18,7 @@ static XLOPER12 *error(int32_t code) {
     return &result;
 }
 static int integer(double x, double lo, double hi) { return x >= lo && x <= hi && trunc(x) == x; }
-static void number(size_t i, double x) { if (i < CAP + 2U) { cells[i].xltype = xltypeNum; cells[i].val.num = x; } }
+static void number(size_t i, double x) { if (i < CAP + 2U) { cells[i].xltype = xltypeNum; cells[i].val.num = x; } } // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
 static XLOPER12 *row(size_t n) {
     result.xltype = xltypeMulti; result.val.array.lparray = cells;
     result.val.array.rows = 1; result.val.array.columns = (int32_t)n; return &result;
@@ -77,8 +79,8 @@ static XLOPER12 *shape_QB(XLOPER12 *input, double dim) {
 #define Q_PASS x
 #define QB_ARGS XLOPER12 *x, double y
 #define QB_PASS x, y
-#define UDF(fn, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##fn(shape##_ARGS); \
-    XLOPER12 *WINAPI xll_##fn(shape##_ARGS) { return shape_##shape(shape##_PASS); }
+#define UDF(fn, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##fn(shape##_ARGS);  /* NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations. */ \
+    XLOPER12 *WINAPI xll_##fn(shape##_ARGS) { return shape_##shape(shape##_PASS); } // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
 #include "udf_list.h"
 #undef UDF
 typedef struct { const char *proc, *types, *name, *help; } Registration;
@@ -88,11 +90,12 @@ static const Registration registrations[] = {
 };
 #undef UDF
 static XLOPER12 text(const char *s, XCHAR *buf) {
-    size_t n = 0; while (n < 255 && s[n] != '\0') { buf[n + 1] = (unsigned char)s[n]; ++n; }
+    size_t n = strlen(s); if (n > 255) { n = 255; }
+    for (size_t i = 0; i < n; ++i) { buf[i + 1] = (unsigned char)s[i]; }
     buf[0] = (XCHAR)n; XLOPER12 v = {0}; v.xltype = xltypeStr; v.val.str = buf; return v;
 }
 int WINAPI xlAutoOpen(void) {
-    FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
+    FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12"); // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
     memcpy((void *)&callback, (const void *)&address, sizeof callback);
     if (callback == NULL) { return 0; }
     XLOPER12 module = {0};
@@ -111,7 +114,7 @@ int WINAPI xlAutoOpen(void) {
     XLOPER12 *release[] = {&module}; (void)excel(xlFree, NULL, 1, release); return ok;
 }
 int WINAPI xlAutoClose(void) { return 1; }
-XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) { // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
     static _Thread_local XCHAR name[256];
     if (action == NULL || action->xltype != xltypeNum || action->val.num != 1) { return error(RM_EXPMATH_UNKNOWN_ERROR); }
     result = text("ricemath expmath", name); return &result;

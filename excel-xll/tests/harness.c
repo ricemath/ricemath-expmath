@@ -1,13 +1,15 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <stdint.h>
+#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_expmath.h"
 
 static unsigned registrations[4], failures, frees, coerces;
 static const char *const names[] = {"CF_TERMS", "CONVERGENTS", "CF_VALUE", "LLL_REDUCE"};
 static const char *const types[] = {"QBB$", "QQBB$", "QQ$", "QQB$"};
-static int text_equal(const XLOPER12 *v, const char *s) {
+static int text_equal(const XLOPER12 *v, const char *s) { // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
     size_t n = strlen(s);
     if (v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) { return 0; }
     for (size_t i = 0; i < n; ++i) { if (v->val.str[i + 1] != (unsigned char)s[i]) { return 0; } }
@@ -52,13 +54,13 @@ static void row_equal(const XLOPER12 *v, const double *values, size_t n) {
 static void error_equal(const XLOPER12 *v) { check(v->xltype == xltypeErr && v->val.err == xlerrNum); }
 int main(int argc, char **argv) {
     if (argc < 2) { return 2; }
-    WCHAR path[32768];
-    if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 32768) == 0) { return 2; }
-    HMODULE dll = LoadLibraryW(path);
-    if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 2; }
+    WCHAR path[32768]; // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
+    if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 32768) == 0) { return 2; } // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
+    HMODULE dll = LoadLibraryW(path); // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
+    if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 2; } // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
     int (WINAPI *open_xll)(void); int (WINAPI *close_xll)(void);
     Terms terms; Convergents conv; Value value; Reduce reduce;
-#define LOAD(var, name) do { FARPROC address = GetProcAddress(dll, name); memcpy((void *)&(var), (const void *)&address, sizeof(var)); } while (0)
+#define LOAD(var, name) do { FARPROC address = GetProcAddress(dll, name); memcpy((void *)&(var), (const void *)&address, sizeof(var)); } while (0) // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
     LOAD(open_xll, "xlAutoOpen"); LOAD(close_xll, "xlAutoClose");
     LOAD(terms, "xll_cf_terms"); LOAD(conv, "xll_convergents"); LOAD(value, "xll_cf_value"); LOAD(reduce, "xll_lll_reduce");
 #undef LOAD
@@ -75,7 +77,7 @@ int main(int argc, char **argv) {
     range.xltype = xltypeMulti; range.val.array.lparray = cells; range.val.array.rows = 2; range.val.array.columns = 2;
     double out = 0;
     check(rm_expmath_cf_value(a, 4, &out, NULL) == 0);
-    XLOPER12 *v = value(&range); check(v->xltype == xltypeNum && bits(out) == bits(v->val.num));
+    const XLOPER12 *v = value(&range); check(v->xltype == xltypeNum && bits(out) == bits(v->val.num));
     check(rm_expmath_convergents(a, 4, p, 4, q, 4, NULL) == 0);
     for (size_t i = 0; i < 4; ++i) { expected[i] = (double)p[i]; expected[i + 4] = (double)q[i]; }
     row_equal(conv(&range, 4, 4), expected, 8); error_equal(conv(&range, 3, 4));
@@ -87,5 +89,5 @@ int main(int argc, char **argv) {
     cells[0].val.num = 1.5; error_equal(value(&range));
     check(coerces > 0 && frees >= coerces + 1); check(close_xll() == 1);
     (void)printf("XLL: 4 registrations and UDF comparisons, %u failures\n", failures);
-    (void)FreeLibrary(dll); return failures == 0 ? 0 : 1;
+    (void)FreeLibrary(dll); return failures == 0 ? 0 : 1; // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
 }
