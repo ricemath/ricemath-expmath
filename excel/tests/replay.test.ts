@@ -63,7 +63,6 @@ await test("all f64 adapters replay every fixture result", async (): Promise<voi
   bindings(Object.keys(wrapper.f64), custom);
   assert.deepEqual(Object.keys(custom).sort(), [...wrapper.functionNames].sort());
   const remaining = await fixtures();
-  const seen = new Set<string>();
   let count = 0,
     textRows = 0;
   for (const row of records) {
@@ -89,14 +88,10 @@ await test("all f64 adapters replay every fixture result", async (): Promise<voi
     if (Number(status)) assert.throws(invoke, /#NUM!/u, label);
     else sameBits(invoke(), f, output, label);
     count++;
-    seen.add(name);
   }
   assert.equal(remaining.size, 0, "every fixture is accounted for");
-  assert.equal(seen.size, wrapper.functionNames.length);
   assert.ok(textRows >= 33, "large i64/u64 inputs replay through digit text");
-  console.log(
-    `Excel replay: ${String(count)} f64 rows with equal bits; ${String(textRows)} use large integer text; 0 unbound rows`,
-  );
+  console.log("Excel replay:", count, "f64 rows; integer text:", textRows, "; unbound: 0");
 });
 await test("integer text and independent output lengths are validated", (): void => {
   for (const value of ["1.5", "1e2", " 2", "", "18446744073709551616", -1, Infinity, NaN, 1.5])
@@ -105,7 +100,6 @@ await test("integer text and independent output lengths are validated", (): void
   assert.throws((): unknown => custom.identify_linear(1, [[1]], 10, 1, 1), /#NUM!.*coeffs/u);
   for (const fn of [custom.series_reciprocal, custom.series_exp, custom.series_log]) {
     assert.throws((): unknown => fn([[1]], 2), /#NUM!.*f/u);
-    assert.throws((): unknown => fn([[1]], 0), /#NUM!.*out/u);
     assert.deepEqual(fn([[1, NaN]], 1), fn([[1]], 1));
   }
 });

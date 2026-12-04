@@ -101,8 +101,7 @@ function spill(fn: () => Result, list = false): Cell[][] {
  * @customfunction HERMITE_NORMAL_FORM
  * @param a Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.
  * @param cols Unitless column count, integer 1 through 8.
- * @returns Unitless row: rank, then matrix entries; large integers as digit text.
- */
+ * @returns Unitless row: rank, then matrix entries; large integers as digit text. */
 export const hermite_normal_form = (a: Range, cols: number): Cell[][] =>
   spill(() => api().hermiteNormalForm(size(cols, "cols"), integers(a, "a")));
 /** Compute Smith normal form.
@@ -110,8 +109,7 @@ export const hermite_normal_form = (a: Range, cols: number): Cell[][] =>
  * @param a Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.
  * @param cols Unitless column count, integer 1 through 8.
  * @param diag Unitless diagonal capacity, integer at least min(rows, cols).
- * @returns Unitless row: rank, diagonal entries, then matrix entries; large integers as digit text.
- */
+ * @returns Unitless row: rank, diagonal entries, then matrix entries; large integers as digit text. */
 export const smith_normal_form = (a: Range, cols: number, diag: number): Cell[][] =>
   spill(() => api().smithNormalForm(size(cols, "cols"), size(diag, "diag"), integers(a, "a")));
 /** Compute an integer kernel basis.
@@ -119,8 +117,7 @@ export const smith_normal_form = (a: Range, cols: number, diag: number): Cell[][
  * @param a Unitless i64 matrix, row by row; positive rows and cols with rows + cols <= 8; magnitude <= 2^20.
  * @param cols Unitless column count, integer 1 through 8.
  * @param kernel Unitless output capacity, integer at least cols * cols.
- * @returns Unitless row: rank, then kernel entries; large integers as digit text.
- */
+ * @returns Unitless row: rank, then kernel entries; large integers as digit text. */
 export const integer_kernel = (a: Range, cols: number, kernel: number): Cell[][] =>
   spill(() => api().integerKernel(size(cols, "cols"), size(kernel, "kernel"), integers(a, "a")));
 /** Solve an integer linear system.
@@ -129,8 +126,7 @@ export const integer_kernel = (a: Range, cols: number, kernel: number): Cell[][]
  * @param cols Unitless column count, integer 1 through 8.
  * @param b Unitless i64 right-hand side range, one entry per row, magnitude <= 2^20.
  * @param x Unitless solution capacity, integer at least cols.
- * @returns Unitless column of integer solution entries; large integers as digit text.
- */
+ * @returns Unitless column of integer solution entries; large integers as digit text. */
 export const solve_integer = (a: Range, cols: number, b: Range, x: number): Cell[][] =>
   spill(
     () =>
@@ -149,8 +145,7 @@ export const solve_integer = (a: Range, cols: number, b: Range, x: number): Cell
  * @param num Unitless numerator capacity, positive integer.
  * @param den Unitless denominator capacity, positive integer.
  * @param work Unitless work capacity, integer at least den * (den - 1).
- * @returns Unitless row: numerator then denominator coefficients.
- */
+ * @returns Unitless row: numerator then denominator coefficients. */
 export const pade = (c: number[][], num: number, den: number, work: number): Cell[][] =>
   spill(() => api().pade(size(num, "num"), size(den, "den"), size(work, "work"), c.flat()));
 /** Evaluate a Pade approximant.
@@ -158,32 +153,28 @@ export const pade = (c: number[][], num: number, den: number, work: number): Cel
  * @param num Unitless nonempty finite coefficients, increasing powers.
  * @param den Unitless nonempty finite coefficients, increasing powers.
  * @param x Unitless finite evaluation point.
- * @returns Unitless double quotient.
- */
+ * @returns Unitless double quotient. */
 export const pade_eval = (num: number[][], den: number[][], x: number): number =>
   call(() => api().padeEval(x, num.flat().length, num.flat(), den.flat()));
 /** Compute Taylor coefficients of the reciprocal; f0 must be nonzero.
  * @customfunction SERIES_RECIPROCAL
  * @param f Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.
  * @param out Unitless output capacity, integer 1 through 32.
- * @returns Unitless column of Taylor coefficients.
- */
+ * @returns Unitless column of Taylor coefficients. */
 export const series_reciprocal = (f: number[][], out: number): Cell[][] =>
   spill(() => api().seriesReciprocal(series(f, out)), true);
 /** Compute Taylor coefficients of the exponential.
  * @customfunction SERIES_EXP
  * @param f Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.
  * @param out Unitless output capacity, integer 1 through 32.
- * @returns Unitless column of Taylor coefficients.
- */
+ * @returns Unitless column of Taylor coefficients. */
 export const series_exp = (f: number[][], out: number): Cell[][] =>
   spill(() => api().seriesExp(series(f, out)), true);
 /** Compute Taylor coefficients of the logarithm; f0 must be positive.
  * @customfunction SERIES_LOG
  * @param f Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.
  * @param out Unitless output capacity, integer 1 through 32.
- * @returns Unitless column of Taylor coefficients.
- */
+ * @returns Unitless column of Taylor coefficients. */
 export const series_log = (f: number[][], out: number): Cell[][] =>
   spill(() => api().seriesLog(series(f, out)), true);
 /** Find a candidate integer relation with PSLQ.
@@ -192,8 +183,7 @@ export const series_log = (f: number[][], out: number): Cell[][] =>
  * @param max_coeff Unitless positive i64 integer or digit text.
  * @param max_iter Unitless iteration limit, u32 integer.
  * @param rel Unitless relation capacity, integer equal to x length.
- * @returns Unitless row: iterations, then relation coefficients; large integers as digit text.
- */
+ * @returns Unitless row: iterations, then relation coefficients; large integers as digit text. */
 export const pslq = (x: number[][], max_coeff: Int, max_iter: number, rel: number): Cell[][] =>
   spill(() => {
     integer(rel, "rel", x.flat().length, x.flat().length);
@@ -205,8 +195,7 @@ export const pslq = (x: number[][], max_coeff: Int, max_iter: number, rel: numbe
  * @param max_coeff Unitless positive i64 integer or digit text.
  * @param max_iter Unitless iteration limit, u32 integer.
  * @param coeffs Unitless coefficient capacity, integer 2 through 8.
- * @returns Unitless column of coefficients in increasing powers; large integers as digit text.
- */
+ * @returns Unitless column of coefficients in increasing powers; large integers as digit text. */
 export const find_poly = (x: number, max_coeff: Int, max_iter: number, coeffs: number): Cell[][] =>
   spill(() => api().findPoly(x, i64(max_coeff), u32(max_iter), size(coeffs, "coeffs")), true);
 /** Find a candidate relation with supplied constants.
@@ -216,8 +205,7 @@ export const find_poly = (x: number, max_coeff: Int, max_iter: number, coeffs: n
  * @param max_coeff Unitless positive i64 integer or digit text.
  * @param max_iter Unitless iteration limit, u32 integer.
  * @param coeffs Unitless output capacity, integer equal to basis length + 1.
- * @returns Unitless column: x coefficient, then basis coefficients; large integers as digit text.
- */
+ * @returns Unitless column: x coefficient, then basis coefficients; large integers as digit text. */
 export const identify_linear = (
   x: number,
   basis: number[][],
@@ -233,21 +221,18 @@ export const identify_linear = (
  * @customfunction SQRT_CF
  * @param n Unitless u64 integer or digit text, including squares and zero.
  * @param terms Unitless output capacity, nonnegative integer.
- * @returns Unitless row: a0, period, then terms; large integers as digit text.
- */
+ * @returns Unitless row: a0, period, then terms; large integers as digit text. */
 export const sqrt_cf = (n: Int, terms: number): Cell[][] =>
   spill(() => api().sqrtCf(u64(n, "n"), size(terms, "terms")));
 /** Find the fundamental Pell solution.
  * @customfunction PELL
  * @param n Unitless nonsquare u64 integer or digit text.
- * @returns Unitless row: x, y; large integers as digit text.
- */
+ * @returns Unitless row: x, y; large integers as digit text. */
 export const pell = (n: Int): Cell[][] => spill(() => api().pell(u64(n, "n")));
 /** Find the fundamental solution of x*x - n*y*y = -1.
  * @customfunction PELL_NEGATIVE
  * @param n Unitless nonsquare u64 integer or digit text.
- * @returns Unitless row: x, y; large integers as digit text.
- */
+ * @returns Unitless row: x, y; large integers as digit text. */
 export const pell_negative = (n: Int): Cell[][] => spill(() => api().pellNegative(u64(n, "n")));
 /** Expand a quadratic irrational.
  * @customfunction QUADRATIC_CF
@@ -255,16 +240,14 @@ export const pell_negative = (n: Int): Cell[][] => spill(() => api().pellNegativ
  * @param q Unitless nonzero i64 integer or digit text, magnitude at most 2^20; divides d - p*p.
  * @param d Unitless nonsquare u64 integer or digit text, at most 2^40.
  * @param terms Unitless output capacity, nonnegative integer.
- * @returns Unitless row: n, period, then terms; large integers as digit text.
- */
+ * @returns Unitless row: n, period, then terms; large integers as digit text. */
 export const quadratic_cf = (p: Int, q: Int, d: Int, terms: number): Cell[][] =>
   spill(() => api().quadraticCf(i64(p, "p"), i64(q, "q"), u64(d, "d"), size(terms, "terms")));
 /** Find a positive Pell solution by index.
  * @customfunction PELL_NTH
  * @param n Unitless nonsquare u64 integer or digit text.
  * @param k Unitless positive u32 integer index.
- * @returns Unitless row: x, y; large integers as digit text.
- */
+ * @returns Unitless row: x, y; large integers as digit text. */
 export const pell_nth = (n: Int, k: number): Cell[][] =>
   spill(() => api().pellNth(u64(n, "n"), u32(k, "k")));
 /** Find generalized Pell solution classes.
@@ -272,8 +255,7 @@ export const pell_nth = (n: Int, k: number): Cell[][] =>
  * @param n Unitless nonsquare u64 integer or digit text, at least 2.
  * @param c Unitless i64 integer or digit text, 0 < c*c < n.
  * @param out Unitless output pair capacity, nonnegative integer.
- * @returns Unitless row: count, then x and y of each pair; large integers as digit text.
- */
+ * @returns Unitless row: count, then x and y of each pair; large integers as digit text. */
 export const pell_general = (n: Int, c: Int, out: number): Cell[][] =>
   spill(() => api().pellGeneral(u64(n, "n"), i64(c, "c"), size(out, "out")));
 /** Advance a generalized Pell solution.
@@ -281,8 +263,7 @@ export const pell_general = (n: Int, c: Int, out: number): Cell[][] =>
  * @param n Unitless nonsquare u64 integer or digit text, at least 2.
  * @param x Unitless u64 solution coordinate or digit text.
  * @param y Unitless positive u64 solution coordinate or digit text.
- * @returns Unitless row: x, y; large integers as digit text.
- */
+ * @returns Unitless row: x, y; large integers as digit text. */
 export const pell_general_next = (n: Int, x: Int, y: Int): Cell[][] =>
   spill(() => api().pellGeneralNext(u64(n, "n"), u64(x, "x"), u64(y, "y")));
 /** Find the Farey neighbors of a reduced fraction.
@@ -290,8 +271,7 @@ export const pell_general_next = (n: Int, x: Int, y: Int): Cell[][] =>
  * @param p Unitless i64 integer or digit text, magnitude at most 2^31; coprime to q.
  * @param q Unitless denominator, integer 1 through 2^31.
  * @param n Unitless order, integer q through 2^31.
- * @returns Unitless row: p1, q1, p2, q2; large integers as digit text.
- */
+ * @returns Unitless row: p1, q1, p2, q2; large integers as digit text. */
 export const farey_neighbors = (p: Int, q: number, n: number): Cell[][] =>
   spill(() => api().fareyNeighbors(i64(p, "p"), u32(q, "q"), u32(n, "n")));
 /** Find the simplest fraction strictly between ordered endpoints.
@@ -300,23 +280,20 @@ export const farey_neighbors = (p: Int, q: number, n: number): Cell[][] =>
  * @param q1 Unitless left denominator, integer 1 through 2^31.
  * @param p2 Unitless reduced right numerator, i64 integer or digit text, magnitude at most 2^31.
  * @param q2 Unitless right denominator, integer 1 through 2^31.
- * @returns Unitless row: p, q; large integers as digit text.
- */
+ * @returns Unitless row: p, q; large integers as digit text. */
 export const simplest_between = (p1: Int, q1: number, p2: Int, q2: number): Cell[][] =>
   spill(() => api().simplestBetween(i64(p1, "p1"), u32(q1, "q1"), i64(p2, "p2"), u32(q2, "q2")));
 /** Find the nearest fraction with bounded denominator.
  * @customfunction BEST_RATIONAL
  * @param x Unitless finite real, zero or 2^-30 <= magnitude < 2^30.
  * @param max_den Unitless denominator bound, integer 1 through 2^31.
- * @returns Unitless row: p, q; large integers as digit text.
- */
+ * @returns Unitless row: p, q; large integers as digit text. */
 export const best_rational = (x: number, max_den: number): Cell[][] =>
   spill(() => api().bestRational(x, u32(max_den, "max_den")));
 /** Find the smallest denominator within a tolerance.
  * @customfunction RATIONAL_WITHIN
  * @param x Unitless finite real, zero or 2^-30 <= magnitude < 2^30.
  * @param tol Unitless finite tolerance, 2^-30 through 2^30.
- * @returns Unitless row: p, q; large integers as digit text.
- */
+ * @returns Unitless row: p, q; large integers as digit text. */
 export const rational_within = (x: number, tol: number): Cell[][] =>
   spill(() => api().rationalWithin(x, tol));

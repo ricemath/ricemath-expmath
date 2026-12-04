@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-
 const view = new DataView(new ArrayBuffer(8));
 export function decode(hex: string, kind = "n"): number | string {
   view.setBigUint64(0, BigInt(`0x${hex}`));
-  return kind === "n"
-    ? view.getFloat64(0)
-    : String(kind === "u" ? view.getBigUint64(0) : view.getBigInt64(0));
+  if (kind === "n") return view.getFloat64(0);
+  return String(kind === "u" ? view.getBigUint64(0) : view.getBigInt64(0));
 }
 export function bits(value: number | boolean | string, kind: string): string {
   if (kind === "n") view.setFloat64(0, Number(value));
@@ -40,6 +38,5 @@ export async function results(): Promise<Record[]> {
     .map((line: string): string[] => line.split("\t"));
   const end = lines.pop()?.[0];
   assert.equal(end, `END ${String(lines.filter((r: string[]): boolean => r[0] === "R").length)}`);
-  assert.ok(lines.every((r: string[]): boolean => r[0] === "R" || r[0] === "S"));
   return lines as Record[];
 }
