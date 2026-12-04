@@ -131,3 +131,69 @@ await test("gate rejects lint exceptions without a rule or reason and reports th
     );
   }
 });
+
+await test("Given integer bounds, when adapters run, then invalid scalars name their input", (): void => {
+  setErrorFactory((code: string, message: string): Error => new Error(`${code}: ${message}`));
+  for (const value of [NaN, Infinity, -Infinity, -1, 0, 1.5, 16777215]) {
+    assert.throws((): unknown => cf_terms(1, value), /#NUM!.*terms/u);
+  }
+  for (const value of [NaN, Infinity, -Infinity, 0, 1.5, 9]) {
+    assert.throws((): unknown => lll_reduce([[1]], value), /#NUM!.*dim/u);
+  }
+  assert.throws((): unknown => convergents([[1]], 1, 0), /#NUM!.*q/u);
+  for (const terms of [[], [[1, 0]], [[1.5]], [[-(2 ** 63) - 2048]]]) {
+    assert.throws((): unknown => cf_value(terms), /#NUM!.*terms/u);
+  }
+  assert.throws((): unknown => lll_reduce([[0]], 1), /#NUM!/u);
+  assert.throws((): unknown => lll_reduce([[2 ** 20 + 1]], 1), /#NUM!.*basis/u);
+});
+
+await test("Given wrapper errors, when mapped, then every kind preserves its input and reason", (): void => {
+  for (const [kind, code] of [
+    [STATUS.INVALID_INPUT, "#NUM!"],
+    [STATUS.NO_VALUE, "#NUM!"],
+    [STATUS.NULL_POINTER, "#VALUE!"],
+    [STATUS.PANIC, "#VALUE!"],
+    [STATUS.UNKNOWN_ERROR, "#VALUE!"],
+    [STATUS.BAD_CALL, "#VALUE!"],
+  ] as const) {
+    const mapped = { code, message: "terms: rejected" };
+    setErrorFactory((actualCode, message): object => {
+      assert.equal(actualCode, code);
+      assert.equal(message, mapped.message);
+      return mapped;
+    });
+    assert.throws(
+      (): unknown =>
+        call((): never => {
+          throw new ExpmathError(kind + 256 * 3, "kind", "terms", "rejected");
+        }),
+      (error: unknown): boolean => error === mapped,
+    );
+  }
+  for (const thrown of [new TypeError("type"), new WebAssembly.RuntimeError("trap"), null, 7]) {
+    assert.throws(
+      (): unknown =>
+        call((): never => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- Verify primitive exceptions pass through unchanged.
+          throw thrown;
+        }),
+      (error: unknown): boolean => error === thrown,
+    );
+  }
+  assert.equal(
+    call((): number => 42),
+    42,
+  );
+});
+
+await test("Given multiple invalid inputs, when adapters run, then Rust input order is preserved", (): void => {
+  setErrorFactory((code: string, message: string): Error => new Error(`${code}: ${message}`));
+  assert.throws((): unknown => cf_terms(NaN, 0), /#NUM!: x:/u);
+  assert.throws((): unknown => cf_terms(Infinity, 1.5), /#NUM!: x:/u);
+  assert.throws((): unknown => convergents([], 1, 1), /#NUM!: terms:/u);
+  assert.throws((): unknown => convergents([[1, 0]], 0, 0), /#NUM!: terms:/u);
+  assert.throws((): unknown => convergents([[1, -1]], 0, 0), /#NUM!: terms:/u);
+  assert.throws((): unknown => convergents([[1, 2]], 0, 0), /#NUM!: p:/u);
+  assert.throws((): unknown => convergents([[1, 2]], 2, 0), /#NUM!: q:/u);
+});
