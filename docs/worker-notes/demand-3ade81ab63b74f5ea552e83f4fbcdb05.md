@@ -3,3 +3,4 @@ I will clear the remaining suppressions without changing public APIs or arithmet
 I will run focused Go tests and the declared project gate, then record the results.
 The listed Go files have no suppression comments, and the Rust baseline already contains only the four seed float casts; checking actual Go diagnostics before choosing changes.
 The configured golangci-lint completed with 0 issues. All listed sites are already clear in the merged base, so the task's skip-already-fixed instruction applies; no source or baseline edits are needed. Started all Go tests and the full project gate.
+Pure Go tests passed in 0.132 s; the early cgo test lacked the not-yet-built static C library. The gate builds that library before its Go tests. Rust clippy and both lint-baseline checks passed; gate continues.
