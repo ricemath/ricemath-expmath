@@ -26,7 +26,7 @@ enum { UDFS = sizeof udfs / sizeof udfs[0], MAXSLOT = 16400 };
 /* Fewest input slots of each function; a function of plain numbers takes exactly that many. */
 static const unsigned char fewest[UDFS] = {2, 1, 1, 1, 1, 2, 2, 3, 3, 2, 1, 1, 1, 2, 4, 3, 2, 1, 4, 1, 2, 3, 3, 3, 4, 2, 2};
 /* Rows with an integer above 2^53 are skipped; this is the exact count in the results file. */
-enum { EXPECTED_LARGE = 40 };
+enum { EXPECTED_LARGE = 40, EXPECTED_UNFIT = 2 }; /* the two rows with an empty list cannot be a range */
 
 typedef struct { double v; XLOPER12 *x; } Arg;
 typedef struct { unsigned lines, done, absent, single, large, unfit, differences; } Counts;
@@ -164,5 +164,5 @@ static void replay(HMODULE dll, const char *path) {
     (void)fclose(file);
     (void)printf("XLL replay: %u lines, %u replayed, %u not registered, %u f32, %u large integers, %u unfit, %u differences\n",
                  c.lines, c.done, c.absent, c.single, c.large, c.unfit, c.differences);
-    check(end == (long)c.lines && c.differences == 0 && c.done > 0 && c.large == EXPECTED_LARGE && c.unfit == 0);
+    check(end == (long)c.lines && c.differences == 0 && c.done > 0 && c.large == EXPECTED_LARGE && c.unfit == EXPECTED_UNFIT);
 }
