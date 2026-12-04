@@ -129,7 +129,7 @@ static char *next_field(char **cursor) {
 static void one_line(char *cursor, const FARPROC *procs, Counts *c) {
     static double in[MAXSLOT]; static double out[MAXSLOT]; static Arg args[5];
     const char *precision = next_field(&cursor); const char *number = next_field(&cursor);
-    const char *label = next_field(&cursor); char *input = next_field(&cursor); const char *output = next_field(&cursor);
+    const char *label = next_field(&cursor); const char *input = next_field(&cursor); const char *output = next_field(&cursor);
     const char *status = next_field(&cursor);
     size_t f = number == NULL ? UDFS : (size_t)strtoul(number, NULL, 10);
     int big = 0; int ignored = 0;
