@@ -79,3 +79,49 @@ end
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_terms(1.5, sparse(2))
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_terms(1.5, -1)
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_terms(1.5, 1.5)
+
+%!test
+%! % Given a vector, when an override exceeds its storage, then reject before C.
+%! cases = {
+%!   'convergents', {[1, 2], struct('terms_len', 3)};
+%!   'cf_value', {[1, 2], struct('terms_len', 3)};
+%!   'lll_reduce', {[1, 0, 0, 1], 2, struct('basis_len', 6)};
+%!   'hermite_normal_form', {[1, 0, 0, 1], 2, struct('a_len', 6)};
+%!   'smith_normal_form', {[1, 0, 0, 1], 2, struct('a_len', 6)};
+%!   'integer_kernel', {[1, 0], 2, struct('a_len', 4)};
+%!   'solve_integer', {[1, 0, 0, 1], 2, [3, 4], struct('b_len', 3)};
+%!   'pade', {[1, 1, 0.5], 2, 2, struct('c_len', 4)};
+%!   'pade_eval', {[1, 0.5], [1, -0.5], 0, struct('num_len', 3)};
+%!   'series_reciprocal', {[1, -1, 0], 3, struct('f_len', 4)};
+%!   'series_exp', {[0, 1, 0], 3, struct('f_len', 4)};
+%!   'series_log', {[1, 1, 0], 3, struct('f_len', 4)};
+%!   'pslq', {[0, 1], 10, 100, struct('x_len', 3)};
+%!   'identify_linear', {2, 1, 10, 100, struct('basis_len', 2)};
+%!   'cf_terms', {1.5, -1};
+%!   'find_poly', {2, 10, 100, -1};
+%!   'sqrt_cf', {7, struct('terms_len', -1)};
+%!   'quadratic_cf', {0, 1, 2, struct('terms_len', -1)};
+%!   'pell_general', {2, 1, struct('out_len', -1)};
+%! };
+%! for k = 1:rows(cases)
+%!   fn = str2func(['ricemath.expmath.' cases{k, 1}]);
+%!   try
+%!     fn(cases{k, 2}{:});
+%!     error('test:missing', 'expected length rejection for %s', cases{k, 1});
+%!   catch ex
+%!     assert(ex.identifier, 'ricemath:expmath:invalid_input');
+%!   end
+%! end
+
+%!test
+%! % Given a prefix length, when it fits storage, then use only that prefix.
+%! r = ricemath.expmath.convergents([1, 2, 3], struct('terms_len', 2));
+%! assert(r.p, int64([1; 3]));
+%! assert(r.q, int64([1; 2]));
+%! % Given empty storage accepted by Rust, when called, then return a column.
+%! r = ricemath.expmath.sqrt_cf(4);
+%! assert(size(r.terms), [0, 1]);
+%! assert(r.out_period, uint64(0));
+%! r = ricemath.expmath.sqrt_cf(7, struct('terms_len', 0));
+%! assert(size(r.terms), [0, 1]);
+%! assert(r.out_period, uint64(4));

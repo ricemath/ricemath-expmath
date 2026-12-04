@@ -199,6 +199,17 @@ static size_t rmx_extent(const mxArray *lengths, const char *name, size_t fallba
     return v == NULL ? fallback : rmx_length(v);
 }
 
+/* A caller may select a prefix but cannot extend the copied input storage. */
+static size_t rmx_input_extent(const mxArray *lengths, const char *name, const mxArray *a)
+{
+    size_t available = mxGetNumberOfElements(a);
+    size_t n = rmx_extent(lengths, name, available);
+    if (n > available) {
+        mexErrMsgIdAndTxt(RMX_INVALID, "%s", "buffer length exceeds input storage");
+    }
+    return n;
+}
+
 #include "ricemath_expmath_mex_table.h"
 
 static const rmx_entry *find_entry(const char *name)
