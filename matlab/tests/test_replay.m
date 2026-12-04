@@ -234,10 +234,8 @@ function out = result_bits(value)
     end
     out = reshape(bits, 1, []);
 end
-
 %!test
 %! test_replay();
-
 %!test
 %! old = getenv('RICEMATH_EXPMATH_RESULTS');
 %! unwind_protect
