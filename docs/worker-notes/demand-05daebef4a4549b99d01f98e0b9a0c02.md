@@ -24,3 +24,4 @@ MATLAB and Octave checks passed, including fixture replay with zero differences.
 All 20 Excel tests and the add-in build passed. Windows Rust static-library compilation passed; XLL compilation and lint are running.
 XLL cross-compilation passed. The gate is completing XLL clang-tidy/cppcheck before its final Wine harness.
 XLL compilation and lint passed. Wine hit a read-only /run/user runtime directory; checking the final harness with XDG_RUNTIME_DIR inside target/ before the final full rerun.
+Final verification: 46 prerequisite regression tests and 8 focused Rust lint tests pass. With RUSTUP_TOOLCHAIN=1.100.1, writable XDG cache and system utilities first, the full gate passes every step through XLL compilation/lint, then Wine fails creating its server directory under read-only /run/user/1000. TMPDIR and XDG_RUNTIME_DIR overrides do not resolve it. No gate check was weakened; full GATE GREEN verification requires a writable Wine runtime environment.
