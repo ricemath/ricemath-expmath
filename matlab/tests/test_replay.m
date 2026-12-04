@@ -130,10 +130,10 @@ function args = arguments_for(f, raw, use_single)
             values = bits;
         else
             values = typecast(bits, 'double');
-            float_arg = (any(f == [0, 14, 15, 25]) && j == 1) || f == 26 || ...
-                        (f == 8 && j == 4) || (f == 9 && j ~= 2) || ...
-                        any(f == [10, 11, 12]) || (f == 13 && j == 3) || (f == 15 && j == 4);
-            if use_single && float_arg
+            float_positions = {1, [], [], [], [], [], [], [], 4, [1, 3, 4], ...
+                               1, 1, 1, 3, 1, [1, 4], [], [], [], [], [], [], ...
+                               [], [], [], 1, [1, 2]};
+            if use_single && any(j == float_positions{f + 1})
                 values = single(values);
             end
         end
