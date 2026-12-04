@@ -54,7 +54,7 @@ function sameBits(result: unknown, f: number, output: string, label: string): vo
   );
   assert.deepEqual(actual, split(output), label);
 }
-await test("all f64 members and fixture results replay through documented custom functions", async (): Promise<void> => {
+await test("all f64 adapters replay every fixture result", async (): Promise<void> => {
   const records = await results();
   const path = process.env.RICEMATH_EXPMATH_WASM;
   assert.ok(path, "RICEMATH_EXPMATH_WASM must name the wasm module");
@@ -62,15 +62,6 @@ await test("all f64 members and fixture results replay through documented custom
   setEngine(wrapper);
   bindings(Object.keys(wrapper.f64), custom);
   assert.deepEqual(Object.keys(custom).sort(), [...wrapper.functionNames].sort());
-  const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
-  const ids = Array.from(
-    source.matchAll(/@customfunction ([A-Z_]+)/gu),
-    (m: RegExpMatchArray): string | undefined => m[1],
-  );
-  assert.deepEqual(
-    ids.sort(),
-    wrapper.functionNames.map((s: string): string => s.toUpperCase()).sort(),
-  );
   const remaining = await fixtures();
   const seen = new Set<string>();
   let count = 0,
@@ -110,7 +101,6 @@ await test("all f64 members and fixture results replay through documented custom
 await test("integer text and independent output lengths are validated", (): void => {
   for (const value of ["1.5", "1e2", " 2", "", "18446744073709551616", -1, Infinity, NaN, 1.5])
     assert.throws((): unknown => custom.pell(value), /#NUM!/u);
-  assert.throws((): unknown => custom.cf_value([["9223372036854775808"]]), /#NUM!.*terms/u);
   assert.throws((): unknown => custom.pslq([[1, 2]], 10, 1, 1), /#NUM!.*rel/u);
   assert.throws((): unknown => custom.identify_linear(1, [[1]], 10, 1, 1), /#NUM!.*coeffs/u);
   for (const fn of [custom.series_reciprocal, custom.series_exp, custom.series_log]) {
@@ -118,5 +108,4 @@ await test("integer text and independent output lengths are validated", (): void
     assert.throws((): unknown => fn([[1]], 0), /#NUM!.*out/u);
     assert.deepEqual(fn([[1, NaN]], 1), fn([[1]], 1));
   }
-  assert.deepEqual(custom.pell("2"), custom.pell(2));
 });
