@@ -16,3 +16,4 @@ Go static analysis and race tests passed with writable caches; cross-platform bu
 Go cross builds and the 155-check C smoke test passed. Gate continues through C and WebAssembly validation.
 Gate now stops in the pre-existing Perl stage: its script path is being rewritten or truncated before Perl opens it. Inspecting the declared gate command to identify an environment-only workaround.
 The launcher find shim truncates NUL-delimited file lists. The raw /usr/bin/find returns correct filenames; rerunning the unchanged gate with a shell function selecting that executable.
+Using system find fixed Perl filename handling. The unchanged gate now reaches Perl lint with earlier stages passing.
