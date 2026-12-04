@@ -82,17 +82,11 @@ GROW = {
 
 def slices(name: str, params: list) -> tuple:
     """Return public inputs and outputs for a buffer function."""
-    buffers = {n for _, n, stars, _ in params if stars and any(q[1] == n + "_len" for q in params)}
-    ins = [
-        (t, n)
-        for t, n, stars, const in params
-        if const
-        or n == INOUT.get(name)
-        or (not stars and t != "size_t")
-        or (not stars and n in ("cols", "dim"))
-    ]
+    buffers = {n for _, n, s, _ in params if s and any(q[1] == n + "_len" for q in params)}
+    ins = [(t, n) for t, n, s, c in params if c or n == INOUT.get(name)
+           or (not s and (t != "size_t" or n in ("cols", "dim")))]
     ins += [("size_t", n) for n in LENGTHS.get(name, [])]
-    outs = [(t, n) for t, n, stars, const in params if stars and not const and n != "work"]
+    outs = [(t, n) for t, n, s, c in params if s and not c and n != "work"]
     return ins, outs, buffers
 
 
@@ -100,7 +94,8 @@ def slice_sizes(name: str, params: list) -> dict:
     """Infer output and workspace lengths from the C buffer contracts."""
     ins, _outs, buffers = slices(name, params)
     names = {n: i for i, (_, n) in enumerate(ins)}
-    sizes = {n + "_len": f"mxGetNumberOfElements(args[{names[n]}])" for n in buffers if n in names}
+    sizes = {n + "_len": f"mxGetNumberOfElements(args[{names[n]}])"
+             for n in buffers if n in names}
     sizes.update({
         "p_len": "terms_len", "q_len": "terms_len", "rel_len": "x_len",
         "coeffs_len": "basis_len + 1", "work_len": "den_len ? (den_len - 1) * den_len : 0",

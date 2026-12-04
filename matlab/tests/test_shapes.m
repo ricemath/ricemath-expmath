@@ -6,7 +6,6 @@ function test_shapes()
     %   Copyright (c) 2026 Kevin J. Rice
     test(mfilename('fullpath'));
 end
-
 %!test
 %! % Expected values and float bits checked in one direct run of the Rust functions.
 %! r = ricemath.expmath.cf_terms(1.5, 8);
@@ -57,9 +56,7 @@ end
 %! r = ricemath.expmath.pell_general(2, 1);
 %! assert(r.out, uint64([3; 2]));
 %! assert(r.out_count, uint64(1));
-
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.lll_reduce([1, 2, 3], 2)
-
 %!test
 %! % Empty and truncated buffers are legal where supported; slices never broadcast.
 %! r = ricemath.expmath.cf_terms(1.5, 1);
@@ -73,9 +70,7 @@ end
 %! assert(typecast(r.num, 'uint32'), typecast(single([1; 0.5]), 'uint32'));
 %! assert(typecast(ricemath.expmath.series_exp(single([0, 1, 0]), 3), 'uint32'), ...
 %!        typecast(single([1; 1; 0.5]), 'uint32'));
-
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_value(ones(2))
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.series_exp([0, 1], 3)
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.cf_value(1.5)
-
 %!error id=ricemath:expmath:invalid_input ricemath.expmath.convergents([])
