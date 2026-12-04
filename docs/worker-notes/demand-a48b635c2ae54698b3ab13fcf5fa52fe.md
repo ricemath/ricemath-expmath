@@ -15,3 +15,4 @@ Cache redirection cleared the filesystem blocker; the gate has reached Go static
 Go static analysis and race tests passed with writable caches; cross-platform builds are running. Excel implementation remains within the 400-line task limit, excluding generated metadata.
 Go cross builds and the 155-check C smoke test passed. Gate continues through C and WebAssembly validation.
 Gate now stops in the pre-existing Perl stage: its script path is being rewritten or truncated before Perl opens it. Inspecting the declared gate command to identify an environment-only workaround.
+The launcher find shim truncates NUL-delimited file lists. The raw /usr/bin/find returns correct filenames; rerunning the unchanged gate with a shell function selecting that executable.
