@@ -52,6 +52,7 @@ static void doc_compare(FILE *doc, const char *expected, size_t number) {
     }
 }
 static void check_docs(HMODULE dll) {
+    unsigned before_docs = failures;
     char examples[DOC_EXAMPLES][256] = {{0}};
     doc_examples(dll, examples);
     FILE *doc = fopen("docs/excel-xll.md", "r");
@@ -72,4 +73,5 @@ static void check_docs(HMODULE dll) {
         if (failures == before) { doc_compare(doc, "```", DOC_EXAMPLES + 1); }
     }
     (void)fclose(doc);
+    if (failures == before_docs) { (void)puts("XLL document: function table and example match"); }
 }

@@ -193,6 +193,9 @@ The prefix is isolated in `target/xll/wine`. DLL overrides disable `mscoree` and
 `excel-xll/tests/docs.c` checks one table entry for every registered Excel id,
 then compares the marked text block with results of the exported UDFs. A
 missing document or changed example fails; the first differing line is printed.
+To check only registration and this document, use the same Wine command with
+`--docs-only` in place of the fixture-results argument and omit `tests/fixtures`.
+The normal gate still runs the full harness and fixture replay.
 The gate does not test installation, SmartScreen, or an Excel UI session.
 
 ## Example
