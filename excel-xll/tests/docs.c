@@ -47,7 +47,7 @@ static void doc_compare(FILE *doc, const char *expected, size_t number) {
     char actual[512] = "<end of file>";
     if (fgets(actual, sizeof actual, doc) != NULL) { actual[strcspn(actual, "\r\n")] = '\0'; }
     if (strcmp(actual, expected) != 0) {
-        (void)printf("XLL document example line %zu differs:\n  document: %s\n  harness:  %s\n", number, actual, expected);
+        (void)printf("XLL document example line %lu differs:\n  document: %s\n  harness:  %s\n", (unsigned long)number, actual, expected);
         check(0);
     }
 }
