@@ -1,4 +1,4 @@
-function result = ricemath_expmath_call(name, varargin)
+function [result, err] = ricemath_expmath_call(name, varargin)
     % RICEMATH_EXPMATH_CALL Call one function of the MEX gateway.
     %   result = ricemath_expmath_call(name, x1, x2, ...)
     %
@@ -15,6 +15,10 @@ function result = ricemath_expmath_call(name, varargin)
     use_single = false;
     for k = 1:numel(varargin)
         x = varargin{k};
+        if k == numel(varargin) && isstruct(x)
+            use_single = use_single || isequal(getfield_default(x, 'precision'), 32);
+            continue
+        end
         if ~(isnumeric(x) || islogical(x)) || ~isreal(x)
             error('ricemath:expmath:invalid_input', 'inputs must be real numeric arrays');
         end
@@ -24,5 +28,30 @@ function result = ricemath_expmath_call(name, varargin)
     if use_single
         name = [name '_f32'];
     end
-    result = ricemath_expmath_mex(name, varargin{:});
+    if strcmp(name, 'version')
+        result = ricemath_expmath_mex(name);
+        err = [];
+        return
+    end
+    [result, err] = ricemath_expmath_mex(name, varargin{:});
+    if isempty(err)
+        return
+    end
+    if strcmp(err.kind_name, 'invalid_input')
+        err.message = ['invalid input ' err.field ': ' err.reason];
+    elseif strcmp(err.kind_name, 'no_value')
+        err.message = ['no value: ' err.reason];
+    else
+        err.message = err.reason;
+    end
+    if nargout < 2
+        error(['ricemath:expmath:' err.kind_name], '%s', err.message);
+    end
+end
+
+function value = getfield_default(s, name)
+    value = [];
+    if isfield(s, name)
+        value = s.(name);
+    end
 end

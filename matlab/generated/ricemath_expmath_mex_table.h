@@ -2,118 +2,118 @@
 #ifndef RICEMATH_EXPMATH_MEX_TABLE_H
 #define RICEMATH_EXPMATH_MEX_TABLE_H
 
-static int32_t call_constant(int single, const double *in, void *const *out,
+static int32_t call_constant(int single, const void *const *in, void *const *out,
                          rm_expmath_error_detail *d)
 {
     (void)single;
     (void)in;
     (void)out;
     if (single) {
-        return rm_expmath_constant_f32((int32_t)in[0], (float *)out[0], d);
+        return rm_expmath_constant_f32(*(int32_t const *)in[0], (float *)out[0], d);
     }
-    return rm_expmath_constant((int32_t)in[0], (double *)out[0], d);
+    return rm_expmath_constant(*(int32_t const *)in[0], (double *)out[0], d);
 }
 
-static int32_t call_constant_dd(int single, const double *in, void *const *out,
+static int32_t call_constant_dd(int single, const void *const *in, void *const *out,
                          rm_expmath_error_detail *d)
 {
     (void)single;
     (void)in;
     (void)out;
-    return rm_expmath_constant_dd((int32_t)in[0], (double *)out[0], (double *)out[1], d);
+    return rm_expmath_constant_dd(*(int32_t const *)in[0], (double *)out[0], (double *)out[1], d);
 }
 
-static int32_t call_best_rational(int single, const double *in, void *const *out,
+static int32_t call_best_rational(int single, const void *const *in, void *const *out,
                          rm_expmath_error_detail *d)
 {
     (void)single;
     (void)in;
     (void)out;
     if (single) {
-        return rm_expmath_best_rational_f32((float)in[0], (uint32_t)in[1], (int64_t *)out[0], (uint32_t *)out[1], d);
+        return rm_expmath_best_rational_f32(*(float const *)in[0], *(uint32_t const *)in[1], (int64_t *)out[0], (uint32_t *)out[1], d);
     }
-    return rm_expmath_best_rational((double)in[0], (uint32_t)in[1], (int64_t *)out[0], (uint32_t *)out[1], d);
+    return rm_expmath_best_rational(*(double const *)in[0], *(uint32_t const *)in[1], (int64_t *)out[0], (uint32_t *)out[1], d);
 }
 
-static int32_t call_rational_within(int single, const double *in, void *const *out,
+static int32_t call_rational_within(int single, const void *const *in, void *const *out,
                          rm_expmath_error_detail *d)
 {
     (void)single;
     (void)in;
     (void)out;
     if (single) {
-        return rm_expmath_rational_within_f32((float)in[0], (float)in[1], (int64_t *)out[0], (uint32_t *)out[1], d);
+        return rm_expmath_rational_within_f32(*(float const *)in[0], *(float const *)in[1], (int64_t *)out[0], (uint32_t *)out[1], d);
     }
-    return rm_expmath_rational_within((double)in[0], (double)in[1], (int64_t *)out[0], (uint32_t *)out[1], d);
+    return rm_expmath_rational_within(*(double const *)in[0], *(double const *)in[1], (int64_t *)out[0], (uint32_t *)out[1], d);
 }
 
-static int32_t call_pell(int single, const double *in, void *const *out,
+static int32_t call_pell(int single, const void *const *in, void *const *out,
                          rm_expmath_error_detail *d)
 {
     (void)single;
     (void)in;
     (void)out;
-    return rm_expmath_pell((uint64_t)in[0], (uint64_t *)out[0], (uint64_t *)out[1], d);
+    return rm_expmath_pell(*(uint64_t const *)in[0], (uint64_t *)out[0], (uint64_t *)out[1], d);
 }
 
-static int32_t call_pell_negative(int single, const double *in, void *const *out,
-                         rm_expmath_error_detail *d)
-{
-    (void)single;
-    (void)in;
-    (void)out;
-    if (single) {
-        return rm_expmath_pell_negative_f32((uint64_t)in[0], (uint64_t *)out[0], (uint64_t *)out[1], d);
-    }
-    return rm_expmath_pell_negative((uint64_t)in[0], (uint64_t *)out[0], (uint64_t *)out[1], d);
-}
-
-static int32_t call_pell_nth(int single, const double *in, void *const *out,
+static int32_t call_pell_negative(int single, const void *const *in, void *const *out,
                          rm_expmath_error_detail *d)
 {
     (void)single;
     (void)in;
     (void)out;
     if (single) {
-        return rm_expmath_pell_nth_f32((uint64_t)in[0], (uint32_t)in[1], (uint64_t *)out[0], (uint64_t *)out[1], d);
+        return rm_expmath_pell_negative_f32(*(uint64_t const *)in[0], (uint64_t *)out[0], (uint64_t *)out[1], d);
     }
-    return rm_expmath_pell_nth((uint64_t)in[0], (uint32_t)in[1], (uint64_t *)out[0], (uint64_t *)out[1], d);
+    return rm_expmath_pell_negative(*(uint64_t const *)in[0], (uint64_t *)out[0], (uint64_t *)out[1], d);
 }
 
-static int32_t call_pell_general_next(int single, const double *in, void *const *out,
+static int32_t call_pell_nth(int single, const void *const *in, void *const *out,
                          rm_expmath_error_detail *d)
 {
     (void)single;
     (void)in;
     (void)out;
     if (single) {
-        return rm_expmath_pell_general_next_f32((uint64_t)in[0], (uint64_t)in[1], (uint64_t)in[2], (uint64_t *)out[0], (uint64_t *)out[1], d);
+        return rm_expmath_pell_nth_f32(*(uint64_t const *)in[0], *(uint32_t const *)in[1], (uint64_t *)out[0], (uint64_t *)out[1], d);
     }
-    return rm_expmath_pell_general_next((uint64_t)in[0], (uint64_t)in[1], (uint64_t)in[2], (uint64_t *)out[0], (uint64_t *)out[1], d);
+    return rm_expmath_pell_nth(*(uint64_t const *)in[0], *(uint32_t const *)in[1], (uint64_t *)out[0], (uint64_t *)out[1], d);
 }
 
-static int32_t call_simplest_between(int single, const double *in, void *const *out,
+static int32_t call_pell_general_next(int single, const void *const *in, void *const *out,
                          rm_expmath_error_detail *d)
 {
     (void)single;
     (void)in;
     (void)out;
     if (single) {
-        return rm_expmath_simplest_between_f32((int64_t)in[0], (uint32_t)in[1], (int64_t)in[2], (uint32_t)in[3], (int64_t *)out[0], (uint32_t *)out[1], d);
+        return rm_expmath_pell_general_next_f32(*(uint64_t const *)in[0], *(uint64_t const *)in[1], *(uint64_t const *)in[2], (uint64_t *)out[0], (uint64_t *)out[1], d);
     }
-    return rm_expmath_simplest_between((int64_t)in[0], (uint32_t)in[1], (int64_t)in[2], (uint32_t)in[3], (int64_t *)out[0], (uint32_t *)out[1], d);
+    return rm_expmath_pell_general_next(*(uint64_t const *)in[0], *(uint64_t const *)in[1], *(uint64_t const *)in[2], (uint64_t *)out[0], (uint64_t *)out[1], d);
 }
 
-static int32_t call_farey_neighbors(int single, const double *in, void *const *out,
+static int32_t call_simplest_between(int single, const void *const *in, void *const *out,
                          rm_expmath_error_detail *d)
 {
     (void)single;
     (void)in;
     (void)out;
     if (single) {
-        return rm_expmath_farey_neighbors_f32((int64_t)in[0], (uint32_t)in[1], (uint32_t)in[2], (int64_t *)out[0], (uint32_t *)out[1], (int64_t *)out[2], (uint32_t *)out[3], d);
+        return rm_expmath_simplest_between_f32(*(int64_t const *)in[0], *(uint32_t const *)in[1], *(int64_t const *)in[2], *(uint32_t const *)in[3], (int64_t *)out[0], (uint32_t *)out[1], d);
     }
-    return rm_expmath_farey_neighbors((int64_t)in[0], (uint32_t)in[1], (uint32_t)in[2], (int64_t *)out[0], (uint32_t *)out[1], (int64_t *)out[2], (uint32_t *)out[3], d);
+    return rm_expmath_simplest_between(*(int64_t const *)in[0], *(uint32_t const *)in[1], *(int64_t const *)in[2], *(uint32_t const *)in[3], (int64_t *)out[0], (uint32_t *)out[1], d);
+}
+
+static int32_t call_farey_neighbors(int single, const void *const *in, void *const *out,
+                         rm_expmath_error_detail *d)
+{
+    (void)single;
+    (void)in;
+    (void)out;
+    if (single) {
+        return rm_expmath_farey_neighbors_f32(*(int64_t const *)in[0], *(uint32_t const *)in[1], *(uint32_t const *)in[2], (int64_t *)out[0], (uint32_t *)out[1], (int64_t *)out[2], (uint32_t *)out[3], d);
+    }
+    return rm_expmath_farey_neighbors(*(int64_t const *)in[0], *(uint32_t const *)in[1], *(uint32_t const *)in[2], (int64_t *)out[0], (uint32_t *)out[1], (int64_t *)out[2], (uint32_t *)out[3], d);
 }
 
 static const rmx_entry RMX_TABLE[] = {
@@ -130,18 +130,20 @@ static const rmx_entry RMX_TABLE[] = {
 };
 #define RMX_COUNT (sizeof RMX_TABLE / sizeof RMX_TABLE[0])
 
-static mxArray *slice_cf_terms(int single, const mxArray *const *args)
+static mxArray *slice_cf_terms(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     double x = *(double *)rmx_data(args[0], RMX_F, single, 1);
-    size_t terms_len = rmx_length(args[1]);
+    size_t terms_len = rmx_extent(lengths, "terms_len", rmx_length(args[1]));
     size_t out_n = 0;
     int32_t out_complete = 0;
     mxArray *v_terms = rmx_buffer(terms_len, RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_cf_terms(x, (int64_t *)mxGetData(v_terms), terms_len, &out_n, &out_complete, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxSetM(v_terms, (mwSize)out_n);
     mxArray *v_out_n = rmx_buffer(1, RMX_U64, single);
@@ -156,18 +158,20 @@ static mxArray *slice_cf_terms(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_cf_terms_f32(int single, const mxArray *const *args)
+static mxArray *slice_cf_terms_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     float x = *(float *)rmx_data(args[0], RMX_F, single, 1);
-    size_t terms_len = rmx_length(args[1]);
+    size_t terms_len = rmx_extent(lengths, "terms_len", rmx_length(args[1]));
     size_t out_n = 0;
     int32_t out_complete = 0;
     mxArray *v_terms = rmx_buffer(terms_len, RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_cf_terms_f32(x, (int64_t *)mxGetData(v_terms), terms_len, &out_n, &out_complete, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxSetM(v_terms, (mwSize)out_n);
     mxArray *v_out_n = rmx_buffer(1, RMX_U64, single);
@@ -182,12 +186,13 @@ static mxArray *slice_cf_terms_f32(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_convergents(int single, const mxArray *const *args)
+static mxArray *slice_convergents(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t terms_len = mxGetNumberOfElements(args[0]);
-    size_t p_len = terms_len;
-    size_t q_len = terms_len;
+    size_t terms_len = rmx_extent(lengths, "terms_len", mxGetNumberOfElements(args[0]));
+    size_t p_len = rmx_extent(lengths, "p_len", terms_len);
+    size_t q_len = rmx_extent(lengths, "q_len", terms_len);
     mxArray *v_terms = rmx_vector(args[0], RMX_I64, single);
     mxArray *v_p = rmx_buffer(p_len, RMX_I64, single);
     mxArray *v_q = rmx_buffer(q_len, RMX_I64, single);
@@ -195,7 +200,8 @@ static mxArray *slice_convergents(int single, const mxArray *const *args)
     int32_t status = rm_expmath_convergents((int64_t *)mxGetData(v_terms), terms_len, (int64_t *)mxGetData(v_p), p_len, (int64_t *)mxGetData(v_q), q_len, &detail);
     mxDestroyArray(v_terms);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     const char *fields[] = {"p", "q"};
     mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
@@ -204,45 +210,50 @@ static mxArray *slice_convergents(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_cf_value(int single, const mxArray *const *args)
+static mxArray *slice_cf_value(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t terms_len = mxGetNumberOfElements(args[0]);
+    size_t terms_len = rmx_extent(lengths, "terms_len", mxGetNumberOfElements(args[0]));
     double out = 0;
     mxArray *v_terms = rmx_vector(args[0], RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_cf_value((int64_t *)mxGetData(v_terms), terms_len, &out, &detail);
     mxDestroyArray(v_terms);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_F, single);
     *(double *)mxGetData(v_out) = out;
     return v_out;
 }
 
-static mxArray *slice_cf_value_f32(int single, const mxArray *const *args)
+static mxArray *slice_cf_value_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t terms_len = mxGetNumberOfElements(args[0]);
+    size_t terms_len = rmx_extent(lengths, "terms_len", mxGetNumberOfElements(args[0]));
     float out = 0;
     mxArray *v_terms = rmx_vector(args[0], RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_cf_value_f32((int64_t *)mxGetData(v_terms), terms_len, &out, &detail);
     mxDestroyArray(v_terms);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_F, single);
     *(float *)mxGetData(v_out) = out;
     return v_out;
 }
 
-static mxArray *slice_sqrt_cf(int single, const mxArray *const *args)
+static mxArray *slice_sqrt_cf(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     uint64_t n = *(uint64_t *)rmx_data(args[0], RMX_U64, single, 1);
-    size_t terms_len = 0;
+    size_t terms_len = rmx_extent(lengths, "terms_len", 0);
     uint64_t out_a0 = 0;
     size_t out_period = 0;
     for (int pass = 0; pass < 2; pass++) {
@@ -250,9 +261,10 @@ static mxArray *slice_sqrt_cf(int single, const mxArray *const *args)
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_sqrt_cf(n, (uint64_t *)mxGetData(v_terms), terms_len, &out_a0, &out_period, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
-    if (pass == 0) {
+    if (pass == 0 && (lengths == NULL || mxGetField(lengths, 0, "terms_len") == NULL)) {
         mxDestroyArray(v_terms);
         terms_len = out_period;
         continue;
@@ -271,13 +283,14 @@ static mxArray *slice_sqrt_cf(int single, const mxArray *const *args)
     return NULL;
 }
 
-static mxArray *slice_pade(int single, const mxArray *const *args)
+static mxArray *slice_pade(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t c_len = mxGetNumberOfElements(args[0]);
-    size_t num_len = rmx_length(args[1]);
-    size_t den_len = rmx_length(args[2]);
-    size_t work_len = den_len ? (den_len - 1) * den_len : 0;
+    size_t c_len = rmx_extent(lengths, "c_len", mxGetNumberOfElements(args[0]));
+    size_t num_len = rmx_extent(lengths, "num_len", rmx_length(args[1]));
+    size_t den_len = rmx_extent(lengths, "den_len", rmx_length(args[2]));
+    size_t work_len = rmx_extent(lengths, "work_len", den_len ? (den_len - 1) * den_len : 0);
     mxArray *v_c = rmx_vector(args[0], RMX_F, single);
     mxArray *v_num = rmx_buffer(num_len, RMX_F, single);
     mxArray *v_den = rmx_buffer(den_len, RMX_F, single);
@@ -287,7 +300,8 @@ static mxArray *slice_pade(int single, const mxArray *const *args)
     mxDestroyArray(v_c);
     mxDestroyArray(v_work);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     const char *fields[] = {"num", "den"};
     mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
@@ -296,13 +310,14 @@ static mxArray *slice_pade(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_pade_f32(int single, const mxArray *const *args)
+static mxArray *slice_pade_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t c_len = mxGetNumberOfElements(args[0]);
-    size_t num_len = rmx_length(args[1]);
-    size_t den_len = rmx_length(args[2]);
-    size_t work_len = den_len ? (den_len - 1) * den_len : 0;
+    size_t c_len = rmx_extent(lengths, "c_len", mxGetNumberOfElements(args[0]));
+    size_t num_len = rmx_extent(lengths, "num_len", rmx_length(args[1]));
+    size_t den_len = rmx_extent(lengths, "den_len", rmx_length(args[2]));
+    size_t work_len = rmx_extent(lengths, "work_len", den_len ? (den_len - 1) * den_len : 0);
     mxArray *v_c = rmx_vector(args[0], RMX_F, single);
     mxArray *v_num = rmx_buffer(num_len, RMX_F, single);
     mxArray *v_den = rmx_buffer(den_len, RMX_F, single);
@@ -312,7 +327,8 @@ static mxArray *slice_pade_f32(int single, const mxArray *const *args)
     mxDestroyArray(v_c);
     mxDestroyArray(v_work);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     const char *fields[] = {"num", "den"};
     mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
@@ -321,12 +337,13 @@ static mxArray *slice_pade_f32(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_pade_eval(int single, const mxArray *const *args)
+static mxArray *slice_pade_eval(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     double x = *(double *)rmx_data(args[2], RMX_F, single, 1);
-    size_t num_len = mxGetNumberOfElements(args[0]);
-    size_t den_len = mxGetNumberOfElements(args[1]);
+    size_t num_len = rmx_extent(lengths, "num_len", mxGetNumberOfElements(args[0]));
+    size_t den_len = rmx_extent(lengths, "den_len", mxGetNumberOfElements(args[1]));
     double out = 0;
     mxArray *v_num = rmx_vector(args[0], RMX_F, single);
     mxArray *v_den = rmx_vector(args[1], RMX_F, single);
@@ -335,19 +352,21 @@ static mxArray *slice_pade_eval(int single, const mxArray *const *args)
     mxDestroyArray(v_num);
     mxDestroyArray(v_den);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_F, single);
     *(double *)mxGetData(v_out) = out;
     return v_out;
 }
 
-static mxArray *slice_pade_eval_f32(int single, const mxArray *const *args)
+static mxArray *slice_pade_eval_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     float x = *(float *)rmx_data(args[2], RMX_F, single, 1);
-    size_t num_len = mxGetNumberOfElements(args[0]);
-    size_t den_len = mxGetNumberOfElements(args[1]);
+    size_t num_len = rmx_extent(lengths, "num_len", mxGetNumberOfElements(args[0]));
+    size_t den_len = rmx_extent(lengths, "den_len", mxGetNumberOfElements(args[1]));
     float out = 0;
     mxArray *v_num = rmx_vector(args[0], RMX_F, single);
     mxArray *v_den = rmx_vector(args[1], RMX_F, single);
@@ -356,20 +375,22 @@ static mxArray *slice_pade_eval_f32(int single, const mxArray *const *args)
     mxDestroyArray(v_num);
     mxDestroyArray(v_den);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_F, single);
     *(float *)mxGetData(v_out) = out;
     return v_out;
 }
 
-static mxArray *slice_pslq(int single, const mxArray *const *args)
+static mxArray *slice_pslq(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     int64_t max_coeff = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
     uint32_t max_iter = *(uint32_t *)rmx_data(args[2], RMX_U32, single, 1);
-    size_t x_len = mxGetNumberOfElements(args[0]);
-    size_t rel_len = x_len;
+    size_t x_len = rmx_extent(lengths, "x_len", mxGetNumberOfElements(args[0]));
+    size_t rel_len = rmx_extent(lengths, "rel_len", x_len);
     uint32_t out = 0;
     mxArray *v_x = rmx_vector(args[0], RMX_F, single);
     mxArray *v_rel = rmx_buffer(rel_len, RMX_I64, single);
@@ -377,7 +398,8 @@ static mxArray *slice_pslq(int single, const mxArray *const *args)
     int32_t status = rm_expmath_pslq((double *)mxGetData(v_x), x_len, max_coeff, max_iter, (int64_t *)mxGetData(v_rel), rel_len, &out, &detail);
     mxDestroyArray(v_x);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_U32, single);
     *(uint32_t *)mxGetData(v_out) = out;
@@ -388,13 +410,14 @@ static mxArray *slice_pslq(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_pslq_f32(int single, const mxArray *const *args)
+static mxArray *slice_pslq_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     int64_t max_coeff = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
     uint32_t max_iter = *(uint32_t *)rmx_data(args[2], RMX_U32, single, 1);
-    size_t x_len = mxGetNumberOfElements(args[0]);
-    size_t rel_len = x_len;
+    size_t x_len = rmx_extent(lengths, "x_len", mxGetNumberOfElements(args[0]));
+    size_t rel_len = rmx_extent(lengths, "rel_len", x_len);
     uint32_t out = 0;
     mxArray *v_x = rmx_vector(args[0], RMX_F, single);
     mxArray *v_rel = rmx_buffer(rel_len, RMX_I64, single);
@@ -402,7 +425,8 @@ static mxArray *slice_pslq_f32(int single, const mxArray *const *args)
     int32_t status = rm_expmath_pslq_f32((float *)mxGetData(v_x), x_len, max_coeff, max_iter, (int64_t *)mxGetData(v_rel), rel_len, &out, &detail);
     mxDestroyArray(v_x);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_U32, single);
     *(uint32_t *)mxGetData(v_out) = out;
@@ -413,17 +437,19 @@ static mxArray *slice_pslq_f32(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_lll_reduce(int single, const mxArray *const *args)
+static mxArray *slice_lll_reduce(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t dim = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
-    size_t basis_len = mxGetNumberOfElements(args[0]);
+    size_t basis_len = rmx_extent(lengths, "basis_len", mxGetNumberOfElements(args[0]));
     uint32_t out = 0;
     mxArray *v_basis = rmx_vector(args[0], RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_lll_reduce((int64_t *)mxGetData(v_basis), basis_len, dim, &out, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_U32, single);
     *(uint32_t *)mxGetData(v_out) = out;
@@ -434,183 +460,205 @@ static mxArray *slice_lll_reduce(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_find_poly(int single, const mxArray *const *args)
+static mxArray *slice_find_poly(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     double x = *(double *)rmx_data(args[0], RMX_F, single, 1);
     int64_t max_coeff = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
     uint32_t max_iter = *(uint32_t *)rmx_data(args[2], RMX_U32, single, 1);
-    size_t coeffs_len = rmx_length(args[3]);
+    size_t coeffs_len = rmx_extent(lengths, "coeffs_len", rmx_length(args[3]));
     mxArray *v_coeffs = rmx_buffer(coeffs_len, RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_find_poly(x, max_coeff, max_iter, (int64_t *)mxGetData(v_coeffs), coeffs_len, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_coeffs;
 }
 
-static mxArray *slice_find_poly_f32(int single, const mxArray *const *args)
+static mxArray *slice_find_poly_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     float x = *(float *)rmx_data(args[0], RMX_F, single, 1);
     int64_t max_coeff = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
     uint32_t max_iter = *(uint32_t *)rmx_data(args[2], RMX_U32, single, 1);
-    size_t coeffs_len = rmx_length(args[3]);
+    size_t coeffs_len = rmx_extent(lengths, "coeffs_len", rmx_length(args[3]));
     mxArray *v_coeffs = rmx_buffer(coeffs_len, RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_find_poly_f32(x, max_coeff, max_iter, (int64_t *)mxGetData(v_coeffs), coeffs_len, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_coeffs;
 }
 
-static mxArray *slice_identify_linear(int single, const mxArray *const *args)
+static mxArray *slice_identify_linear(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     double x = *(double *)rmx_data(args[0], RMX_F, single, 1);
     int64_t max_coeff = *(int64_t *)rmx_data(args[2], RMX_I64, single, 1);
     uint32_t max_iter = *(uint32_t *)rmx_data(args[3], RMX_U32, single, 1);
-    size_t basis_len = mxGetNumberOfElements(args[1]);
-    size_t coeffs_len = basis_len + 1;
+    size_t basis_len = rmx_extent(lengths, "basis_len", mxGetNumberOfElements(args[1]));
+    size_t coeffs_len = rmx_extent(lengths, "coeffs_len", basis_len + 1);
     mxArray *v_basis = rmx_vector(args[1], RMX_F, single);
     mxArray *v_coeffs = rmx_buffer(coeffs_len, RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_identify_linear(x, (double *)mxGetData(v_basis), basis_len, max_coeff, max_iter, (int64_t *)mxGetData(v_coeffs), coeffs_len, &detail);
     mxDestroyArray(v_basis);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_coeffs;
 }
 
-static mxArray *slice_identify_linear_f32(int single, const mxArray *const *args)
+static mxArray *slice_identify_linear_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     float x = *(float *)rmx_data(args[0], RMX_F, single, 1);
     int64_t max_coeff = *(int64_t *)rmx_data(args[2], RMX_I64, single, 1);
     uint32_t max_iter = *(uint32_t *)rmx_data(args[3], RMX_U32, single, 1);
-    size_t basis_len = mxGetNumberOfElements(args[1]);
-    size_t coeffs_len = basis_len + 1;
+    size_t basis_len = rmx_extent(lengths, "basis_len", mxGetNumberOfElements(args[1]));
+    size_t coeffs_len = rmx_extent(lengths, "coeffs_len", basis_len + 1);
     mxArray *v_basis = rmx_vector(args[1], RMX_F, single);
     mxArray *v_coeffs = rmx_buffer(coeffs_len, RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_identify_linear_f32(x, (float *)mxGetData(v_basis), basis_len, max_coeff, max_iter, (int64_t *)mxGetData(v_coeffs), coeffs_len, &detail);
     mxDestroyArray(v_basis);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_coeffs;
 }
 
-static mxArray *slice_series_reciprocal(int single, const mxArray *const *args)
+static mxArray *slice_series_reciprocal(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t f_len = mxGetNumberOfElements(args[0]);
-    size_t out_len = rmx_length(args[1]);
+    size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
+    size_t out_len = rmx_extent(lengths, "out_len", rmx_length(args[1]));
     mxArray *v_f = rmx_vector(args[0], RMX_F, single);
     mxArray *v_out = rmx_buffer(out_len, RMX_F, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_series_reciprocal((double *)mxGetData(v_f), f_len, (double *)mxGetData(v_out), out_len, &detail);
     mxDestroyArray(v_f);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_out;
 }
 
-static mxArray *slice_series_reciprocal_f32(int single, const mxArray *const *args)
+static mxArray *slice_series_reciprocal_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t f_len = mxGetNumberOfElements(args[0]);
-    size_t out_len = rmx_length(args[1]);
+    size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
+    size_t out_len = rmx_extent(lengths, "out_len", rmx_length(args[1]));
     mxArray *v_f = rmx_vector(args[0], RMX_F, single);
     mxArray *v_out = rmx_buffer(out_len, RMX_F, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_series_reciprocal_f32((float *)mxGetData(v_f), f_len, (float *)mxGetData(v_out), out_len, &detail);
     mxDestroyArray(v_f);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_out;
 }
 
-static mxArray *slice_series_exp(int single, const mxArray *const *args)
+static mxArray *slice_series_exp(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t f_len = mxGetNumberOfElements(args[0]);
-    size_t out_len = rmx_length(args[1]);
+    size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
+    size_t out_len = rmx_extent(lengths, "out_len", rmx_length(args[1]));
     mxArray *v_f = rmx_vector(args[0], RMX_F, single);
     mxArray *v_out = rmx_buffer(out_len, RMX_F, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_series_exp((double *)mxGetData(v_f), f_len, (double *)mxGetData(v_out), out_len, &detail);
     mxDestroyArray(v_f);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_out;
 }
 
-static mxArray *slice_series_exp_f32(int single, const mxArray *const *args)
+static mxArray *slice_series_exp_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t f_len = mxGetNumberOfElements(args[0]);
-    size_t out_len = rmx_length(args[1]);
+    size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
+    size_t out_len = rmx_extent(lengths, "out_len", rmx_length(args[1]));
     mxArray *v_f = rmx_vector(args[0], RMX_F, single);
     mxArray *v_out = rmx_buffer(out_len, RMX_F, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_series_exp_f32((float *)mxGetData(v_f), f_len, (float *)mxGetData(v_out), out_len, &detail);
     mxDestroyArray(v_f);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_out;
 }
 
-static mxArray *slice_series_log(int single, const mxArray *const *args)
+static mxArray *slice_series_log(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t f_len = mxGetNumberOfElements(args[0]);
-    size_t out_len = rmx_length(args[1]);
+    size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
+    size_t out_len = rmx_extent(lengths, "out_len", rmx_length(args[1]));
     mxArray *v_f = rmx_vector(args[0], RMX_F, single);
     mxArray *v_out = rmx_buffer(out_len, RMX_F, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_series_log((double *)mxGetData(v_f), f_len, (double *)mxGetData(v_out), out_len, &detail);
     mxDestroyArray(v_f);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_out;
 }
 
-static mxArray *slice_series_log_f32(int single, const mxArray *const *args)
+static mxArray *slice_series_log_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
-    size_t f_len = mxGetNumberOfElements(args[0]);
-    size_t out_len = rmx_length(args[1]);
+    size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
+    size_t out_len = rmx_extent(lengths, "out_len", rmx_length(args[1]));
     mxArray *v_f = rmx_vector(args[0], RMX_F, single);
     mxArray *v_out = rmx_buffer(out_len, RMX_F, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_series_log_f32((float *)mxGetData(v_f), f_len, (float *)mxGetData(v_out), out_len, &detail);
     mxDestroyArray(v_f);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_out;
 }
 
-static mxArray *slice_hermite_normal_form(int single, const mxArray *const *args)
+static mxArray *slice_hermite_normal_form(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
-    size_t a_len = mxGetNumberOfElements(args[0]);
+    size_t a_len = rmx_extent(lengths, "a_len", mxGetNumberOfElements(args[0]));
     size_t out = 0;
     mxArray *v_a = rmx_vector(args[0], RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_hermite_normal_form((int64_t *)mxGetData(v_a), a_len, cols, &out, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_U64, single);
     *(uint64_t *)mxGetData(v_out) = out;
@@ -621,17 +669,19 @@ static mxArray *slice_hermite_normal_form(int single, const mxArray *const *args
     return result;
 }
 
-static mxArray *slice_hermite_normal_form_f32(int single, const mxArray *const *args)
+static mxArray *slice_hermite_normal_form_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
-    size_t a_len = mxGetNumberOfElements(args[0]);
+    size_t a_len = rmx_extent(lengths, "a_len", mxGetNumberOfElements(args[0]));
     size_t out = 0;
     mxArray *v_a = rmx_vector(args[0], RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_hermite_normal_form_f32((int64_t *)mxGetData(v_a), a_len, cols, &out, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_U64, single);
     *(uint64_t *)mxGetData(v_out) = out;
@@ -642,19 +692,21 @@ static mxArray *slice_hermite_normal_form_f32(int single, const mxArray *const *
     return result;
 }
 
-static mxArray *slice_smith_normal_form(int single, const mxArray *const *args)
+static mxArray *slice_smith_normal_form(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
-    size_t a_len = mxGetNumberOfElements(args[0]);
-    size_t diag_len = cols ? (a_len / cols < cols ? a_len / cols : cols) : 0;
+    size_t a_len = rmx_extent(lengths, "a_len", mxGetNumberOfElements(args[0]));
+    size_t diag_len = rmx_extent(lengths, "diag_len", cols ? (a_len / cols < cols ? a_len / cols : cols) : 0);
     size_t out = 0;
     mxArray *v_a = rmx_vector(args[0], RMX_I64, single);
     mxArray *v_diag = rmx_buffer(diag_len, RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_smith_normal_form((int64_t *)mxGetData(v_a), a_len, cols, (int64_t *)mxGetData(v_diag), diag_len, &out, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_U64, single);
     *(uint64_t *)mxGetData(v_out) = out;
@@ -666,19 +718,21 @@ static mxArray *slice_smith_normal_form(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_smith_normal_form_f32(int single, const mxArray *const *args)
+static mxArray *slice_smith_normal_form_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
-    size_t a_len = mxGetNumberOfElements(args[0]);
-    size_t diag_len = cols ? (a_len / cols < cols ? a_len / cols : cols) : 0;
+    size_t a_len = rmx_extent(lengths, "a_len", mxGetNumberOfElements(args[0]));
+    size_t diag_len = rmx_extent(lengths, "diag_len", cols ? (a_len / cols < cols ? a_len / cols : cols) : 0);
     size_t out = 0;
     mxArray *v_a = rmx_vector(args[0], RMX_I64, single);
     mxArray *v_diag = rmx_buffer(diag_len, RMX_I64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_smith_normal_form_f32((int64_t *)mxGetData(v_a), a_len, cols, (int64_t *)mxGetData(v_diag), diag_len, &out, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxArray *v_out = rmx_buffer(1, RMX_U64, single);
     *(uint64_t *)mxGetData(v_out) = out;
@@ -690,12 +744,13 @@ static mxArray *slice_smith_normal_form_f32(int single, const mxArray *const *ar
     return result;
 }
 
-static mxArray *slice_integer_kernel(int single, const mxArray *const *args)
+static mxArray *slice_integer_kernel(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
-    size_t a_len = mxGetNumberOfElements(args[0]);
-    size_t kernel_len = cols * cols;
+    size_t a_len = rmx_extent(lengths, "a_len", mxGetNumberOfElements(args[0]));
+    size_t kernel_len = rmx_extent(lengths, "kernel_len", cols * cols);
     size_t out = 0;
     mxArray *v_a = rmx_vector(args[0], RMX_I64, single);
     mxArray *v_kernel = rmx_buffer(kernel_len, RMX_I64, single);
@@ -703,7 +758,8 @@ static mxArray *slice_integer_kernel(int single, const mxArray *const *args)
     int32_t status = rm_expmath_integer_kernel((int64_t *)mxGetData(v_a), a_len, cols, (int64_t *)mxGetData(v_kernel), kernel_len, &out, &detail);
     mxDestroyArray(v_a);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxSetM(v_kernel, (mwSize)(out * cols));
     mxArray *v_out = rmx_buffer(1, RMX_U64, single);
@@ -715,12 +771,13 @@ static mxArray *slice_integer_kernel(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_integer_kernel_f32(int single, const mxArray *const *args)
+static mxArray *slice_integer_kernel_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
-    size_t a_len = mxGetNumberOfElements(args[0]);
-    size_t kernel_len = cols * cols;
+    size_t a_len = rmx_extent(lengths, "a_len", mxGetNumberOfElements(args[0]));
+    size_t kernel_len = rmx_extent(lengths, "kernel_len", cols * cols);
     size_t out = 0;
     mxArray *v_a = rmx_vector(args[0], RMX_I64, single);
     mxArray *v_kernel = rmx_buffer(kernel_len, RMX_I64, single);
@@ -728,7 +785,8 @@ static mxArray *slice_integer_kernel_f32(int single, const mxArray *const *args)
     int32_t status = rm_expmath_integer_kernel_f32((int64_t *)mxGetData(v_a), a_len, cols, (int64_t *)mxGetData(v_kernel), kernel_len, &out, &detail);
     mxDestroyArray(v_a);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     mxSetM(v_kernel, (mwSize)(out * cols));
     mxArray *v_out = rmx_buffer(1, RMX_U64, single);
@@ -740,13 +798,14 @@ static mxArray *slice_integer_kernel_f32(int single, const mxArray *const *args)
     return result;
 }
 
-static mxArray *slice_solve_integer(int single, const mxArray *const *args)
+static mxArray *slice_solve_integer(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
-    size_t a_len = mxGetNumberOfElements(args[0]);
-    size_t b_len = mxGetNumberOfElements(args[2]);
-    size_t x_len = cols;
+    size_t a_len = rmx_extent(lengths, "a_len", mxGetNumberOfElements(args[0]));
+    size_t b_len = rmx_extent(lengths, "b_len", mxGetNumberOfElements(args[2]));
+    size_t x_len = rmx_extent(lengths, "x_len", cols);
     mxArray *v_a = rmx_vector(args[0], RMX_I64, single);
     mxArray *v_b = rmx_vector(args[2], RMX_I64, single);
     mxArray *v_x = rmx_buffer(x_len, RMX_I64, single);
@@ -755,18 +814,20 @@ static mxArray *slice_solve_integer(int single, const mxArray *const *args)
     mxDestroyArray(v_a);
     mxDestroyArray(v_b);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_x;
 }
 
-static mxArray *slice_solve_integer_f32(int single, const mxArray *const *args)
+static mxArray *slice_solve_integer_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
-    size_t a_len = mxGetNumberOfElements(args[0]);
-    size_t b_len = mxGetNumberOfElements(args[2]);
-    size_t x_len = cols;
+    size_t a_len = rmx_extent(lengths, "a_len", mxGetNumberOfElements(args[0]));
+    size_t b_len = rmx_extent(lengths, "b_len", mxGetNumberOfElements(args[2]));
+    size_t x_len = rmx_extent(lengths, "x_len", cols);
     mxArray *v_a = rmx_vector(args[0], RMX_I64, single);
     mxArray *v_b = rmx_vector(args[2], RMX_I64, single);
     mxArray *v_x = rmx_buffer(x_len, RMX_I64, single);
@@ -775,18 +836,20 @@ static mxArray *slice_solve_integer_f32(int single, const mxArray *const *args)
     mxDestroyArray(v_a);
     mxDestroyArray(v_b);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
     return v_x;
 }
 
-static mxArray *slice_quadratic_cf(int single, const mxArray *const *args)
+static mxArray *slice_quadratic_cf(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     int64_t p = *(int64_t *)rmx_data(args[0], RMX_I64, single, 1);
     int64_t q = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
     uint64_t d = *(uint64_t *)rmx_data(args[2], RMX_U64, single, 1);
-    size_t terms_len = 0;
+    size_t terms_len = rmx_extent(lengths, "terms_len", 0);
     size_t out_k = 0;
     size_t out_period = 0;
     for (int pass = 0; pass < 2; pass++) {
@@ -794,9 +857,10 @@ static mxArray *slice_quadratic_cf(int single, const mxArray *const *args)
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_quadratic_cf(p, q, d, (int64_t *)mxGetData(v_terms), terms_len, &out_k, &out_period, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
-    if (pass == 0) {
+    if (pass == 0 && (lengths == NULL || mxGetField(lengths, 0, "terms_len") == NULL)) {
         mxDestroyArray(v_terms);
         terms_len = out_k + out_period;
         continue;
@@ -815,13 +879,14 @@ static mxArray *slice_quadratic_cf(int single, const mxArray *const *args)
     return NULL;
 }
 
-static mxArray *slice_quadratic_cf_f32(int single, const mxArray *const *args)
+static mxArray *slice_quadratic_cf_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     int64_t p = *(int64_t *)rmx_data(args[0], RMX_I64, single, 1);
     int64_t q = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
     uint64_t d = *(uint64_t *)rmx_data(args[2], RMX_U64, single, 1);
-    size_t terms_len = 0;
+    size_t terms_len = rmx_extent(lengths, "terms_len", 0);
     size_t out_k = 0;
     size_t out_period = 0;
     for (int pass = 0; pass < 2; pass++) {
@@ -829,9 +894,10 @@ static mxArray *slice_quadratic_cf_f32(int single, const mxArray *const *args)
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_quadratic_cf_f32(p, q, d, (int64_t *)mxGetData(v_terms), terms_len, &out_k, &out_period, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
-    if (pass == 0) {
+    if (pass == 0 && (lengths == NULL || mxGetField(lengths, 0, "terms_len") == NULL)) {
         mxDestroyArray(v_terms);
         terms_len = out_k + out_period;
         continue;
@@ -850,21 +916,23 @@ static mxArray *slice_quadratic_cf_f32(int single, const mxArray *const *args)
     return NULL;
 }
 
-static mxArray *slice_pell_general(int single, const mxArray *const *args)
+static mxArray *slice_pell_general(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     uint64_t n = *(uint64_t *)rmx_data(args[0], RMX_U64, single, 1);
     int64_t c = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
-    size_t out_len = 0;
+    size_t out_len = rmx_extent(lengths, "out_len", 0);
     size_t out_count = 0;
     for (int pass = 0; pass < 2; pass++) {
     mxArray *v_out = rmx_buffer(2 * out_len, RMX_U64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_pell_general(n, c, (uint64_t *)mxGetData(v_out), out_len, &out_count, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
-    if (pass == 0) {
+    if (pass == 0 && (lengths == NULL || mxGetField(lengths, 0, "out_len") == NULL)) {
         mxDestroyArray(v_out);
         out_len = out_count;
         continue;
@@ -880,21 +948,23 @@ static mxArray *slice_pell_general(int single, const mxArray *const *args)
     return NULL;
 }
 
-static mxArray *slice_pell_general_f32(int single, const mxArray *const *args)
+static mxArray *slice_pell_general_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     uint64_t n = *(uint64_t *)rmx_data(args[0], RMX_U64, single, 1);
     int64_t c = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
-    size_t out_len = 0;
+    size_t out_len = rmx_extent(lengths, "out_len", 0);
     size_t out_count = 0;
     for (int pass = 0; pass < 2; pass++) {
     mxArray *v_out = rmx_buffer(2 * out_len, RMX_U64, single);
     rm_expmath_error_detail detail;
     int32_t status = rm_expmath_pell_general_f32(n, c, (uint64_t *)mxGetData(v_out), out_len, &out_count, &detail);
     if (status != 0) {
-        fail(status, &detail);
+        *error = failure(status, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
     }
-    if (pass == 0) {
+    if (pass == 0 && (lengths == NULL || mxGetField(lengths, 0, "out_len") == NULL)) {
         mxDestroyArray(v_out);
         out_len = out_count;
         continue;
@@ -913,137 +983,156 @@ static mxArray *slice_pell_general_f32(int single, const mxArray *const *args)
 static const char *const RMX_NAMES[] = {"constant", "constant_dd", "cf_terms", "convergents", "cf_value", "best_rational", "rational_within", "sqrt_cf", "pell", "pade", "pade_eval", "pslq", "lll_reduce", "find_poly", "identify_linear", "series_reciprocal", "series_exp", "series_log", "hermite_normal_form", "smith_normal_form", "integer_kernel", "solve_integer", "pell_negative", "pell_nth", "pell_general_next", "simplest_between", "farey_neighbors", "quadratic_cf", "pell_general"};
 #define RMX_ALL_COUNT (sizeof RMX_NAMES / sizeof RMX_NAMES[0])
 static mxArray *run_slice(const char *name, int single, int nin,
-                          const mxArray *const *args)
+                          const mxArray *const *args, mxArray **error)
 {
     if (strcmp(name, "cf_terms") == 0) {
-        if (nin != 2) {
+        if (nin != 2 && nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_cf_terms_f32(1, args); }
-        return slice_cf_terms(0, args);
+        const mxArray *lengths = nin == 3 ? args[nin - 1] : NULL;
+        if (single) { return slice_cf_terms_f32(1, args, error, lengths); }
+        return slice_cf_terms(0, args, error, lengths);
     }
     if (strcmp(name, "convergents") == 0) {
-        if (nin != 1) {
+        if (nin != 1 && nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        return slice_convergents(0, args);
+        const mxArray *lengths = nin == 2 ? args[nin - 1] : NULL;
+        return slice_convergents(0, args, error, lengths);
     }
     if (strcmp(name, "cf_value") == 0) {
-        if (nin != 1) {
+        if (nin != 1 && nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_cf_value_f32(1, args); }
-        return slice_cf_value(0, args);
+        const mxArray *lengths = nin == 2 ? args[nin - 1] : NULL;
+        if (single) { return slice_cf_value_f32(1, args, error, lengths); }
+        return slice_cf_value(0, args, error, lengths);
     }
     if (strcmp(name, "sqrt_cf") == 0) {
-        if (nin != 1) {
+        if (nin != 1 && nin != 2) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        return slice_sqrt_cf(0, args);
+        const mxArray *lengths = nin == 2 ? args[nin - 1] : NULL;
+        return slice_sqrt_cf(0, args, error, lengths);
     }
     if (strcmp(name, "pade") == 0) {
-        if (nin != 3) {
+        if (nin != 3 && nin != 4) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_pade_f32(1, args); }
-        return slice_pade(0, args);
+        const mxArray *lengths = nin == 4 ? args[nin - 1] : NULL;
+        if (single) { return slice_pade_f32(1, args, error, lengths); }
+        return slice_pade(0, args, error, lengths);
     }
     if (strcmp(name, "pade_eval") == 0) {
-        if (nin != 3) {
+        if (nin != 3 && nin != 4) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_pade_eval_f32(1, args); }
-        return slice_pade_eval(0, args);
+        const mxArray *lengths = nin == 4 ? args[nin - 1] : NULL;
+        if (single) { return slice_pade_eval_f32(1, args, error, lengths); }
+        return slice_pade_eval(0, args, error, lengths);
     }
     if (strcmp(name, "pslq") == 0) {
-        if (nin != 3) {
+        if (nin != 3 && nin != 4) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_pslq_f32(1, args); }
-        return slice_pslq(0, args);
+        const mxArray *lengths = nin == 4 ? args[nin - 1] : NULL;
+        if (single) { return slice_pslq_f32(1, args, error, lengths); }
+        return slice_pslq(0, args, error, lengths);
     }
     if (strcmp(name, "lll_reduce") == 0) {
-        if (nin != 2) {
+        if (nin != 2 && nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        return slice_lll_reduce(0, args);
+        const mxArray *lengths = nin == 3 ? args[nin - 1] : NULL;
+        return slice_lll_reduce(0, args, error, lengths);
     }
     if (strcmp(name, "find_poly") == 0) {
-        if (nin != 4) {
+        if (nin != 4 && nin != 5) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_find_poly_f32(1, args); }
-        return slice_find_poly(0, args);
+        const mxArray *lengths = nin == 5 ? args[nin - 1] : NULL;
+        if (single) { return slice_find_poly_f32(1, args, error, lengths); }
+        return slice_find_poly(0, args, error, lengths);
     }
     if (strcmp(name, "identify_linear") == 0) {
-        if (nin != 4) {
+        if (nin != 4 && nin != 5) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_identify_linear_f32(1, args); }
-        return slice_identify_linear(0, args);
+        const mxArray *lengths = nin == 5 ? args[nin - 1] : NULL;
+        if (single) { return slice_identify_linear_f32(1, args, error, lengths); }
+        return slice_identify_linear(0, args, error, lengths);
     }
     if (strcmp(name, "series_reciprocal") == 0) {
-        if (nin != 2) {
+        if (nin != 2 && nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_series_reciprocal_f32(1, args); }
-        return slice_series_reciprocal(0, args);
+        const mxArray *lengths = nin == 3 ? args[nin - 1] : NULL;
+        if (single) { return slice_series_reciprocal_f32(1, args, error, lengths); }
+        return slice_series_reciprocal(0, args, error, lengths);
     }
     if (strcmp(name, "series_exp") == 0) {
-        if (nin != 2) {
+        if (nin != 2 && nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_series_exp_f32(1, args); }
-        return slice_series_exp(0, args);
+        const mxArray *lengths = nin == 3 ? args[nin - 1] : NULL;
+        if (single) { return slice_series_exp_f32(1, args, error, lengths); }
+        return slice_series_exp(0, args, error, lengths);
     }
     if (strcmp(name, "series_log") == 0) {
-        if (nin != 2) {
+        if (nin != 2 && nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_series_log_f32(1, args); }
-        return slice_series_log(0, args);
+        const mxArray *lengths = nin == 3 ? args[nin - 1] : NULL;
+        if (single) { return slice_series_log_f32(1, args, error, lengths); }
+        return slice_series_log(0, args, error, lengths);
     }
     if (strcmp(name, "hermite_normal_form") == 0) {
-        if (nin != 2) {
+        if (nin != 2 && nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_hermite_normal_form_f32(1, args); }
-        return slice_hermite_normal_form(0, args);
+        const mxArray *lengths = nin == 3 ? args[nin - 1] : NULL;
+        if (single) { return slice_hermite_normal_form_f32(1, args, error, lengths); }
+        return slice_hermite_normal_form(0, args, error, lengths);
     }
     if (strcmp(name, "smith_normal_form") == 0) {
-        if (nin != 2) {
+        if (nin != 2 && nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_smith_normal_form_f32(1, args); }
-        return slice_smith_normal_form(0, args);
+        const mxArray *lengths = nin == 3 ? args[nin - 1] : NULL;
+        if (single) { return slice_smith_normal_form_f32(1, args, error, lengths); }
+        return slice_smith_normal_form(0, args, error, lengths);
     }
     if (strcmp(name, "integer_kernel") == 0) {
-        if (nin != 2) {
+        if (nin != 2 && nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_integer_kernel_f32(1, args); }
-        return slice_integer_kernel(0, args);
+        const mxArray *lengths = nin == 3 ? args[nin - 1] : NULL;
+        if (single) { return slice_integer_kernel_f32(1, args, error, lengths); }
+        return slice_integer_kernel(0, args, error, lengths);
     }
     if (strcmp(name, "solve_integer") == 0) {
-        if (nin != 3) {
+        if (nin != 3 && nin != 4) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_solve_integer_f32(1, args); }
-        return slice_solve_integer(0, args);
+        const mxArray *lengths = nin == 4 ? args[nin - 1] : NULL;
+        if (single) { return slice_solve_integer_f32(1, args, error, lengths); }
+        return slice_solve_integer(0, args, error, lengths);
     }
     if (strcmp(name, "quadratic_cf") == 0) {
-        if (nin != 3) {
+        if (nin != 3 && nin != 4) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_quadratic_cf_f32(1, args); }
-        return slice_quadratic_cf(0, args);
+        const mxArray *lengths = nin == 4 ? args[nin - 1] : NULL;
+        if (single) { return slice_quadratic_cf_f32(1, args, error, lengths); }
+        return slice_quadratic_cf(0, args, error, lengths);
     }
     if (strcmp(name, "pell_general") == 0) {
-        if (nin != 2) {
+        if (nin != 2 && nin != 3) {
             mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
         }
-        if (single) { return slice_pell_general_f32(1, args); }
-        return slice_pell_general(0, args);
+        const mxArray *lengths = nin == 3 ? args[nin - 1] : NULL;
+        if (single) { return slice_pell_general_f32(1, args, error, lengths); }
+        return slice_pell_general(0, args, error, lengths);
     }
     return NULL;
 }

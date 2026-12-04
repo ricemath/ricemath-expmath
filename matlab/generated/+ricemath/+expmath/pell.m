@@ -1,4 +1,4 @@
-function result = pell(n)
+function [result, err] = pell(n)
 % PELL Return the fundamental positive integer Pell solution.
 %   result = ricemath.expmath.pell(n)
 %
@@ -6,10 +6,15 @@ function result = pell(n)
 %     n  uint64, unitless integer (scalar or array; arrays broadcast)
 %   Outputs:
 %     result  struct with fields out_x, out_y
+%     err  [] on success; C status and detail in the two-output error form
 %   Errors:
 %     ricemath:expmath:<kind name> with the error detail text; a single
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('pell', n);
+    if nargout < 2
+        result = ricemath_expmath_call('pell', n);
+    else
+        [result, err] = ricemath_expmath_call('pell', n);
+    end
 end
