@@ -27,7 +27,9 @@ await test("Given JSDoc, when checked, then all 27 functions match and drift nam
   assert.equal(run(root, "functions-json", "--check").status, 0);
   const dir = sandbox();
   change(dir, "src/functions.ts", "@param x Unitless finite real:", "@param x Changed real:");
+  const saved = readFileSync(join(dir, "excel/generated/functions.json"));
   const result = run(dir, "functions-json", "--check");
+  assert.deepEqual(readFileSync(join(dir, "excel/generated/functions.json")), saved);
   assert.notEqual(result.status, 0);
   assert.match(String(result.stderr), /CF_TERMS.*line/u);
   for (const from of [
