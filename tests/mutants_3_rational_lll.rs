@@ -1,5 +1,6 @@
 //! Boundary regressions for rational, lattice and quadratic mutations.
 use ricemath_expmath::lll::integer_kernel;
+use ricemath_expmath::quadratic::{pell_general, quadratic_cf};
 use ricemath_expmath::rational::{farey_neighbors, simplest_between};
 use ricemath_expmath::{Error, best_rational, pslq};
 
@@ -22,10 +23,10 @@ fn farey_closed_magnitude_and_order_limits() {
 #[test]
 fn open_interval_accepts_endpoint_magnitude_limit() {
     let limit = 1_i64 << 31;
-    assert_eq!(
+    assert!(matches!(
         simplest_between(limit, 1, limit, 1),
-        simplest_between(1, 1, 1, 1)
-    );
+        Err(Error::InvalidInput { name: "p2", .. })
+    ));
     assert_eq!(simplest_between(limit, 2, limit, 1), Ok((limit / 2 + 1, 1)));
     assert_eq!(
         simplest_between(-limit, 1, -limit, 2),
@@ -87,4 +88,33 @@ fn pslq_norm_bound_equality_uses_iteration_limit() {
             reason: "iteration limit reached"
         })
     );
+}
+
+#[test]
+fn quadratic_discriminant_limit_is_already_a_square() {
+    let m = 1_i64 << 20;
+    let mut terms = [0; 3];
+    assert!(matches!(
+        quadratic_cf(0, 1, 1_u64 << 40, &mut terms),
+        Err(Error::InvalidInput { name: "d", .. })
+    ));
+    // sqrt(m*m - 1) = [m - 1; overline(1, 2*m - 2)].
+    assert_eq!(
+        quadratic_cf(0, 1, (1_u64 << 40) - 1, &mut terms),
+        Ok((1, 2))
+    );
+    assert_eq!(terms, [m - 1, 1, 2 * m - 2]);
+}
+
+#[test]
+fn pell_residual_has_the_requested_nonzero_sign() {
+    let mut pairs = [(0, 0); 1];
+    assert_eq!(pell_general(2, 1, &mut pairs), Ok(1));
+    assert_eq!(pairs, [(3, 2)]);
+    assert_eq!(pell_general(2, -1, &mut pairs), Ok(1));
+    assert_eq!(pairs, [(1, 1)]);
+    assert!(matches!(
+        pell_general(2, 0, &mut pairs),
+        Err(Error::InvalidInput { name: "c", .. })
+    ));
 }
