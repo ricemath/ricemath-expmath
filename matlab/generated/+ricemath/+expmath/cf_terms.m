@@ -1,4 +1,4 @@
-function result = cf_terms(x, terms_len)
+function [result, err] = cf_terms(x, terms_len)
 % CF_TERMS Expand a float into continued fraction terms.
 %   result = ricemath.expmath.cf_terms(x, terms_len)
 %
@@ -12,5 +12,9 @@ function result = cf_terms(x, terms_len)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('cf_terms', x, terms_len);
+    if nargout < 2
+        result = ricemath_expmath_call('cf_terms', x, terms_len);
+    else
+        [result, err] = ricemath_expmath_call('cf_terms', x, terms_len);
+    end
 end

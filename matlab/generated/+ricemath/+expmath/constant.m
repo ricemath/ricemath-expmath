@@ -1,4 +1,4 @@
-function out = constant(c)
+function [out, err] = constant(c)
 % CONSTANT Return a mathematical constant.
 %   out = ricemath.expmath.constant(c)
 %
@@ -11,5 +11,9 @@ function out = constant(c)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_expmath_call('constant', c);
+    if nargout < 2
+        out = ricemath_expmath_call('constant', c);
+    else
+        [out, err] = ricemath_expmath_call('constant', c);
+    end
 end

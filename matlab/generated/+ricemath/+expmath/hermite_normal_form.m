@@ -1,4 +1,4 @@
-function result = hermite_normal_form(a, cols)
+function [result, err] = hermite_normal_form(a, cols)
 % HERMITE_NORMAL_FORM Call integer matrix `hermite_normal_form`.
 %   result = ricemath.expmath.hermite_normal_form(a, cols)
 %
@@ -12,5 +12,9 @@ function result = hermite_normal_form(a, cols)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('hermite_normal_form', a, cols);
+    if nargout < 2
+        result = ricemath_expmath_call('hermite_normal_form', a, cols);
+    else
+        [result, err] = ricemath_expmath_call('hermite_normal_form', a, cols);
+    end
 end

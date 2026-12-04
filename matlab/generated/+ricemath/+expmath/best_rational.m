@@ -1,4 +1,4 @@
-function result = best_rational(x, max_den)
+function [result, err] = best_rational(x, max_den)
 % BEST_RATIONAL Return the nearest fraction with bounded denominator.
 %   result = ricemath.expmath.best_rational(x, max_den)
 %
@@ -12,5 +12,9 @@ function result = best_rational(x, max_den)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('best_rational', x, max_den);
+    if nargout < 2
+        result = ricemath_expmath_call('best_rational', x, max_den);
+    else
+        [result, err] = ricemath_expmath_call('best_rational', x, max_den);
+    end
 end

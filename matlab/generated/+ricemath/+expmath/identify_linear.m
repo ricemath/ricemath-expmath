@@ -1,4 +1,4 @@
-function coeffs = identify_linear(x, basis, max_coeff, max_iter)
+function [coeffs, err] = identify_linear(x, basis, max_coeff, max_iter)
 % IDENTIFY_LINEAR Find an integer relation between x and the caller basis.
 %   coeffs = ricemath.expmath.identify_linear(x, basis, max_coeff, max_iter)
 %
@@ -14,5 +14,9 @@ function coeffs = identify_linear(x, basis, max_coeff, max_iter)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    coeffs = ricemath_expmath_call('identify_linear', x, basis, max_coeff, max_iter);
+    if nargout < 2
+        coeffs = ricemath_expmath_call('identify_linear', x, basis, max_coeff, max_iter);
+    else
+        [coeffs, err] = ricemath_expmath_call('identify_linear', x, basis, max_coeff, max_iter);
+    end
 end

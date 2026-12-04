@@ -1,4 +1,4 @@
-function result = pslq(x, max_coeff, max_iter)
+function [result, err] = pslq(x, max_coeff, max_iter)
 % PSLQ Find an integer relation, returning the iteration count.
 %   result = ricemath.expmath.pslq(x, max_coeff, max_iter)
 %
@@ -13,5 +13,9 @@ function result = pslq(x, max_coeff, max_iter)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('pslq', x, max_coeff, max_iter);
+    if nargout < 2
+        result = ricemath_expmath_call('pslq', x, max_coeff, max_iter);
+    else
+        [result, err] = ricemath_expmath_call('pslq', x, max_coeff, max_iter);
+    end
 end

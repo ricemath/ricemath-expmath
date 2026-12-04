@@ -1,4 +1,4 @@
-function result = pell_general_next(n, x, y)
+function [result, err] = pell_general_next(n, x, y)
 % PELL_GENERAL_NEXT Call `pell_general_next` with integer arguments at either precision.
 %   result = ricemath.expmath.pell_general_next(n, x, y)
 %
@@ -13,5 +13,9 @@ function result = pell_general_next(n, x, y)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('pell_general_next', n, x, y);
+    if nargout < 2
+        result = ricemath_expmath_call('pell_general_next', n, x, y);
+    else
+        [result, err] = ricemath_expmath_call('pell_general_next', n, x, y);
+    end
 end

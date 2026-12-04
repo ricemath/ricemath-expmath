@@ -1,4 +1,4 @@
-function result = convergents(terms)
+function [result, err] = convergents(terms)
 % CONVERGENTS Compute integer convergents.
 %   result = ricemath.expmath.convergents(terms)
 %
@@ -11,5 +11,9 @@ function result = convergents(terms)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('convergents', terms);
+    if nargout < 2
+        result = ricemath_expmath_call('convergents', terms);
+    else
+        [result, err] = ricemath_expmath_call('convergents', terms);
+    end
 end

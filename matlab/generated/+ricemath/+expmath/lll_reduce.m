@@ -1,4 +1,4 @@
-function result = lll_reduce(basis, dim)
+function [result, err] = lll_reduce(basis, dim)
 % LLL_REDUCE Read and reduce an integer basis in place, returning the swap count.
 %   result = ricemath.expmath.lll_reduce(basis, dim)
 %
@@ -12,5 +12,9 @@ function result = lll_reduce(basis, dim)
 %     input gives the _f32 export and single results.
 %
 %   Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_expmath_call('lll_reduce', basis, dim);
+    if nargout < 2
+        result = ricemath_expmath_call('lll_reduce', basis, dim);
+    else
+        [result, err] = ricemath_expmath_call('lll_reduce', basis, dim);
+    end
 end
