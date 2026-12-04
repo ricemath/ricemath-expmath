@@ -23,6 +23,7 @@ function archive = build_pkg(out_dir, mex_file)
     copyfile(mex_file, fullfile(inst, ['ricemath_expmath_mex.' mexext()]));
     copyfile(fullfile(root, 'matlab', 'pkg', 'DESCRIPTION'), package);
     copyfile(fullfile(root, 'LICENSE-MIT'), package);
+    copyfile(fullfile(root, 'LICENSE-MIT'), fullfile(package, 'COPYING'));
     copyfile(fullfile(root, 'LICENSE-APACHE'), package);
     [status, inventory] = system(['python3 -I "' fullfile(root, 'tools', 'matlab', ...
                                                           'gen_mex.py') '" --list']);
@@ -54,6 +55,6 @@ function out_dir = external_directory(out_dir, root)
     out_dir = fullfile(canonicalize_file_name(ancestor), suffix);
     root = canonicalize_file_name(root);
     assert(~strcmp(out_dir, root) && ~strncmp(out_dir, [root filesep()], ...
-                                            numel(root) + 1), ...
+                                              numel(root) + 1), ...
            'package output must be outside the checkout');
 end
