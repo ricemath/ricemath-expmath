@@ -56,7 +56,10 @@ fn kernel_shape_limit_and_output_square() {
             assert_eq!(v, i64::from(r == c));
         }
     }
-    assert!(matches!(integer_kernel(&[0; 9], 9, &mut out), Err(Error::InvalidInput { name: "a", .. })));
+    assert!(matches!(
+        integer_kernel(&[0; 9], 9, &mut out),
+        Err(Error::InvalidInput { name: "a", .. })
+    ));
     let mut short = [99; 8];
     assert!(matches!(
         integer_kernel(&[0; 3], 3, &mut short),
