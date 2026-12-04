@@ -14,6 +14,9 @@ function test_replay()
     count = 0;
     differences = 0;
     ended = false;
+    last_key = '';
+    args = {};
+    expected_bits = uint64([]);
     for k = 1:numel(lines)
         assert(~ended, 'END must be last');
         row = strsplit(lines{k}, '\t');
@@ -31,13 +34,18 @@ function test_replay()
         seen{end + 1} = name;
         count = count + 1;
         try
-            args = arguments_for(str2double(row{3}), slots(row{5}), strcmp(row{2}, 'f32'));
+            key = [row{2} ':' row{3} ':' row{5} ':' row{6}];
+            if ~strcmp(last_key, key)
+                args = arguments_for(str2double(row{3}), slots(row{5}), strcmp(row{2}, 'f32'));
+                expected_bits = hex_bits(slots(row{6}));
+                last_key = key;
+            end
             fn = str2func(['ricemath.expmath.' name]);
             [r, e] = fn(args{:});
             if isempty(e)
-                assert(str2double(row{7}), 0);
-                assert(row{8}, '-');
-                assert(result_bits(native_result(name, r, args)), slots(row{6}));
+                assert(strcmp(row{7}, '0') && strcmp(row{8}, '-') && ...
+                       isequal(result_bits(native_result(name, r, args)), expected_bits), ...
+                       'status, field or result bits differ');
             else
                 assert(double(e.status), c_status(name, row{8}, str2double(row{7})));
                 assert(e.code, e.status);
@@ -69,8 +77,20 @@ function parts = slots(text)
         parts = {};
     else
         parts = strsplit(text, ',');
-        assert(all(cellfun(@(s) ~isempty(regexp(s, '^[0-9a-f]{16}$', 'once')), parts)));
+        assert(~isempty(regexp(text, '^[0-9a-f]{16}(,[0-9a-f]{16})*$', 'once')));
     end
+end
+
+function bits = hex_bits(parts)
+    if isempty(parts)
+        bits = uint64([]);
+        return
+    end
+    digits = double(char(parts));
+    digits = digits - 48 - 39 * (digits >= 97);
+    high = digits(:, 1:8) * (16 .^ (7:-1:0))';
+    low = digits(:, 9:16) * (16 .^ (7:-1:0))';
+    bits = reshape(bitor(bitshift(uint64(high), 32), uint64(low)), 1, []);
 end
 
 function v = decode(hex, kind)
@@ -103,13 +123,7 @@ function args = arguments_for(f, raw, use_single)
                 n = decode(raw{2}, 'n');
             end
         end
-        hex = char(raw(cursor:cursor + n - 1));
-        if n == 0
-            bits = uint64([]);
-        else
-            bits = bitor(bitshift(uint64(hex2dec(hex(:, 1:8))), 32), ...
-                         uint64(hex2dec(hex(:, 9:16))));
-        end
+        bits = hex_bits(raw(cursor:cursor + n - 1));
         if lower(kind) == 'i'
             values = typecast(bits, 'int64');
         elseif lower(kind) == 'u'
@@ -192,7 +206,8 @@ function r = native_result(name, r, args)
         case 'smith_normal_form'
             r = {double(r.out), r.diag, r.a};
         case 'integer_kernel'
-            r = {double(r.out), r.kernel};
+            r = {double(r.out), [r.kernel; ...
+                 zeros(args{end}.kernel_len - numel(r.kernel), 1, 'int64')]};
         case 'pslq'
             r = {double(r.out), r.rel};
         case 'sqrt_cf'
@@ -205,7 +220,7 @@ function r = native_result(name, r, args)
 end
 
 function out = result_bits(value)
-    out = {};
+    out = uint64([]);
     if iscell(value)
         for k = 1:numel(value)
             out = [out, result_bits(value{k})];
@@ -226,10 +241,7 @@ function out = result_bits(value)
     else
         bits = typecast(double(value(:)), 'uint64');
     end
-    out = cellstr(lower(dec2hex(bits, 16)))';
-    if isempty(value)
-        out = {};
-    end
+    out = reshape(bits, 1, []);
 end
 
 %!test
