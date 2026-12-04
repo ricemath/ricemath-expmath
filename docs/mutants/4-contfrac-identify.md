@@ -19,3 +19,15 @@ Boundary checks:
   checks completion, count, output, and the untouched buffer tail for both float types.
 - `tests/mutants_4_contfrac_identify.rs::zero_root_has_a_positive_last_nonzero_coefficient`
   checks the exact polynomial `x` with trailing zero coefficients for both float types.
+
+Validation used cargo-mutants 27.1.0 with the requested command:
+
+```sh
+CARGO_NET_OFFLINE=true cargo mutants -p ricemath-expmath -f src/contfrac.rs -f src/identify.rs --no-shuffle -j 4 -o target/mutants-contfrac-identify
+```
+
+Both full runs tested 101 mutants: 89 caught, the four equivalent mutants above
+missed, eight unviable, and no timeouts; exit status 2 reflects those four survivors.
+The repeat run included the new tests. The three new tests each completed in
+0.00 seconds in focused runs, and also passed in the gate's default and `no_std`
+test suites. No production defect was found at the four reported sites.
