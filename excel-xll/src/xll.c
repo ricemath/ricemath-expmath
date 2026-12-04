@@ -1,6 +1,9 @@
 #include "xll_abi.h"
 #include "ricemath_expmath.h"
 #include <math.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <windows.h>
 #include <string.h>
 
 enum { CAP = 16382 };
@@ -22,7 +25,7 @@ static XLOPER12 *row(size_t n) {
     result.val.array.rows = 1; result.val.array.columns = (int32_t)n; return &result;
 }
 static int read_range(XLOPER12 *input, int64_t *a, size_t *n) {
-    XLOPER12 multi = {0}, type = {0}; type.xltype = xltypeInt; type.val.w = xltypeMulti;
+    XLOPER12 multi = {0}; XLOPER12 type = {0}; type.xltype = xltypeInt; type.val.w = xltypeMulti;
     XLOPER12 *args[] = {input, &type};
     if (input == NULL || excel(xlCoerce, &multi, 2, args) != xlretSuccess) { return 0; }
     int ok = (multi.xltype & 0xFFFU) == xltypeMulti && multi.val.array.rows > 0 && multi.val.array.columns > 0;
@@ -46,7 +49,7 @@ static XLOPER12 *shape_BB(double x, double capacity) {
     return row(n + 2);
 }
 static XLOPER12 *shape_QBB(XLOPER12 *input, double plen, double qlen) {
-    int64_t a[CAP], p[CAP / 2], q[CAP / 2]; size_t n = 0;
+    int64_t a[CAP]; int64_t p[CAP / 2]; int64_t q[CAP / 2]; size_t n = 0;
     if (!read_range(input, a, &n) || n > CAP / 2U || plen != (double)n || qlen != (double)n) { return error(RM_EXPMATH_INVALID_INPUT); }
     int32_t code = rm_expmath_convergents(a, n, p, n, q, n, NULL);
     if (code != 0) { return error(code); }
@@ -93,7 +96,7 @@ static XLOPER12 text(const char *s, XCHAR *buf) {
 }
 int WINAPI xlAutoOpen(void) {
     FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
-    memcpy(&callback, &address, sizeof callback);
+    memcpy((void *)&callback, (const void *)&address, sizeof callback);
     if (callback == NULL) { return 0; }
     XLOPER12 module = {0};
     if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
