@@ -18,3 +18,4 @@ The Perl files are intact: a command-output shim on PATH truncates find results 
 - 2026-12-04T19:05:44Z launcher: no commit for 60 s; 624 s elapsed. Files changed so far: docs/worker-notes/demand-05daebef4a4549b99d01f98e0b9a0c02.md, tests/lint_standard.rs.
 With system utilities first on PATH, the gate again passes Rust tests and reaches Go checks. The earlier Perl path error came from the environment shim, not repository contents.
 The gate passed Perl syntax and pod checks using unmodified files, and is continuing through Perl lint and tests.
+Perl critic and formatting checks passed; Perl test files are passing as the suite progresses. Continuing the full gate without disabling checks.
