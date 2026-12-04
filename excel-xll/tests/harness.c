@@ -94,6 +94,7 @@ static const XLOPER12 *udf(HMODULE dll, size_t f, const Arg *a) {
     char name[64]; (void)snprintf(name, sizeof name, "xll_%s", udfs[f].name);
     used = 0; return dispatch(&udfs[f], GetProcAddress(dll, name), a);
 }
+#include "docs.c"
 /* One valid input for each scalar-argument UDF and three range UDFs, compared with the C bits. */
 static void c_bits(HMODULE dll) {
     uint64_t x = 0; uint64_t y = 0; int64_t p = 0; int64_t p2 = 0; uint32_t q = 0; uint32_t q2 = 0; double e[8] = {0}; Arg a[5] = {0};
@@ -143,7 +144,7 @@ int main(int argc, char **argv) {
     if (open_xll == NULL || close_xll == NULL || terms == NULL || conv == NULL || value == NULL || reduce == NULL) { return 2; }
     check(open_xll() == 1);
     for (size_t i = 0; i < UDFS; ++i) { check(registrations[i] == 1); }
-    check_exports(); c_bits(dll);
+    check_exports(); c_bits(dll); check_docs(dll);
     int64_t a[4] = {1, 2, 3, 4}; int64_t p[4]; int64_t q[4]; size_t n = 0; int32_t complete = 0;
     check(rm_expmath_cf_terms(1.5, a, 4, &n, &complete, NULL) == 0);
     double expected[16] = {(double)n, (double)complete};
