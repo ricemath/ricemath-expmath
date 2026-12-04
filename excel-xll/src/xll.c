@@ -212,8 +212,10 @@ static XLOPER12 *call_pell_nth(double x, double y) {
     number(0, (double)a); number(1, (double)b); return row(2);
 }
 static XLOPER12 *call_pell_general(double x, double y, double z) {
-    size_t pairs = 0; size_t count = 0;
-    if (!u64ok(x) || !i64ok(y) || !integer(z, 0, CAP / 2U) || (pairs = (size_t)z) > CAP / 2U) { return error(INVALID); }
+    size_t count = 0;
+    if (!u64ok(x) || !i64ok(y) || !integer(z, 0, (double)(CAP / 2U))) { return error(INVALID); }
+    size_t pairs = (size_t)z;
+    if (pairs > CAP / 2U) { return error(INVALID); }
     memset(upool, 0, 2 * pairs * sizeof upool[0]);
     int32_t code = rm_expmath_pell_general((uint64_t)x, (int64_t)y, upool, pairs, &count, NULL);
     if (code != 0) { return error(code); }
