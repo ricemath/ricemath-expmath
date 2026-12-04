@@ -7,3 +7,5 @@ Rust workspace tests, C replay tests, no_std tests, documentation, and microcont
 The gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerunning unchanged gate with tool cache environment variables pointing into target/.
 Workspace-local cache overrides resolved the sandbox failure. Go staticcheck/golangci-lint report zero issues, and Go race tests pass; gate continues through cross builds and remaining binding checks.
 The second gate run passed Go and C checks, then hit a launcher find shim that truncates NUL-separated paths. Confirmed the Perl files exist; rerunning with /usr/bin ahead of the shim and retaining workspace cache overrides.
+System find resolved the filename corruption. All 4080 Perl tests pass; the gate is now building WebAssembly for Node type and bit-for-bit fixture checks.
+Completed: tools/gate.sh ended GATE GREEN with workspace caches and system find. Node replay passed 3887 rows with equal bits, public type checks passed, and 146 Python tests passed. All six direct strict TypeScript findings are cleared; public signatures, arithmetic, fixtures, and the already-minimal baseline are unchanged.
