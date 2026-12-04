@@ -40,7 +40,7 @@ function run({ missingTool, missingTarget, rustupFails, workflow, missingModule,
       mkdirSync(join(home, ".github/workflows"), { recursive: true });
       if (workflow !== null) writeFileSync(join(home, ".github/workflows/ci.yml"), workflow);
       script = join(home, "tools/gate.sh");
-      writeFileSync(script, gate.split('step "fixtures match')[0] + "exit 0\n");
+      writeFileSync(script, gate.split('step "release files:')[0] + "exit 0\n");
     }
     return spawnSync("/bin/bash", [script], {
       env: { HOME: home, PATH: bin, RICEMATH_JS_TOOLS: jsTools },
@@ -111,7 +111,7 @@ function checkRelease(citation, zenodo) {
   try {
     writeFileSync(join(home, "CITATION.cff"), citation);
     writeFileSync(join(home, ".zenodo.json"), zenodo);
-    return spawnSync("/bin/bash", ["-euc", gate.slice(start, end)], {
+    return spawnSync("/bin/bash", ["-euc", 'step() { :; }\n' + gate.slice(start, end)], {
       cwd: home, encoding: "utf8", timeout: 5000,
       env: { PATH: process.env.PATH },
       input: "",
@@ -121,25 +121,20 @@ function checkRelease(citation, zenodo) {
   }
 }
 
-function releaseResult(citation, zenodo) {
-  // Provide the same step helper as the gate for the isolated release check.
-  return checkRelease(citation, zenodo);
-}
-
 const citation = readFileSync(join(root, "CITATION.cff"), "utf8");
 function zenodoText() {
   return readFileSync(join(root, ".zenodo.json"), "utf8");
 }
 
 test("Given real release files, when the release step runs, then it passes with blank owner fields", () => {
-  const result = releaseResult(citation, zenodoText());
+  const result = checkRelease(citation, zenodoText());
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 for (const file of ["CITATION.cff", ".zenodo.json"]) {
   test(`Given a filled doi in ${file}, when the release step runs, then it fails`, () => {
     const data = JSON.parse(zenodoText());
     if (file === ".zenodo.json") data.doi = "filled";
-    const result = releaseResult(file === "CITATION.cff" ? citation + '\ndoi: "filled"\n' : citation, JSON.stringify(data));
+    const result = checkRelease(file === "CITATION.cff" ? citation + '\ndoi: "filled"\n' : citation, JSON.stringify(data));
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.stderr, /doi must be empty/);
   });
