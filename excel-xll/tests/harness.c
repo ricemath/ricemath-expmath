@@ -2,21 +2,27 @@
 #include <string.h>
 #include <math.h>
 #include <stdint.h>
-#include <stddef.h>
+#include <corecrt.h>
 #include "xll_abi.h"
+#include <minwindef.h>
+#include <libloaderapi.h>
+#include <winnt.h>
+#include <errhandlingapi.h>
+#include <stringapiset.h>
+#include <winnls.h>
 #include "ricemath_expmath.h"
 
 static unsigned registrations[4], failures, frees, coerces;
 static const char *const names[] = {"CF_TERMS", "CONVERGENTS", "CF_VALUE", "LLL_REDUCE"};
 static const char *const types[] = {"QBB$", "QQBB$", "QQ$", "QQB$"};
 static int text_equal(const XLOPER12 *v, const char *s) {
-    size_t n = strlen(s); // NOLINT(misc-include-cleaner): MinGW defines size_t through CRT headers.
+    size_t n = strlen(s);
     if (v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) { return 0; }
     for (size_t i = 0; i < n; ++i) { if (v->val.str[i + 1] != (unsigned char)s[i]) { return 0; } }
     return 1;
 }
 static void check(int ok) { if (!ok) { ++failures; } }
-__declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out); // NOLINT(misc-include-cleaner): MinGW provides WINAPI through windows.h.
+__declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out);
 int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out) {
     static XCHAR path[] = {4, 't', 'e', 's', 't'};
     if (fn == xlGetName) { out->xltype = xltypeStr; out->val.str = path; return xlretSuccess; }
@@ -52,16 +58,16 @@ static void row_equal(const XLOPER12 *v, const double *values, size_t n) {
     }
 }
 static void error_equal(const XLOPER12 *v) { check(v->xltype == xltypeErr && v->val.err == xlerrNum); }
-static void load(void *dest, HMODULE dll, const char *name, size_t n) { // NOLINT(misc-include-cleaner): MinGW provides HMODULE through windows.h.
-    FARPROC address = GetProcAddress(dll, name); // NOLINT(misc-include-cleaner): MinGW provides loader declarations through windows.h.
+static void load(void *dest, HMODULE dll, const char *name, size_t n) {
+    FARPROC address = GetProcAddress(dll, name);
     memcpy(dest, (const void *)&address, n);
 }
 int main(int argc, char **argv) {
     if (argc < 2) { return 2; }
-    WCHAR path[32768]; // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
-    if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 32768) == 0) { return 2; } // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
-    HMODULE dll = LoadLibraryW(path); // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
-    if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 2; } // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
+    WCHAR path[32768];
+    if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 32768) == 0) { return 2; }
+    HMODULE dll = LoadLibraryW(path);
+    if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 2; }
     int (WINAPI *open_xll)(void); int (WINAPI *close_xll)(void);
     Terms terms; Convergents conv; Value value; Reduce reduce;
 #define LOAD(var, name) load((void *)&(var), dll, name, sizeof(var))
@@ -99,5 +105,5 @@ int main(int argc, char **argv) {
     error_equal(conv(&range, 4, 4));
     check(coerces > 0 && frees >= coerces + 1); check(close_xll() == 1);
     (void)printf("XLL: 4 registrations and UDF comparisons, %u failures\n", failures);
-    (void)FreeLibrary(dll); return failures == 0 ? 0 : 1; // NOLINT(misc-include-cleaner): MinGW umbrella headers provide these declarations.
+    (void)FreeLibrary(dll); return failures == 0 ? 0 : 1;
 }
