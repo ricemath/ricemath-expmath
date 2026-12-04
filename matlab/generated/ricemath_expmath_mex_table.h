@@ -130,7 +130,8 @@ static const rmx_entry RMX_TABLE[] = {
 };
 #define RMX_COUNT (sizeof RMX_TABLE / sizeof RMX_TABLE[0])
 
-static mxArray *slice_cf_terms(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_cf_terms(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     double x = *(double *)rmx_data(args[0], RMX_F, single, 1);
@@ -157,7 +158,8 @@ static mxArray *slice_cf_terms(int single, const mxArray *const *args, mxArray *
     return result;
 }
 
-static mxArray *slice_cf_terms_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_cf_terms_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     float x = *(float *)rmx_data(args[0], RMX_F, single, 1);
@@ -184,7 +186,8 @@ static mxArray *slice_cf_terms_f32(int single, const mxArray *const *args, mxArr
     return result;
 }
 
-static mxArray *slice_convergents(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_convergents(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t terms_len = rmx_extent(lengths, "terms_len", mxGetNumberOfElements(args[0]));
@@ -207,7 +210,8 @@ static mxArray *slice_convergents(int single, const mxArray *const *args, mxArra
     return result;
 }
 
-static mxArray *slice_cf_value(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_cf_value(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t terms_len = rmx_extent(lengths, "terms_len", mxGetNumberOfElements(args[0]));
@@ -225,7 +229,8 @@ static mxArray *slice_cf_value(int single, const mxArray *const *args, mxArray *
     return v_out;
 }
 
-static mxArray *slice_cf_value_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_cf_value_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t terms_len = rmx_extent(lengths, "terms_len", mxGetNumberOfElements(args[0]));
@@ -243,7 +248,8 @@ static mxArray *slice_cf_value_f32(int single, const mxArray *const *args, mxArr
     return v_out;
 }
 
-static mxArray *slice_sqrt_cf(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_sqrt_cf(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     uint64_t n = *(uint64_t *)rmx_data(args[0], RMX_U64, single, 1);
@@ -277,7 +283,8 @@ static mxArray *slice_sqrt_cf(int single, const mxArray *const *args, mxArray **
     return NULL;
 }
 
-static mxArray *slice_pade(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_pade(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t c_len = rmx_extent(lengths, "c_len", mxGetNumberOfElements(args[0]));
@@ -303,7 +310,8 @@ static mxArray *slice_pade(int single, const mxArray *const *args, mxArray **err
     return result;
 }
 
-static mxArray *slice_pade_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_pade_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t c_len = rmx_extent(lengths, "c_len", mxGetNumberOfElements(args[0]));
@@ -329,7 +337,8 @@ static mxArray *slice_pade_f32(int single, const mxArray *const *args, mxArray *
     return result;
 }
 
-static mxArray *slice_pade_eval(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_pade_eval(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     double x = *(double *)rmx_data(args[2], RMX_F, single, 1);
@@ -351,7 +360,8 @@ static mxArray *slice_pade_eval(int single, const mxArray *const *args, mxArray 
     return v_out;
 }
 
-static mxArray *slice_pade_eval_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_pade_eval_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     float x = *(float *)rmx_data(args[2], RMX_F, single, 1);
@@ -373,7 +383,8 @@ static mxArray *slice_pade_eval_f32(int single, const mxArray *const *args, mxAr
     return v_out;
 }
 
-static mxArray *slice_pslq(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_pslq(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     int64_t max_coeff = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
@@ -399,7 +410,8 @@ static mxArray *slice_pslq(int single, const mxArray *const *args, mxArray **err
     return result;
 }
 
-static mxArray *slice_pslq_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_pslq_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     int64_t max_coeff = *(int64_t *)rmx_data(args[1], RMX_I64, single, 1);
@@ -425,7 +437,8 @@ static mxArray *slice_pslq_f32(int single, const mxArray *const *args, mxArray *
     return result;
 }
 
-static mxArray *slice_lll_reduce(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_lll_reduce(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t dim = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
@@ -447,7 +460,8 @@ static mxArray *slice_lll_reduce(int single, const mxArray *const *args, mxArray
     return result;
 }
 
-static mxArray *slice_find_poly(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_find_poly(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     double x = *(double *)rmx_data(args[0], RMX_F, single, 1);
@@ -464,7 +478,8 @@ static mxArray *slice_find_poly(int single, const mxArray *const *args, mxArray 
     return v_coeffs;
 }
 
-static mxArray *slice_find_poly_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_find_poly_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     float x = *(float *)rmx_data(args[0], RMX_F, single, 1);
@@ -481,7 +496,8 @@ static mxArray *slice_find_poly_f32(int single, const mxArray *const *args, mxAr
     return v_coeffs;
 }
 
-static mxArray *slice_identify_linear(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_identify_linear(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     double x = *(double *)rmx_data(args[0], RMX_F, single, 1);
@@ -501,7 +517,8 @@ static mxArray *slice_identify_linear(int single, const mxArray *const *args, mx
     return v_coeffs;
 }
 
-static mxArray *slice_identify_linear_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_identify_linear_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     float x = *(float *)rmx_data(args[0], RMX_F, single, 1);
@@ -521,7 +538,8 @@ static mxArray *slice_identify_linear_f32(int single, const mxArray *const *args
     return v_coeffs;
 }
 
-static mxArray *slice_series_reciprocal(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_series_reciprocal(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
@@ -538,7 +556,8 @@ static mxArray *slice_series_reciprocal(int single, const mxArray *const *args, 
     return v_out;
 }
 
-static mxArray *slice_series_reciprocal_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_series_reciprocal_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
@@ -555,7 +574,8 @@ static mxArray *slice_series_reciprocal_f32(int single, const mxArray *const *ar
     return v_out;
 }
 
-static mxArray *slice_series_exp(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_series_exp(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
@@ -572,7 +592,8 @@ static mxArray *slice_series_exp(int single, const mxArray *const *args, mxArray
     return v_out;
 }
 
-static mxArray *slice_series_exp_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_series_exp_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
@@ -589,7 +610,8 @@ static mxArray *slice_series_exp_f32(int single, const mxArray *const *args, mxA
     return v_out;
 }
 
-static mxArray *slice_series_log(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_series_log(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
@@ -606,7 +628,8 @@ static mxArray *slice_series_log(int single, const mxArray *const *args, mxArray
     return v_out;
 }
 
-static mxArray *slice_series_log_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_series_log_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t f_len = rmx_extent(lengths, "f_len", mxGetNumberOfElements(args[0]));
@@ -623,7 +646,8 @@ static mxArray *slice_series_log_f32(int single, const mxArray *const *args, mxA
     return v_out;
 }
 
-static mxArray *slice_hermite_normal_form(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_hermite_normal_form(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
@@ -645,7 +669,8 @@ static mxArray *slice_hermite_normal_form(int single, const mxArray *const *args
     return result;
 }
 
-static mxArray *slice_hermite_normal_form_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_hermite_normal_form_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
@@ -667,7 +692,8 @@ static mxArray *slice_hermite_normal_form_f32(int single, const mxArray *const *
     return result;
 }
 
-static mxArray *slice_smith_normal_form(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_smith_normal_form(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
@@ -692,7 +718,8 @@ static mxArray *slice_smith_normal_form(int single, const mxArray *const *args, 
     return result;
 }
 
-static mxArray *slice_smith_normal_form_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_smith_normal_form_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
@@ -717,7 +744,8 @@ static mxArray *slice_smith_normal_form_f32(int single, const mxArray *const *ar
     return result;
 }
 
-static mxArray *slice_integer_kernel(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_integer_kernel(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
@@ -743,7 +771,8 @@ static mxArray *slice_integer_kernel(int single, const mxArray *const *args, mxA
     return result;
 }
 
-static mxArray *slice_integer_kernel_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_integer_kernel_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
@@ -769,7 +798,8 @@ static mxArray *slice_integer_kernel_f32(int single, const mxArray *const *args,
     return result;
 }
 
-static mxArray *slice_solve_integer(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_solve_integer(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
@@ -790,7 +820,8 @@ static mxArray *slice_solve_integer(int single, const mxArray *const *args, mxAr
     return v_x;
 }
 
-static mxArray *slice_solve_integer_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_solve_integer_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     size_t cols = *(size_t *)rmx_data(args[1], RMX_U64, single, 1);
@@ -811,7 +842,8 @@ static mxArray *slice_solve_integer_f32(int single, const mxArray *const *args, 
     return v_x;
 }
 
-static mxArray *slice_quadratic_cf(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_quadratic_cf(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     int64_t p = *(int64_t *)rmx_data(args[0], RMX_I64, single, 1);
@@ -847,7 +879,8 @@ static mxArray *slice_quadratic_cf(int single, const mxArray *const *args, mxArr
     return NULL;
 }
 
-static mxArray *slice_quadratic_cf_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_quadratic_cf_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     int64_t p = *(int64_t *)rmx_data(args[0], RMX_I64, single, 1);
@@ -883,7 +916,8 @@ static mxArray *slice_quadratic_cf_f32(int single, const mxArray *const *args, m
     return NULL;
 }
 
-static mxArray *slice_pell_general(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_pell_general(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     uint64_t n = *(uint64_t *)rmx_data(args[0], RMX_U64, single, 1);
@@ -914,7 +948,8 @@ static mxArray *slice_pell_general(int single, const mxArray *const *args, mxArr
     return NULL;
 }
 
-static mxArray *slice_pell_general_f32(int single, const mxArray *const *args, mxArray **error, const mxArray *lengths)
+static mxArray *slice_pell_general_f32(int single, const mxArray *const *args,
+                                    mxArray **error, const mxArray *lengths)
 {
     (void)single;
     uint64_t n = *(uint64_t *)rmx_data(args[0], RMX_U64, single, 1);
