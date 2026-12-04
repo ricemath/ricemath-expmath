@@ -110,12 +110,11 @@ def slice_storage(name: str, params: list) -> list:
     ins, _, buffers = slices(name, params)
     names = {n: i for i, (_, n) in enumerate(ins)}
     sizes = slice_sizes(name, params)
-    lines = []
-    for t, n, stars, _ in params:
-        if (not stars and t != "size_t") or n in ("cols", "dim"):
-            lines.append(
-                f"    {t} {n} = *({t} *)rmx_data(args[{names[n]}], {KINDS[t][0]}, single, 1);"
-            )
+    lines = [
+        f"    {t} {n} = *({t} *)rmx_data(args[{names[n]}], {KINDS[t][0]}, single, 1);"
+        for t, n, stars, _ in params
+        if (not stars and t != "size_t") or n in ("cols", "dim")
+    ]
     # Declare lengths in pointer order so derived sizes refer to preceding lengths.
     for t, n, stars, _ in params:
         if t == "size_t" and not stars and n not in ("cols", "dim"):
@@ -210,7 +209,7 @@ def slice_table(funcs: dict) -> list:
     for name, f in funcs.items():
         if name in HELPERS or split(f["f64"]):
             continue
-        for key, suffix in [("f64", ""), ("f32", "_f32")]:
+        for key, suffix in (("f64", ""), ("f32", "_f32")):
             if f[key]:
                 lines += [
                     f"static mxArray *slice_{name}{suffix}(int single, const mxArray *const *args)",
