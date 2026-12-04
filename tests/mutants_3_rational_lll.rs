@@ -1,8 +1,8 @@
 //! Boundary regressions for rational, lattice and quadratic mutations.
-use ricemath_expmath::{Error, best_rational};
 use ricemath_expmath::lll::integer_kernel;
 use ricemath_expmath::quadratic::quadratic_cf;
 use ricemath_expmath::rational::{farey_neighbors, simplest_between};
+use ricemath_expmath::{Error, best_rational};
 
 #[test]
 fn farey_closed_magnitude_and_order_limits() {
@@ -11,7 +11,10 @@ fn farey_closed_magnitude_and_order_limits() {
         assert_eq!(farey_neighbors(p, 1, 1), Ok(((p - 1, 1), (p + 1, 1))));
     }
     for p in [limit + 1, -limit - 1] {
-        assert!(matches!(farey_neighbors(p, 1, 1), Err(Error::InvalidInput { name: "p", .. })));
+        assert!(matches!(
+            farey_neighbors(p, 1, 1),
+            Err(Error::InvalidInput { name: "p", .. })
+        ));
     }
     let n = 1_u32 << 31;
     assert_eq!(farey_neighbors(0, 1, n), Ok(((-1, n), (1, n))));
@@ -20,11 +23,23 @@ fn farey_closed_magnitude_and_order_limits() {
 #[test]
 fn open_interval_accepts_endpoint_magnitude_limit() {
     let limit = 1_i64 << 31;
-    assert_eq!(simplest_between(limit, 1, limit, 1), simplest_between(1, 1, 1, 1));
+    assert_eq!(
+        simplest_between(limit, 1, limit, 1),
+        simplest_between(1, 1, 1, 1)
+    );
     assert_eq!(simplest_between(limit, 2, limit, 1), Ok((limit / 2 + 1, 1)));
-    assert_eq!(simplest_between(-limit, 1, -limit, 2), Ok((-limit / 2 - 1, 1)));
-    assert!(matches!(simplest_between(0, 1, limit + 1, 1), Err(Error::InvalidInput { name: "p2", .. })));
-    assert!(matches!(simplest_between(-limit - 1, 1, 0, 1), Err(Error::InvalidInput { name: "p1", .. })));
+    assert_eq!(
+        simplest_between(-limit, 1, -limit, 2),
+        Ok((-limit / 2 - 1, 1))
+    );
+    assert!(matches!(
+        simplest_between(0, 1, limit + 1, 1),
+        Err(Error::InvalidInput { name: "p2", .. })
+    ));
+    assert!(matches!(
+        simplest_between(-limit - 1, 1, 0, 1),
+        Err(Error::InvalidInput { name: "p1", .. })
+    ));
 }
 
 #[test]
@@ -43,9 +58,15 @@ fn kernel_shape_limit_and_output_square() {
         }
     }
     let mut short = [99; 8];
-    assert!(matches!(integer_kernel(&[0; 3], 3, &mut short), Err(Error::InvalidInput { name: "kernel", .. })));
+    assert!(matches!(
+        integer_kernel(&[0; 3], 3, &mut short),
+        Err(Error::InvalidInput { name: "kernel", .. })
+    ));
     assert_eq!(short, [99; 8]);
-    assert!(matches!(integer_kernel(&[0; 8], 8, &mut out), Err(Error::InvalidInput { name: "a", .. })));
+    assert!(matches!(
+        integer_kernel(&[0; 8], 8, &mut out),
+        Err(Error::InvalidInput { name: "a", .. })
+    ));
 }
 
 #[test]
