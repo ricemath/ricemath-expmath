@@ -287,4 +287,43 @@ else
   echo "SKIPPED: pytest is not installed"
 fi
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric (matlab/)"
+if grep -rnE 'mh:ignore_style($|[^-]*$)|pragma Justify\([^,)]*\)|pragma Justify\([^,]*,[^,)]*\)' --include='*.m' matlab; then
+  echo "a lint exception needs a reason"; exit 1
+fi
+if grep -rnE 'mh:ignore_style' --include='*.m' matlab | grep -v ' -- [^ ]'; then
+  echo "mh:ignore_style needs ' -- <reason>'"; exit 1
+fi
+for t in mh_style mh_lint mh_metric; do
+  if have "$t"; then
+    if [ "$t" = mh_metric ]; then "$t" --ci matlab; else "$t" matlab; fi
+  else
+    echo "SKIPPED: $t is not installed"
+  fi
+done
+
+step "MATLAB: MEX gateway C lint"
+if ! have mkoctfile; then
+  echo "SKIPPED: mkoctfile is not installed"
+else
+  M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $(mkoctfile -p OCTINCLUDEDIR)"
+  gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c matlab/src/mex_core.c -o /dev/null
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC; else echo "SKIPPED: clang-tidy is not installed"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated -I "$(mkoctfile -p OCTINCLUDEDIR)" matlab/src/mex_core.c; else echo "SKIPPED: cppcheck is not installed"; fi
+fi
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if have octave && have mkoctfile; then
+  cargo build --offline --locked $J --release -p ricemath-expmath-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_expmath_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_expmath_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  RICEMATH_EXPMATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+else
+  echo "SKIPPED: octave or mkoctfile is not installed"
+fi
+
 printf '\nGATE GREEN\n'
