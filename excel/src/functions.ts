@@ -122,7 +122,7 @@ export function smith_normal_form(a: Integer[][], cols: number, diag: number): C
 
 /** Compute an integer kernel basis.
  * @customfunction INTEGER_KERNEL
- * @param a Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.
+ * @param a Unitless i64 matrix, row by row; positive rows and cols with rows + cols <= 8; magnitude <= 2^20.
  * @param cols Unitless column count, integer 1 through 8.
  * @param kernel Unitless output capacity, integer at least cols * cols.
  * @returns Unitless row: rank, then kernel entries; large integers as digit text.
@@ -135,10 +135,10 @@ export function integer_kernel(a: Integer[][], cols: number, kernel: number): Ce
 
 /** Solve an integer linear system.
  * @customfunction SOLVE_INTEGER
- * @param a Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.
+ * @param a Unitless i64 matrix, row by row; positive rows and cols with rows + cols <= 8; magnitude <= 2^20.
  * @param cols Unitless column count, integer 1 through 8.
- * @param b Unitless i64 right-hand side range, one entry per row.
- * @param x Unitless solution capacity, integer equal to cols.
+ * @param b Unitless i64 right-hand side range, one entry per row, magnitude <= 2^20.
+ * @param x Unitless solution capacity, integer at least cols.
  * @returns Unitless column of integer solution entries; large integers as digit text.
  */
 export function solve_integer(a: Integer[][], cols: number, b: Integer[][], x: number): Cell[][] {

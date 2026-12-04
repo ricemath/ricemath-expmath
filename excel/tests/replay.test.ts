@@ -31,7 +31,9 @@ const outputs = "nnI I n nI nI nI nI I N n N N N nI I I inI I nnI I I nI I inin 
 );
 function inputs(f: number, slots: string[]): Input[] {
   let cursor = 0;
-  const args = ((formats[f] ?? "").match(/./gu) ?? []).map((kind: string, index: number): Input => {
+  const format = formats[f];
+  assert.ok(format, "known function format");
+  const args = Array.from(format).map((kind: string, index: number): Input => {
     if (kind === kind.toLowerCase()) return decode(slots[cursor++] ?? "", kind);
     let count = slots.length - cursor;
     if (f === 7 && index === 3) count -= Number(decode(slots[1] ?? ""));
