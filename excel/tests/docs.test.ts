@@ -42,7 +42,9 @@ await test("Given the head, when the Excel example runs, then its output equals 
 await test("Given a changed output line, when compared, then the failure names its document line", (): void => {
   const output = block(document, "text");
   const lines = output.trimEnd().split("\n");
-  const firstLine = document.slice(0, document.indexOf(output, document.indexOf(marker))).split("\n").length;
+  const firstLine = document
+    .slice(0, document.indexOf(output, document.indexOf(marker)))
+    .split("\n").length;
   for (const [index, line] of lines.entries()) {
     const changed = document.replace(output, output.replace(line, `${line} changed`));
     assert.throws(
@@ -57,11 +59,22 @@ await test("Given the guide, when read, then every function and required owner s
     await readFile(new URL("../generated/functions.json", import.meta.url), "utf8"),
   ) as { functions: { id: string; parameters: { name: string }[] }[] };
   for (const fn of metadata.functions) {
-    const row = document.split("\n").find((line: string): boolean => line.startsWith(`| \`EXPMATH.${fn.id}\` |`));
+    const row = document
+      .split("\n")
+      .find((line: string): boolean => line.startsWith(`| \`EXPMATH.${fn.id}\` |`));
     assert.ok(row, `missing function table row ${fn.id}`);
-    for (const param of fn.parameters) assert.ok(row.includes(`\`${param.name}\``), `${fn.id}: ${param.name}`);
+    for (const param of fn.parameters)
+      assert.ok(row.includes(`\`${param.name}\``), `${fn.id}: ${param.name}`);
   }
-  for (const heading of ["Status", "Functions", "Errors", "How it works", "Build and sideload", "Lint and tests", "Example"]) {
+  for (const heading of [
+    "Status",
+    "Functions",
+    "Errors",
+    "How it works",
+    "Build and sideload",
+    "Lint and tests",
+    "Example",
+  ]) {
     assert.ok(document.includes(`## ${heading}\n`), `missing ${heading}`);
   }
   assert.match(document, /Owner steps;.*not run by the gate/u);

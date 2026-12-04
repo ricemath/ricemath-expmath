@@ -31,10 +31,10 @@ The argument descriptions follow `excel/generated/functions.json`, generated fro
 | `EXPMATH.CONVERGENTS` | `terms`: Unitless i64 integer or digit-text range, nonempty; entries after the first >= 1, row by row.; `p`: Unitless numerator output length, integer equal to the number of terms.; `q`: Unitless denominator output length, integer equal to the number of terms. | `contfrac::convergents` |
 | `EXPMATH.CF_VALUE` | `terms`: Unitless i64 integer or digit-text range, nonempty; entries after the first >= 1, row by row. | `contfrac::cf_value` |
 | `EXPMATH.LLL_REDUCE` | `basis`: Unitless integer range, row by row; 1 to 8 vectors, &#124;entry&#124; <= 2^20.; `dim`: Unitless vector dimension, integer from 1 to 8; must divide the entry count. | `lll::lll_reduce` |
-| `EXPMATH.HERMITE_NORMAL_FORM` | `a`: Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.; `cols`: Unitless column count, integer 1 through 8. | `normal_forms::hermite_normal_form` |
-| `EXPMATH.SMITH_NORMAL_FORM` | `a`: Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.; `cols`: Unitless column count, integer 1 through 8.; `diag`: Unitless diagonal capacity, integer at least min(rows, cols). | `normal_forms::smith_normal_form` |
-| `EXPMATH.INTEGER_KERNEL` | `a`: Unitless i64 matrix, row by row; positive rows and cols with rows + cols <= 8; magnitude <= 2^20.; `cols`: Unitless column count, integer 1 through 8.; `kernel`: Unitless output capacity, integer at least cols * cols. | `kernel::integer_kernel` |
-| `EXPMATH.SOLVE_INTEGER` | `a`: Unitless i64 matrix, row by row; positive rows and cols with rows + cols <= 8; magnitude <= 2^20.; `cols`: Unitless column count, integer 1 through 8.; `b`: Unitless i64 right-hand side range, one entry per row, magnitude <= 2^20.; `x`: Unitless solution capacity, integer at least cols. | `kernel::solve_integer` |
+| `EXPMATH.HERMITE_NORMAL_FORM` | `a`: Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.; `cols`: Unitless column count, integer 1 through 8. | `lll::hermite_normal_form` |
+| `EXPMATH.SMITH_NORMAL_FORM` | `a`: Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.; `cols`: Unitless column count, integer 1 through 8.; `diag`: Unitless diagonal capacity, integer at least min(rows, cols). | `lll::smith_normal_form` |
+| `EXPMATH.INTEGER_KERNEL` | `a`: Unitless i64 matrix, row by row; positive rows and cols with rows + cols <= 8; magnitude <= 2^20.; `cols`: Unitless column count, integer 1 through 8.; `kernel`: Unitless output capacity, integer at least cols * cols. | `lll::integer_kernel` |
+| `EXPMATH.SOLVE_INTEGER` | `a`: Unitless i64 matrix, row by row; positive rows and cols with rows + cols <= 8; magnitude <= 2^20.; `cols`: Unitless column count, integer 1 through 8.; `b`: Unitless i64 right-hand side range, one entry per row, magnitude <= 2^20.; `x`: Unitless solution capacity, integer at least cols. | `lll::solve_integer` |
 | `EXPMATH.PADE` | `c`: Unitless finite coefficients in increasing powers; at least num + den - 1.; `num`: Unitless numerator capacity, positive integer.; `den`: Unitless denominator capacity, positive integer.; `work`: Unitless work capacity, integer at least den * (den - 1). | `pade::pade` |
 | `EXPMATH.PADE_EVAL` | `num`: Unitless nonempty finite coefficients, increasing powers.; `den`: Unitless nonempty finite coefficients, increasing powers.; `x`: Unitless finite evaluation point. | `pade::pade_eval` |
 | `EXPMATH.SERIES_RECIPROCAL` | `f`: Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.; `out`: Unitless output capacity, integer 1 through 32. | `series::series_reciprocal` |
@@ -203,3 +203,59 @@ node --experimental-strip-types excel/examples/example.ts target/wasm/ricemath_e
 ```
 
 <!-- expected output of excel/examples/example.ts -->
+```text
+Formula | Result (spill columns separated by commas; rows by semicolons)
+=EXPMATH.CF_VALUE({1,2,2}) | 1.40000000000
+=EXPMATH.BEST_RATIONAL(0.5,10) | 1.00000000000, 2.00000000000
+=EXPMATH.PELL(2) | 3.00000000000, 2.00000000000
+=EXPMATH.PADE_EVAL({1,0.5},{1,-0.5},0.5) | 1.66666666667
+=EXPMATH.SERIES_EXP({0,1,0},3) | 1.00000000000; 1.00000000000; 0.500000000000
+=EXPMATH.PELL(4) | #NUM!: n: must not be a perfect square
+transport diagnostic (not a worksheet formula) | #VALUE!: unknown_function: unknown function name
+```
+
+```ts
+import { readFile } from "node:fs/promises";
+import { load } from "../../wasm/js/expmath.js";
+import { call, engine, setEngine } from "../src/engine.ts";
+import { best_rational, cf_value, pade_eval, pell, series_exp } from "../src/functions.ts";
+import type { Cell } from "../src/engine.ts";
+
+const path = process.argv[2];
+if (!path) throw new Error("Pass the WebAssembly module path as the first argument");
+setEngine(await load(await readFile(path)));
+
+function show(formula: string, fn: () => number | Cell[][]): void {
+  try {
+    const result = fn();
+    const rows = typeof result === "number" ? [[result]] : result;
+    const text = rows
+      .map((row: Cell[]): string =>
+        row
+          .map((value: Cell): string =>
+            typeof value === "number" ? value.toPrecision(12) : String(value),
+          )
+          .join(", "),
+      )
+      .join("; ");
+    console.log(`${formula} | ${text}`);
+  } catch (error: unknown) {
+    if (!(error instanceof Error)) throw error;
+    console.log(`${formula} | ${error.message}`);
+  }
+}
+
+console.log("Formula | Result (spill columns separated by commas; rows by semicolons)");
+show("=EXPMATH.CF_VALUE({1,2,2})", (): number => cf_value([[1, 2, 2]]));
+show("=EXPMATH.BEST_RATIONAL(0.5,10)", (): Cell[][] => best_rational(0.5, 10));
+show("=EXPMATH.PELL(2)", (): Cell[][] => pell(2));
+show("=EXPMATH.PADE_EVAL({1,0.5},{1,-0.5},0.5)", (): number =>
+  pade_eval([[1, 0.5]], [[1, -0.5]], 0.5),
+);
+show("=EXPMATH.SERIES_EXP({0,1,0},3)", (): Cell[][] => series_exp([[0, 1, 0]], 3));
+show("=EXPMATH.PELL(4)", (): Cell[][] => pell(4));
+// Demonstrate the transport error mapping without corrupting an instance or allocating a huge range.
+show("transport diagnostic (not a worksheet formula)", (): number =>
+  call((): number => Number(engine().f64.call("unknown_function", []))),
+);
+```
