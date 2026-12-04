@@ -84,24 +84,27 @@ await test("Office error factories may return structured error objects", (): voi
 });
 
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
-const excelGate = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
-await test("missing Excel tools skip explicitly and finish green", (): void => {
-  const result = spawnSync(
-    "bash",
-    [
-      "-c",
-      `set -euo pipefail
-step() { :; }
-have() { echo "SKIPPED: $1 is not installed"; return 1; }
-${excelGate}`,
-    ],
-    { encoding: "utf8" },
-  );
-  assert.equal(result.status, 0, result.stderr);
+const excelGate = gate.slice(gate.indexOf('step "Excel: functions.json'), gate.indexOf("XLL_CC="));
+await test("Given missing Excel tools, when prerequisites run, then the gate fails before builds", (): void => {
+  const helpers = gate.slice(gate.indexOf("fail()"), gate.indexOf("require_target()"));
+  const prerequisites = gate.slice(gate.indexOf("for tool in c++"), gate.indexOf("for target in"));
   for (const tool of ["tsc", "eslint", "prettier", "node"]) {
-    assert.ok(result.stdout.includes(`SKIPPED: ${tool}`));
+    const result = spawnSync(
+      "/bin/bash",
+      [
+        "-c",
+        `set -euo pipefail
+command() { [[ "$2" != '${tool}' ]]; }
+${helpers}
+${prerequisites}
+echo 'unexpected build'`,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stderr.includes(`gate: ERROR: required tool ${tool} is not installed`));
+    assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN|unexpected build/u);
   }
-  assert.equal(result.stdout.trim().split("\n").at(-1), "GATE GREEN");
 });
 await test("gate rejects lint exceptions without a rule or reason and reports the line", (): void => {
   const check = /awk '([\s\S]*?)' "\$file"/u.exec(excelGate)?.[1];
