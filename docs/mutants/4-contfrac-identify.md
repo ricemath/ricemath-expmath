@@ -31,3 +31,17 @@ missed, eight unviable, and no timeouts; exit status 2 reflects those four survi
 The repeat run included the new tests. The three new tests each completed in
 0.00 seconds in focused runs, and also passed in the gate's default and `no_std`
 test suites. No production defect was found at the four reported sites.
+
+The full gate was attempted after the repeat run with a writable cache and
+system utilities preferred over the launcher's `find` wrapper:
+
+```sh
+PATH="/usr/bin:/bin:$PATH" XDG_CACHE_HOME="$PWD/target/check-cache" nice -n 10 tools/gate.sh
+```
+
+It passed the Rust default and `no_std` tests and the Go, C, Perl, WebAssembly,
+Python, MATLAB, and Excel checks, then stopped at XLL clang-tidy 18.1.3:
+`misc-include-cleaner` requires a direct header for `size_t` at
+`excel-xll/src/xll.c:30` and `excel-xll/tests/harness.c:16`.
+Both files are unchanged from the base and outside this row's permitted paths;
+the gate did not reach `GATE GREEN`.
