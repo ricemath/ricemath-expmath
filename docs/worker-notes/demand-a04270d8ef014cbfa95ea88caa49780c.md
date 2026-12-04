@@ -4,3 +4,5 @@ I will run the focused prerequisite regression tests, then the configured projec
 I will record failures and any environment limitation without weakening the gate.
 The 46 prerequisite tests pass; the full gate exits 1 because x86_64-pc-windows-gnu is absent. I found obsolete Excel regression assertions and will update the two authorized tests while preserving required targets.
 Reproduced both obsolete Excel test failures. Updated the missing-tool test to exercise the actual prerequisite loop and scoped the lint-directive extraction to Excel; all 10 dispatch tests now pass.
+The focused dispatch suite passes (10/10). Prettier accepts the edited test; ESLint and both strict TypeScript checks are running. The required Windows target is still absent; provisioning outside this checkout and network installation are not authorized.
+All 20 Excel Node tests and all 8 Rust lint-standard tests pass; ESLint and strict TypeScript checks pass. The full gate was retried and still exits 1 at the mandatory missing Windows target before builds. I am finishing the exact Excel gate steps without bypassing the full-gate prerequisite.
