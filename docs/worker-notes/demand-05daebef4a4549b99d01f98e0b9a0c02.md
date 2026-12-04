@@ -12,3 +12,4 @@ Rust no_std tests, documentation and microcontroller build passed. Go staticchec
 The rerun with a writable cache has repeated all Rust checks successfully and is continuing toward the language-binding steps.
 Go staticcheck and golangci-lint now pass with the writable cache (0 issues). The gate is running race tests and benchmarks.
 Go race tests and benchmarks passed. Cross-compilation checks are running; no source change beyond the Rust test formatting has been needed.
+The gate continues through Go cross-compilation with no new failures; waiting for the remaining binding checks.
