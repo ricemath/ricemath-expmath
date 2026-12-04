@@ -19,3 +19,4 @@ The Perl files are intact: a command-output shim on PATH truncates find results 
 With system utilities first on PATH, the gate again passes Rust tests and reaches Go checks. The earlier Perl path error came from the environment shim, not repository contents.
 The gate passed Perl syntax and pod checks using unmodified files, and is continuing through Perl lint and tests.
 Perl critic and formatting checks passed; Perl test files are passing as the suite progresses. Continuing the full gate without disabling checks.
+All 4,080 Perl tests passed; WebAssembly replay matched 3,887 rows and all 146 Python tests passed. MATLAB lint passed and the MEX checks are running.
