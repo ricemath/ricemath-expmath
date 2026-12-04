@@ -13,14 +13,16 @@ function test_docs(document)
     block = regexp(document, [marker '\s*```text\n([\s\S]*?)```'], 'tokens', 'once');
     assert(~isempty(block), 'missing expected output block');
     actual = evalc(script);
-    expected_lines = strsplit(block{1}, '\n');
-    actual_lines = strsplit(actual, '\n');
-    assert(numel(expected_lines) == numel(actual_lines), 'example output line count differs');
-    for k = 1:numel(actual_lines)
+    expected_lines = strsplit(block{1}, '\n', 'collapsedelimiters', false);
+    actual_lines = strsplit(actual, '\n', 'collapsedelimiters', false);
+    common = min(numel(expected_lines), numel(actual_lines));
+    for k = 1:common
         assert(strcmp(expected_lines{k}, actual_lines{k}), ...
                'example output line %d differs: expected "%s", got "%s"', ...
                k, expected_lines{k}, actual_lines{k});
     end
+    assert(numel(expected_lines) == numel(actual_lines), ...
+           'example output line %d differs: line count changed', common + 1);
     names = ricemath_expmath_mex('functions');
     for k = 1:numel(names)
         assert(~isempty(strfind(document, ['ricemath.expmath.' names{k} '('])), ...

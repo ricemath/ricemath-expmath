@@ -5,8 +5,25 @@ function test_pkg(folder, mex_file)
         run_isolated();
         return
     end
+    root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     archive = build_pkg(folder, mex_file);
     assert(exist(archive, 'file'), 2);
+    unpacked = fullfile(folder, 'unpacked');
+    untar(archive, unpacked);
+    cargo = fileread(fullfile(root, 'Cargo.toml'));
+    version = regexp(cargo, '\nversion = "([^"]+)"', 'tokens', 'once');
+    package = fullfile(unpacked, ['ricemath-expmath-' version{1}]);
+    metadata = fileread(fullfile(package, 'DESCRIPTION'));
+    assert(~isempty(strfind(metadata, ['Version: ' version{1}])));
+    for name = {'LICENSE-MIT', 'LICENSE-APACHE'}
+        assert(fileread(fullfile(package, name{1})), fileread(fullfile(root, name{1})));
+    end
+    index = fileread(fullfile(package, 'INDEX'));
+    wrappers = dir(fullfile(package, 'inst', '+ricemath', '+expmath', '*.m'));
+    for k = 1:numel(wrappers)
+        [unused, name] = fileparts(wrappers(k).name);
+        assert(~isempty(strfind(index, ['ricemath.expmath.' name])));
+    end
     pkg('prefix', fullfile(folder, 'install'), fullfile(folder, 'arch'));
     pkg('local_list', fullfile(folder, 'packages'));
     pkg('install', '-local', archive);
