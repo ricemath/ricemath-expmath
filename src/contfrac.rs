@@ -259,6 +259,17 @@ mod tests {
         assert_eq!(binary_fraction(f64::MAX), None);
     }
 
+    #[test]
+    fn subnormal_fractions_are_outside_the_exact_range() {
+        // Given subnormals at both ends and a power of two, when decoded,
+        // then neither sign can fit the helper's denominator limit of 126.
+        for bits in [1, 1_u64 << 51, (1_u64 << 52) - 1] {
+            for sign in [0, 1_u64 << 63] {
+                assert_eq!(binary_fraction(f64::from_bits(bits | sign)), None);
+            }
+        }
+    }
+
     /// The shift limit is 126: `2^126` and `2^-126` are inside, `2^127` and `2^-127` outside.
     #[test]
     fn shift_limit_is_126() {
