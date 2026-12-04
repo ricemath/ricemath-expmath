@@ -6,6 +6,7 @@ function test_shapes()
     %   Copyright (c) 2026 Kevin J. Rice
     test(mfilename('fullpath'));
 end
+
 %!test
 %! % Expected values and float bits checked in one direct run of the Rust functions.
 %! r = ricemath.expmath.cf_terms(1.5, 8);
