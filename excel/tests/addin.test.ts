@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -69,6 +69,9 @@ await test("Given metadata, when registration map is read, then every id occurs 
 });
 await test("Given build inputs, when built, then browser imports and manifest resources exist", (): void => {
   const dir = sandbox();
+  const wasm = join(root, "target/wasm/ricemath_expmath_wasm.wasm");
+  if (existsSync(wasm))
+    cpSync(join(root, "target/wasm"), join(dir, "target/wasm"), { recursive: true });
   const result = run(dir, "build", "dist");
   assert.equal(result.status, 0, String(result.stderr));
   for (const file of [
@@ -81,6 +84,12 @@ await test("Given build inputs, when built, then browser imports and manifest re
   ]) {
     assert.ok(readFileSync(join(dir, "dist", file)).length);
   }
+  if (existsSync(wasm))
+    assert.deepEqual(
+      readFileSync(join(dir, "dist/excel/src/ricemath_expmath_wasm.wasm")),
+      readFileSync(wasm),
+    );
+  else assert.match(String(result.stdout), /SKIPPED: wasm module/u);
   change(dir, "manifest.xml", "functions.json", "missing.json");
   assert.notEqual(run(dir, "build", "bad-dist").status, 0);
 });
