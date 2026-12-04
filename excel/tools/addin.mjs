@@ -65,7 +65,9 @@ function functionsJson(check) {
     if (old !== text) {
       const lines = text.split("\n"),
         before = old.split("\n");
-      const line = lines.findIndex((value, i) => value !== before[i]);
+      const line = Array.from({ length: Math.max(lines.length, before.length) }).findIndex(
+        (_, i) => lines[i] !== before[i],
+      );
       const offset = lines.slice(0, line + 1).join("\n").length;
       const id =
         [...text.slice(0, offset).matchAll(/"id": "([^"]+)"/gu)].at(-1)?.[1] ?? "functions";
@@ -82,7 +84,9 @@ function xml(text) {
     nodes = [];
   let roots = 0;
   const clean = text.replace(/<\?xml[^?]*\?>/u, "").replace(/<!--[\s\S]*?-->/gu, "");
-  for (const token of clean.match(/<[^>]*>|[^<]+/gu) ?? []) {
+  const tokens = clean.match(/<[^>]*>|[^<]+/gu) ?? [];
+  if (tokens.join("") !== clean) fail("Malformed XML token");
+  for (const token of tokens) {
     if (!token.startsWith("<")) {
       if (
         (!stack.length && token.trim()) ||
@@ -97,6 +101,11 @@ function xml(text) {
     }
     const tag = /^<([\w:]+)((?:\s+[\w:]+="[^"<>]*")*)\s*(\/?)>$/u.exec(token);
     if (!tag) fail("Malformed XML tag");
+    const attributes = [...tag[2].matchAll(/([\w:]+)="([^"]*)"/gu)];
+    if (new Set(attributes.map((m) => m[1])).size !== attributes.length)
+      fail("Duplicate XML attribute");
+    if (attributes.some((m) => /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)/iu.test(m[2])))
+      fail("Malformed XML attribute");
     if (!stack.length) roots++;
     const attrs = Object.fromEntries(
       [...tag[2].matchAll(/([\w:]+)="([^"]*)"/gu)].map((m) => [m[1], m[2]]),
@@ -118,6 +127,10 @@ function manifest(out) {
     (n) => n.name === "bt:String" && n.attrs.id === "Functions.Namespace",
   );
   if (namespace?.attrs.DefaultValue !== "EXPMATH") fail("Manifest namespace must be EXPMATH");
+  for (const node of nodes.filter((n) => n.attrs.resid)) {
+    if (!nodes.some((n) => n.attrs.id === node.attrs.resid))
+      fail(`Missing resource ${node.attrs.resid}`);
+  }
   const files = new Set([
     "excel/src/functions.html",
     "excel/src/register.js",
