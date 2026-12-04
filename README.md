@@ -6,8 +6,6 @@ A pure Go port of every function is in `go/` (package `expmath`, standard librar
 
 A pure Perl port is in `perl/` (not on CPAN); see [docs/perl.md](docs/perl.md).
 
-- MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
-
 ## What you can compute
 
 - [Expand continued fractions and compute convergents](docs/guide/continued-fractions-and-convergents.md) of the exact binary float value.
@@ -133,6 +131,7 @@ The package `python/ricemath_expmath/` calls the C library with `ctypes` and the
 It gives the same bits and error fields as the Rust core. It is not published: there is no wheel and no PyPI upload.
 See [docs/python.md](docs/python.md) for setup, the API table and a checked example.
 
+- MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
 ## Citations and licence
 
 The [specifications](spec/) record these method citations with `read: none` and
