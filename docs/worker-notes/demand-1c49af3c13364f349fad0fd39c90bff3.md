@@ -8,3 +8,4 @@ The focused -Werror build exposed a MinGW isfinite macro conversion warning; fin
 Cross compilation now passes -Werror. Clang must use the MinGW platform headers without GCC builtin intrinsic headers; adjusted discovery from the import library location.
 Focused binaries build. Wine needs a writable XDG_RUNTIME_DIR under target because the sandbox blocks /run/user; testing with a private runtime directory. Clang include ownership is being corrected without disabling checks.
 Full gate stopped at existing Go staticcheck because its default cache is read-only. Will rerun with explicit writable cache environment; testing Wine TMPDIR separately.
+Wine itself cannot create /run/user/1001/wine in this sandbox, even with private TMPDIR and XDG_RUNTIME_DIR. No host runtime directories were changed. Cppcheck bounds and const findings corrected; scoped clang exceptions address MinGW umbrella-header ownership only.
