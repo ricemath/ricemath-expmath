@@ -143,7 +143,7 @@ static void one_line(char *cursor, const FARPROC *procs, Counts *c) {
     const XLOPER12 *r = dispatch(&udfs[f], procs[f], args);
     ++c->done;
     if (!matches(r, (int32_t)strtol(status, NULL, 10), out, ne) && c->differences++ < 10) {
-        (void)printf("replay difference: %s %s status %s\n", udfs[f].name, label, status);
+        (void)printf("replay difference: %s %s status %s type %d cols %d ne %d first %g %g\n", udfs[f].name, label, status, (int)r->xltype, (int)r->val.array.columns, (int)ne, r->val.array.lparray[0].val.num, out[0]);
     }
 }
 static void replay(HMODULE dll, const char *path) {
