@@ -15,3 +15,6 @@ Missing document and changed example fail correctly; matching document passes. E
 Full gate passed Rust tests/docs/no_std then hit read-only external staticcheck cache; rerunning with XDG_CACHE_HOME in target/. Protected source remains untouched.
 Edge cases pass: missing function table row and extra example line both fail. Strict gcc build succeeds; all changes confined to four task paths plus required worker notes.
 Review: guide covers 27 registrations, unsigned install/unblock, declarations, exact build/lint flags and checked output. Document checks and README comparison pass; awaiting final gate result.
+Gate retry passed Go staticcheck with the writable cache and continued through binding tests; no protected file changed.
+Go race tests and benchmark smoke runs passed; gate is compiling the cross-platform Go targets. Focused XLL documentation checks are already green.
+Waiting for the complete gate; no further implementation changes. Existing XLL clang-tidy and fixture replay failures remain outside the document row scope.
