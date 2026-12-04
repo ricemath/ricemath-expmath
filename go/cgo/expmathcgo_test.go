@@ -24,9 +24,41 @@ type result struct {
 
 type pairOf struct{ goImpl, cgoImpl any }
 
-func num(s string) float64     { v, _ := strconv.ParseFloat(s, 64); return v }
-func integer(s string) int64   { v, _ := strconv.ParseInt(s, 10, 64); return v }
-func unsigned(s string) uint64 { v, _ := strconv.ParseUint(s, 10, 64); return v }
+// parsedFixture rejects malformed fixture input instead of silently using a zero value.
+func parsedFixture[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return value
+}
+
+func num(s string) float64     { return parsedFixture(strconv.ParseFloat(s, 64)) }
+func integer(s string) int64   { return parsedFixture(strconv.ParseInt(s, 10, 64)) }
+func unsigned(s string) uint64 { return parsedFixture(strconv.ParseUint(s, 10, 64)) }
+
+func TestFixtureParsersRejectMalformedAndOutOfRangeInput(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		parse   func(string)
+		invalid []string
+	}{
+		{"float", func(s string) { num(s) }, []string{"bad", "1e999"}},
+		{"integer", func(s string) { integer(s) }, []string{"bad", "9223372036854775808"}},
+		{"unsigned", func(s string) { unsigned(s) }, []string{"bad", "-1", "18446744073709551616"}},
+	} {
+		for _, input := range tc.invalid {
+			t.Run(tc.name+"/"+input, func(t *testing.T) {
+				defer func() {
+					if recover() == nil {
+						t.Error("malformed fixture input was accepted")
+					}
+				}()
+				tc.parse(input)
+			})
+		}
+	}
+}
+
 func u32(s string) uint32 {
 	v := unsigned(s)
 	if v > math.MaxUint32 {
