@@ -10,3 +10,4 @@ The gate stopped on a read-only staticcheck cache under the home directory, not 
 With writable cache settings, Go staticcheck and golangci-lint passed (0 issues). The gate reached race-detector tests and benchmarks; source, public APIs, fixture files and lint baselines remain unchanged.
 Go race tests passed for both packages, and all benchmarks ran once successfully. Cross-platform builds are running; the remaining gate checks cover C, Perl, wasm and other wrappers.
 Go cross builds and all C checks passed. The gate stopped in its Perl file loop with a malformed script pathname; investigating whether the execution environment's output wrapper altered find output, without changing protected gate or unrelated Perl files.
+Confirmed PATH selected a find shim that truncates NUL-separated output. The identical Perl loop passes with /usr/bin/find. Restarted the unchanged gate with standard system utilities ahead of the shim and writable caches.
