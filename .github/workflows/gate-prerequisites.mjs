@@ -40,7 +40,7 @@ function run({ missingTool, missingTarget, rustupFails, workflow, missingModule,
       mkdirSync(join(home, ".github/workflows"), { recursive: true });
       if (workflow !== null) writeFileSync(join(home, ".github/workflows/ci.yml"), workflow);
       script = join(home, "tools/gate.sh");
-      writeFileSync(script, gate.split('step "fixtures match')[0] + "exit 0\n");
+      writeFileSync(script, gate.split('step "release files:')[0] + "exit 0\n");
     }
     return spawnSync("/bin/bash", [script], {
       env: { HOME: home, PATH: bin, RICEMATH_JS_TOOLS: jsTools },
@@ -101,4 +101,107 @@ test("Given no workflows, when the workflow check runs, then it passes", () => {
 });
 test("Given gate steps, when inspected, then only repository-file guards may skip", () => {
   assert.doesNotMatch(gate, /(?:if|elif|&&|!)\s+have\b|have_go|xll_ready|SKIPPED:.*(?:installed|unavailable)|if.*rustup target list/);
+});
+
+function checkRelease(citation, zenodo) {
+  const start = gate.indexOf('step "release files: CITATION.cff and .zenodo.json"');
+  assert.ok(start >= 0, "release validation step must exist");
+  const end = gate.indexOf('\nstep ', start + 1);
+  const home = mkdtempSync(join(tmpdir(), "gate-release-"));
+  try {
+    writeFileSync(join(home, "CITATION.cff"), citation);
+    writeFileSync(join(home, ".zenodo.json"), zenodo);
+    return spawnSync("/bin/bash", ["-euc", 'step() { :; }\n' + gate.slice(start, end)], {
+      cwd: home, encoding: "utf8", timeout: 5000,
+      env: { PATH: process.env.PATH },
+      input: "",
+    });
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
+const citation = readFileSync(join(root, "CITATION.cff"), "utf8");
+function zenodoText() {
+  return readFileSync(join(root, ".zenodo.json"), "utf8");
+}
+
+test("Given real release files, when the release step runs, then it passes with blank owner fields", () => {
+  const result = checkRelease(citation, zenodoText());
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+for (const file of ["CITATION.cff", ".zenodo.json"]) {
+  test(`Given a filled doi in ${file}, when the release step runs, then it fails`, () => {
+    const data = JSON.parse(zenodoText());
+    if (file === ".zenodo.json") data.doi = "filled";
+    const result = checkRelease(file === "CITATION.cff" ? citation + '\ndoi: "filled"\n' : citation, JSON.stringify(data));
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /doi must be empty/);
+  });
+}
+
+test("Given the CI workflow, when inspected, then push and pull requests run setup, prerequisite tests and the gate", () => {
+  const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  assert.match(workflow, /^name: gate$/m);
+  assert.match(workflow, /^on: \[push, pull_request\]$/m);
+  assert.match(workflow, /permissions:\n  contents: read/);
+  assert.match(workflow, /runs-on: ubuntu-24\.04/);
+  assert.doesNotMatch(workflow, /dtolnay\/rust-toolchain/);
+  for (const line of workflow.split("\n").filter((line) => line.includes("uses:"))) {
+    assert.match(line, /uses: [\w/-]+@[a-f0-9]{40} # v\S+$/);
+  }
+  const commands = [
+    "rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt",
+    "rustup default 1.100.1",
+    "bash .github/workflows/gate-setup.sh",
+    "node --test .github/workflows/gate-prerequisites.mjs",
+    "nice -n 10 tools/gate.sh",
+  ];
+  let previous = -1;
+  for (const command of commands) {
+    const position = workflow.indexOf(command);
+    assert.ok(position > previous, `missing or out-of-order command: ${command}`);
+    previous = position;
+  }
+});
+
+test('Given explicitly empty CFF owner fields, when the release step runs, then it passes', () => {
+  const result = checkRelease(citation + '\norcid: ""\ndoi: ""\ndate-released: ""\n', zenodoText());
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+for (const key of ["orcid", "date-released"]) {
+  test(`Given a filled CFF ${key}, when the release step runs, then it fails`, () => {
+    const result = checkRelease(citation + `\n  ${key}: "filled"\n`, zenodoText());
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(`${key} must be empty`), result.stderr);
+  });
+}
+for (const [name, mutate, message] of [
+  ["mismatched title", (data) => { data.title = "different"; }, "title must match"],
+  ["wrong license", (data) => { data.license = "different"; }, "license must be"],
+  ["filled publication date", (data) => { data.publication_date = "filled"; }, "publication_date must be empty"],
+  ["filled creator ORCID", (data) => { data.creators.push({ name: "Rice, Kevin J.", orcid: "filled" }); }, "creator orcid must be empty"],
+  ["missing DOI", (data) => { delete data.doi; }, "doi must be empty"],
+  ["missing creators", (data) => { delete data.creators; }, "creators must be a nonempty list"],
+]) {
+  test(`Given ${name} in Zenodo metadata, when the release step runs, then it fails`, () => {
+    const data = JSON.parse(zenodoText());
+    mutate(data);
+    const result = checkRelease(citation, JSON.stringify(data));
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(message), result.stderr);
+  });
+}
+for (const key of ["cff-version", "title", "license"]) {
+  test(`Given missing CFF ${key}, when the release step runs, then it fails`, () => {
+    const changed = citation.split("\n").filter((line) => !line.startsWith(`${key}:`)).join("\n");
+    const result = checkRelease(changed, zenodoText());
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(key), result.stderr);
+  });
+}
+test("Given malformed JSON, when the release step runs, then it fails", () => {
+  const result = checkRelease(citation, "{");
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /release files:/);
 });
