@@ -135,11 +135,9 @@ function a = public_args(f, a)
     switch f
         case {3, 4}
             a = a([2, 1]);
-        case 5
-            a{4} = struct('diag_len', a{2});
-            a = a([3, 1, 4]);
-        case 6
-            a{4} = struct('kernel_len', a{2});
+        case {5, 6}
+            lengths = {'diag_len', 'kernel_len'};
+            a{4} = struct(lengths{f - 4}, a{2});
             a = a([3, 1, 4]);
         case 7
             a{6} = struct('x_len', a{3});
@@ -210,16 +208,12 @@ end
 
 function out = result_bits(value)
     out = uint64([]);
+    if isstruct(value)
+        value = struct2cell(value);
+    end
     if iscell(value)
         for k = 1:numel(value)
             out = [out, result_bits(value{k})];
-        end
-        return
-    end
-    if isstruct(value)
-        fields = fieldnames(value);
-        for k = 1:numel(fields)
-            out = [out, result_bits(value.(fields{k}))];
         end
         return
     end
