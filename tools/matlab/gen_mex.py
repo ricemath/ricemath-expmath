@@ -194,8 +194,8 @@ def slice_call(name: str, params: list, suffix: str) -> list:
     if grow:
         n, count = grow
         lines += [
-            f'    if (pass == 0 && (lengths == NULL || '
-            f'mxGetField(lengths, 0, "{grow[0]}_len") == NULL)) {{',
+            (f'    if (pass == 0 && (lengths == NULL || '
+             f'mxGetField(lengths, 0, "{grow[0]}_len") == NULL)) {{'),
             f"        mxDestroyArray(v_{n});",
             f"        {n}_len = {count};",
             "        continue;",
