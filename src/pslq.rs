@@ -326,3 +326,33 @@ pub fn pslq<T: Float>(
     }
     Err(no_value("iteration limit reached"))
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::State;
+
+    fn diagonal_state(n: usize) -> State<f64> {
+        State { n, y: [1.0; 8], h: [[0.0; 7]; 8], b: [[0; 8]; 8] }
+    }
+
+    #[test]
+    fn diagonal_uses_only_n_minus_one_columns() -> Result<(), crate::Error> {
+        let mut state = diagonal_state(8);
+        if let Some(row) = state.h.get_mut(0) { if let Some(v) = row.get_mut(0) { *v = 1.0; } }
+        let (index, value) = state.diagonal_max(false)?;
+        assert_eq!(index, 0);
+        assert_eq!(value.to_bits(), 1.0_f64.to_bits());
+        Ok(())
+    }
+
+    #[test]
+    fn diagonal_and_relation_ties_keep_first() -> Result<(), crate::Error> {
+        let mut state = diagonal_state(3);
+        if let Some(row) = state.h.get_mut(0) { if let Some(v) = row.get_mut(0) { *v = 1.0; } }
+        if let Some(row) = state.h.get_mut(1) { if let Some(v) = row.get_mut(1) { *v = 1.0; } }
+        assert_eq!(state.diagonal_max(false)?.0, 0);
+        state.y = [0.0; 8];
+        assert_eq!(state.relation_column(), Some(0));
+        Ok(())
+    }
+}
