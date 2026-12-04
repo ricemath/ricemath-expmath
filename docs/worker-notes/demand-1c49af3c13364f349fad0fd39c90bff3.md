@@ -15,3 +15,5 @@ Clang-tidy is clean for project code. Cppcheck flagged a conservative alias-rela
 The Perl gate failure comes from the launcher find shim truncating its NUL-separated output. Rerunning the unchanged gate with /usr/bin before the launcher shims and writable cache environment. No task file outside the permitted implementation and notes paths was changed.
 The real lint gate rejects all new exceptions through its frozen baseline. Removed every suppression and now include the actual MinGW declaration headers directly; lint standard v1 passes unchanged.
 Clang-tidy now passes with no suppressions, using direct MinGW headers. Frozen lint baseline remains unchanged. Full gate rerun is active with actual system find and writable Go caches.
+PE import inspection found a libgcc DLL dependency from C thread-local storage. Added static libgcc linkage to the XLL so Excel and Wine need only Windows runtime DLLs.
+Commit provenance wording: Excel C API facts: public Microsoft reference, own declarations (owner decision 2026-12-04). The four named C signatures are unchanged; later C exports remain outside this row.
