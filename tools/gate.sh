@@ -287,4 +287,137 @@ else
   echo "SKIPPED: pytest is not installed"
 fi
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric (matlab/)"
+if grep -rnE 'mh:ignore_style($|[^-]*$)|pragma Justify\([^,)]*\)|pragma Justify\([^,]*,[^,)]*\)' --include='*.m' matlab; then
+  echo "a lint exception needs a reason"; exit 1
+fi
+if grep -rnE 'mh:ignore_style' --include='*.m' matlab | grep -v ' -- [^ ]'; then
+  echo "mh:ignore_style needs ' -- <reason>'"; exit 1
+fi
+for t in mh_style mh_lint mh_metric; do
+  if have "$t"; then
+    if [ "$t" = mh_metric ]; then "$t" --ci matlab; else "$t" matlab; fi
+  else
+    echo "SKIPPED: $t is not installed"
+  fi
+done
+
+step "MATLAB: MEX gateway C lint"
+if ! have mkoctfile; then
+  echo "SKIPPED: mkoctfile is not installed"
+else
+  M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $(mkoctfile -p OCTINCLUDEDIR)"
+  gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c matlab/src/mex_core.c -o /dev/null
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC; else echo "SKIPPED: clang-tidy is not installed"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated -I "$(mkoctfile -p OCTINCLUDEDIR)" matlab/src/mex_core.c; else echo "SKIPPED: cppcheck is not installed"; fi
+fi
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if have octave && have mkoctfile; then
+  cargo build --offline --locked $J --release -p ricemath-expmath-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_expmath_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_expmath_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  RICEMATH_EXPMATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+else
+  echo "SKIPPED: octave or mkoctfile is not installed"
+fi
+
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ] && have node; then
+  node excel/tools/addin.mjs functions-json --check
+else
+  echo "SKIPPED: node or excel/tools/addin.mjs is unavailable"
+fi
+step "Excel: tsc --strict --noEmit"
+if have tsc; then
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+  else
+    echo "SKIPPED: @types/node is not installed; Excel test types"
+  fi
+fi
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+while IFS= read -r -d '' file; do
+  awk '
+    /eslint-disable/ && $0 !~ /^[[:space:]]*\/\/ eslint-disable-next-line (@[a-zA-Z0-9_-]+\/)?([a-zA-Z0-9_-]+\/)?[a-zA-Z0-9_][a-zA-Z0-9_-]* -- [^[:space:]].*$/ {
+      print FILENAME ":" FNR ": eslint-disable needs a named rule and -- <reason>"; bad = 1
+    }
+    END { exit bad }
+  ' "$file"
+done < <(find excel -type f \( -name '*.ts' -o -name '*.js' -o -name '*.mjs' \) -print0)
+if have eslint; then
+  if [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+    eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+  else
+    echo "SKIPPED: typescript-eslint is not installed"
+  fi
+fi
+if have prettier; then prettier --config excel/package.json --check excel; fi
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ] && have node; then
+  node excel/tools/addin.mjs check-manifest
+else
+  echo "SKIPPED: node or excel/manifest.xml is unavailable"
+fi
+step "Excel: custom functions under Node over the wasm module"
+if ! have node; then
+  :
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
+else
+  RICEMATH_EXPMATH_WASM="$PWD/target/wasm/ricemath_expmath_wasm.wasm" RICEMATH_EXPMATH_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+fi
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ] && have node && have tsc; then
+  node excel/tools/addin.mjs build target/excel/dist
+else
+  echo "SKIPPED: node, tsc or excel/tools/addin.mjs is unavailable"
+fi
+
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+xll_ready() {
+  have "$XLL_CC" || return 1
+  rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || {
+    echo "SKIPPED: rust target $XLL_TARGET is not installed"; return 1;
+  }
+}
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
+step "XLL: capi static library (windows-gnu)"
+if xll_ready; then
+  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-expmath-capi
+fi
+step "XLL: cross build with -Werror"
+if xll_ready; then
+  mkdir -p target/xll
+  XLL_NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-expmath-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1)
+  NATIVE=$(printf '%s\n' "$XLL_NATIVE" | sed -n 's/.*native-static-libs: //p' | tail -n 1)
+  NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+  XLL_LIB="target/$XLL_TARGET/release/libricemath_expmath_capi.a"
+  $XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_expmath.xll
+  $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+fi
+step "XLL: clang-tidy and cppcheck"
+if xll_ready; then
+  XLL_INCLUDE="$(dirname "$($XLL_CC -print-file-name=libkernel32.a)")/../include"
+  if have clang-tidy; then
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
+  fi
+  if have cppcheck; then
+    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+  fi
+fi
+step "XLL: UDF harness under wine"
+if xll_ready && have wine; then
+  cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/xll/fixture_results.tsv
+  WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_expmath.xll target/xll/fixture_results.tsv tests/fixtures
+fi
+
 printf '\nGATE GREEN\n'

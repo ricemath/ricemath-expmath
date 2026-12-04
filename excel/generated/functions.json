@@ -1,0 +1,739 @@
+{
+  "functions": [
+    {
+      "id": "CF_TERMS",
+      "name": "CF_TERMS",
+      "description": "Expand the exact binary value as a simple continued fraction.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Unitless finite real: zero or 2^-62 <= |x| < 2^62.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "terms",
+          "description": "Unitless output capacity, integer >= 1 (maximum 16777214).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CONVERGENTS",
+      "name": "CONVERGENTS",
+      "description": "Compute every convergent of a simple continued fraction.",
+      "parameters": [
+        {
+          "name": "terms",
+          "description": "Unitless i64 integer or digit-text range, nonempty; entries after the first >= 1, row by row.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "Unitless numerator output length, integer equal to the number of terms.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q",
+          "description": "Unitless denominator output length, integer equal to the number of terms.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CF_VALUE",
+      "name": "CF_VALUE",
+      "description": "Evaluate a simple continued fraction by backward recurrence.",
+      "parameters": [
+        {
+          "name": "terms",
+          "description": "Unitless i64 integer or digit-text range, nonempty; entries after the first >= 1, row by row.",
+          "type": "any",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LLL_REDUCE",
+      "name": "LLL_REDUCE",
+      "description": "Reduce a small integer lattice basis using LLL with delta = 3/4.",
+      "parameters": [
+        {
+          "name": "basis",
+          "description": "Unitless integer range, row by row; 1 to 8 vectors, |entry| <= 2^20.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dim",
+          "description": "Unitless vector dimension, integer from 1 to 8; must divide the entry count.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HERMITE_NORMAL_FORM",
+      "name": "HERMITE_NORMAL_FORM",
+      "description": "Compute row Hermite normal form.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cols",
+          "description": "Unitless column count, integer 1 through 8.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SMITH_NORMAL_FORM",
+      "name": "SMITH_NORMAL_FORM",
+      "description": "Compute Smith normal form.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Unitless i64 matrix, row by row; 1 through 8 rows and columns; magnitude <= 2^20.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cols",
+          "description": "Unitless column count, integer 1 through 8.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "diag",
+          "description": "Unitless diagonal capacity, integer at least min(rows, cols).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTEGER_KERNEL",
+      "name": "INTEGER_KERNEL",
+      "description": "Compute an integer kernel basis.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Unitless i64 matrix, row by row; positive rows and cols with rows + cols <= 8; magnitude <= 2^20.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cols",
+          "description": "Unitless column count, integer 1 through 8.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kernel",
+          "description": "Unitless output capacity, integer at least cols * cols.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SOLVE_INTEGER",
+      "name": "SOLVE_INTEGER",
+      "description": "Solve an integer linear system.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Unitless i64 matrix, row by row; positive rows and cols with rows + cols <= 8; magnitude <= 2^20.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cols",
+          "description": "Unitless column count, integer 1 through 8.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Unitless i64 right-hand side range, one entry per row, magnitude <= 2^20.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Unitless solution capacity, integer at least cols.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PADE",
+      "name": "PADE",
+      "description": "Build a Pade approximant from Taylor coefficients.",
+      "parameters": [
+        {
+          "name": "c",
+          "description": "Unitless finite coefficients in increasing powers; at least num + den - 1.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "num",
+          "description": "Unitless numerator capacity, positive integer.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "den",
+          "description": "Unitless denominator capacity, positive integer.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "work",
+          "description": "Unitless work capacity, integer at least den * (den - 1).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PADE_EVAL",
+      "name": "PADE_EVAL",
+      "description": "Evaluate a Pade approximant.",
+      "parameters": [
+        {
+          "name": "num",
+          "description": "Unitless nonempty finite coefficients, increasing powers.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "den",
+          "description": "Unitless nonempty finite coefficients, increasing powers.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Unitless finite evaluation point.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SERIES_RECIPROCAL",
+      "name": "SERIES_RECIPROCAL",
+      "description": "Compute Taylor coefficients of the reciprocal; f0 must be nonzero.",
+      "parameters": [
+        {
+          "name": "f",
+          "description": "Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Unitless output capacity, integer 1 through 32.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_EXP",
+      "name": "SERIES_EXP",
+      "description": "Compute Taylor coefficients of the exponential.",
+      "parameters": [
+        {
+          "name": "f",
+          "description": "Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Unitless output capacity, integer 1 through 32.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_LOG",
+      "name": "SERIES_LOG",
+      "description": "Compute Taylor coefficients of the logarithm; f0 must be positive.",
+      "parameters": [
+        {
+          "name": "f",
+          "description": "Unitless finite Taylor coefficients, at least out entries; unused entries are ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Unitless output capacity, integer 1 through 32.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PSLQ",
+      "name": "PSLQ",
+      "description": "Find a candidate integer relation with PSLQ.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Unitless finite range of 2 through 8 entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "max_coeff",
+          "description": "Unitless positive i64 integer or digit text.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "max_iter",
+          "description": "Unitless iteration limit, u32 integer.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rel",
+          "description": "Unitless relation capacity, integer equal to x length.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIND_POLY",
+      "name": "FIND_POLY",
+      "description": "Find a candidate integer polynomial.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Unitless finite real.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "max_coeff",
+          "description": "Unitless positive i64 integer or digit text.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "max_iter",
+          "description": "Unitless iteration limit, u32 integer.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "coeffs",
+          "description": "Unitless coefficient capacity, integer 2 through 8.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IDENTIFY_LINEAR",
+      "name": "IDENTIFY_LINEAR",
+      "description": "Find a candidate relation with supplied constants.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Unitless finite real.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "basis",
+          "description": "Unitless finite range of 1 through 7 constants.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "max_coeff",
+          "description": "Unitless positive i64 integer or digit text.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "max_iter",
+          "description": "Unitless iteration limit, u32 integer.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "coeffs",
+          "description": "Unitless output capacity, integer equal to basis length + 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SQRT_CF",
+      "name": "SQRT_CF",
+      "description": "Expand a square root as a periodic continued fraction.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Unitless u64 integer or digit text, including squares and zero.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "terms",
+          "description": "Unitless output capacity, nonnegative integer.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PELL",
+      "name": "PELL",
+      "description": "Find the fundamental Pell solution.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Unitless nonsquare u64 integer or digit text.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PELL_NEGATIVE",
+      "name": "PELL_NEGATIVE",
+      "description": "Find the fundamental solution of x*x - n*y*y = -1.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Unitless nonsquare u64 integer or digit text.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "QUADRATIC_CF",
+      "name": "QUADRATIC_CF",
+      "description": "Expand a quadratic irrational.",
+      "parameters": [
+        {
+          "name": "p",
+          "description": "Unitless i64 integer or digit text, magnitude at most 2^20.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q",
+          "description": "Unitless nonzero i64 integer or digit text, magnitude at most 2^20; divides d - p*p.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "d",
+          "description": "Unitless nonsquare u64 integer or digit text, at most 2^40.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "terms",
+          "description": "Unitless output capacity, nonnegative integer.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PELL_NTH",
+      "name": "PELL_NTH",
+      "description": "Find a positive Pell solution by index.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Unitless nonsquare u64 integer or digit text.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Unitless positive u32 integer index.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PELL_GENERAL",
+      "name": "PELL_GENERAL",
+      "description": "Find generalized Pell solution classes.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Unitless nonsquare u64 integer or digit text, at least 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "Unitless i64 integer or digit text, 0 < c*c < n.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "out",
+          "description": "Unitless output pair capacity, nonnegative integer.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PELL_GENERAL_NEXT",
+      "name": "PELL_GENERAL_NEXT",
+      "description": "Advance a generalized Pell solution.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Unitless nonsquare u64 integer or digit text, at least 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Unitless u64 solution coordinate or digit text.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "y",
+          "description": "Unitless positive u64 solution coordinate or digit text.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FAREY_NEIGHBORS",
+      "name": "FAREY_NEIGHBORS",
+      "description": "Find the Farey neighbors of a reduced fraction.",
+      "parameters": [
+        {
+          "name": "p",
+          "description": "Unitless i64 integer or digit text, magnitude at most 2^31; coprime to q.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q",
+          "description": "Unitless denominator, integer 1 through 2^31.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Unitless order, integer q through 2^31.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SIMPLEST_BETWEEN",
+      "name": "SIMPLEST_BETWEEN",
+      "description": "Find the simplest fraction strictly between ordered endpoints.",
+      "parameters": [
+        {
+          "name": "p1",
+          "description": "Unitless reduced left numerator, i64 integer or digit text, magnitude at most 2^31.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q1",
+          "description": "Unitless left denominator, integer 1 through 2^31.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p2",
+          "description": "Unitless reduced right numerator, i64 integer or digit text, magnitude at most 2^31.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q2",
+          "description": "Unitless right denominator, integer 1 through 2^31.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BEST_RATIONAL",
+      "name": "BEST_RATIONAL",
+      "description": "Find the nearest fraction with bounded denominator.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Unitless finite real, zero or 2^-30 <= magnitude < 2^30.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "max_den",
+          "description": "Unitless denominator bound, integer 1 through 2^31.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RATIONAL_WITHIN",
+      "name": "RATIONAL_WITHIN",
+      "description": "Find the smallest denominator within a tolerance.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Unitless finite real, zero or 2^-30 <= magnitude < 2^30.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "tol",
+          "description": "Unitless finite tolerance, 2^-30 through 2^30.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}
