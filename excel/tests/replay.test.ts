@@ -70,7 +70,7 @@ await test("every f64 wrapper member has one custom function and every fixture r
       const result = invoke();
       const cells = (Array.isArray(result) ? result.flat() : [result]) as (number | boolean | string)[];
       const kinds = outputs[f] ?? "";
-      assert.deepEqual(cells.map((value: number | boolean | string, i: number): string => bits(value, (kinds[i] ?? kinds.at(-1) ?? "n") === "n" ? "n" : "i")), split(output), label);
+      assert.deepEqual(cells.map((value: number | boolean | string, i: number): string => bits(value, (kinds[i] ?? kinds.at(-1) ?? "n").toLowerCase() === "n" ? "n" : "i")), split(output), label);
     }
     count++;
     seen.add(name ?? "");
