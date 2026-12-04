@@ -55,6 +55,10 @@ The argument descriptions follow `excel/generated/functions.json`, generated fro
 | `EXPMATH.BEST_RATIONAL` | `x`: Unitless finite real, zero or 2^-30 <= magnitude < 2^30; `max_den`: Unitless denominator bound, integer 1 through 2^31. | `rational::best_rational` |
 | `EXPMATH.RATIONAL_WITHIN` | `x`: Unitless finite real, zero or 2^-30 <= magnitude < 2^30; `tol`: Unitless finite tolerance, 2^-30 through 2^30. | `rational::rational_within` |
 
+`SERIES_RECIPROCAL` requires a nonzero constant coefficient; `SERIES_LOG` requires
+a positive constant coefficient. Both reject nonfinite coefficients in the used
+prefix. `PADE_EVAL` fails when its denominator evaluates to zero.
+
 Most array results spill into one row. Field order is:
 
 - `CF_TERMS`: n, complete (TRUE/FALSE), terms; `CONVERGENTS`: all numerators,
