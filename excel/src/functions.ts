@@ -86,12 +86,8 @@ function series(f: number[][], out: number): number[] {
   return f.flat().slice(0, out);
 }
 function cells(value: unknown): Cell[] {
-  if (typeof value === "bigint") return [cell(value)];
-  if (typeof value === "number" || typeof value === "boolean" || typeof value === "string")
-    return [value];
-  if (Array.isArray(value)) return value.flatMap((v: unknown): Cell[] => cells(v));
   if (value && typeof value === "object") return Object.values(value).flatMap(cells);
-  throw new Error("Unexpected wrapper result");
+  return [typeof value === "bigint" ? cell(value) : (value as Cell)];
 }
 function spill(fn: () => Result, list = false): Cell[][] {
   return call(() => {
