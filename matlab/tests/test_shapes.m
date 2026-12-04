@@ -8,7 +8,7 @@ function test_shapes()
 end
 
 %!test
-%! % Expected values checked against one run of the Rust functions through C.
+%! % Expected values and float bits checked in one direct run of the Rust functions.
 %! r = ricemath.expmath.cf_terms(1.5, 8);
 %! assert(r.terms, int64([1; 2]));
 %! assert(r.out_n, uint64(2));
@@ -65,8 +65,10 @@ end
 %! r = ricemath.expmath.cf_terms(1.5, 1);
 %! assert(r.terms, int64(1));
 %! assert(r.out_complete, int32(0));
-%! assert(isempty(ricemath.expmath.sqrt_cf(4).terms));
-%! assert(ricemath.expmath.cf_value(int64(2 ^ 53) + int64(1)), double(2 ^ 53));
+%! r = ricemath.expmath.sqrt_cf(4);
+%! assert(isempty(r.terms));
+%! r = ricemath.expmath.convergents(int64(2 ^ 53) + int64(1));
+%! assert(r.p, int64(2 ^ 53) + int64(1));
 %! r = ricemath.expmath.pade(single([1, 1, 0.5]), 2, 2);
 %! assert(typecast(r.num, 'uint32'), typecast(single([1; 0.5]), 'uint32'));
 %! assert(typecast(ricemath.expmath.series_exp(single([0, 1, 0]), 3), 'uint32'), ...
