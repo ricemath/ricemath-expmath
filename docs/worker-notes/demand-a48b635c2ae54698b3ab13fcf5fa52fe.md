@@ -13,3 +13,5 @@ Standard and no_std Rust tests and documentation checks passed; gate is progress
 Full gate stopped at Go staticcheck because its default cache is read-only. Retrying with XDG and golangci caches under target, without changing project configuration.
 Cache redirection cleared the filesystem blocker; the gate has reached Go static analysis again. All Excel source and test type checks remain clean.
 Go static analysis and race tests passed with writable caches; cross-platform builds are running. Excel implementation remains within the 400-line task limit, excluding generated metadata.
+Go cross builds and the 155-check C smoke test passed. Gate continues through C and WebAssembly validation.
+Gate now stops in the pre-existing Perl stage: its script path is being rewritten or truncated before Perl opens it. Inspecting the declared gate command to identify an environment-only workaround.
