@@ -7,3 +7,4 @@ Windows static library built successfully. First clang-tidy run found direct-inc
 The focused -Werror build exposed a MinGW isfinite macro conversion warning; finite integer bounds already exclude infinities and NaNs, so removed the redundant macro call. The full gate has reached Rust tests.
 Cross compilation now passes -Werror. Clang must use the MinGW platform headers without GCC builtin intrinsic headers; adjusted discovery from the import library location.
 Focused binaries build. Wine needs a writable XDG_RUNTIME_DIR under target because the sandbox blocks /run/user; testing with a private runtime directory. Clang include ownership is being corrected without disabling checks.
+Full gate stopped at existing Go staticcheck because its default cache is read-only. Will rerun with explicit writable cache environment; testing Wine TMPDIR separately.
