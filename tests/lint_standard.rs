@@ -196,17 +196,17 @@ fn javascript_step(tree: &LintTree, setup: &str) -> Output {
 }
 
 #[test]
-fn missing_node_has_a_skip_reason() {
-    // Given JavaScript files and no Node, when the step runs, then it explains the skip and succeeds.
+fn missing_node_fails_the_step() {
+    // Given JavaScript files and no Node, when the step runs, then it fails and prints no SKIPPED.
     let tree = LintTree::new();
     tree.write("tools/probe.js", "const value = 1;\n");
     let output = javascript_step(
         &tree,
-        "have() { echo \"SKIPPED: $1 is not installed\"; return 1; }",
+        "node() { echo 'node: command not found' >&2; return 127; }",
     );
-    assert!(output.status.success(), "{output:?}");
+    assert_eq!(output.status.code(), Some(127), "{output:?}");
     let text = String::from_utf8(output.stdout).expect("UTF-8 output");
-    assert!(text.contains("SKIPPED: node is not installed"), "{text}");
+    assert!(!text.contains("SKIPPED"), "{text}");
 }
 
 #[test]
@@ -214,10 +214,7 @@ fn javascript_syntax_failure_stops_the_gate() {
     // Given a failing Node syntax check, when the step runs, then its failure stops the gate.
     let tree = LintTree::new();
     tree.write("tools/probe.js", "const = ;\n");
-    let output = javascript_step(
-        &tree,
-        "have() { return 0; }\nnode() { echo \"$*\"; return 23; }",
-    );
+    let output = javascript_step(&tree, "node() { echo \"$*\"; return 23; }");
     assert_eq!(output.status.code(), Some(23), "{output:?}");
     let text = String::from_utf8(output.stdout).expect("UTF-8 output");
     assert!(text.contains("--check tools/probe.js"), "{text}");
