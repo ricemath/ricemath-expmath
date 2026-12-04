@@ -156,6 +156,18 @@ static mxArray *rmx_vector(const mxArray *a, int kind, int single)
     return v;
 }
 
+static mxArray *rmx_element(const mxArray *a, size_t index, int kind, int single)
+{
+    index = mxGetNumberOfElements(a) == 1 ? 0 : index;
+    mxArray *element = mxIsLogical(a) ? mxCreateLogicalMatrix(1, 1) :
+        mxCreateNumericMatrix(1, 1, mxGetClassID(a), mxREAL);
+    memcpy(mxGetData(element), (const char *)mxGetData(a) +
+           index * mxGetElementSize(a), mxGetElementSize(a));
+    mxArray *result = rmx_vector(element, kind, single);
+    mxDestroyArray(element);
+    return result;
+}
+
 static void *rmx_data(const mxArray *a, int kind, int single, size_t count)
 {
     if (mxGetNumberOfElements(a) != count) {
@@ -244,13 +256,7 @@ static void run(const rmx_entry *e, int single, const mxArray *const *args, mxAr
         void *out[RMX_MAX_OUT];
         rm_expmath_error_detail d;
         for (int j = 0; j < e->nin; j++) {
-            size_t index = mxGetNumberOfElements(args[j]) == 1 ? 0 : i;
-            mxArray *element = mxIsLogical(args[j]) ? mxCreateLogicalMatrix(1, 1) :
-                mxCreateNumericMatrix(1, 1, mxGetClassID(args[j]), mxREAL);
-            memcpy(mxGetData(element), (const char *)mxGetData(args[j]) +
-                   index * mxGetElementSize(args[j]), mxGetElementSize(args[j]));
-            inputs[j] = rmx_vector(element, e->in_kind[j], use_f32);
-            mxDestroyArray(element);
+            inputs[j] = rmx_element(args[j], i, e->in_kind[j], use_f32);
             in[j] = mxGetData(inputs[j]);
         }
         for (int k = 0; k < e->nout; k++) {
