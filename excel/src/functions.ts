@@ -1,4 +1,6 @@
 import { call, cell, engine, integer } from "./engine.ts";
+import { ExpmathError, STATUS } from "../../wasm/js/expmath.js";
+import type { Functions, Result } from "../../wasm/js/expmath.js";
 import type { Cell } from "./engine.ts";
 
 /**
