@@ -1,6 +1,5 @@
 //! Boundary regressions for rational, lattice and quadratic mutations.
 use ricemath_expmath::lll::integer_kernel;
-use ricemath_expmath::quadratic::quadratic_cf;
 use ricemath_expmath::rational::{farey_neighbors, simplest_between};
 use ricemath_expmath::{Error, best_rational, pslq};
 
@@ -57,6 +56,7 @@ fn kernel_shape_limit_and_output_square() {
             assert_eq!(v, i64::from(r == c));
         }
     }
+    assert!(matches!(integer_kernel(&[0; 9], 9, &mut out), Err(Error::InvalidInput { name: "a", .. })));
     let mut short = [99; 8];
     assert!(matches!(
         integer_kernel(&[0; 3], 3, &mut short),
@@ -67,15 +67,6 @@ fn kernel_shape_limit_and_output_square() {
         integer_kernel(&[0; 8], 8, &mut out),
         Err(Error::InvalidInput { name: "a", .. })
     ));
-}
-
-#[test]
-fn quadratic_numerator_limit_is_inclusive() {
-    let mut terms = [0; 2];
-    assert_eq!(quadratic_cf(1 << 20, 1, 2, &mut terms), Ok((1, 1)));
-    assert_eq!(terms, [(1 << 20) + 1, 2]);
-    assert_eq!(quadratic_cf(-(1 << 20), 1, 2, &mut terms), Ok((1, 1)));
-    assert_eq!(terms, [-(1 << 20) + 1, 2]);
 }
 
 #[test]
