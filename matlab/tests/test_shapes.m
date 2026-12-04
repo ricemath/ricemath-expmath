@@ -119,10 +119,9 @@ end
 %! assert(r.p, int64([1; 3]));
 %! assert(r.q, int64([1; 2]));
 %! % Given empty storage accepted by Rust, when called, then return a column.
-%! r = ricemath.expmath.cf_terms(1.5, 0);
+%! r = ricemath.expmath.sqrt_cf(4);
 %! assert(size(r.terms), [0, 1]);
-%! assert(r.out_n, uint64(0));
-%! assert(r.out_complete, int32(0));
+%! assert(r.out_period, uint64(0));
 %! r = ricemath.expmath.sqrt_cf(7, struct('terms_len', 0));
 %! assert(size(r.terms), [0, 1]);
 %! assert(r.out_period, uint64(4));
