@@ -1,3 +1,5 @@
 I will inspect the retained gate implementation and reproduce the missing-target finding.
 I will preserve required prerequisite failures and the existing task scope.
 I will run focused prerequisite tests and the declared gate, then record any environment blocker.
+Reproduced the gate failure: the active toolchain lacks x86_64-pc-windows-gnu. All 46 prerequisite tests pass; checking other installed toolchains without changing prerequisites.
+The explicit 1.100.1 toolchain matches the active compiler version and includes the Windows target. Running the full gate with RUSTUP_TOOLCHAIN=1.100.1; prerequisite checks pass.
