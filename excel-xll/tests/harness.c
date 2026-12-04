@@ -93,7 +93,9 @@ int main(int argc, char **argv) {
     cells[0].val.num = 1.5; error_equal(value(&range));
     error_equal(terms(1, 1.5)); error_equal(reduce(&range, 9));
     range.val.array.rows = -1; error_equal(value(&range)); range.val.array.rows = 2;
-    cells[0].val.num = 0; cells[1].val.num = 0x1p62; cells[2].val.num = 0x1p62; cells[3].val.num = 0x1p62;
+    XLOPER12 overflow[4] = {0};
+    memcpy(overflow, cells, sizeof overflow); range.val.array.lparray = overflow;
+    overflow[0].val.num = 0; overflow[1].val.num = 0x1p62; overflow[2].val.num = 0x1p62; overflow[3].val.num = 0x1p62;
     error_equal(conv(&range, 4, 4));
     check(coerces > 0 && frees >= coerces + 1); check(close_xll() == 1);
     (void)printf("XLL: 4 registrations and UDF comparisons, %u failures\n", failures);
