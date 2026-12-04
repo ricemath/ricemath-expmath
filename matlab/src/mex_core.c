@@ -168,9 +168,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     char name[64];
     if (nrhs < 1 || !mxIsChar(prhs[0]) || mxGetString(prhs[0], name, sizeof name) != 0) {
         mexErrMsgIdAndTxt(RMX_INVALID, "%s", "first argument must be a function name");
+        return;
     }
     if (nlhs > 1) {
         mexErrMsgIdAndTxt(RMX_INVALID, "%s", "at most one output");
+        return;
     }
     if (strcmp(name, "version") == 0) {
         plhs[0] = mxCreateString(rm_expmath_version());
@@ -192,9 +194,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     const rmx_entry *e = find_entry(name);
     if (e == NULL) {
         mexErrMsgIdAndTxt(RMX_INVALID, "unknown function: %s", name);
+        return;
     }
     if (nrhs - 1 != e->nin) {
         mexErrMsgIdAndTxt(RMX_INVALID, "%s", "wrong number of inputs");
+        return;
     }
     run(e, single, &prhs[1], &plhs[0]);
 }
