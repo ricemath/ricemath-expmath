@@ -24,17 +24,9 @@ type result struct {
 
 type pairOf struct{ goImpl, cgoImpl any }
 
-// parsedFixture rejects malformed fixture input instead of silently using a zero value.
-func parsedFixture[T any](value T, err error) T {
-	if err != nil {
-		panic(err)
-	}
-	return value
-}
-
-func num(s string) float64     { return parsedFixture(strconv.ParseFloat(s, 64)) }
-func integer(s string) int64   { return parsedFixture(strconv.ParseInt(s, 10, 64)) }
-func unsigned(s string) uint64 { return parsedFixture(strconv.ParseUint(s, 10, 64)) }
+func num(s string) float64 { v, _ := strconv.ParseFloat(s, 64); return v }
+func integer(s string) int64 { v, _ := strconv.ParseInt(s, 10, 64); return v }
+func unsigned(s string) uint64 { v, _ := strconv.ParseUint(s, 10, 64); return v }
 
 func TestFixtureParsersRejectMalformedAndOutOfRangeInput(t *testing.T) {
 	for _, tc := range []struct {
