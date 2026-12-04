@@ -12,9 +12,7 @@
 #include <winnls.h>
 #include "ricemath_expmath.h"
 
-static unsigned registrations[4], failures, frees, coerces;
-static const char *const names[] = {"CF_TERMS", "CONVERGENTS", "CF_VALUE", "LLL_REDUCE"};
-static const char *const types[] = {"QBB$", "QQBB$", "QQ$", "QQB$"};
+static unsigned registrations[64], failures, frees, coerces;
 static int text_equal(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s);
     if (v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) { return 0; }
@@ -22,6 +20,18 @@ static int text_equal(const XLOPER12 *v, const char *s) {
     return 1;
 }
 static void check(int ok) { if (!ok) { ++failures; } }
+static uint64_t bits(double x) { uint64_t u = 0; memcpy(&u, &x, sizeof u); return u; }
+#include "replay.c"
+static int is_registered(size_t i, const XLOPER12 *proc, const XLOPER12 *kinds, const XLOPER12 *name) {
+    char text[96]; char upper[64]; size_t n = strlen(udfs[i].name);
+    for (size_t j = 0; j <= n; ++j) { upper[j] = udfs[i].name[j] >= 'a' && udfs[i].name[j] <= 'z' ? (char)(udfs[i].name[j] - 32) : udfs[i].name[j]; }
+    (void)snprintf(text, sizeof text, "EXPMATH.%s", upper);
+    if (!text_equal(name, text)) { return 0; }
+    (void)snprintf(text, sizeof text, "xll_%s", udfs[i].name);
+    int ok = text_equal(proc, text);
+    (void)snprintf(text, sizeof text, "Q%s$", udfs[i].shape);
+    check(ok && text_equal(kinds, text)); return 1;
+}
 __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out);
 int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out) {
     static XCHAR path[] = {4, 't', 'e', 's', 't'};
@@ -29,13 +39,9 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out) {
     if (fn == xlFree) { ++frees; return xlretSuccess; }
     if (fn == xlCoerce && count == 2) { ++coerces; *out = *args[0]; return xlretSuccess; }
     if (fn != xlfRegister || count != 10) { return 1; }
-    for (size_t i = 0; i < 4; ++i) {
-        char name[64]; char proc[64];
-        (void)snprintf(name, sizeof name, "EXPMATH.%s", names[i]);
-        const char *const procs[] = {"xll_cf_terms", "xll_convergents", "xll_cf_value", "xll_lll_reduce"};
-        (void)snprintf(proc, sizeof proc, "%s", procs[i]);
-        if (text_equal(args[3], name)) {
-            ++registrations[i]; check(text_equal(args[1], proc) && text_equal(args[2], types[i]));
+    for (size_t i = 0; i < UDFS; ++i) {
+        if (is_registered(i, args[1], args[2], args[3])) {
+            ++registrations[i];
             check(text_equal(args[6], "ricemath expmath") && args[9]->val.str[0] > 0);
             out->xltype = xltypeNum; out->val.num = (double)(i + 1); return xlretSuccess;
         }
@@ -46,7 +52,6 @@ typedef XLOPER12 *(*Terms)(double, double);
 typedef XLOPER12 *(*Convergents)(XLOPER12 *, double, double);
 typedef XLOPER12 *(*Value)(XLOPER12 *);
 typedef XLOPER12 *(*Reduce)(XLOPER12 *, double);
-static uint64_t bits(double x) { uint64_t u = 0; memcpy(&u, &x, sizeof u); return u; }
 static void row_equal(const XLOPER12 *v, const double *values, size_t n) {
     check(v != NULL && v->xltype == xltypeMulti);
     if (v == NULL || v->xltype != xltypeMulti) { return; }
