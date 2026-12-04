@@ -637,3 +637,20 @@ pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result
     x.get_mut(cols..).ok_or(no_value("index"))?.fill(0);
     Ok(())
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::{bad_row, min_block, min_in_col};
+
+    #[test]
+    fn minima_keep_first_equal_entry() {
+        assert_eq!(min_in_col(&[2, -2], 1, 2, 0, 0), Ok(Some(0)));
+        assert_eq!(min_block(&[2, -2], 2, 0), Ok(Some((0, 0))));
+    }
+
+    #[test]
+    fn divisibility_excludes_pivot_row_and_column() {
+        // Pivot cross entries need not be divisible when this helper is called alone.
+        assert_eq!(bad_row(&[2, 1, 1, 2], 2, 0), Ok(None));
+    }
+}
