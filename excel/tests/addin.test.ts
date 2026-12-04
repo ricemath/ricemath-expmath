@@ -43,7 +43,10 @@ await test("Given JSDoc, when checked, then all 27 functions match and drift nam
 await test("Given manifest, when checked, then bad namespace, missing resource and malformed XML fail", (): void => {
   assert.equal(run(root, "check-manifest").status, 0);
   for (const [from, to] of [
-    ["EXPMATH", "WRONG"],
+    [
+      'id="Functions.Namespace" DefaultValue="EXPMATH"',
+      'id="Functions.Namespace" DefaultValue="WRONG"',
+    ],
     ["functions.json", "missing.json"],
     ["</OfficeApp>", "</Broken>"],
   ]) {
