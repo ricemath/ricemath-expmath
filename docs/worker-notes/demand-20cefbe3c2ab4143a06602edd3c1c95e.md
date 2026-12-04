@@ -10,3 +10,5 @@ Wrote the full guide and README bullet. Static analysis also reports two pre-exi
 Full gate running. Found writable Wine runtime via a private bubblewrap mount; retrying harness without changing project configuration.
 Gate stops at lint exception baseline, so removed include suppressions. Existing replay include and protected xll.c/replay.c diagnostics prevent a green static gate.
 Wine document example matches; full replay has 260 existing differences. Added docs-only mode to isolate positive and negative documentation checks.
+Rebuilt with strict gcc successfully. Running isolated missing-document, matching-document and changed-example checks; gate has passed core lint and begun all Rust tests.
+Missing document and changed example fail correctly; matching document passes. Each Wine check took under 2 seconds. README differs from dependency base by exactly one bullet; required guide wording passes.
