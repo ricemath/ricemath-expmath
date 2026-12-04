@@ -14,7 +14,9 @@ function sandbox(): string {
 }
 function run(dir: string, ...args: string[]): ReturnType<typeof spawnSync> {
   return spawnSync(process.execPath, [join(dir, "excel/tools/addin.mjs"), ...args], {
-    cwd: dir, encoding: "utf8", timeout: 15000,
+    cwd: dir,
+    encoding: "utf8",
+    timeout: 15000,
   });
 }
 function change(dir: string, file: string, from: string, to: string): void {
@@ -28,7 +30,10 @@ await test("Given JSDoc, when checked, then all 27 functions match and drift nam
   const result = run(dir, "functions-json", "--check");
   assert.notEqual(result.status, 0);
   assert.match(String(result.stderr), /CF_TERMS.*line/u);
-  for (const from of ["Expand the exact binary value as a simple continued fraction.", "Changed real: zero or 2^-62 <= |x| < 2^62."]) {
+  for (const from of [
+    "Expand the exact binary value as a simple continued fraction.",
+    "Changed real: zero or 2^-62 <= |x| < 2^62.",
+  ]) {
     const text = readFileSync(join(dir, "excel/src/functions.ts"), "utf8");
     writeFileSync(join(dir, "excel/src/functions.ts"), text.replace(from, ""));
     assert.match(String(run(dir, "functions-json").stderr), /CF_TERMS/u);
@@ -37,7 +42,11 @@ await test("Given JSDoc, when checked, then all 27 functions match and drift nam
 });
 await test("Given manifest, when checked, then bad namespace, missing resource and malformed XML fail", (): void => {
   assert.equal(run(root, "check-manifest").status, 0);
-  for (const [from, to] of [["EXPMATH", "WRONG"], ["functions.json", "missing.json"], ["</OfficeApp>", "</Broken>"]]) {
+  for (const [from, to] of [
+    ["EXPMATH", "WRONG"],
+    ["functions.json", "missing.json"],
+    ["</OfficeApp>", "</Broken>"],
+  ]) {
     assert.ok(from && to);
     const dir = sandbox();
     change(dir, "manifest.xml", from, to);
@@ -45,9 +54,13 @@ await test("Given manifest, when checked, then bad namespace, missing resource a
   }
 });
 await test("Given metadata, when registration map is read, then every id occurs exactly once", (): void => {
-  const metadata = JSON.parse(readFileSync(join(root, "excel/generated/functions.json"), "utf8")) as { functions: { id: string }[] };
+  const metadata = JSON.parse(
+    readFileSync(join(root, "excel/generated/functions.json"), "utf8"),
+  ) as { functions: { id: string }[] };
   const source = readFileSync(join(root, "excel/src/register.ts"), "utf8");
-  const ids = [...source.matchAll(/^  ([A-Z_]+): functions\./gmu)].map((m): string | undefined => m[1]);
+  const ids = [...source.matchAll(/^  ([A-Z_]+): functions\./gmu)].map(
+    (m): string | undefined => m[1],
+  );
   assert.equal(metadata.functions.length, 27);
   assert.deepEqual(ids.sort(), metadata.functions.map((fn): string => fn.id).sort());
 });
@@ -55,7 +68,14 @@ await test("Given build inputs, when built, then browser imports and manifest re
   const dir = sandbox();
   const result = run(dir, "build", "dist");
   assert.equal(result.status, 0, String(result.stderr));
-  for (const file of ["excel/src/register.js", "excel/src/functions.js", "wasm/js/expmath.js", "excel/src/functions.html", "excel/generated/functions.json", "excel/manifest.xml"]) {
+  for (const file of [
+    "excel/src/register.js",
+    "excel/src/functions.js",
+    "wasm/js/expmath.js",
+    "excel/src/functions.html",
+    "excel/generated/functions.json",
+    "excel/manifest.xml",
+  ]) {
     assert.ok(readFileSync(join(dir, "dist", file)).length);
   }
   change(dir, "manifest.xml", "functions.json", "missing.json");
