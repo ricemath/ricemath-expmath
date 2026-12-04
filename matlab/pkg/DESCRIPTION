@@ -1,0 +1,10 @@
+Name: ricemath-expmath
+Version: 0.1.0
+Date: 2026-12-04
+Title: Experimental mathematics through the RiceMath C library
+Author: Copyright (c) 2026 Kevin J. Rice
+Maintainer: Copyright (c) 2026 Kevin J. Rice
+Description: Continued fractions, rational approximations, Pell equations,
+ Pade approximants, integer relations and lattice reduction through a MEX gateway.
+Depends: octave (>= 8.0.0)
+License: MIT OR Apache-2.0
