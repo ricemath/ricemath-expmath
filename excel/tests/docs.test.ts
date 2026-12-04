@@ -22,7 +22,7 @@ function compareOutput(text: string, actual: string): void {
   const before = expected.split("\n");
   const after = actual.split("\n");
   for (let index = 0; index < Math.max(before.length, after.length); index++) {
-    assert.equal(after[index], before[index], `docs/excel.md line ${firstLine + index}`);
+    assert.equal(after[index], before[index], `docs/excel.md line ${String(firstLine + index)}`);
   }
 }
 
@@ -48,8 +48,10 @@ await test("Given a changed output line, when compared, then the failure names i
   for (const [index, line] of lines.entries()) {
     const changed = document.replace(output, output.replace(line, `${line} changed`));
     assert.throws(
-      (): void => compareOutput(changed, output),
-      new RegExp(`docs/excel\\.md line ${firstLine + index}\\b`, "u"),
+      (): void => {
+        compareOutput(changed, output);
+      },
+      new RegExp(`docs/excel\\.md line ${String(firstLine + index)}\\b`, "u"),
     );
   }
 });
