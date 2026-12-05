@@ -145,39 +145,100 @@ pub trait Float:
     fn is_finite(self) -> bool;
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the rounding of f64 to f32 is the purpose of this function"
-)]
+/// The low word, used only after the result has been bounded to 32 bits.
+fn low_word(bits: u64) -> u32 {
+    let [a, b, c, d, _, _, _, _] = bits.to_le_bytes();
+    u32::from_le_bytes([a, b, c, d])
+}
+
+/// Discard low bits with round-to-nearest, ties-to-even, using integer arithmetic only.
+fn rounded_shift(value: u64, shift: u32) -> u64 {
+    if shift == 0 {
+        return value;
+    }
+    if shift >= 64 {
+        // All callers have at most 63 significant bits, so even a tie rounds to zero.
+        return 0;
+    }
+    let retained = value >> shift;
+    let remainder = value & ((1_u64 << shift) - 1);
+    let halfway = 1_u64 << (shift - 1);
+    retained + u64::from(remainder > halfway || (remainder == halfway && retained & 1 != 0))
+}
+
 fn f64_to_f32(v: f64) -> f32 {
-    v as f32
+    let bits = v.to_bits();
+    let sign = low_word(bits >> 32) & (1_u32 << 31);
+    let exponent = low_word((bits >> 52) & 0x7ff);
+    let fraction = bits & ((1_u64 << 52) - 1);
+    let magnitude = if exponent == 0x7ff {
+        // Retain the high payload bits and quiet a NaN, as a narrowing conversion does.
+        0x7f80_0000
+            | if fraction == 0 {
+                0
+            } else {
+                low_word(fraction >> 29) | 0x0040_0000
+            }
+    } else if exponent > 1150 {
+        0x7f80_0000
+    } else if exponent >= 897 {
+        // The hidden bit supplies the first exponent unit. A rounding carry can
+        // advance the exponent, including from the largest finite value to infinity.
+        ((exponent - 897) << 23) + low_word(rounded_shift((1_u64 << 52) | fraction, 29))
+    } else if exponent >= 873 {
+        // Subnormals have fixed spacing 2^-149. The carry can produce a normal.
+        low_word(rounded_shift((1_u64 << 52) | fraction, 926 - exponent))
+    } else {
+        0
+    };
+    f32::from_bits(sign | magnitude)
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "the rounding of an i64 to the float type is the purpose of this function"
-)]
+/// Encode an integer magnitude with one rounding to the requested significand width.
+fn integer_magnitude_bits(value: u64, fraction_bits: u32, bias: u32) -> u64 {
+    if value == 0 {
+        return 0;
+    }
+    let exponent = 63 - value.leading_zeros();
+    let significand = if exponent <= fraction_bits {
+        value << (fraction_bits - exponent)
+    } else {
+        rounded_shift(value, exponent - fraction_bits)
+    };
+    // Addition, rather than OR, propagates a rounding carry into the exponent.
+    (u64::from(exponent + bias) << fraction_bits) + (significand - (1_u64 << fraction_bits))
+}
+
 fn i64_to_f32(v: i64) -> f32 {
-    v as f32
+    let sign = u32::from(v < 0) << 31;
+    f32::from_bits(sign | low_word(integer_magnitude_bits(v.unsigned_abs(), 23, 127)))
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "the rounding of an i64 to the float type is the purpose of this function"
-)]
 fn i64_to_f64(v: i64) -> f64 {
-    v as f64
+    let sign = u64::from(v < 0) << 63;
+    f64::from_bits(sign | integer_magnitude_bits(v.unsigned_abs(), 52, 1023))
 }
 
 /// `r` (an integer value) as `i64`, when it is in range. `2^63` is the first value out of range.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the range check before the cast makes the conversion exact"
-)]
 fn integral_to_i64(r: f64) -> Option<i64> {
     const LIMIT: f64 = 9.223_372_036_854_776e18;
     if r.is_finite() && (-LIMIT..LIMIT).contains(&r) {
-        Some(r as i64)
+        let bits = r.to_bits();
+        let exponent = low_word((bits >> 52) & 0x7ff);
+        let significand = (bits & ((1_u64 << 52) - 1)) | (1_u64 << 52);
+        let magnitude = if exponent < 1023 {
+            0
+        } else if exponent < 1075 {
+            significand >> (1075 - exponent)
+        } else {
+            significand << (exponent - 1075)
+        };
+        let signed = if r.is_sign_negative() {
+            -i128::from(magnitude)
+        } else {
+            i128::from(magnitude)
+        };
+        i64::try_from(signed).ok()
     } else {
         None
     }
