@@ -76,3 +76,62 @@ fn narrowing_matches_exact_decimal_parsing() {
         }
     }
 }
+
+#[test]
+fn rounding_to_integer_matches_decimal_range_checks() {
+    // Given rounded values at binary boundaries, when converted, then the integer or rejection matches.
+    for exponent in 0_u64..2048 {
+        for fraction in [0, 1, (1_u64 << 51), (1_u64 << 52) - 1] {
+            for sign in [0, 1_u64 << 63] {
+                let value = f64::from_bits(sign | (exponent << 52) | fraction);
+                let expected = format!("{:.0}", libm::round(value)).parse::<i64>().ok();
+                assert_eq!(Float::round_to_i64(value), expected, "{value:e}");
+                let narrow = <f32 as Float>::from_f64(value);
+                let expected = format!("{:.0}", libm::roundf(narrow)).parse::<i64>().ok();
+                assert_eq!(Float::round_to_i64(narrow), expected, "{narrow:e}");
+            }
+        }
+    }
+}
+
+#[test]
+fn distributed_bit_patterns_match_decimal_parsing() {
+    // Given distributed significands and signs, when converted, then independently parsed bits match.
+    let mut bits = 1_u64;
+    for _ in 0..8192 {
+        bits = bits.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let integer = i64::from_ne_bytes(bits.to_ne_bytes());
+        let decimal = integer.to_string();
+        assert_eq!(
+            <f32 as Float>::from_i64(integer).to_bits(),
+            decimal.parse::<f32>().expect("f32 integer").to_bits()
+        );
+        assert_eq!(
+            <f64 as Float>::from_i64(integer).to_bits(),
+            decimal.parse::<f64>().expect("f64 integer").to_bits()
+        );
+        let value = f64::from_bits(bits);
+        if value.is_finite() {
+            let expected = format!("{value:.1074}")
+                .parse::<f32>()
+                .expect("exact decimal");
+            assert_eq!(
+                <f32 as Float>::from_f64(value).to_bits(),
+                expected.to_bits(),
+                "{value:e}"
+            );
+        } else if value.is_nan() {
+            assert!(<f32 as Float>::from_f64(value).is_nan());
+        } else {
+            assert_eq!(
+                <f32 as Float>::from_f64(value).to_bits(),
+                if value.is_sign_negative() {
+                    f32::NEG_INFINITY
+                } else {
+                    f32::INFINITY
+                }
+                .to_bits()
+            );
+        }
+    }
+}

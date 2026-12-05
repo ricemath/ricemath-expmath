@@ -157,7 +157,7 @@ fn rounded_shift(value: u64, shift: u32) -> u64 {
         return value;
     }
     if shift >= 64 {
-        // All callers have at most 63 significant bits, so even a tie rounds to zero.
+        // All callers are at most 2^63, so even a tie rounds to zero.
         return 0;
     }
     let retained = value >> shift;
@@ -199,7 +199,7 @@ fn integer_magnitude_bits(value: u64, fraction_bits: u32, bias: u32) -> u64 {
     if value == 0 {
         return 0;
     }
-    let exponent = 63 - value.leading_zeros();
+    let exponent = value.ilog2();
     let significand = if exponent <= fraction_bits {
         value << (fraction_bits - exponent)
     } else {
