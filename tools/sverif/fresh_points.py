@@ -171,10 +171,11 @@ def main() -> None:
     if opt.upstream_src:
         parser.error("PROVENANCE permits package calls, not upstream source reading")
     rows = [
-        f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} mpmath {mp.__version__}"
-        f" upstream numpy {np.__version__}",
-        "# precision 60 digits; exact integers; k from independent float model; "
-        "columns: type function args oracle scale k upstream",
+        (f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
+         f"mpmath {mp.__version__}"
+        f" upstream numpy {np.__version__}"),
+        ("# precision 60 digits; exact integers; k from independent float model; "
+        "columns: type function args oracle scale k upstream"),
     ]
     with mp.workdps(60):
         for t, precision in ((np.float64, "f64"), (np.float32, "f32")):
