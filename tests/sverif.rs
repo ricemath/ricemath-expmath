@@ -20,8 +20,8 @@ fn evaluate<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
     let ints = |start: usize| {
         a[start..]
             .iter()
-            .map(|v| v.parse::<i64>().unwrap())
-            .collect::<Vec<_>>()
+            .map(|v| v.parse().unwrap())
+            .collect::<Vec<i64>>()
     };
     Ok(dispatch!(name;
         "cf_terms" => { let mut t = vec![0; s(1)]; let (n, b) = cf_terms(f(0), &mut t)?; [ vec![Out::from(n), Out::from(b)], t[..n].iter().map(|&v| Out::from(v)).collect(), ] .concat() },
@@ -57,8 +57,8 @@ fn evaluate_more<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
     let ints = |start: usize| {
         a[start..]
             .iter()
-            .map(|v| v.parse::<i64>().unwrap())
-            .collect::<Vec<_>>()
+            .map(|v| v.parse().unwrap())
+            .collect::<Vec<i64>>()
     };
     let floats = |start: usize| (start..a.len()).map(f).collect::<Vec<_>>();
     Ok(dispatch!(name;
