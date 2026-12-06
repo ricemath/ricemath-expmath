@@ -14,3 +14,4 @@ Final rerun has passed Perl lint and formatting; Perl replay tests are running b
 MATLAB package test now passes with the external task-specific TMPDIR; final replay and Excel/XLL checks remain.
 MATLAB tests and replay pass, as do all 20 Excel Node tests; XLL cross-build passed and XLL lint/harness validation is running.
 Gate reached final Wine harness after XLL build and lint passed, then Wine could not write its runtime socket directory. Testing a task-specific writable XDG_RUNTIME_DIR.
+Complete: all 14 post-check findings fixed; Pyright, Refurb, Ruff and active SVERIF tests pass; regeneration is identical and ignored F1 fails as documented. Full gate passes through XLL lint but final Wine harness is blocked by a read-only runtime directory, including with XDG_RUNTIME_DIR overridden. No protected project files changed.
