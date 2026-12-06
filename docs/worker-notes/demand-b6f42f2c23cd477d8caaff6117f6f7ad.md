@@ -13,3 +13,4 @@ The Rust test compilation stage is still running without a reported failure. The
 Rust tests and all 31 core doctests passed. The gate has moved to report comparison and remaining build/binding stages; definitions remain unchanged.
 The gate completed default-feature tests and entered the no_std host test stage. No failures reported; waiting for the required final GATE GREEN marker.
 Default-feature and no_std tests passed. Cargo reported a cache-lock warning while documentation/binding build stages continued; no source or criterion changes made.
+Documentation and microcontroller no_std builds passed. The gate is checking the Go port and remaining bindings; only the definition document and required notes are changed.
