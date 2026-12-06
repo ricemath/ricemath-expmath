@@ -1,0 +1,36 @@
+name: cf_terms_ratio
+module: contfrac
+status: proposed
+row: PROPOSED-CF-TERMS-RATIO
+functions: [cf_terms_ratio]
+signatures: |
+  pub fn cf_terms_ratio(p: i64, q: u32, terms: &mut [i64]) -> Result<(usize, bool), Error>
+summary: "Canonical finite simple continued fraction of an exact signed ratio, without float conversion"
+fixture: "proposed: generator-owned cases for cf_terms_ratio; not created by this row"
+formula: |
+  Promote p and q to i128; Euclid with floor division and nonnegative remainder.
+  Emit a = floor(p/q), then replace (p,q) by (q,p-a*q), until remainder zero.
+  Reduction of the input fraction is unnecessary. Complete expansions have final
+  term >= 2 unless there is just one term. Return (written, complete), matching
+  cf_terms: stop after the last available slot, with complete true only if it ends
+  the expansion. Leave unused suffix slots unchanged. Never convert through Float.
+range_note: |
+  Check q != 0 first (InvalidInput q), then nonempty terms (InvalidInput terms).
+  All i64 p and nonzero u32 q are accepted, including i64::MIN and zero p.
+  Every emitted term fits i64: the first is a floor quotient of p and positive q;
+  later quotients are bounded by the original u32 denominator. No allocation.
+citations:
+  - source: "Repository spec/contfrac.yaml and src/contfrac.rs"
+    locator: "formula; cf_terms method and return contract"
+    read: direct
+validation:
+  - route: O
+    what: "Future generated exact Python-integer Euclid rows; errors, unreduced ratios, signed extremes, q limits, empty/short/exact/long buffers; all comparisons exact"
+    test: tests/cf_terms_ratio.rs
+  - route: X
+    what: "Independent backward Fraction reconstruction with positivity and canonical-tail checks uniquely specifies complete expansions; no external CF package claimed"
+    test: tests/cf_terms_ratio.rs
+  - route: P
+    what: "Given valid ratios, when expanded, then checked i128 convergents reconstruct reduced p/q; test reconstruction_and_canonical_tail. Given short buffers, when expanded, then prefix/completeness/suffix match; test buffer_contract. Given invalid q and output, when called, then q wins with no write; test validation_order. Each test under one minute"
+    test: tests/cf_terms_ratio.rs
+types: [i64, u32]

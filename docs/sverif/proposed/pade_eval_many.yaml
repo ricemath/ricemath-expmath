@@ -1,0 +1,36 @@
+name: pade_eval_many
+module: pade
+status: proposed
+row: PROPOSED-PADE-EVAL-MANY
+functions: [pade_eval_many]
+signatures: |
+  pub fn pade_eval_many<T: Float>(num: &[T], den: &[T], xs: &[T], out: &mut [T]) -> Result<(), Error>
+summary: "Evaluate one rational approximant at caller sample points using caller output storage"
+fixture: "proposed: generator-owned f32/f64 cases for pade_eval_many; not created by this row"
+formula: |
+  After validation, evaluate each xs entry in increasing index order by pade_eval's
+  descending Horner order, with separate product then sum in T. Store each finite
+  result immediately. On a pole or nonfinite evaluation, return NoValue leaving
+  that slot and later slots unchanged; the earlier successful prefix remains.
+  Do not allocate, fuse products with sums, or promote f32 arithmetic to f64.
+range_note: |
+  Validate nonempty finite num, then nonempty finite den, then out.len >= xs.len,
+  then every xs finite, in that order (InvalidInput num, den, out or xs).
+  Validation failures write nothing. Empty xs is valid after other checks.
+  Ignore output suffix beyond xs.len. NoValue follows scalar pade_eval's pole
+  and nonfinite-result rules; zero polynomials are accepted as coefficients.
+citations:
+  - source: "Repository spec/pade.yaml and src/pade.rs"
+    locator: "pade_eval formula, validation and Horner operation order"
+    read: direct
+validation:
+  - route: O
+    what: "Future independent mpmath 60-digit rational evaluations and operation-order float model; E12 bounds for each output, both precisions, generated error rows"
+    test: tests/pade_eval_many.rs
+  - route: X
+    what: "numpy 2.5.5 polyval numerator/denominator in float64 with coefficient order reversed; no call to crate"
+    test: tests/pade_eval_many.rs
+  - route: P
+    what: "Given finite nonpoles, when batched, then bits match separate scalar calls; test scalar_agreement. Given invalid late xs, when called, then no outputs change; test validation_before_output. Given a later pole, when called, then only successful prefix changes; test numerical_failure_prefix. Cover empty batches, short/excess output, zero/constant polynomials, both precisions; each test under one minute"
+    test: tests/pade_eval_many.rs
+types: [f32, f64]
