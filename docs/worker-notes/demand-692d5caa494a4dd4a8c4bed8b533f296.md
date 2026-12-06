@@ -8,3 +8,4 @@ Added fresh replay test first and ran it against an empty generated file; genera
 Found cached mpmath/numpy/scipy packages; Python ABI mismatch requires a Python 3.13 target venv. Initial fresh tests fail on the empty dataset as intended.
 Oracle packages now copied locally; repairing interpreter symlinks before generation. Spec and fixture checks pass; no stub/panic macro found in src. Coverage tool cannot run because llvm-tools is absent.
 Fresh cases pass in both precisions (0.06 seconds total). Gate exposed only new-harness lint issues; splitting dispatch and exercising common replay before the next gate. No numerical defect observed in sampled main-range cases.
+Fresh main-range replay passes for 27 functions; constants have no unused enum inputs. All new Rust/Python lints now pass. Auditing documentation and binding replay omissions for grade-B follow-ups; full gate restarted.
