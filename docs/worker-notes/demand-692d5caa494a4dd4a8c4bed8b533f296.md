@@ -7,3 +7,4 @@ Gate passed Rust default/no_std tests, documentation, lint checks and Go validat
 Gate stopped at Perl because the environment find wrapper truncated NUL-delimited paths. Rerunning the unchanged gate with a shell function invoking system find.
 The gate rerun again passes Rust and Go checks; waiting for the remaining binding checks with system find preserving filenames.
 System find resolved the gate interruption; C checks and Perl lint/format checks pass, and Perl tests are now running.
+Perl tests (4080), WebAssembly replay (3887 rows), and Python tests (146) pass. Gate is checking MATLAB and Excel bindings.
