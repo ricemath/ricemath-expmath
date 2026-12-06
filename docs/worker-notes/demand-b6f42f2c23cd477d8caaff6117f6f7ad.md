@@ -7,3 +7,4 @@ Read the 14 specs and filtered public exports; upstream documentation is unavail
 - 2026-12-06T20:51:26Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-b6f42f2c23cd477d8caaff6117f6f7ad.md.
 - 2026-12-06T20:52:27Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-b6f42f2c23cd477d8caaff6117f6f7ad.md.
 Wrote the complete independent D1–D7 table, including all 14 specs and base binding inventories. Next: validate structure and run the required gate; gate results will not change definitions.
+Document validation passed: 102 criteria in 137 lines, all 29 spec function names covered, with consecutive D1–D7 identifiers and source/check columns. Required gate is running; initial prerequisites, manifest/spec checks, formatting and Rust lint passed.
