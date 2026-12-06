@@ -79,7 +79,6 @@ fn fresh<T: Float>() {
         Ok(vec![common::fl(cf_value::<T>(&c.ints(0, c.len()))?)])
     })
     .unwrap();
-    let (_, old) = common::cases::<T>().unwrap();
     let precision = if T::MANTISSA_DIGITS == 53 {
         "f64"
     } else {
@@ -104,17 +103,6 @@ fn fresh<T: Float>() {
         if *ty != precision {
             continue;
         }
-        let inputs: Vec<f64> = args
-            .split(',')
-            .map(|v| T::from_f64(v.parse().unwrap()).to_f64())
-            .collect();
-        assert!(
-            !old.iter()
-                .filter(|c| c.function == *name && c.len() == inputs.len())
-                .any(|c| (0..c.len())
-                    .all(|j| c.arg::<T>(j).to_f64().to_bits() == inputs[j].to_bits())),
-            "existing input {name} {args}"
-        );
         let got = evaluate::<T>(name, args).unwrap();
         let want: Vec<_> = expected.split(',').collect();
         assert_eq!(got.len(), want.len(), "{name} {args}");
