@@ -12,3 +12,4 @@ Fresh main-range replay passes for 27 functions; constants have no unused enum i
 No grade C/D/F witness found, so ignored-test command selects zero tests and exits zero. Recording incomplete edge/binding verification as SKIPPED rather than asserting complete coverage.
 Expanded cf_terms fresh cases toward both exact-range ends; adding a signed dyadic round-trip sweep to challenge the stronger D4.1 bit-identity statement.
 - 2026-12-06T23:25:35Z launcher: no commit for 60 s; 726 s elapsed. Files changed so far: docs/worker-notes/demand-692d5caa494a4dd4a8c4bed8b533f296.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
+Documented F1 as grade D under the literal main-range exact-bit promise, with the distinct fact that tolerance-based values pass. Wrote all 102 statement entries and three grouped follow-ups; awaiting final gate.
