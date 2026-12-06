@@ -19,7 +19,6 @@ fn evaluate<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
             .map(|v| v.parse::<i64>().unwrap())
             .collect::<Vec<_>>()
     };
-    let pair = |(x, y): (u64, u64)| vec![Out::from(x), Out::from(y)];
     Ok(match name {
         "cf_terms" => {
             let mut t = vec![0; s(1)];
@@ -62,6 +61,16 @@ fn evaluate<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
             )?;
             vec![Out::from(x), Out::from(y)]
         }
+        _ => return evaluate_quadratic::<T>(name, raw),
+    })
+}
+fn evaluate_quadratic<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
+    let a: Vec<&str> = raw.split(',').collect();
+    let i = |n: usize| a[n].parse::<i64>().unwrap();
+    let u = |n: usize| a[n].parse::<u64>().unwrap();
+    let s = |n: usize| a[n].parse::<usize>().unwrap();
+    let pair = |(x, y): (u64, u64)| vec![Out::from(x), Out::from(y)];
+    Ok(match name {
         "sqrt_cf" => {
             let mut t = vec![0; s(1)];
             let (a, n) = sqrt_cf(u(0), &mut t);
