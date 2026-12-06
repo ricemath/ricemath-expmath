@@ -149,12 +149,9 @@ def main() -> None:
     opt = parser.parse_args()
     if opt.upstream_src:
         parser.error("PROVENANCE permits package calls, not upstream source reading")
-    rows = [ (f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
-         f"mpmath {mp.__version__}"
-        f" upstream numpy {np.__version__}"),
-        ("# precision 60 digits; exact integers; k from independent float model; "
-        "columns: type function input0..input6 oracle scale k upstream"),
-    ]
+    stamp = datetime.now(UTC).date()
+    rows = [(f"# generator: tools/sverif/fresh_points.py {stamp} mpmath {mp.__version__} "
+            f"upstream numpy {np.__version__}")]
     with mp.workdps(60):
         for t, precision in ((np.float64, "f64"), (np.float32, "f32")):
             old = existing(t)
@@ -163,14 +160,10 @@ def main() -> None:
                 encoded = [ str(v) if isinstance(v, int) else format(float(v), ".17g")
                     for v in values
                 ]
-                rows.append( "\t".join( [ precision, fn, *map(str, args), *["-"] * (7 - len(args)),
-                            ",".join(encoded),
-                            str(scale),
-                            str(k),
-                            "-" if upstream is None else ",".join(map(str, upstream)),
-                        ]
-                    )
-                )
+                suffix = "-" if upstream is None else ",".join(map(str, upstream))
+                fields = [precision, fn, *map(str, args), *["-"] * (7 - len(args)),
+                          ",".join(encoded), str(scale), str(k), suffix]
+                rows.append("\t".join(fields))
     (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text( "\n".join(rows) + "\n" )
 
 

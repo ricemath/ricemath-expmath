@@ -14,3 +14,4 @@ Expanded cf_terms fresh cases toward both exact-range ends; adding a signed dyad
 - 2026-12-06T23:25:35Z launcher: no commit for 60 s; 726 s elapsed. Files changed so far: docs/worker-notes/demand-692d5caa494a4dd4a8c4bed8b533f296.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
 Documented F1 as grade D under the literal main-range exact-bit promise, with the distinct fact that tolerance-based values pass. Wrote all 102 statement entries and three grouped follow-ups; awaiting final gate.
 Fresh TSV now has one column per input position. Normal run keeps all passing tests enabled; F1 is the sole ignored regression. Reducing audit-only boilerplate to meet the 400-line limit.
+Gate blocker traced to the launcher find shim injecting truncation text into NUL-separated filenames; rerunning unchanged gate with system utilities first on PATH. No protected file change is needed.
