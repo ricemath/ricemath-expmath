@@ -16,3 +16,4 @@ Default-feature and no_std tests passed. Cargo reported a cache-lock warning whi
 Documentation and microcontroller no_std builds passed. The gate is checking the Go port and remaining bindings; only the definition document and required notes are changed.
 The gate continues through Go static analysis and remaining binding stages. No failure has been reported; waiting for final gate status.
 Go static analysis reported zero issues. The gate is executing Go race tests and subsequent binding checks; the document is complete and unchanged.
+Go race tests and one-shot benchmarks passed; cross-target Go builds are running. No test or fixture changes were needed.
