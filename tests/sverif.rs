@@ -6,7 +6,6 @@ use ricemath_expmath::{
     lll_reduce, pade, pade_eval, pell, pslq, rational_within, sqrt_cf,
 };
 use ricemath_expmath::{lll as l, pade as p, quadratic as q, rational as r};
-// Each arm is an independent typed adapter; the macro keeps the table compact.
 macro_rules! dispatch {
     ($name:expr; $($($key:literal)|+ => $body:expr,)* _ => $fallback:expr,) => {
         match $name { $($($key)|+ => $body,)* _ => $fallback }
