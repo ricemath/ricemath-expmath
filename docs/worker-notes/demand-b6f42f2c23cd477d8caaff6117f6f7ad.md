@@ -10,3 +10,4 @@ Wrote the complete independent D1–D7 table, including all 14 specs and base bi
 Document validation passed: 102 criteria in 137 lines, all 29 spec function names covered, with consecutive D1–D7 identifiers and source/check columns. Required gate is running; initial prerequisites, manifest/spec checks, formatting and Rust lint passed.
 The required gate progressed through C, JavaScript, Python and shell lint and is now compiling/running the Rust test stage. No definitions were revised from gate observations.
 The Rust test compilation stage is still running without a reported failure. The document and its source/check mapping are complete; waiting for the gate before final handoff.
+Rust tests and all 31 core doctests passed. The gate has moved to report comparison and remaining build/binding stages; definitions remain unchanged.
