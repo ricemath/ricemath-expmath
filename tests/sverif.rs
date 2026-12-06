@@ -159,3 +159,18 @@ fn signed_zero_cf_contract() {
         0.0_f64.to_bits()
     );
 }
+
+#[test]
+fn dyadic_round_trips() {
+    for n in -2000_i64..=2000 {
+        let x = <f64 as Float>::from_i64(n) / 1024.0;
+        let mut terms = [0; 64];
+        let (count, done) = cf_terms(x, &mut terms).unwrap();
+        assert!(done);
+        assert_eq!(
+            cf_value::<f64>(&terms[..count]).unwrap().to_bits(),
+            x.to_bits(),
+            "numerator {n}"
+        );
+    }
+}
