@@ -1,0 +1,39 @@
+name: pade_eval_derivative
+module: pade
+status: proposed
+row: PROPOSED-PADE-EVAL-DERIVATIVE
+functions: [pade_eval_derivative]
+signatures: |
+  pub fn pade_eval_derivative<T: Float>(num: &[T], den: &[T], x: T) -> Result<(T, T), Error>
+summary: "Value and first derivative of a rational approximant from increasing-power coefficients"
+fixture: "proposed: generator-owned f32/f64 cases for pade_eval_derivative; not created by this row"
+formula: |
+  For each polynomial use simultaneous descending Horner: start v at the last
+  coefficient and d at zero; for each remaining coefficient first d = d*x + v,
+  then v = v*x + coefficient, using old v for the derivative update.
+  Separate each product and sum in T. Obtain (p,dp) and (q,dq).
+  Reject zero q. Compute value = p/q, then t = value*dq, u = dp-t,
+  derivative = u/q. Reject nonfinite intermediates and final values.
+  This avoids explicitly forming q squared. Return (value, derivative).
+range_note: |
+  Check nonempty finite num, nonempty finite den, then finite x, in that order
+  (InvalidInput num, den or x). Coefficients increase in power. NoValue for
+  zero denominator or any nonfinite Horner/quotient-rule intermediate/result,
+  even if exact algebraic cancellation could produce a finite answer.
+  No epsilon pole cutoff; removable singularities are still poles for this API.
+  Both f32/f64 compute in their own type; no allocation and no fused operation.
+citations:
+  - source: "Repository spec/pade.yaml and src/pade.rs; quotient rule derived algebraically"
+    locator: "pade_eval coefficient order and validation; derivative derivation has no external locator"
+    read: direct
+validation:
+  - route: O
+    what: "Future independent coefficient differentiation and mpmath 60-digit quotient-rule values; separate value/derivative scales and E12 model-derived bounds; both precisions"
+    test: tests/pade_eval_derivative.rs
+  - route: X
+    what: "numpy 2.5.5 polyval of independent differentiated arrays in float64, quotient rule using q squared on bounded cases; no crate calls"
+    test: tests/pade_eval_derivative.rs
+  - route: P
+    what: "Given finite nonpoles, when evaluated, then value matches scalar bits and q*derivative + value*dq agrees with dp; test quotient_identity. Given constant/zero numerator and constant denominator, when called, then derivative follows exact cases; test constant_cases. Given poles, nonfinite data or overflowing intermediates, when called, then documented errors occur; test error_boundaries. Each test under one minute"
+    test: tests/pade_eval_derivative.rs
+types: [f32, f64]
