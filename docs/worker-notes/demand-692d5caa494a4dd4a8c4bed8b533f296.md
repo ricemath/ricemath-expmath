@@ -10,3 +10,4 @@ Oracle packages now copied locally; repairing interpreter symlinks before genera
 Fresh cases pass in both precisions (0.06 seconds total). Gate exposed only new-harness lint issues; splitting dispatch and exercising common replay before the next gate. No numerical defect observed in sampled main-range cases.
 Fresh main-range replay passes for 27 functions; constants have no unused enum inputs. All new Rust/Python lints now pass. Auditing documentation and binding replay omissions for grade-B follow-ups; full gate restarted.
 No grade C/D/F witness found, so ignored-test command selects zero tests and exits zero. Recording incomplete edge/binding verification as SKIPPED rather than asserting complete coverage.
+Expanded cf_terms fresh cases toward both exact-range ends; adding a signed dyadic round-trip sweep to challenge the stronger D4.1 bit-identity statement.
