@@ -19,7 +19,6 @@ fn evaluate<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
             .map(|v| v.parse::<i64>().unwrap())
             .collect::<Vec<_>>()
     };
-    let floats = |start: usize| (start..a.len()).map(f).collect::<Vec<_>>();
     let pair = |(x, y): (u64, u64)| vec![Out::from(x), Out::from(y)];
     Ok(match name {
         "cf_terms" => {
@@ -97,6 +96,21 @@ fn evaluate<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
             ]
             .concat()
         }
+        _ => return evaluate_more::<T>(name, raw),
+    })
+}
+fn evaluate_more<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
+    let a: Vec<&str> = raw.split(',').collect();
+    let s = |n: usize| a[n].parse::<usize>().unwrap();
+    let f = |n: usize| T::from_f64(a[n].parse().unwrap());
+    let ints = |start: usize| {
+        a[start..]
+            .iter()
+            .map(|v| v.parse::<i64>().unwrap())
+            .collect::<Vec<_>>()
+    };
+    let floats = |start: usize| (start..a.len()).map(f).collect::<Vec<_>>();
+    Ok(match name {
         "pade" => {
             let (mut n, mut d, mut w) =
                 (vec![T::ZERO; s(0)], vec![T::ZERO; s(1)], vec![T::ZERO; 64]);
@@ -111,7 +125,7 @@ fn evaluate<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
                 "series_exp" => p::series_exp(&f, &mut out)?,
                 "series_log" => p::series_log(&f, &mut out)?,
                 _ => p::series_reciprocal(&f, &mut out)?,
-            };
+            }
             out.into_iter().map(common::fl).collect()
         }
         "pslq" | "find_poly" | "identify_linear" => {
@@ -126,7 +140,7 @@ fn evaluate<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
                 _ => {
                     identify_linear(f(0), &[f(1)], 1000, 1000, &mut rel)?;
                 }
-            };
+            }
             rel.into_iter().map(Out::from).collect()
         }
         "lll_reduce" => {
@@ -168,6 +182,10 @@ fn evaluate<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
 }
 
 fn fresh<T: Float>() {
+    common::replay::<T, _>("cf_value", |c| {
+        Ok(vec![common::fl(cf_value::<T>(&c.ints(0, c.len()))?)])
+    })
+    .unwrap();
     let (_, old) = common::cases::<T>().unwrap();
     let precision = if T::MANTISSA_DIGITS == 53 {
         "f64"
