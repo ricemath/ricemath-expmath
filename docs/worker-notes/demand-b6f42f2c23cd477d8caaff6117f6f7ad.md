@@ -19,3 +19,4 @@ Go static analysis reported zero issues. The gate is executing Go race tests and
 Go race tests and one-shot benchmarks passed; cross-target Go builds are running. No test or fixture changes were needed.
 Go cross builds and C header/export/smoke checks passed, including 155 C checks. Remaining C target and wasm/language binding gate stages continue.
 Correction: the gate exited 2 at the Perl syntax-check stage after the C documentation example passed; Perl could not open a script path (No such file or directory). GATE GREEN was not reached. No out-of-scope fix attempted.
+Final: completed docs/sverif/dod.md with 102 independently sourced criteria covering all 29 spec functions and present binding surfaces. Structural/coverage/diff checks passed; full gate remains blocked at the Perl script-open failure (exit 2). Only this document and launcher-required session notes changed.
