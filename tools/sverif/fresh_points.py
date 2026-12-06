@@ -144,8 +144,7 @@ def matrices(j: int, add: object) -> None:
 def main() -> None:
     """Write only generated audit data, with independently measured bounds."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument( "--upstream-src", type=Path, help="Reserved: source reading is prohibited"
-    )
+    parser.add_argument("--upstream-src", type=Path, help="Source reading is prohibited")
     opt = parser.parse_args()
     if opt.upstream_src:
         parser.error("PROVENANCE permits package calls, not upstream source reading")
