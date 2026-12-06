@@ -9,3 +9,4 @@ Found cached mpmath/numpy/scipy packages; Python ABI mismatch requires a Python 
 Oracle packages now copied locally; repairing interpreter symlinks before generation. Spec and fixture checks pass; no stub/panic macro found in src. Coverage tool cannot run because llvm-tools is absent.
 Fresh cases pass in both precisions (0.06 seconds total). Gate exposed only new-harness lint issues; splitting dispatch and exercising common replay before the next gate. No numerical defect observed in sampled main-range cases.
 Fresh main-range replay passes for 27 functions; constants have no unused enum inputs. All new Rust/Python lints now pass. Auditing documentation and binding replay omissions for grade-B follow-ups; full gate restarted.
+No grade C/D/F witness found, so ignored-test command selects zero tests and exits zero. Recording incomplete edge/binding verification as SKIPPED rather than asserting complete coverage.

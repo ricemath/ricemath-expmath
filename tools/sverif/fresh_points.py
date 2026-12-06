@@ -51,7 +51,8 @@ def cases(t: type) -> list:
         result.append((fn, args, values, scale, k, upstream))
 
     for j in (11, 19, 27):
-        x = float(t(j / 16))
+        x = float(t(j / 16) if j == 11 else
+                  t(2.0**-62 * 1.5) if j == 19 else np.nextafter(t(2.0**62), t(0)))
         n, done, terms = FM.cf_terms_exact(x, 64)
         assert FM.cf_terms_mp(x, 64) == (n, done, terms)
         add("cf_terms", [x, 64], [n, int(done), *terms])
@@ -60,6 +61,7 @@ def cases(t: type) -> list:
         add("convergents", terms, [*ps, *qs])
         value = GFIX.mp_exact(FM.cf_fraction(terms))
         add( "cf_value", terms, [value], [FM.cf_value_model(terms, t)], [ps[-1] / qs[-1]] )
+        x = float(t(j / 16))
         for signed in (x, -x):
             a = FM.best_rational_exact(signed, 23)
             assert a == FM.best_rational_brute(signed, 23)
