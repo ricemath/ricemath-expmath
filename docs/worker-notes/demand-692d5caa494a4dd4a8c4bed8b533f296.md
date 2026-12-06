@@ -24,3 +24,4 @@ Original-Node gate remains active; source scope and focused validations are sett
 - 2026-12-06T23:39:17Z launcher: no commit for 60 s; 1548 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-692d5caa494a4dd4a8c4bed8b533f296.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
 No further implementation or test changes are needed for the recorded finding; waiting for the unchanged gate with corrected tool selection and temporary output.
 All suites through Excel passed; final XLL Wine harness needs writable XDG_RUNTIME_DIR. Retrying with a private runtime directory, unchanged gate and protected files.
+Focused XLL probe still cannot create the Wine server directory despite private XDG_RUNTIME_DIR; checking executable selection before another full gate can claim success.
