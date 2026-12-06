@@ -12,3 +12,5 @@ MATLAB package test rejects TMPDIR inside the checkout. Rerunning gate with task
 Final gate rerun uses an external task-specific temporary directory to satisfy the MATLAB package contract; Rust and Go checks pass again.
 Final rerun has passed Perl lint and formatting; Perl replay tests are running before the remaining MATLAB and Excel checks.
 MATLAB package test now passes with the external task-specific TMPDIR; final replay and Excel/XLL checks remain.
+MATLAB tests and replay pass, as do all 20 Excel Node tests; XLL cross-build passed and XLL lint/harness validation is running.
+Gate reached final Wine harness after XLL build and lint passed, then Wine could not write its runtime socket directory. Testing a task-specific writable XDG_RUNTIME_DIR.
