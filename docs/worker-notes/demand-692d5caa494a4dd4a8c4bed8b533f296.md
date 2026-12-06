@@ -5,3 +5,4 @@ Reproduced all 14 reported diagnostics; replaced object callbacks with Callable 
 Pyright, Refurb and Ruff pass; regeneration produced identical TSV data. Active SVERIF tests pass and the ignored F1 witness fails as documented. Full gate is running.
 Gate passed Rust default/no_std tests, documentation, lint checks and Go validation; remaining language binding checks continue. No generated-data change was needed.
 Gate stopped at Perl because the environment find wrapper truncated NUL-delimited paths. Rerunning the unchanged gate with a shell function invoking system find.
+The gate rerun again passes Rust and Go checks; waiting for the remaining binding checks with system find preserving filenames.
