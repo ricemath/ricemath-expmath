@@ -22,3 +22,4 @@ System-find gate reached MATLAB packaging, which rejects checkout-local TMPDIR; 
 Private-temp gate passed MATLAB, then system Node lacked TypeScript. Final gate preserves original PATH and overrides only find; focused tests and all 102 report rows remain verified.
 Original-Node gate remains active; source scope and focused validations are settled, and the sole ignored regression still reproduces F1.
 - 2026-12-06T23:39:17Z launcher: no commit for 60 s; 1548 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-692d5caa494a4dd4a8c4bed8b533f296.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
+No further implementation or test changes are needed for the recorded finding; waiting for the unchanged gate with corrected tool selection and temporary output.
