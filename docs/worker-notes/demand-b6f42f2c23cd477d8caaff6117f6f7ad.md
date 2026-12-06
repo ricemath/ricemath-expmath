@@ -17,3 +17,5 @@ Documentation and microcontroller no_std builds passed. The gate is checking the
 The gate continues through Go static analysis and remaining binding stages. No failure has been reported; waiting for final gate status.
 Go static analysis reported zero issues. The gate is executing Go race tests and subsequent binding checks; the document is complete and unchanged.
 Go race tests and one-shot benchmarks passed; cross-target Go builds are running. No test or fixture changes were needed.
+Go cross builds and C header/export/smoke checks passed, including 155 C checks. Remaining C target and wasm/language binding gate stages continue.
+Correction: the gate exited 2 at the Perl syntax-check stage after the C documentation example passed; Perl could not open a script path (No such file or directory). GATE GREEN was not reached. No out-of-scope fix attempted.
