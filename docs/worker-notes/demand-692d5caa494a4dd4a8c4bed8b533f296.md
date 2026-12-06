@@ -2,3 +2,4 @@ Audit release 0.1 against docs/sverif/dod.md without changing implementation fil
 Generate independent fresh reference inputs and add Rust verification tests.
 Record statement evidence, findings, grades and actionable follow-ups.
 Run focused tests and the declared gate; record unavailable checks honestly.
+Read scope and all statement groups; inspecting independent oracle interfaces and local package availability before generating cases.
