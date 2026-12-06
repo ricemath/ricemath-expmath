@@ -8,3 +8,4 @@ Gate stopped at Perl because the environment find wrapper truncated NUL-delimite
 The gate rerun again passes Rust and Go checks; waiting for the remaining binding checks with system find preserving filenames.
 System find resolved the gate interruption; C checks and Perl lint/format checks pass, and Perl tests are now running.
 Perl tests (4080), WebAssembly replay (3887 rows), and Python tests (146) pass. Gate is checking MATLAB and Excel bindings.
+MATLAB package test rejects TMPDIR inside the checkout. Rerunning gate with task-specific external temporary directory and the same local cache; project files remain unchanged.
