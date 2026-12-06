@@ -24,7 +24,7 @@ TITLE: State the complete public documentation contracts
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F3. Ignored tests enabled: none. Allowed files: src/ documentation comments only, PLAN.md, tests/doc_examples.rs, tests/fn_docs.rs. State dimensionless units, numeric ranges and caller-type computation; correct stale exclusions, add Float/Error examples and remove the duplicate Hermite Usage paragraph without changing implementation.
+F3. Ignored tests enabled: none. Allowed files: src/ documentation comments only, PLAN.md, tests/doc_examples.rs, tests/fn_docs.rs. State dimensionless units, numeric ranges and caller-type computation; correct stale exclusions and the root-reexport claim, add Float/Error examples and remove the duplicate Hermite Usage paragraph without changing implementation.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given each public item, when docs and doctests run, then units/range/computation rule and a working example are present (tests/fn_docs.rs, tests/doc_examples.rs).
