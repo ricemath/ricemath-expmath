@@ -3,11 +3,12 @@
 import argparse
 import importlib
 import sys
+from collections.abc import Callable
 from datetime import UTC, datetime
 from fractions import Fraction
+from itertools import chain
 from pathlib import Path
 
-import mpmath as mp
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +22,7 @@ FM, GF, NF, KE, QC, PG, SE, GFIX = ( importlib.import_module(n) for n in ( "form
         "gen_fixtures",
     )
 )
+mp = GFIX.mpmath
 
 
 def existing(t: type) -> set:
@@ -29,7 +31,7 @@ def existing(t: type) -> set:
         for p in (ROOT / "tests/fixtures").glob("cases*.tsv")
         for line in p.read_text().splitlines()
         if not line.startswith(("#", "function"))
-        for v in [line.split("\t")]
+        for v in (line.split("\t"),)
         if v[2] != "-"
     }
 
@@ -95,20 +97,20 @@ def cases(t: type) -> list:
     return result
 
 
-def quadratic(j: int, add: object) -> None:
+def quadratic(j: int, add: Callable[..., None]) -> None:
     """Cross-check integer quadratic families."""
     n = j * j + 1
     root, period, terms = FM.sqrt_cf_exact(n, 64)
     assert FM.sqrt_cf_mp(n) == (root, period, terms)
     add("sqrt_cf", [n, 64], [root, period, *terms])
     add("pell", [n], list(FM.pell_exact(n)))
-    for fn, args in [ ("quadratic_cf", (0, 1, n, 64)), ("pell_negative", (n,)),
+    for fn, args in ( ("quadratic_cf", (0, 1, n, 64)), ("pell_negative", (n,)),
         ("pell_nth", (n, 2)),
-    ]:
+    ):
         error, values = QC.evaluate(fn, args)
         assert error == "-"
         add(fn, list(args), values)
-    for fn, args in [("pell_general", (n, -1, 8)), ("pell_general_next", (n, j, 1))]:
+    for fn, args in (("pell_general", (n, -1, 8)), ("pell_general_next", (n, j, 1))):
         error, values = PG.evaluate(fn, args)
         assert error == "-"
         add(fn, list(args), values)
@@ -116,10 +118,10 @@ def quadratic(j: int, add: object) -> None:
 
 def flat(rows: list) -> list:
     """Flatten integer matrix rows."""
-    return [v for row in rows for v in row]
+    return list(chain.from_iterable(rows))
 
 
-def matrices(j: int, add: object) -> None:
+def matrices(j: int, add: Callable[..., None]) -> None:
     """Cross-check matrix families."""
     basis = [[j, 1], [1, 4]]
     reduced, swaps, distance = FM.lll_run(basis, exact=True)
@@ -127,7 +129,7 @@ def matrices(j: int, add: object) -> None:
     FM.lll_check(basis, reduced)
     add("lll_reduce", [2, *flat(basis)], [swaps, *flat(reduced)])
     for fn in ("hermite_normal_form", "smith_normal_form"):
-        a = [row[:] for row in basis]
+        a = [row.copy() for row in basis]
         if fn == "hermite_normal_form":
             rank = NF.hnf_o(a, 2)
             values = [rank, *flat(a)]
