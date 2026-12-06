@@ -1,0 +1,136 @@
+"""Generate independent release audit cases; never call the crate or inspect upstream source."""
+
+import argparse
+import importlib
+import sys
+from datetime import date
+from fractions import Fraction
+from pathlib import Path
+
+import mpmath as mp
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/oracle"))
+FM, GF, NF, KE, QC, PG, SE, GFIX = (importlib.import_module(n) for n in (
+    "formulas", "gen_farey", "gen_normal_forms", "gen_kernel", "gen_quadratic_cf",
+    "gen_pell_general", "gen_series", "gen_fixtures",
+))
+
+
+def existing(t: type) -> set:
+    """Collect full input tuples rounded to the tested precision."""
+    return {(v[0], tuple(float(t(float(a))) for a in v[2].split(',')))
+            for p in (ROOT / "tests/fixtures").glob("cases*.tsv")
+            for line in p.read_text().splitlines() if not line.startswith(('#', 'function'))
+            for v in [line.split('\t')] if v[2] != '-'}
+
+
+def cases(t: type) -> list:
+    """Draw signed dyadics, integer families and near-boundary inputs independently."""
+    result = []
+
+    def add(fn: str, args: list, values: list, model: list | None = None,
+            upstream: list | None = None) -> None:
+        scale = max(map(lambda v: abs(float(v)), values)) if model is not None else 0
+        k = 16
+        if model is not None and scale:
+            err = max(float(abs(mp.mpf(float(m)) - o)) for m, o in zip(model, values, strict=True))
+            while k < 4 * err / (float(np.finfo(t).eps) * scale):
+                k *= 2
+        result.append((fn, args, values, scale, k, upstream))
+
+    for j in (11, 19, 27):
+        x = float(t(j / 16))
+        n, done, terms = FM.cf_terms_exact(x, 64)
+        assert FM.cf_terms_mp(x, 64) == (n, done, terms)
+        add('cf_terms', [x, 64], [n, int(done), *terms])
+        terms = [j, 3, 7, 2]
+        ps, qs = FM.convergents_exact(terms)
+        add('convergents', terms, [*ps, *qs])
+        value = GFIX.mp_exact(FM.cf_fraction(terms))
+        add('cf_value', terms, [value], [FM.cf_value_model(terms, t)], [ps[-1] / qs[-1]])
+        for x in (x, -x):
+            a = FM.best_rational_exact(x, 23)
+            assert a == FM.best_rational_brute(x, 23)
+            add('best_rational', [x, 23], list(a))
+        a = FM.rational_within_exact(x, 1 / 128)
+        assert a == FM.rational_within_brute(x, 1 / 128)
+        add('rational_within', [x, 1 / 128], list(a))
+        a = GF.neighbors_exact(j, 31, 47)
+        assert a == GF.neighbors_brute(j, 31, 47)
+        add('farey_neighbors', [j, 31, 47], [*a[0], *a[1]])
+        a = GF.between_exact(j, 31, j + 1, 31)
+        assert a == GF.between_brute(j, 31, j + 1, 31)
+        add('simplest_between', [j, 31, j + 1, 31], list(a))
+        n = j * j + 1
+        root, period, terms = FM.sqrt_cf_exact(n, 64)
+        assert FM.sqrt_cf_mp(n) == (root, period, terms)
+        add('sqrt_cf', [n, 64], [root, period, *terms])
+        add('pell', [n], list(FM.pell_exact(n)))
+        for fn, args in [('quadratic_cf', (0, 1, n, 64)), ('pell_negative', (n,)),
+                         ('pell_nth', (n, 2))]:
+            error, values = QC.evaluate(fn, args)
+            assert error == '-'
+            add(fn, list(args), values)
+        for fn, args in [('pell_general', (n, -1, 8)), ('pell_general_next', (n, j, 1))]:
+            error, values = PG.evaluate(fn, args)
+            assert error == '-'
+            add(fn, list(args), values)
+        c = [float(t(v)) for v in (1, j / 16, 1 / 8, -1 / 32, 1 / 64)]
+        o, d = FM.pade_mp(c, 2, 2)
+        m, md = FM.pade_model(c, 2, 2, t)
+        a, b = FM.pade_scipy(c, 2, 2)
+        add('pade', [3, 3, *c], [*o, *d], [*m, *md], [*a, *b])
+        args = [1, j / 16, 1, -1 / 8, 3 / 16]
+        v = Fraction(1 + Fraction(j, 16) * Fraction(3, 16), 1 - Fraction(1, 8) * Fraction(3, 16))
+        add('pade_eval', args, [GFIX.mp_exact(v)], [FM.pade_eval_model(args[:2], args[2:4], args[4], t)], [float(v)])
+        for kind in ('reciprocal', 'exp', 'log'):
+            f = [j / 16, 1 / 8, -1 / 16, 1 / 32]
+            add('series_' + kind, f, SE.oracle(f, kind), SE.model(f, kind, t))
+        add('pslq', [j, 32], [32, -j])
+        add('find_poly', [j / 32], [-j, 32])
+        add('identify_linear', [j / 16, 2], [32, -j])
+        basis = [[j, 1], [1, 4]]
+        reduced, swaps, distance = FM.lll_run(basis, exact=True)
+        assert distance > 1e-9
+        FM.lll_check(basis, reduced)
+        add('lll_reduce', [2, *sum(basis, [])], [swaps, *sum(reduced, [])])
+        for fn in ('hermite_normal_form', 'smith_normal_form'):
+            a = [row[:] for row in basis]
+            if fn == 'hermite_normal_form':
+                rank = NF.hnf_o(a, 2)
+                values = [rank, *sum(a, [])]
+            else:
+                rank, diag = NF.smith_o(a, 2)
+                assert (rank, diag) == NF.smith_x(basis, 2)
+                values = [rank, *diag]
+            add(fn, [2, *sum(basis, [])], values)
+        add('integer_kernel', [2, *sum(basis, [])], KE.oracle(basis, [], solve=False))
+        rhs = [sum(row) for row in basis]
+        add('solve_integer', [2, *sum(basis, []), *rhs], KE.oracle(basis, rhs, solve=True))
+    return result
+
+
+def main() -> None:
+    """Write only generated audit data, with independently measured bounds."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--upstream-src', type=Path, help='Reserved: source reading is prohibited')
+    opt = parser.parse_args()
+    if opt.upstream_src:
+        parser.error('PROVENANCE permits package calls, not upstream source reading')
+    rows = [f'# generator: tools/sverif/fresh_points.py {date.today()} mpmath {mp.__version__} upstream numpy {np.__version__}',
+            '# precision 60 digits; exact integers; k from independent float model; columns: type function args oracle scale k upstream']
+    with mp.workdps(60):
+        for t, precision in ((np.float64, 'f64'), (np.float32, 'f32')):
+            old = existing(t)
+            for fn, args, values, scale, k, upstream in cases(t):
+                assert (fn, tuple(float(t(v)) for v in args)) not in old, (fn, args)
+                encoded = [str(v) if isinstance(v, int) else format(float(v), '.17g') for v in values]
+                rows.append('\t'.join([precision, fn, ','.join(map(str, args)), ','.join(encoded),
+                                       str(scale), str(k), '-' if upstream is None else ','.join(map(str, upstream))]))
+    (ROOT / 'tests/sverif/generated/fresh_points.tsv').write_text('\n'.join(rows) + '\n')
+
+
+if __name__ == '__main__':
+    main()
