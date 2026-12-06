@@ -4,3 +4,4 @@ Record statement evidence, findings, grades and actionable follow-ups.
 Run focused tests and the declared gate; record unavailable checks honestly.
 Read scope and all statement groups; inspecting independent oracle interfaces and local package availability before generating cases.
 System oracle packages absent; created target-only venv and attempted offline cache installation. C replay covers the original 15 functions; checking extension tests separately.
+Added fresh replay test first and ran it against an empty generated file; generator work will supply independent expected values. Offline installation is blocked by a read-only shared cache; no network used.
