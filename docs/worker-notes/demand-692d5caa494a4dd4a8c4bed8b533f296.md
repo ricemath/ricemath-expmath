@@ -16,3 +16,4 @@ Documented F1 as grade D under the literal main-range exact-bit promise, with th
 Fresh TSV now has one column per input position. Normal run keeps all passing tests enabled; F1 is the sole ignored regression. Reducing audit-only boilerplate to meet the 400-line limit.
 Gate blocker traced to the launcher find shim injecting truncation text into NUL-separated filenames; rerunning unchanged gate with system utilities first on PATH. No protected file change is needed.
 System-find gate rerun continues; all protected paths remain unchanged. Final audit independently computes the round-trip witness input through standard decimal parsing, avoiding crate-derived expected values.
+- 2026-12-06T23:31:41Z launcher: no commit for 60 s; 1093 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-692d5caa494a4dd4a8c4bed8b533f296.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
