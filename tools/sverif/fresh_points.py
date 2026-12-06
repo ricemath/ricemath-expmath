@@ -163,7 +163,7 @@ def main() -> None:
                 encoded = [ str(v) if isinstance(v, int) else format(float(v), ".17g")
                     for v in values
                 ]
-                rows.append( "\t".join( [ precision, fn, ",".join(map(str, args)),
+                rows.append( "\t".join( [ precision, fn, *map(str, args), *["-"] * (7 - len(args)),
                             ",".join(encoded),
                             str(scale),
                             str(k),
