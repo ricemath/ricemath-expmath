@@ -26,3 +26,4 @@ No further implementation or test changes are needed for the recorded finding; w
 All suites through Excel passed; final XLL Wine harness needs writable XDG_RUNTIME_DIR. Retrying with a private runtime directory, unchanged gate and protected files.
 Focused XLL probe still cannot create the Wine server directory despite private XDG_RUNTIME_DIR; checking executable selection before another full gate can claim success.
 - 2026-12-06T23:41:49Z launcher: no commit for 60 s; 1701 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-692d5caa494a4dd4a8c4bed8b533f296.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
+Audit artifacts complete: grade D, 102 statements, 168 fresh cases, three follow-ups, one reproducible ignored failure. Gate is blocked only at Wine startup by a read-only runtime location; no GATE GREEN claim.
