@@ -26,9 +26,10 @@ func newRelationState[T Float](x []T) (relationState[T], error) {
 	}
 	for i := 0; i < state.n; i++ {
 		for j := 0; j < state.n-1; j++ {
-			if i == j {
+			switch {
+			case i == j:
 				state.h[i][j] = s[j+1] / s[j]
-			} else if i > j {
+			case i > j:
 				state.h[i][j] = -(T(state.y[i]*state.y[j]) / T(s[j]*s[j+1]))
 			}
 		}
