@@ -141,7 +141,6 @@ fn fresh_f32() {
 }
 #[test]
 fn signed_zero_cf_contract() {
-    // Given negative zero, when expanded and reconstructed, then its sign is lost by integer terms.
     let mut t = [0; 4];
     let (n, done) = cf_terms(-0.0_f64, &mut t).unwrap();
     assert!(done);
