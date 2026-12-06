@@ -3,3 +3,4 @@ Generate independent fresh reference inputs and add Rust verification tests.
 Record statement evidence, findings, grades and actionable follow-ups.
 Run focused tests and the declared gate; record unavailable checks honestly.
 Read scope and all statement groups; inspecting independent oracle interfaces and local package availability before generating cases.
+System oracle packages absent; created target-only venv and attempted offline cache installation. C replay covers the original 15 functions; checking extension tests separately.
