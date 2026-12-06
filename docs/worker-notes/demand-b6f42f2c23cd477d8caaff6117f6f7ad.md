@@ -6,3 +6,4 @@ Validate the document and run the required gate with local temporary and cache d
 Read the 14 specs and filtered public exports; upstream documentation is unavailable under the no-network rule. Next: capture binding signatures and write independent criteria.
 - 2026-12-06T20:51:26Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-b6f42f2c23cd477d8caaff6117f6f7ad.md.
 - 2026-12-06T20:52:27Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-b6f42f2c23cd477d8caaff6117f6f7ad.md.
+Wrote the complete independent D1–D7 table, including all 14 specs and base binding inventories. Next: validate structure and run the required gate; gate results will not change definitions.
