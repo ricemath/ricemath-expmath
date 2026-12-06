@@ -37,7 +37,6 @@ def existing(t: type) -> set:
 def cases(t: type) -> list:
     """Draw signed dyadics, integer families and near-boundary inputs independently."""
     result = []
-
     def add( fn: str, args: list, values: list, model: list | None = None,
         upstream: list | None = None,
     ) -> None:
@@ -49,7 +48,6 @@ def cases(t: type) -> list:
             while k < 4 * err / (float(np.finfo(t).eps) * scale):
                 k *= 2
         result.append((fn, args, values, scale, k, upstream))
-
     for j in (11, 19, 27):
         x = float(t(j / 16) if j == 11 else
                   t(2.0**-62 * 1.5) if j == 19 else np.nextafter(t(2.0**62), t(0)))
@@ -155,7 +153,7 @@ def main() -> None:
          f"mpmath {mp.__version__}"
         f" upstream numpy {np.__version__}"),
         ("# precision 60 digits; exact integers; k from independent float model; "
-        "columns: type function args oracle scale k upstream"),
+        "columns: type function input0..input6 oracle scale k upstream"),
     ]
     with mp.workdps(60):
         for t, precision in ((np.float64, "f64"), (np.float32, "f32")):

@@ -6,7 +6,6 @@ use ricemath_expmath::{
     lll_reduce, pade, pade_eval, pell, pslq, rational_within, sqrt_cf,
 };
 use ricemath_expmath::{lll as l, pade as p, quadratic as q, rational as r};
-
 // Each arm is an independent typed adapter; the macro keeps the table compact.
 macro_rules! dispatch {
     ($name:expr; $($($key:literal)|+ => $body:expr,)* _ => $fallback:expr,) => {
@@ -75,7 +74,6 @@ fn evaluate_more<T: Float>(name: &str, raw: &str) -> Result<Vec<Out>, Error> {
         _ => panic!("unknown function {name}"),
     ))
 }
-
 fn fresh<T: Float>() {
     common::replay::<T, _>("cf_value", |c| {
         Ok(vec![common::fl(cf_value::<T>(&c.ints(0, c.len()))?)])
@@ -93,9 +91,16 @@ fn fresh<T: Float>() {
         .filter(|r| !r.starts_with('#'))
     {
         let fields: Vec<_> = row.split('\t').collect();
-        let [ty, name, args, expected, scale, k, x] = fields.as_slice() else {
+        let [ty, name, a, b, c, d, e, f, g, expected, scale, k, x] = fields.as_slice() else {
             panic!("bad row")
         };
+        let raw = [a, b, c, d, e, f, g]
+            .into_iter()
+            .filter(|v| **v != "-")
+            .copied()
+            .collect::<Vec<_>>()
+            .join(",");
+        let args = raw.as_str();
         if *ty != precision {
             continue;
         }
@@ -147,7 +152,6 @@ fn fresh_f64() {
 fn fresh_f32() {
     fresh::<f32>();
 }
-
 #[test]
 fn signed_zero_cf_contract() {
     // Given negative zero, when expanded and reconstructed, then its sign is lost by integer terms.
@@ -159,7 +163,6 @@ fn signed_zero_cf_contract() {
         0.0_f64.to_bits()
     );
 }
-
 #[test]
 #[ignore = "SVERIF F1: complete CF round trip loses two f64 ULPs in the main range"]
 fn dyadic_round_trips() {
