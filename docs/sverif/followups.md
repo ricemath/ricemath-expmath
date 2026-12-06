@@ -13,7 +13,7 @@ TITLE: Complete the independent numerical and binding audit routes
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F2, F4. Ignored tests enabled: none. Allowed files: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/, capi/tests/, go/*_test.go, go/cgo/*_test.go, python/tests/, wasm/tests/. Limits: tests only. Keep each test under one minute, use no whole-board reads and make no Petri change. Retain provenance restrictions; report unavailable routes explicitly. Cover the fourteen C extensions named in F4, their InvalidInput/NoValue details, both declared precisions, and fresh main/edge points.
+F2, F4. Ignored tests enabled: none. Allowed files: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/, capi/tests/, go/*_test.go, go/cgo/*_test.go, python/tests/, wasm/tests/. Limits: tests only. Keep each test under one minute, use no whole-board reads and make no Petri change. Gate execution also needs an environment in which Wine can create its runtime socket directory; no service or system-path edit is authorized by this tests-only row. Retain provenance restrictions; report unavailable routes explicitly. Cover the fourteen C extensions named in F4, their InvalidInput/NoValue details, both declared precisions, and fresh main/edge points.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given all 29 functions, when independent O/X/P cases and range-end matrices run, then each available route is asserted and missing routes are named (tests/sverif.rs).
