@@ -1,0 +1,43 @@
+name: rational_in_interval
+module: rational
+status: proposed
+row: PROPOSED-RATIONAL-IN-INTERVAL
+functions: [rational_in_interval]
+signatures: |
+  pub fn rational_in_interval(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32), Error>
+summary: "Reduced fraction of minimum positive denominator in an exact closed interval; ties use the smallest numerator"
+fixture: "proposed: generator-owned cases for rational_in_interval; not created by this row"
+formula: |
+  Reduce endpoints by gcd; compare their values with i128 cross products.
+  If equal, return the reduced endpoint. Otherwise take the smallest denominator
+  among both reduced endpoints and the strict-interior minimum. Compute that
+  minimum by simplest_between's reciprocal descent in i128 before narrowing;
+  discard denominators larger than the smaller endpoint denominator. A strict
+  candidate can exceed u32 even when a closed endpoint is a valid answer, so
+  do not propagate the public strict helper's output-conversion failure.
+  For that denominator q choose p = ceil(q*p1/q1), using exact signed division.
+  This enforces the smallest-numerator tie rule independently of the strict
+  helper's nearest-zero integer rule. Endpoint/interior candidates exhaust the
+  possibilities. Never convert to floating point; use checked i128 arithmetic.
+range_note: |
+  Check q1 in 1..=2^31, q2 in 1..=2^31, |p1| <= 2^31, |p2| <= 2^31,
+  then p1/q1 <= p2/q2, in that order (InvalidInput named for the failed field,
+  or endpoints for ordering). Unreduced and equal endpoints are accepted.
+  Return positive u32 denominator and i64 numerator; NoValue on checked overflow.
+  Pure scalar return; no workspace or allocation. This differs from the existing
+  strict simplest_between and from rational_within's midpoint tie rule.
+citations:
+  - source: "Repository spec/farey.yaml and spec/rational.yaml"
+    locator: "signatures, formula and range_note"
+    read: direct
+validation:
+  - route: O
+    what: "Future exact Python Fraction candidate construction independent of Rust, with signed/reduced/unreduced/equal endpoints and validation-boundary rows"
+    test: tests/rational_in_interval.rs
+  - route: X
+    what: "Independent exhaustive small-denominator search using ceil(q*lo) and floor(q*hi), stop at first nonempty integer interval and choose its smallest numerator"
+    test: tests/rational_in_interval.rs
+  - route: P
+    what: "Given closed rational bounds, when called, then output is contained, reduced and denominator-minimal; test closed_interval_minimality. Given tied numerators or an included optimal endpoint, when called, then the tie/endpoint rule holds; test endpoints_and_ties. Given invalid fields, when called, then first-field errors follow order; test validation_order. Each test under one minute"
+    test: tests/rational_in_interval.rs
+types: [i64, u32]
