@@ -12,11 +12,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/oracle"))
-FM, GF, NF, KE, QC, PG, SE, GFIX = (
-    importlib.import_module(n)
-    for n in (
-        "formulas",
-        "gen_farey",
+FM, GF, NF, KE, QC, PG, SE, GFIX = ( importlib.import_module(n) for n in ( "formulas", "gen_farey",
         "gen_normal_forms",
         "gen_kernel",
         "gen_quadratic_cf",
@@ -29,8 +25,7 @@ FM, GF, NF, KE, QC, PG, SE, GFIX = (
 
 def existing(t: type) -> set:
     """Collect full input tuples rounded to the tested precision."""
-    return {
-        (v[0], tuple(float(t(float(a))) for a in v[2].split(",")))
+    return { (v[0], tuple(float(t(float(a))) for a in v[2].split(",")))
         for p in (ROOT / "tests/fixtures").glob("cases*.tsv")
         for line in p.read_text().splitlines()
         if not line.startswith(("#", "function"))
@@ -43,19 +38,13 @@ def cases(t: type) -> list:
     """Draw signed dyadics, integer families and near-boundary inputs independently."""
     result = []
 
-    def add(
-        fn: str,
-        args: list,
-        values: list,
-        model: list | None = None,
+    def add( fn: str, args: list, values: list, model: list | None = None,
         upstream: list | None = None,
     ) -> None:
         scale = max(abs(float(v)) for v in values) if model is not None else 0
         k = 16
         if model is not None and scale:
-            err = max(
-                float(abs(mp.mpf(float(m)) - o))
-                for m, o in zip(model, values, strict=True)
+            err = max( float(abs(mp.mpf(float(m)) - o)) for m, o in zip(model, values, strict=True)
             )
             while k < 4 * err / (float(np.finfo(t).eps) * scale):
                 k *= 2
@@ -70,9 +59,7 @@ def cases(t: type) -> list:
         ps, qs = FM.convergents_exact(terms)
         add("convergents", terms, [*ps, *qs])
         value = GFIX.mp_exact(FM.cf_fraction(terms))
-        add(
-            "cf_value", terms, [value], [FM.cf_value_model(terms, t)], [ps[-1] / qs[-1]]
-        )
+        add( "cf_value", terms, [value], [FM.cf_value_model(terms, t)], [ps[-1] / qs[-1]] )
         for signed in (x, -x):
             a = FM.best_rational_exact(signed, 23)
             assert a == FM.best_rational_brute(signed, 23)
@@ -93,13 +80,8 @@ def cases(t: type) -> list:
         a, b = FM.pade_scipy(c, 2, 2)
         add("pade", [3, 3, *c], [*o, *d], [*m, *md], [*a, *b])
         args = [1, j / 16, 1, -1 / 8, 3 / 16]
-        v = Fraction(
-            1 + Fraction(j, 16) * Fraction(3, 16), 1 - Fraction(1, 8) * Fraction(3, 16)
-        )
-        add(
-            "pade_eval",
-            args,
-            [GFIX.mp_exact(v)],
+        v = Fraction( 1 + Fraction(j, 16) * Fraction(3, 16), 1 - Fraction(1, 8) * Fraction(3, 16) )
+        add( "pade_eval", args, [GFIX.mp_exact(v)],
             [FM.pade_eval_model(args[:2], args[2:4], args[4], t)],
             [float(v)],
         )
@@ -120,9 +102,7 @@ def quadratic(j: int, add: object) -> None:
     assert FM.sqrt_cf_mp(n) == (root, period, terms)
     add("sqrt_cf", [n, 64], [root, period, *terms])
     add("pell", [n], list(FM.pell_exact(n)))
-    for fn, args in [
-        ("quadratic_cf", (0, 1, n, 64)),
-        ("pell_negative", (n,)),
+    for fn, args in [ ("quadratic_cf", (0, 1, n, 64)), ("pell_negative", (n,)),
         ("pell_nth", (n, 2)),
     ]:
         error, values = QC.evaluate(fn, args)
@@ -164,14 +144,12 @@ def matrices(j: int, add: object) -> None:
 def main() -> None:
     """Write only generated audit data, with independently measured bounds."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--upstream-src", type=Path, help="Reserved: source reading is prohibited"
+    parser.add_argument( "--upstream-src", type=Path, help="Reserved: source reading is prohibited"
     )
     opt = parser.parse_args()
     if opt.upstream_src:
         parser.error("PROVENANCE permits package calls, not upstream source reading")
-    rows = [
-        (f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
+    rows = [ (f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
          f"mpmath {mp.__version__}"
         f" upstream numpy {np.__version__}"),
         ("# precision 60 digits; exact integers; k from independent float model; "
@@ -182,16 +160,10 @@ def main() -> None:
             old = existing(t)
             for fn, args, values, scale, k, upstream in cases(t):
                 assert (fn, tuple(float(t(v)) for v in args)) not in old, (fn, args)
-                encoded = [
-                    str(v) if isinstance(v, int) else format(float(v), ".17g")
+                encoded = [ str(v) if isinstance(v, int) else format(float(v), ".17g")
                     for v in values
                 ]
-                rows.append(
-                    "\t".join(
-                        [
-                            precision,
-                            fn,
-                            ",".join(map(str, args)),
+                rows.append( "\t".join( [ precision, fn, ",".join(map(str, args)),
                             ",".join(encoded),
                             str(scale),
                             str(k),
@@ -199,9 +171,7 @@ def main() -> None:
                         ]
                     )
                 )
-    (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(
-        "\n".join(rows) + "\n"
-    )
+    (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text( "\n".join(rows) + "\n" )
 
 
 if __name__ == "__main__":
