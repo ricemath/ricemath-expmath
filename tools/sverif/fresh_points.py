@@ -145,8 +145,7 @@ def main() -> None:
     """Write only generated audit data, with independently measured bounds."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-src", type=Path, help="Source reading is prohibited")
-    opt = parser.parse_args()
-    if opt.upstream_src:
+    if parser.parse_args().upstream_src:
         parser.error("PROVENANCE permits package calls, not upstream source reading")
     stamp = datetime.now(UTC).date()
     rows = [(f"# generator: tools/sverif/fresh_points.py {stamp} mpmath {mp.__version__} "
