@@ -9,11 +9,12 @@ summary: "Reduced fraction of minimum positive denominator in an exact closed in
 fixture: "proposed: generator-owned cases for rational_in_interval; not created by this row"
 formula: |
   Reduce endpoints by gcd; compare their values with i128 cross products.
-  If equal, return the reduced endpoint. Otherwise compare both reduced endpoints
-  with the strict-interior candidate from simplest_between, selecting smallest
-  denominator then smallest numerator. Within the strict interior, use the
-  smallest numerator at that denominator. This exhausts endpoint and interior
-  possibilities without converting to floating point; use checked i128 arithmetic.
+  If equal, return the reduced endpoint. Otherwise take the smallest denominator
+  among both reduced endpoints and the strict-interior simplest_between result.
+  For that denominator q choose p = ceil(q*p1/q1), using exact signed division.
+  This enforces the smallest-numerator tie rule independently of the strict
+  helper's nearest-zero integer rule. Endpoint/interior candidates exhaust the
+  possibilities. Never convert to floating point; use checked i128 arithmetic.
 range_note: |
   Check q1 in 1..=2^31, q2 in 1..=2^31, |p1| <= 2^31, |p2| <= 2^31,
   then p1/q1 <= p2/q2, in that order (InvalidInput named for the failed field,

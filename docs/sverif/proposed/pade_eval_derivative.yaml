@@ -23,9 +23,12 @@ range_note: |
   No epsilon pole cutoff; removable singularities are still poles for this API.
   Both f32/f64 compute in their own type; no allocation and no fused operation.
 citations:
-  - source: "Repository spec/pade.yaml and src/pade.rs; quotient rule derived algebraically"
-    locator: "pade_eval coefficient order and validation; derivative derivation has no external locator"
+  - source: "Repository spec/pade.yaml and src/pade.rs"
+    locator: "pade_eval coefficient order and validation"
     read: direct
+  - source: "Quotient rule and simultaneous Horner derived algebraically; no external source text read"
+    locator: missing
+    read: none
 validation:
   - route: O
     what: "Future independent coefficient differentiation and mpmath 60-digit quotient-rule values; separate value/derivative scales and E12 model-derived bounds; both precisions"
