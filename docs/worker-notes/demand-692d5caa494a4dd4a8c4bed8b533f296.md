@@ -11,3 +11,4 @@ Perl tests (4080), WebAssembly replay (3887 rows), and Python tests (146) pass. 
 MATLAB package test rejects TMPDIR inside the checkout. Rerunning gate with task-specific external temporary directory and the same local cache; project files remain unchanged.
 Final gate rerun uses an external task-specific temporary directory to satisfy the MATLAB package contract; Rust and Go checks pass again.
 Final rerun has passed Perl lint and formatting; Perl replay tests are running before the remaining MATLAB and Excel checks.
+MATLAB package test now passes with the external task-specific TMPDIR; final replay and Excel/XLL checks remain.
