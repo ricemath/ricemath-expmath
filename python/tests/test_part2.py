@@ -3,14 +3,13 @@
 import ctypes as ct
 import os
 import struct
+from importlib import import_module
 from pathlib import Path
 from typing import cast
 from unittest.mock import patch
 
 import pyrmexpmath as rm
 import pytest
-from pyrmexpmath._functions import PART2
-from pyrmexpmath._native import LIB, Detail
 from test_part1 import decode
 
 
@@ -62,7 +61,7 @@ def flatten(value: object) -> list:
 def test_core_bits(row: list[str]) -> None:
     """Given two valid inputs, both precision names return exact Rust core bits."""
     _, precision, number, _, raw, expected, *_ = row
-    name = list(PART2)[int(number) - 14]
+    name = list(import_module("pyrmexpmath._functions").PART2)[int(number) - 14]
     args = prepare(name, raw)
     result = getattr(rm, name + ("_f32" if precision == "f32" else ""))(*args)
     values = [] if result is None else flatten(result)
@@ -98,6 +97,9 @@ def test_core_bits(row: list[str]) -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_error_detail(name: str, args: tuple, suffix: str) -> None:
     """Given invalid input, preserve class, status, name, reason and C position."""
+    # The ctypes layer loads here, so test_replay can import flatten from an installed wheel.
+    native = import_module("pyrmexpmath._native")
+    LIB, Detail = native.LIB, native.Detail
     native_name = "rm_expmath_" + name + (suffix if name != "pell" else "")
     function, calls = getattr(LIB, native_name), []
 
