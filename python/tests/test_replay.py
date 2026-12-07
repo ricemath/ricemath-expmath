@@ -9,7 +9,7 @@ from operator import itemgetter
 from pathlib import Path
 
 import pytest
-import ricemath_expmath as rm
+import pyrmexpmath as rm
 from test_part2 import flatten
 
 

@@ -7,11 +7,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-HEADER = (ROOT / "capi/include/ricemath_expmath.h").read_text()
+# An installed wheel carries the library and its header in _lib/ next to this file.
+PACKAGED = Path(__file__).resolve().parent / "_lib"
+_PACKAGED_HEADER = PACKAGED / "ricemath_expmath.h"
+HEADER = (
+    _PACKAGED_HEADER
+    if _PACKAGED_HEADER.is_file()
+    else ROOT / "capi/include/ricemath_expmath.h"
+).read_text()
 
 
 class LibraryNotFoundError(OSError):
-    """The requested library or the repository release library could not be loaded."""
+    """The override, packaged or repository release library could not be loaded."""
 
 
 class Detail(ct.Structure):
@@ -47,15 +54,29 @@ def argument(declaration: str) -> tuple[str, type, bool]:
 
 
 def load() -> ct.CDLL:
-    """Load the override or release build; report both paths on failure."""
-    extension = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    fallback = ROOT / "target/release" / f"libricemath_expmath_capi.{extension}"
-    explicit = os.environ.get("RICEMATH_EXPMATH_LIB", str(fallback))
-    try:
-        library = ct.CDLL(explicit)
-    except OSError as error:
-        message = f"RICEMATH_EXPMATH_LIB={explicit}; repository library={fallback}"
-        raise LibraryNotFoundError(message) from error
+    """Load the override, else the packaged, else the release build; name all three on failure."""
+    name = {
+        "darwin": "libricemath_expmath_capi.dylib",
+        "win32": "ricemath_expmath_capi.dll",
+    }.get(sys.platform, "libricemath_expmath_capi.so")
+    packaged = PACKAGED / name
+    fallback = ROOT / "target/release" / name
+    explicit = os.environ.get("RICEMATH_EXPMATH_LIB")
+    # An explicit override is used alone, so a wrong override never loads another library.
+    candidates = [explicit] if explicit else [str(packaged), str(fallback)]
+    library, failure = None, None
+    for candidate in candidates:
+        try:
+            library = ct.CDLL(candidate)
+            break
+        except OSError as error:
+            failure = error
+    if library is None:
+        message = (
+            f"RICEMATH_EXPMATH_LIB={explicit or '(unset)'}; packaged library={packaged}; "
+            f"repository library={fallback}"
+        )
+        raise LibraryNotFoundError(message) from failure
     for result, name, params in PROTOTYPES:
         function = getattr(library, "rm_expmath_" + name)
         function.restype = ct.c_int32 if result.startswith("int32_t") else ct.c_char_p

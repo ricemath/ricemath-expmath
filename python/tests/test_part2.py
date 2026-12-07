@@ -8,9 +8,9 @@ from typing import cast
 from unittest.mock import patch
 
 import pytest
-import ricemath_expmath as rm
-from ricemath_expmath._functions import PART2
-from ricemath_expmath._native import LIB, Detail
+import pyrmexpmath as rm
+from pyrmexpmath._functions import PART2
+from pyrmexpmath._native import LIB, Detail
 from test_part1 import decode
 
 

@@ -11,9 +11,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-import ricemath_expmath as rm
-from ricemath_expmath._functions import FUNCTIONS, PUBLIC
-from ricemath_expmath._native import LIB, Detail
+import pyrmexpmath as rm
+from pyrmexpmath._functions import FUNCTIONS, PUBLIC
+from pyrmexpmath._native import LIB, Detail
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -87,7 +87,7 @@ def test_core_bits(row: list[str]) -> None:
 
 def test_public_signatures() -> None:
     """Given every public name, the static stub exposes the same parameter names."""
-    tree = ast.parse((ROOT / "python/ricemath_expmath/__init__.pyi").read_text())
+    tree = ast.parse((ROOT / "python/pyrmexpmath/__init__.pyi").read_text())
     functions = {
         n.name: tuple(a.arg for a in n.args.args)
         for n in tree.body
@@ -146,7 +146,7 @@ def test_missing_library(tmp_path: Path) -> None:
     """Given a missing override, importing raises the loader's named exception."""
     env = os.environ | {"RICEMATH_EXPMATH_LIB": str(tmp_path / "missing.so")}
     result = subprocess.run(
-        [sys.executable, "-c", "import ricemath_expmath"],
+        [sys.executable, "-c", "import pyrmexpmath"],
         env=env,
         capture_output=True,
         text=True,
