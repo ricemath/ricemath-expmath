@@ -110,8 +110,9 @@ fn status_error(
 }
 
 /// The Python exception of a Rust error for a function with the C parameter names `params`.
-#[expect(dead_code, reason = "the function rows of part (b) call it")]
-fn rust_error(module: &Bound<'_, PyModule>, error: &Error, params: &[&str]) -> PyErr {
+/// The function rows of part (b) call it.
+#[must_use]
+pub fn rust_error(module: &Bound<'_, PyModule>, error: &Error, params: &[&str]) -> PyErr {
     let (field, reason) = text_of(error);
     status_error(module, status_of(error, params), field, reason).unwrap_or_else(|e| e)
 }
