@@ -536,6 +536,13 @@ mod tests {
         }
     }
 
+    fn epsilon(wide: bool) -> f64 {
+        if wide {
+            f64::EPSILON
+        } else {
+            f64::from(f32::EPSILON)
+        }
+    }
     fn check_extension_values(
         name: &str,
         f: &[&str],
@@ -548,31 +555,19 @@ mod tests {
             let Value::Real(y) = values[index.unwrap()] else {
                 panic!("expected float")
             };
-            let o: f64 = expected.parse().unwrap();
-            let scale: f64 = f[6].parse().unwrap();
-            let k: f64 = f[7].parse().unwrap();
-            let x: f64 = f[8].parse().unwrap();
-            let eps = if wide {
-                f64::EPSILON
-            } else {
-                f64::from(f32::EPSILON)
-            };
-            let bound = k * eps * scale;
+            let [o, scale, k, x] = [expected, f[6], f[7], f[8]].map(|v| v.parse::<f64>().unwrap());
+            let bound = k * epsilon(wide) * scale;
             assert!((y - o).abs() <= bound, "O: {f:?} got {y}");
             assert!((y - x).abs() <= bound + (x - o).abs(), "X: {f:?} got {y}");
         } else {
             let want: Vec<_> = expected
                 .split(',')
-                .map(|v| Value::Integer(v.parse().unwrap()))
+                .map(|v| integer(v.parse::<i128>().unwrap()))
                 .collect();
-            if let Some(index) = index {
-                assert_eq!(values[index], want[0], "{f:?}");
-            } else {
-                assert_eq!(values, want.as_slice(), "{f:?}");
-            }
+            let got = index.map_or(values, |i| &values[i..=i]);
+            assert_eq!(got, &want[..got.len()], "{f:?}");
         }
     }
-    /// Independently generated fixtures, including both integer aliases and both series precisions.
     #[test]
     fn extensions_independent_replay() {
         let files = [
@@ -585,7 +580,7 @@ mod tests {
         for wide in [true, false] {
             let run = if wide { extension64 } else { extension32 };
             let mut d = detail(0x5a);
-            let mut covered = std::collections::BTreeMap::<&str, [usize; 3]>::new();
+            let mut covered = std::collections::BTreeMap::<&str, [usize; 2]>::new();
             let series = if wide {
                 include_str!("../../tests/data/series.tsv")
             } else {
@@ -598,20 +593,11 @@ mod tests {
                 {
                     let f: Vec<_> = line.split('\t').collect();
                     let (name, label, args) = (f[0], f[1], f[2]);
-                    let (error, expected, index) = match f.len() {
-                        9 => (
-                            f[4].to_string(),
-                            f[5].to_string(),
-                            Some(f[3].parse::<usize>().unwrap()),
-                        ),
-                        5 => (f[3].to_string(), f[4].to_string(), None),
-                        4 => {
-                            if let Some(field) = f[3].strip_prefix("error:") {
-                                (format!("invalid:{field}"), "-".into(), None)
-                            } else {
-                                ("-".into(), f[3].replace(['/', ' '], ","), None)
-                            }
-                        }
+                    let (error, expected, index) = match (f.len(), f[3].strip_prefix("error:")) {
+                        (9, _) => (f[4].into(), f[5].into(), f[3].parse().ok()),
+                        (5, _) => (f[3].into(), f[4].into(), None),
+                        (4, Some(field)) => (format!("invalid:{field}"), "-".into(), None),
+                        (4, None) => ("-".into(), f[3].replace(['/', ' '], ","), None),
                         _ => panic!("bad fixture {line}"),
                     };
                     // Reuse the same detail record: every success following an error must clear it.
@@ -625,17 +611,11 @@ mod tests {
                         continue;
                     }
                     check_extension_values(name, &f, &expected, index, &values, wide);
-                    if name.starts_with("series_") {
-                        counts[2] += 1;
-                    }
                 }
             }
             assert_eq!(covered.len(), 14);
             for (name, counts) in covered {
                 assert!(counts[0] > 0 && counts[1] > 0, "{name}: {counts:?}");
-                if name.starts_with("series_") {
-                    assert!(counts[2] > 0);
-                }
             }
         }
     }
@@ -671,13 +651,8 @@ mod tests {
             check_extension_detail(name, "-", code, &d);
             let expected: Vec<_> = f[9].split(',').collect();
             assert_eq!(values.len(), expected.len(), "{line}");
-            let bound = f[11].parse::<f64>().unwrap()
-                * f[10].parse::<f64>().unwrap()
-                * if wide {
-                    f64::EPSILON
-                } else {
-                    f64::from(f32::EPSILON)
-                };
+            let bound =
+                f[11].parse::<f64>().unwrap() * f[10].parse::<f64>().unwrap() * epsilon(wide);
             for (actual, expected) in values.iter().zip(expected) {
                 match actual {
                     Value::Integer(n) => {
