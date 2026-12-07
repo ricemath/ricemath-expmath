@@ -105,6 +105,9 @@ fn fresh<T: Float>() {
         let got = evaluate::<T>(name, args).unwrap();
         let want: Vec<_> = expected.split(',').collect();
         assert_eq!(got.len(), want.len(), "{name} {args}");
+        if *x != "-" {
+            assert_eq!(x.split(',').count(), got.len(), "X width: {name} {args}");
+        }
         let scale: f64 = scale.parse().unwrap();
         let bound = k.parse::<f64>().unwrap() * T::EPSILON.to_f64() * scale;
         for (j, (g, w)) in got.iter().zip(want).enumerate() {
@@ -122,7 +125,14 @@ fn fresh<T: Float>() {
                     }
                     if *x != "-" {
                         let x = x.split(',').nth(j).unwrap().parse::<f64>().unwrap();
-                        assert!((v - x).abs() <= bound + (x - o).abs());
+                        assert!(
+                            (x - o).abs() <= bound,
+                            "O/X disagreement: {name} {args} [{j}]"
+                        );
+                        assert!(
+                            (v - x).abs() <= bound,
+                            "X: {name} {args} [{j}]: {v} reference {x} bound {bound}"
+                        );
                     }
                 }
             }
@@ -194,15 +204,22 @@ fn all_functions_have_independent_routes() {
             .collect();
         let actual: BTreeSet<_> = rows.iter().map(|f| f[1]).collect();
         assert_eq!(actual, expected, "{precision}: fresh O coverage");
+        for name in &expected {
+            assert!(
+                rows.iter().filter(|f| f[1] == *name).count() >= 3,
+                "{precision}: {name} needs the full fresh input family"
+            );
+        }
         let x: BTreeSet<_> = rows.iter().filter(|f| f[12] != "-").map(|f| f[1]).collect();
         assert_eq!(x, ["cf_value", "pade", "pade_eval"].into_iter().collect());
         println!(
             "{precision}: fresh X unavailable for {:?}; P is separate",
-            expected.difference(&x)
+            expected.difference(&x).copied().collect::<Vec<_>>()
         );
     }
     println!(
-        "LLL package route unavailable (no fplll/fpylll); C extension routes: capi/tests/replay.rs."
+        "constant and constant_dd: X unavailable; LLL package route unavailable \
+         (no fplll/fpylll); C extension routes: capi/tests/replay.rs."
     );
     assert_eq!((constants::<f64>(), constants::<f32>()), (12, 12));
     let dd = common::replay::<f64, _>("constant_dd", |c| {

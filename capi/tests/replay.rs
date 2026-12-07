@@ -576,14 +576,7 @@ mod tests {
     #[should_panic(expected = "independent result width")]
     fn independent_replay_rejects_truncated_results() {
         // A shortened C output must not pass by matching only an oracle prefix.
-        check_extension_values(
-            "pell_nth",
-            &[],
-            "1,2",
-            None,
-            &[integer(1)],
-            true,
-        );
+        check_extension_values("pell_nth", &[], "1,2", None, &[integer(1)], true);
     }
     #[test]
     fn extensions_independent_replay() {
