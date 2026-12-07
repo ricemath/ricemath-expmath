@@ -181,15 +181,19 @@ pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Er
 
 /// The value of the continued fraction `[a0; a1, ..., a_n]` in the type `T`.
 ///
-/// Method (the fixtures were measured with this operation order): `v = a_n`, then
-/// `v = a_k + 1 / v` for `k = n - 1` down to 0, each term converted once by
-/// [`Float::from_i64`].
+/// Method: reconstruct the exact fraction backward in checked `i128` arithmetic.
+/// If its denominator is a power of two and its numerator has at most the type's
+/// significand width after removing powers of two, return that exact dyadic value.
+/// Otherwise (including integer overflow), use `v = a_n`, then `v = a_k + 1 / v`
+/// for `k = n - 1` down to 0, each term converted once by [`Float::from_i64`].
+/// The fixtures were measured with this fallback operation order.
 ///
 /// # Usage
 ///
 /// Use for the float value of a list of terms. Use [`convergents`] for exact integer fractions.
 /// Inputs: `terms` not empty, each term after the first at least 1; `a0` may be negative.
-/// The result is `f32` or `f64`; each term is rounded to that type, so `f32` keeps fewer digits.
+/// The result is `f32` or `f64`; exactly representable dyadics are reconstructed exactly.
+/// Other values use rounded terms, so `f32` keeps fewer digits.
 /// Common mistake: passing the unused slots of [`cf_terms`] (zeros) instead of `&terms[..n]`.
 ///
 /// # Errors
@@ -215,6 +219,9 @@ pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Er
 /// - [`convergents`]: exact integer numerators and denominators.
 pub fn cf_value<T: Float>(terms: &[i64]) -> Result<T, Error> {
     check_terms(terms)?;
+    if let Some(value) = exact_dyadic_value::<T>(terms) {
+        return Ok(value);
+    }
     let Some((&last, rest)) = terms.split_last() else {
         return Err(invalid("terms", "must hold at least one term"));
     };
@@ -227,6 +234,35 @@ pub fn cf_value<T: Float>(terms: &[i64]) -> Result<T, Error> {
     } else {
         Err(no_value("the value is not finite"))
     }
+}
+
+/// Return an exactly representable dyadic, or defer to floating evaluation.
+/// Adjacent backward numerators and denominators are coprime, so no gcd is needed.
+fn exact_dyadic_value<T: Float>(terms: &[i64]) -> Option<T> {
+    let (mut p, mut q) = (1_i128, 0_i128);
+    for &a in terms.iter().rev() {
+        (p, q) = (i128::from(a).checked_mul(p)?.checked_add(q)?, p);
+    }
+    if q <= 0 || q & (q - 1) != 0 {
+        return None;
+    }
+    if p == 0 {
+        return Some(T::ZERO);
+    }
+    let numerator_twos = p.trailing_zeros();
+    let odd = p >> numerator_twos;
+    if 128 - odd.unsigned_abs().leading_zeros() > T::MANTISSA_DIGITS {
+        return None;
+    }
+    let mut value = T::from_i64(i64::try_from(odd).ok()?);
+    let denominator_twos = q.trailing_zeros();
+    for _ in denominator_twos..numerator_twos {
+        value = value * T::TWO;
+    }
+    for _ in numerator_twos..denominator_twos {
+        value = value * T::HALF;
+    }
+    Some(value)
 }
 
 /// Checks a list of terms: not empty, every term after the first at least 1 (name `"terms"`).
