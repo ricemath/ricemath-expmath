@@ -365,3 +365,34 @@ fn constants_hi_lo_agree_with_60_digit_reference() {
         );
     }
 }
+/// Route S: column X of the relation rows is `mpmath.pslq` at 60 digits (tools/sverif/fresh_points.py).
+fn relations_match_mpmath_pslq<T: Float>(precision: &str) -> usize {
+    let mut n = 0;
+    for f in include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .map(|r| r.split('\t').collect::<Vec<_>>())
+        .filter(|f| f[0] == precision && ["find_poly", "identify_linear"].contains(&f[1]))
+    {
+        let want: Vec<i64> = f[12].split(',').map(|v| v.parse().unwrap()).collect();
+        let x = T::from_f64(f[2].parse().unwrap());
+        let mut rel = vec![0; 2];
+        if f[1] == "find_poly" {
+            find_poly(x, 1000, 1000, &mut rel).unwrap();
+        } else {
+            let b = T::from_f64(f[3].parse().unwrap());
+            identify_linear(x, &[b], 1000, 1000, &mut rel).unwrap();
+        }
+        assert_eq!(
+            rel, want,
+            "{precision} {} {}: crate vs mpmath.pslq",
+            f[1], f[2]
+        );
+        n += 1;
+    }
+    n
+}
+#[test]
+fn find_poly_identify_linear_agree_with_mpmath_pslq() {
+    assert_eq!(relations_match_mpmath_pslq::<f64>("f64"), 6);
+    assert_eq!(relations_match_mpmath_pslq::<f32>("f32"), 6);
+}
