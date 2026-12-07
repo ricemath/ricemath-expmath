@@ -82,7 +82,7 @@ func relation(fn func(a freshArgs, rel []int64) error) func(freshArgs) []any {
 	}
 }
 
-func basis(fn func([]int64, int) (int, error)) func(freshArgs) []any {
+func basis[N int | uint32](fn func([]int64, int) (N, error)) func(freshArgs) []any {
 	return func(a freshArgs) []any {
 		b := a.ints(1)
 		n, err := fn(b, a.n(0))
