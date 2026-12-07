@@ -23,9 +23,9 @@ pub(crate) fn binary_fraction(v: f64) -> Option<(i128, u32)> {
     let biased = i32::from(u16::try_from((bits >> 52) & 0x7ff).ok()?);
     let frac = bits & ((1_u64 << 52) - 1);
     let (mut m, mut e) = if biased == 0 {
-        (frac, -1074_i32)
+        (frac, 1074_i32)
     } else {
-        (frac | (1_u64 << 52), biased - 1075)
+        (frac ^ (1_u64 << 52), biased - 1075)
     };
     if m == 0 {
         return Some((0, 0));
@@ -33,7 +33,7 @@ pub(crate) fn binary_fraction(v: f64) -> Option<(i128, u32)> {
     let tz = m.trailing_zeros();
     m >>= tz;
     e += i32::try_from(tz).ok()?;
-    let signed = if v < 0.0 {
+    let signed = if v <= 0.0 {
         -i128::from(m)
     } else {
         i128::from(m)
