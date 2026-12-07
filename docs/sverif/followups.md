@@ -1,42 +1,59 @@
-KEY_TAIL: SVERIF-FIX-R3-1-FRESH-BINDING-POINTS
-TITLE: Replay fresh f64 points through the wasm, Go and Python bindings
+KEY_TAIL: SVERIF-FIX-R4-1-WASM-STATUS-ERRORS
+TITLE: Check the wasm status codes, ExpmathError fields and error-state reset
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F2 (binding part, formerly F4 for wasm, Go and Python); statements D5.5-D5.12. Ignored tests it turns on: none. Replay the f64 rows of tests/sverif/generated/fresh_points.tsv through the wasm replay script, the pure Go tests and the Python tests, and mark D5.5-D5.12 yes or SKIPPED with the reason in docs/sverif/report.md.
-Files it may change: wasm/tests/replay.mjs, go/expmath_fresh_test.go, python/tests/test_fresh_points.py, docs/sverif/report.md.
+F2 (wasm binding part); statements D5.6 and the wasm part of D5.12. Ignored tests it turns on: none. Add wasm tests that provoke safe InvalidInput, NoValue and BAD_CALL results through the public exports, decode each status (OK=0, INVALID_INPUT=1, NO_VALUE=2, NULL_POINTER=3, PANIC=4, UNKNOWN_ERROR=5, BAD_CALL=100) against wasm/js/expmath.d.ts, inspect ExpmathError status, code, input and reason, and run a success call after a failure. Mark D5.6 and the wasm part of D5.12 yes or SKIPPED with the reason in docs/sverif/report.md.
+Files it may change: wasm/tests/replay.mjs, wasm/tests/check-types.mjs, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given the fresh f64 rows, when the wasm replay evaluates them, then every result equals column O to the row bound (wasm/tests/replay.mjs).
-2. Given the fresh f64 rows, when the pure Go test evaluates them, then every result equals column O to the row bound (go/expmath_fresh_test.go).
-3. Given the fresh f64 rows, when the Python test evaluates them, then every result equals column O to the row bound (python/tests/test_fresh_points.py).
-4. Given the head, when docs/sverif/report.md is read, then D5.5-D5.12 are yes or SKIPPED with a reason.
+1. Given a safe invalid call and a safe no-value call, when the wasm module runs them, then ExpmathError carries status 1 or 2 with its code, input and reason (wasm/tests/replay.mjs).
+2. Given a malformed dispatch, when the wasm call runs, then the status is BAD_CALL=100 (wasm/tests/replay.mjs).
+3. Given a failed call followed by a valid call, when both run, then the second call succeeds with no previous error state (wasm/tests/replay.mjs).
+4. Given the head, when docs/sverif/report.md is read, then D5.6 is yes or SKIPPED with a reason.
 
-KEY_TAIL: SVERIF-FIX-R3-2-FLOAT-POSITION-MATRIX
-TITLE: Add the float input position matrix for every float function
+KEY_TAIL: SVERIF-FIX-R4-2-GO-ERRORS-AND-CGO-REPLAY
+TITLE: Check the Go error types and replay fresh points through go/cgo
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F2 (matrix part); statements D3.1, D3.2. Ignored tests it turns on: none. For each float input position of cf_terms, best_rational, rational_within, pade, pade_eval, pslq, find_poly, identify_linear and the series functions, substitute zero of both signs, a negative finite value, NaN, both infinities, the smallest subnormal and the largest finite value, in f32 and f64, and check the documented result without panic; add paired f32/f64 inputs where f32 overflows and f64 resolves.
-Files it may change: tests/sverif.rs, docs/sverif/report.md.
+F2 (Go binding part); statements D5.8, D5.9 and the Go part of D5.12. Ignored tests it turns on: none. Add pure Go tests that check InvalidInputError Name and Reason, NoValueError Reason, Error text, errors.Is against ErrInvalidInput and ErrNoValue, and errors.As on public calls; replay the fresh f64 rows of tests/sverif/generated/fresh_points.tsv for the 13 declared go/cgo functions and map C InvalidInput and NoValue to the Go error categories; run a success call after a failure. Mark D5.8, D5.9 and the Go part of D5.12 yes or SKIPPED with the reason in docs/sverif/report.md.
+Files it may change: go/expmath_fresh_test.go, go/cgo/expmathcgo_test.go, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given each float input position and each special value, when the function runs in f32 and f64, then it returns the documented InvalidInput, NoValue or a finite result and does not panic (tests/sverif.rs).
-2. Given paired inputs where the f32 intermediate overflows, when both precisions run, then f32 gives NoValue and f64 gives the documented value (tests/sverif.rs).
-3. Given the head, when `cargo test --offline --test sverif` runs, then each new test passes in under 5 seconds.
+1. Given safe invalid and no-value public calls, when pure Go runs them, then errors.Is and errors.As give the documented error type with Name and Reason (go/expmath_fresh_test.go).
+2. Given the fresh f64 rows of the 13 cgo functions, when go/cgo evaluates them, then every result equals column O to the row bound (go/cgo/expmathcgo_test.go).
+3. Given a cgo invalid call, when it runs, then the Go error keeps the C field and reason (go/cgo/expmathcgo_test.go).
+4. Given the head, when docs/sverif/report.md is read, then D5.8 and D5.9 are yes or SKIPPED with a reason.
 
-KEY_TAIL: SVERIF-FIX-R3-3-PINNED-ORACLE-ROUTE-MAP
-TITLE: Regenerate fresh points with the pinned oracle and map the routes
+KEY_TAIL: SVERIF-FIX-R4-3-PYTHON-ERROR-CONTRACT
+TITLE: Check the Python ExpmathError and LibraryNotFoundError contract
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F2 (oracle and route part); statements D7.3, D7.7. Ignored tests it turns on: none. Rerun tools/sverif/fresh_points.py under the pinned oracle (mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1) and record the versions in the TSV; write the per-function O/X/P route map with each unavailable X route named; run the gate with run-local temporary and cache folders and record its exit code and last line.
-Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md.
+F2 (Python binding part); statements D5.11 and the Python part of D5.12. Ignored tests it turns on: none. Add Python tests that run safe invalid and no-value public calls and inspect the ExpmathError classification, parameter and reason, load the native library from an isolated missing path and expect LibraryNotFoundError, and run a success call after a failure. Mark D5.11 and the Python part of D5.12 yes or SKIPPED with the reason in docs/sverif/report.md.
+Files it may change: python/tests/test_fresh_points.py, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given the pinned oracle, when the generator runs, then fresh_points.tsv records mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1 and the sverif tests pass (tests/sverif.rs).
-2. Given every spec function, when the route map is read, then O, X where available and P each name an asserting test and every unavailable X route is named (docs/sverif/report.md).
-3. Given run-local temporary and cache folders, when tools/gate.sh runs, then it exits 0, its last line is GATE GREEN, and D7.7 is yes.
+1. Given a safe invalid call and a safe no-value call, when Python runs them, then ExpmathError keeps the C classification, parameter and reason (python/tests/test_fresh_points.py).
+2. Given a missing native library path, when the loader runs, then it raises LibraryNotFoundError (python/tests/test_fresh_points.py).
+3. Given a failed call followed by a valid call, when both run, then the second call succeeds (python/tests/test_fresh_points.py).
+4. Given the head, when docs/sverif/report.md is read, then D5.11 is yes or SKIPPED with a reason.
+
+KEY_TAIL: SVERIF-FIX-R4-4-C-TYPES-AND-ERROR-RESET
+TITLE: Check the C header types, constants and error-state reset
+SIZE: m
+DEPENDS_ON: none
+TEXT:
+F2 (C part of D5.12); statement D5.12. Ignored tests it turns on: none. Add C replay tests that assert the status constants, the version values and the result structure sizes and integer widths of the C header, and run a success call after a failed call with separate outputs. Mark D5.12 yes when rows R4-1 to R4-3 and this row have covered every binding, else SKIPPED with the reason, in docs/sverif/report.md.
+Files it may change: capi/tests/replay.rs, docs/sverif/report.md.
+Limits: tests only.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given the C header, when the replay test runs, then every status constant and the version values equal their declaration (capi/tests/replay.rs).
+2. Given the C result structures, when their sizes and field widths are checked, then they match the declared integer widths (capi/tests/replay.rs).
+3. Given a failed C call followed by a valid call with separate outputs, when both run, then the second call succeeds with no previous error state (capi/tests/replay.rs).
+4. Given the head, when docs/sverif/report.md is read, then D5.12 is yes or SKIPPED with a reason.
