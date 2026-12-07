@@ -16,3 +16,5 @@ Using /usr/bin/find resolved Perl discovery; the unchanged gate passed C checks 
 Perl syntax, critic and tidy checks pass; Perl tests are running. Rust/C checks remain green and no further source changes are required.
 All 4080 Perl tests pass; WebAssembly types and all 3887 fixture rows match native bits. The gate has reached Python tests and the remaining interfaces.
 Python reports 146 passing tests; MATLAB/Octave tests and 3887-row replay pass with zero differences. Gate continues through Excel checks.
+All 20 Excel tests and add-in build pass; XLL cross-build passes and its static analysis/harness checks are next. No additional source edits since the focused tests passed.
+XLL static analysis passed, but Wine cannot create its server directory under the inherited read-only runtime path. Retry the unchanged gate with a writable XDG_RUNTIME_DIR in target as well as the existing cache/find adjustments.
