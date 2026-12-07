@@ -495,7 +495,7 @@ pub fn smith_normal_form(a: &mut [i64], cols: usize, diag: &mut [i64]) -> Result
                 rank += 1;
                 break;
             };
-            row_sub(a, cols, t, r, -1)?;
+            row_sub(a, cols, t, r, 1)?;
         }
     }
     for (t, d) in diag.iter_mut().take(m).enumerate() {
@@ -511,7 +511,7 @@ fn check_system(a: &[i64], cols: usize) -> Result<usize, Error> {
         return Err(invalid("cols", "must be positive"));
     }
     let rows = a.len() / cols;
-    if a.len() % cols != 0 || rows == 0 || cols > MAXN || rows > MAXN - cols {
+    if a.len() % cols != 0 || rows == 0 || cols >= MAXN || rows > MAXN - cols {
         return Err(invalid("a", "requires rows >= 1 and rows + cols <= 8"));
     }
     if a.iter().any(|v| !(-(1 << 20)..=1 << 20).contains(v)) {
