@@ -57,3 +57,16 @@ CRITERIA:
 2. Given the C result structures, when their sizes and field widths are checked, then they match the declared integer widths (capi/tests/replay.rs).
 3. Given a failed C call followed by a valid call with separate outputs, when both run, then the second call succeeds with no previous error state (capi/tests/replay.rs).
 4. Given the head, when docs/sverif/report.md is read, then D5.12 is yes or SKIPPED with a reason.
+
+KEY_TAIL: SVERIF-FIX-R4-5-MATLAB-PKG-RUN-LOCAL-TMPDIR
+TITLE: Let the MATLAB package test pass with a run-local TMPDIR
+SIZE: m
+DEPENDS_ON: none
+TEXT:
+F2 (gate part); statement D7.7. Ignored tests it turns on: none. With TMPDIR="$PWD/target/sverif-tmp" the gate exits 1 at matlab/tests/test_pkg.m: build_pkg>external_directory asserts that the package output is outside the checkout, and the output folder comes from the temporary folder, which is inside the checkout. Make test_pkg.m give build_pkg an output folder outside the checkout (or make the check accept the ignored target/ folder), keep the assertion for every other folder of the checkout, run the gate in the D7.7 form and mark D7.7 yes or no with the exit code and last line in docs/sverif/report.md.
+Files it may change: matlab/tests/test_pkg.m, matlab/pkg/build_pkg.m, docs/sverif/report.md.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given TMPDIR inside target/ of the checkout, when matlab/tests/test_pkg.m runs, then it passes 1 of 1 (matlab/tests/test_pkg.m).
+2. Given an output folder in a tracked folder of the checkout, when build_pkg runs, then it still fails with `package output must be outside the checkout` (matlab/tests/test_pkg.m).
+3. Given run-local temporary and cache folders, when tools/gate.sh runs, then it exits 0, its last line is GATE GREEN, and D7.7 is yes (docs/sverif/report.md).
