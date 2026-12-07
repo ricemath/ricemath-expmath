@@ -433,3 +433,184 @@ fn parameter_bounds_and_poles_both_precisions() {
     parameter_bounds_and_poles::<f64>();
     parameter_bounds_and_poles::<f32>();
 }
+/// D3.1 and D3.2 (F2): the documented outcome of one float input position.
+#[derive(Clone, Copy, Debug)]
+enum Want {
+    /// `InvalidInput` with this argument name.
+    Invalid(&'static str),
+    /// `NoValue`.
+    NoValue,
+    /// `Ok` with finite outputs only.
+    Finite,
+    /// `Ok` with finite outputs only, or `NoValue`.
+    FiniteOrNoValue,
+}
+/// The special values: zero of both signs, a negative finite value, `NaN`, both infinities,
+/// the smallest subnormal and the largest finite value.
+fn specials<T: Float>() -> [(&'static str, T); 8] {
+    let minus_one = T::ZERO - T::ONE;
+    let inf = T::MAX * T::TWO;
+    let tiny = T::MIN_POSITIVE * T::EPSILON;
+    assert!(tiny > T::ZERO && tiny * T::HALF == T::ZERO, "smallest subnormal");
+    assert!(!inf.is_finite() && !inf.is_nan(), "infinity");
+    [
+        ("+0", T::ZERO),
+        ("-0", T::ZERO.copysign(minus_one)),
+        ("-1.5", T::from_f64(-1.5)),
+        ("NaN", T::NAN),
+        ("+inf", inf),
+        ("-inf", T::ZERO - inf),
+        ("min_subnormal", tiny),
+        ("MAX", T::MAX),
+    ]
+}
+/// Runs `f`, fails with `ctx` on a panic, and checks the result against `want`.
+fn run(ctx: &str, want: Want, f: impl FnOnce() -> Result<Vec<f64>, Error>) -> usize {
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
+        .unwrap_or_else(|_| panic!("{ctx}: panicked"));
+    let ok = match (&r, want) {
+        (Err(Error::InvalidInput { name, .. }), Want::Invalid(n)) => *name == n,
+        (Err(Error::NoValue { .. }), Want::NoValue | Want::FiniteOrNoValue) => true,
+        (Ok(v), Want::Finite | Want::FiniteOrNoValue) => v.iter().all(|x| x.is_finite()),
+        _ => false,
+    };
+    assert!(ok, "{ctx}: want {want:?}, got {r:?}");
+    1
+}
+fn to_f64s<T: Float>(v: &[T]) -> Vec<f64> {
+    v.iter().map(|x| x.to_f64()).collect()
+}
+/// The scalar positions: `x` of `cf_terms`, `best_rational`, `rational_within`, `find_poly`
+/// and `identify_linear`, `tol` of `rational_within` and `basis` of `identify_linear`.
+fn scalar_positions<T: Float>(ctx: &str, v: T) -> usize {
+    let fin = v.is_finite();
+    // 0 and -1.5 are inside 2^-62 <= |x| < 2^62 and 2^-30 <= |x| < 2^30; the subnormal and
+    // MAX are outside both ranges.
+    let exact = v == T::ZERO || v.to_f64() == -1.5;
+    let range = match (fin, exact) {
+        (false, _) => Want::Invalid("x"),
+        (true, true) => Want::Finite,
+        (true, false) => Want::NoValue,
+    };
+    let relation = if fin { Want::FiniteOrNoValue } else { Want::Invalid("x") };
+    let basis = if fin { Want::FiniteOrNoValue } else { Want::Invalid("basis") };
+    let ints = |_: &[i64]| Vec::new();
+    let mut n = run(&format!("{ctx} cf_terms x"), range, || {
+        cf_terms(v, &mut [0; 8]).map(|_| Vec::new())
+    });
+    n += run(&format!("{ctx} best_rational x"), range, || {
+        best_rational(v, 1000).map(|_| Vec::new())
+    });
+    n += run(&format!("{ctx} rational_within x"), range, || {
+        rational_within(v, T::from_f64(2.0_f64.powi(-20))).map(|_| Vec::new())
+    });
+    // Every special value is outside [2^-30, 2^30] or not finite.
+    n += run(&format!("{ctx} rational_within tol"), Want::Invalid("tol"), || {
+        rational_within(T::from_f64(0.75), v).map(|_| Vec::new())
+    });
+    let mut rel = [0_i64; 3];
+    // find_poly documents InvalidInput "x" when a power of x overflows (MAX squared).
+    let power_overflows = fin && !(v * v).is_finite();
+    let poly = if power_overflows { Want::Invalid("x") } else { relation };
+    n += run(&format!("{ctx} find_poly x"), poly, || {
+        find_poly(v, 1000, 1000, &mut rel).map(|()| ints(&rel))
+    });
+    n += run(&format!("{ctx} identify_linear x"), relation, || {
+        identify_linear(v, &[T::ONE, T::PI], 1000, 1000, &mut rel).map(|()| ints(&rel))
+    });
+    for at in 0..2 {
+        let mut b = [T::ONE, T::PI];
+        b[at] = v;
+        n += run(&format!("{ctx} identify_linear basis[{at}]"), basis, || {
+            identify_linear(T::HALF, &b, 1000, 1000, &mut rel).map(|()| ints(&rel))
+        });
+    }
+    n
+}
+/// The slice positions: `c` of `pade`, `num`, `den` and `x` of `pade_eval`, `x` of `pslq`.
+fn slice_positions<T: Float>(ctx: &str, v: T) -> usize {
+    let fin = v.is_finite();
+    let some = |name| if fin { Want::FiniteOrNoValue } else { Want::Invalid(name) };
+    let mut n = 0;
+    for at in 0..3 {
+        let mut c = [T::ONE, T::ONE, T::HALF];
+        c[at] = v;
+        n += run(&format!("{ctx} pade c[{at}]"), some("c"), || {
+            let (mut num, mut den, mut work) = ([T::ZERO; 2], [T::ZERO; 2], [T::ZERO; 64]);
+            pade(&c, &mut num, &mut den, &mut work).map(|()| to_f64s(&[num, den].concat()))
+        });
+        let mut x = [T::ONE, T::TWO, T::from_f64(3.0)];
+        x[at] = v;
+        n += run(&format!("{ctx} pslq x[{at}]"), some("x"), || {
+            pslq(&x, 1000, 1000, &mut [0; 3]).map(|_| Vec::new())
+        });
+    }
+    for at in 0..5 {
+        let mut a = [T::ONE, T::HALF, T::ONE, T::ZERO - T::HALF, T::HALF * T::HALF];
+        a[at] = v;
+        let name = ["num", "num", "den", "den", "x"][at];
+        n += run(&format!("{ctx} pade_eval {name}[{at}]"), some(name), || {
+            pade_eval(&a[0..2], &a[2..4], a[4]).map(|y| vec![y.to_f64()])
+        });
+    }
+    n
+}
+/// The `f` positions of `series_exp`, `series_log` and `series_reciprocal`.
+fn series_positions<T: Float>(ctx: &str, v: T) -> usize {
+    let fin = v.is_finite();
+    let mut n = 0;
+    for at in 0..3 {
+        let mut f = [T::ONE, T::HALF, T::HALF * T::HALF];
+        f[at] = v;
+        let mut out = [T::ZERO; 3];
+        let base = if fin { Want::FiniteOrNoValue } else { Want::Invalid("f") };
+        // A zero constant (reciprocal) and a nonpositive constant (log) are InvalidInput "f".
+        let zero_constant = at == 0 && v == T::ZERO;
+        let log_bad = at == 0 && !(v > T::ZERO);
+        let recip = if zero_constant { Want::Invalid("f") } else { base };
+        let log = if log_bad { Want::Invalid("f") } else { base };
+        n += run(&format!("{ctx} series_exp f[{at}]"), base, || {
+            p::series_exp(&f, &mut out).map(|()| to_f64s(&out))
+        });
+        n += run(&format!("{ctx} series_log f[{at}]"), log, || {
+            p::series_log(&f, &mut out).map(|()| to_f64s(&out))
+        });
+        n += run(&format!("{ctx} series_reciprocal f[{at}]"), recip, || {
+            p::series_reciprocal(&f, &mut out).map(|()| to_f64s(&out))
+        });
+    }
+    n
+}
+fn float_position_matrix<T: Float>(prec: &str) -> usize {
+    specials::<T>()
+        .iter()
+        .map(|&(label, v)| {
+            let ctx = format!("{prec} {label}");
+            scalar_positions(&ctx, v) + slice_positions(&ctx, v) + series_positions(&ctx, v)
+        })
+        .sum()
+}
+#[test]
+fn float_position_matrix_both_precisions() {
+    // 8 scalar + 11 slice + 9 series positions, 8 special values each.
+    assert_eq!(float_position_matrix::<f64>("f64"), 28 * 8);
+    assert_eq!(float_position_matrix::<f32>("f32"), 28 * 8);
+}
+/// D3.2: paired inputs where the f32 intermediate `x * x` overflows and f64 resolves.
+#[test]
+fn f32_overflow_pairs_resolve_in_f64() {
+    let x = 1.0e20_f64;
+    let xf = 1.0e20_f32;
+    assert!(xf.is_finite() && (xf * xf).is_infinite());
+    // pade_eval of x^2 / 1: Horner forms x * x.
+    no_value(&pade_eval(&[0.0_f32, 0.0, 1.0], &[1.0], xf));
+    let y = pade_eval(&[0.0, 0.0, 1.0], &[1.0], x).unwrap();
+    assert!((y - x * x).abs() <= 4.0 * f64::EPSILON * x * x, "{y}");
+    // series_reciprocal of 1 + x t: the coefficients are (-x)^k, so the t^2 term is x * x.
+    no_value(&p::series_reciprocal(&[1.0_f32, xf, 0.0], &mut [0.0; 3]));
+    let mut out = [0.0_f64; 3];
+    p::series_reciprocal(&[1.0, x, 0.0], &mut out).unwrap();
+    assert_eq!(out[0], 1.0);
+    assert_eq!(out[1], -x);
+    assert!((out[2] - x * x).abs() <= 4.0 * f64::EPSILON * x * x, "{out:?}");
+}

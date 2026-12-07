@@ -1,0 +1,3 @@
+EXPMATH-SVERIF-FIX-R3-2: float input position matrix in tests/sverif.rs
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
