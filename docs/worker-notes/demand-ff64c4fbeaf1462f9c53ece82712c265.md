@@ -5,3 +5,4 @@ buffer protocol for slices, GIL release, update .pyi stubs, add parity pytest te
 Stop at a source-module boundary and record the remainder if time runs out.
 - 2026-12-07T21:32:36Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-ff64c4fbeaf1462f9c53ece82712c265.md.
 - wrote python/pyo3/src/functions.rs (all 54 names), building
+- added python/pyo3/tests/test_pyo3_parity.py; running it
