@@ -373,30 +373,22 @@ mod tests {
         failures.truncate(20);
         assert!(total == 0, "{total} differences:\n{}", failures.join("\n"));
     }
-    fn extension_parameters(name: &str) -> &'static [&'static str] {
-        match name {
-            "series_reciprocal" | "series_exp" | "series_log" => &["f", "f_len", "out", "out_len"],
-            "hermite_normal_form" => &["a", "a_len", "cols", "out"],
-            "smith_normal_form" => &["a", "a_len", "cols", "diag", "diag_len", "out"],
-            "integer_kernel" => &["a", "a_len", "cols", "kernel", "kernel_len", "out"],
-            "solve_integer" => &["a", "a_len", "cols", "b", "b_len", "x", "x_len"],
-            "pell_negative" => &["n", "out_x", "out_y"],
-            "pell_nth" => &["n", "k", "out_x", "out_y"],
-            "pell_general_next" => &["n", "x", "y", "out_x", "out_y"],
-            "pell_general" => &["n", "c", "out", "out_len", "out_count"],
-            "quadratic_cf" => &["p", "q", "d", "terms", "terms_len", "out_k", "out_period"],
-            "simplest_between" => &["p1", "q1", "p2", "q2", "out_p", "out_q"],
-            "farey_neighbors" => &[
-                "p",
-                "q",
-                "n",
-                "left_num",
-                "left_den",
-                "right_num",
-                "right_den",
-            ],
-            _ => panic!("unknown extension {name}"),
-        }
+    fn extension_parameters(name: &str) -> Option<&'static str> {
+        Some(match name {
+            "series_reciprocal" | "series_exp" | "series_log" => "f f_len out out_len",
+            "hermite_normal_form" => "a a_len cols out",
+            "smith_normal_form" => "a a_len cols diag diag_len out",
+            "integer_kernel" => "a a_len cols kernel kernel_len out",
+            "solve_integer" => "a a_len cols b b_len x x_len",
+            "pell_negative" => "n out_x out_y",
+            "pell_nth" => "n k out_x out_y",
+            "pell_general_next" => "n x y out_x out_y",
+            "pell_general" => "n c out out_len out_count",
+            "quadratic_cf" => "p q d terms terms_len out_k out_period",
+            "simplest_between" => "p1 q1 p2 q2 out_p out_q",
+            "farey_neighbors" => "p q n left_num left_den right_num right_den",
+            _ => return None,
+        })
     }
     #[derive(Debug, PartialEq)]
     enum Value {
@@ -552,8 +544,7 @@ mod tests {
             0
         } else if let Some(field) = field {
             let position = extension_parameters(name)
-                .iter()
-                .position(|&p| p == field)
+                .and_then(|p| p.split(' ').position(|p| p == field))
                 .unwrap();
             1 + 256 * (i32::try_from(position).unwrap() + 1)
         } else {
@@ -562,12 +553,8 @@ mod tests {
         };
         assert_eq!(code, want, "{name} {error}");
         assert_eq!(d.code, want);
-        assert_eq!(d.set, 0);
-        assert_eq!((d.expected, d.found, d.index), (0, 0, 0));
-        assert_eq!(
-            (d.expected_value.to_bits(), d.found_value.to_bits()),
-            (0, 0)
-        );
+        assert_eq!((d.set, d.expected, d.found, d.index), (0, 0, 0, 0));
+        assert_eq!(d.expected_value.to_bits() | d.found_value.to_bits(), 0);
         assert_eq!(detail_text(&d.field), field.unwrap_or(""));
         if code == 0 {
             assert_eq!(*d, detail(0));
@@ -688,23 +675,7 @@ mod tests {
         {
             let f: Vec<_> = line.split('\t').collect();
             let (wide, name) = (f[0] == "f64", f[1]);
-            if !matches!(
-                name,
-                "series_reciprocal"
-                    | "series_exp"
-                    | "series_log"
-                    | "hermite_normal_form"
-                    | "smith_normal_form"
-                    | "integer_kernel"
-                    | "solve_integer"
-                    | "quadratic_cf"
-                    | "pell_general"
-                    | "pell_general_next"
-                    | "pell_negative"
-                    | "pell_nth"
-                    | "simplest_between"
-                    | "farey_neighbors"
-            ) {
+            if extension_parameters(name).is_none() {
                 continue;
             }
             let mut args: Vec<_> = f[2..9]
