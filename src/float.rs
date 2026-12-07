@@ -17,7 +17,17 @@ mod private {
 
 /// A binary floating-point type that the functions accept: `f32` or `f64`.
 ///
-/// The trait is sealed: other crates cannot implement it.
+/// The trait is sealed: other crates cannot implement it. Values are dimensionless plain
+/// numbers; the computation runs in the caller's type `T`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_expmath::Float;
+/// fn half<T: Float>() -> T { T::ONE / T::TWO }
+/// assert_eq!(half::<f64>(), 0.5);
+/// assert_eq!(half::<f32>(), 0.5_f32);
+/// ```
 pub trait Float:
     Copy
     + Debug
