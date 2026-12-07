@@ -2,8 +2,8 @@
 mod common;
 use common::Out;
 use ricemath_expmath::{
-    Error, Float, best_rational, cf_terms, cf_value, convergents, find_poly, identify_linear,
-    lll_reduce, pade, pade_eval, pell, pslq, rational_within, sqrt_cf,
+    best_rational, cf_terms, cf_value, convergents, find_poly, identify_linear, lll_reduce, pade,
+    pade_eval, pell, pslq, rational_within, sqrt_cf, Error, Float,
 };
 use ricemath_expmath::{lll as l, pade as p, quadratic as q, rational as r};
 macro_rules! dispatch {
@@ -180,7 +180,7 @@ fn dyadic_round_trips() {
     }
 }
 
-use ricemath_expmath::constants::{Constant, constant, constant_dd};
+use ricemath_expmath::constants::{constant, constant_dd, Constant};
 fn constants<T: Float>() -> usize {
     let r = common::replay::<T, _>("constant", |c| {
         Ok(vec![common::fl(constant::<T>(Constant::ALL[c.size(0)]))])
@@ -432,4 +432,19 @@ fn parameter_bounds_and_poles<T: Float>() {
 fn parameter_bounds_and_poles_both_precisions() {
     parameter_bounds_and_poles::<f64>();
     parameter_bounds_and_poles::<f32>();
+}
+
+#[test]
+fn fresh_points_record_the_pinned_oracle() {
+    let header = include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .next()
+        .unwrap();
+    assert!(header.starts_with("# generator: tools/sverif/fresh_points.py "));
+    for pin in ["mpmath 1.4.1", "numpy 2.5.5", "scipy 1.18.1"] {
+        assert!(
+            header.contains(pin),
+            "fresh_points.tsv header lacks {pin}: {header}"
+        );
+    }
 }
