@@ -12,6 +12,7 @@ import pytest
 from pyrmexpmath._functions import PART2
 from pyrmexpmath._native import LIB, Detail
 from test_part1 import decode
+from test_replay import flatten
 
 
 def cases() -> list[list[str]]:
@@ -49,13 +50,6 @@ def prepare(name: str, raw: str) -> tuple:
         "best_rational": lambda: (a[0], int(a[1])),
         "rational_within": lambda: tuple(a),
     }[name]()
-
-
-def flatten(value: object) -> list:
-    """Flatten nested output pairs while preserving every integer bit."""
-    if isinstance(value, (tuple, list)):
-        return [item for v in value for item in flatten(v)]
-    return [value]
 
 
 @pytest.mark.parametrize("row", cases())

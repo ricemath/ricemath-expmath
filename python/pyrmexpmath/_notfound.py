@@ -4,5 +4,3 @@
 class LibraryNotFoundError(OSError):
     """The override, packaged or repository release library could not be loaded."""
 
-
-LibraryNotFoundError.__module__ = "pyrmexpmath._native"

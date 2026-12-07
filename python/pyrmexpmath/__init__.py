@@ -4,10 +4,12 @@ The compiled pyo3 module ``pyrmexpmath._native_pyo3`` is used when it is present
 wheel); else the standard-library ctypes layer over the C library is used.
 """
 
+from importlib import import_module
+
 from ._notfound import LibraryNotFoundError
 
 try:
-    from . import _native_pyo3 as _layer
+    _layer = import_module("pyrmexpmath._native_pyo3")
 except ImportError:
     _layer = None
 
