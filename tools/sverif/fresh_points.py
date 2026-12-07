@@ -90,11 +90,30 @@ def cases(t: type) -> list:
         for kind in ("reciprocal", "exp", "log"):
             f = [j / 16, 1 / 8, -1 / 16, 1 / 32]
             add("series_" + kind, f, SE.oracle(f, kind), SE.model(f, kind, t))
-        add("pslq", [j, 32], [32, -j])
-        add("find_poly", [j / 32], [-j, 32])
-        add("identify_linear", [j / 16, 2], [32, -j])
+        relations(j, t, add)
         matrices(j, add)
     return result
+
+
+def route_s(values: list[float], t: type) -> list[int]:
+    """Route S: mpmath.pslq at 60 digits on the inputs rounded to the tested precision."""
+    rel = FM.pslq_mp([mp.mpf(float(t(v))) for v in values], 1000)
+    assert rel is not None, values
+    return rel
+
+
+def relations(j: int, t: type, add: Callable[..., None]) -> None:
+    """Cross-check integer relations: route O by formula, route S (mpmath.pslq) in column X."""
+    rel = route_s([j, 32], t)
+    assert rel == [32, -j], rel
+    add("pslq", [j, 32], [32, -j], upstream=rel)
+    rel = route_s([1, j / 32], t)
+    rel = [-c for c in rel] if next(c for c in reversed(rel) if c) < 0 else rel
+    assert rel == [-j, 32], rel
+    add("find_poly", [j / 32], [-j, 32], upstream=rel)
+    rel = route_s([j / 16, 2], t)
+    assert rel == [32, -j], rel
+    add("identify_linear", [j / 16, 2], [32, -j], upstream=rel)
 
 
 def quadratic(j: int, add: Callable[..., None]) -> None:

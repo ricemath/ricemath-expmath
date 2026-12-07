@@ -112,7 +112,13 @@ fn fresh<T: Float>() {
         let bound = k.parse::<f64>().unwrap() * T::EPSILON.to_f64() * scale;
         for (j, (g, w)) in got.iter().zip(want).enumerate() {
             match g {
-                Out::I(v) => assert_eq!(*v, w.parse::<i128>().unwrap(), "{name} {args} [{j}]"),
+                Out::I(v) => {
+                    assert_eq!(*v, w.parse::<i128>().unwrap(), "{name} {args} [{j}]");
+                    if *x != "-" {
+                        let x = x.split(',').nth(j).unwrap().parse::<i128>().unwrap();
+                        assert_eq!(*v, x, "route S: {name} {args} [{j}]");
+                    }
+                }
                 Out::F(v) => {
                     let o = w.parse::<f64>().unwrap();
                     if scale.to_bits() == 0 {
@@ -211,7 +217,19 @@ fn all_functions_have_independent_routes() {
             );
         }
         let x: BTreeSet<_> = rows.iter().filter(|f| f[12] != "-").map(|f| f[1]).collect();
-        assert_eq!(x, ["cf_value", "pade", "pade_eval"].into_iter().collect());
+        assert_eq!(
+            x,
+            [
+                "cf_value",
+                "pade",
+                "pade_eval",
+                "pslq",
+                "find_poly",
+                "identify_linear"
+            ]
+            .into_iter()
+            .collect()
+        );
         println!(
             "{precision}: fresh X unavailable for {:?}; P is separate",
             expected.difference(&x).copied().collect::<Vec<_>>()
@@ -286,4 +304,95 @@ fn invalid_float_inputs<T: Float>() {
 fn range_end_matrix_both_precisions() {
     range_ends::<f64>();
     range_ends::<f32>();
+}
+/// Oracle rows `(index into Constant::ALL, component, value)` of one fixture file.
+fn constant_rows<'a>(text: &'a str, function: &str) -> Vec<(usize, usize, &'a str)> {
+    text.lines()
+        .map(|r| r.split('\t').collect::<Vec<_>>())
+        .filter(|f| f.first() == Some(&function))
+        .map(|f| (f[2].parse().unwrap(), f[3].parse().unwrap(), f[5]))
+        .collect()
+}
+#[test]
+fn constants_hi_lo_agree_with_60_digit_reference() {
+    // The fixture rows are mpmath at 60 digits rounded to f64 (hi, lo) and to f32 (route O).
+    let dd = constant_rows(include_str!("fixtures/cases.tsv"), "constant_dd");
+    let single = constant_rows(include_str!("fixtures/cases_f32.tsv"), "constant");
+    let double = constant_rows(include_str!("fixtures/cases.tsv"), "constant");
+    assert_eq!((dd.len(), single.len(), double.len()), (24, 12, 12));
+    for (n, c) in Constant::ALL.into_iter().enumerate() {
+        let find = |rows: &[(usize, usize, &str)], k: usize| {
+            rows.iter()
+                .find(|r| r.0 == n && r.1 == k)
+                .unwrap_or_else(|| panic!("{c:?}: no reference component {k}"))
+                .2
+                .parse::<f64>()
+                .unwrap()
+        };
+        let (ref_hi, ref_lo) = (find(&dd, 0), find(&dd, 1));
+        let (hi, lo) = constant_dd(c);
+        assert_eq!(hi.to_bits(), ref_hi.to_bits(), "{c:?} hi");
+        assert_eq!(lo.to_bits(), ref_lo.to_bits(), "{c:?} lo");
+        // Stated bound: hi + lo is a normalised pair, |lo| <= ulp(hi) / 2.
+        assert!(
+            lo.abs() <= hi.abs() * f64::EPSILON / 2.0,
+            "{c:?} pair not normalised"
+        );
+        assert_eq!(
+            constant::<f64>(c).to_bits(),
+            find(&double, 0).to_bits(),
+            "{c:?} f64"
+        );
+        assert_eq!(constant::<f64>(c).to_bits(), hi.to_bits(), "{c:?} f64 = hi");
+        let s = constant::<f32>(c);
+        assert_eq!(
+            s.to_bits(),
+            (single
+                .iter()
+                .find(|r| r.0 == n)
+                .unwrap()
+                .2
+                .parse::<f32>()
+                .unwrap())
+            .to_bits(),
+            "{c:?} f32"
+        );
+        // Stated bound: f32 is the correctly rounded reference, |s - (hi + lo)| <= ulp_f32 / 2.
+        let err = (f64::from(s) - hi) - lo;
+        assert!(
+            err.abs() <= hi.abs() * f64::from(f32::EPSILON) / 2.0,
+            "{c:?} f32 error {err:e}"
+        );
+    }
+}
+/// Route S: column X of the relation rows is `mpmath.pslq` at 60 digits (`tools/sverif/fresh_points.py`).
+fn relations_match_mpmath_pslq<T: Float>(precision: &str) -> usize {
+    let mut n = 0;
+    for f in include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .map(|r| r.split('\t').collect::<Vec<_>>())
+        .filter(|f| f[0] == precision && ["find_poly", "identify_linear"].contains(&f[1]))
+    {
+        let want: Vec<i64> = f[12].split(',').map(|v| v.parse().unwrap()).collect();
+        let x = T::from_f64(f[2].parse().unwrap());
+        let mut rel = vec![0; 2];
+        if f[1] == "find_poly" {
+            find_poly(x, 1000, 1000, &mut rel).unwrap();
+        } else {
+            let b = T::from_f64(f[3].parse().unwrap());
+            identify_linear(x, &[b], 1000, 1000, &mut rel).unwrap();
+        }
+        assert_eq!(
+            rel, want,
+            "{precision} {} {}: crate vs mpmath.pslq",
+            f[1], f[2]
+        );
+        n += 1;
+    }
+    n
+}
+#[test]
+fn find_poly_identify_linear_agree_with_mpmath_pslq() {
+    assert_eq!(relations_match_mpmath_pslq::<f64>("f64"), 6);
+    assert_eq!(relations_match_mpmath_pslq::<f32>("f32"), 6);
 }
