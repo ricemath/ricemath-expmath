@@ -1,4 +1,4 @@
-//! Bit-exact C/core fixture replay and concurrent caller isolation.
+//! C/core replay, independent extension fixtures, and concurrent caller isolation.
 #[cfg(test)]
 mod tests {
     use core::{ffi::c_char, ptr};
