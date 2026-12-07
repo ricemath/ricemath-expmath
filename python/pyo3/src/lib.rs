@@ -33,7 +33,13 @@ const NAMES: [&str; 6] = [
 ];
 
 /// The optional numeric fields of the C detail; the pyo3 layer has none of them set.
-const NUMBERS: [&str; 5] = ["expected", "found", "index", "expected_value", "found_value"];
+const NUMBERS: [&str; 5] = [
+    "expected",
+    "found",
+    "index",
+    "expected_value",
+    "found_value",
+];
 
 /// The name of a kind, as `rm_expmath_error_kind_name` of the C library gives it.
 fn kind_name(status: i32) -> &'static str {
@@ -51,7 +57,10 @@ fn kind_name(status: i32) -> &'static str {
 /// The index in [`NAMES`] of the class for `status`, as `check` of `_errors.py` selects it.
 fn class_index(status: i32) -> usize {
     let kind = status & 255;
-    usize::try_from(kind).ok().filter(|k| (1..NAMES.len()).contains(k)).unwrap_or(0)
+    usize::try_from(kind)
+        .ok()
+        .filter(|k| (1..NAMES.len()).contains(k))
+        .unwrap_or(0)
 }
 
 /// The C status of a Rust error, as `error_code` of the C library encodes it: the kind plus
@@ -77,7 +86,12 @@ fn text_of(error: &Error) -> (&'static str, &'static str) {
 }
 
 /// The Python exception for `status` with the detail `field` and `reason`.
-fn status_error(module: &Bound<'_, PyModule>, status: i32, field: &str, reason: &str) -> PyResult<PyErr> {
+fn status_error(
+    module: &Bound<'_, PyModule>,
+    status: i32,
+    field: &str,
+    reason: &str,
+) -> PyResult<PyErr> {
     let py = module.py();
     let name = NAMES.get(class_index(status)).copied().unwrap_or(NAMES[0]);
     let class = module.getattr(name)?;
@@ -104,8 +118,13 @@ fn rust_error(module: &Bound<'_, PyModule>, error: &Error, params: &[&str]) -> P
 
 /// Raise the class that the ctypes layer raises for `status` (private, for tests).
 #[pyfunction]
-#[pyo3(pass_module, signature = (status, field = "", reason = ""))]
-fn _raise_for_status(module: &Bound<'_, PyModule>, status: i32, field: &str, reason: &str) -> PyResult<()> {
+#[pyo3(name = "_raise_for_status", pass_module, signature = (status, field = "", reason = ""))]
+fn raise_for_status(
+    module: &Bound<'_, PyModule>,
+    status: i32,
+    field: &str,
+    reason: &str,
+) -> PyResult<()> {
     if status == 0 {
         return Ok(());
     }
@@ -113,7 +132,11 @@ fn _raise_for_status(module: &Bound<'_, PyModule>, status: i32, field: &str, rea
 }
 
 /// Make one class with `type(name, bases, {"__module__": MODULE})`.
-fn new_class<'py>(py: Python<'py>, name: &str, bases: &Bound<'py, PyTuple>) -> PyResult<Bound<'py, PyAny>> {
+fn new_class<'py>(
+    py: Python<'py>,
+    name: &str,
+    bases: &Bound<'py, PyTuple>,
+) -> PyResult<Bound<'py, PyAny>> {
     let namespace = PyDict::new(py);
     namespace.set_item("__module__", MODULE)?;
     namespace.set_item("__qualname__", name)?;
@@ -122,14 +145,21 @@ fn new_class<'py>(py: Python<'py>, name: &str, bases: &Bound<'py, PyTuple>) -> P
 
 /// The module `pyrmexpmath._native_pyo3`.
 #[pymodule]
-fn _native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pyo3(name = "_native_pyo3")]
+fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
     let exception = py.get_type::<PyException>();
     let value = py.get_type::<PyValueError>();
     let arithmetic = py.get_type::<PyArithmeticError>();
     let base = new_class(py, NAMES[0], &PyTuple::new(py, [exception])?)?;
     let mut errors = vec![base.clone()];
-    for (name, extra) in NAMES.iter().skip(1).zip([Some(&value), Some(&arithmetic), Some(&value), Some(&arithmetic), None]) {
+    for (name, extra) in NAMES.iter().skip(1).zip([
+        Some(&value),
+        Some(&arithmetic),
+        Some(&value),
+        Some(&arithmetic),
+        None,
+    ]) {
         let bases = match extra {
             Some(extra) => PyTuple::new(py, [base.clone(), extra.clone().into_any()])?,
             None => PyTuple::new(py, [base.clone()])?,
@@ -140,7 +170,7 @@ fn _native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
         module.add(*name, class)?;
     }
     module.add("ERRORS", PyTuple::new(py, errors)?)?;
-    module.add_function(wrap_pyfunction!(_raise_for_status, module)?)?;
+    module.add_function(wrap_pyfunction!(raise_for_status, module)?)?;
     Ok(())
 }
 
@@ -150,7 +180,10 @@ mod tests {
 
     #[test]
     fn rust_errors_map_to_c_statuses() {
-        let invalid = Error::InvalidInput { name: "x", reason: "r" };
+        let invalid = Error::InvalidInput {
+            name: "x",
+            reason: "r",
+        };
         assert_eq!(status_of(&invalid, &["n", "x"]), 1 + 512);
         assert_eq!(status_of(&invalid, &[]), 1);
         assert_eq!(status_of(&Error::NoValue { reason: "r" }, &["x"]), 2);
@@ -160,7 +193,17 @@ mod tests {
 
     #[test]
     fn statuses_select_the_ctypes_class() {
-        let cases = [(1, 1), (513, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 0), (256, 0), (-1, 0)];
+        let cases = [
+            (1, 1),
+            (513, 1),
+            (2, 2),
+            (3, 3),
+            (4, 4),
+            (5, 5),
+            (6, 0),
+            (256, 0),
+            (-1, 0),
+        ];
         for (status, index) in cases {
             assert_eq!(class_index(status), index, "status {status}");
         }
