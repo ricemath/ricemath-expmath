@@ -5,3 +5,4 @@ Run focused Rust tests, then the configured project gate and record its result.
 Enabled dyadic_round_trips and reproduced the two-ULP failure at -477/1024; add checked i128 reconstruction for exactly representable dyadics, preserving the existing float fallback.
 Checked i128 dyadic reconstruction passes the enabled regression and new signed f32/f64 range tests; fixture replay and overflow fallback pass, and clippy is clean. Run the complete gate next.
 First gate stopped at rustfmt on two test assertions; formatted the authorized test file and restarted the gate without changing arithmetic or fixtures.
+Restarted gate passed formatting, workspace clippy, lint checks and fixture integrity; Rust workspace tests are passing so far, including all nine focused tests. No fixture or shared-helper changes were needed.
