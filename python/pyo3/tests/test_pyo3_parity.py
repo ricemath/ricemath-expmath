@@ -11,17 +11,26 @@ from array import array
 from collections.abc import Callable
 from pathlib import Path
 
-import pytest
-
 import pyrmexpmath
+import pytest
 
 PYO3 = importlib.import_module("pyrmexpmath._native_pyo3")
 ROOT = Path(__file__).resolve().parents[3]
 SOURCES = ROOT / "python" / "pyo3" / "src"
 STUBS = ROOT / "python" / "pyrmexpmath" / "__init__.pyi"
-FIELDS = (
-    "status kind kind_name name reason position expected found index expected_value found_value"
-).split()
+FIELDS = [
+    "status",
+    "kind",
+    "kind_name",
+    "name",
+    "reason",
+    "position",
+    "expected",
+    "found",
+    "index",
+    "expected_value",
+    "found_value",
+]
 SQRT2 = math.sqrt(2.0)
 
 # Inputs that the library accepts: (name, args).
@@ -91,7 +100,7 @@ CTYPES_ONLY = {"LibraryNotFoundError"}
 
 
 def public_functions() -> list[str]:
-    """The public names of the ctypes package that the pyo3 module also has."""
+    """Return the public names of the ctypes package that the pyo3 module also has."""
     return sorted(
         name
         for name in pyrmexpmath.__all__
@@ -109,7 +118,7 @@ def bits(value: object) -> object:
 
 
 def outcome(function: Callable[..., object], args: tuple) -> tuple[object, object]:
-    """The result (or the error class and fields) and the arguments after the call."""
+    """Return the result (or the error class and fields) and the arguments after the call."""
     args = copy.deepcopy(args)
     try:
         result: object = function(*args)
@@ -119,7 +128,7 @@ def outcome(function: Callable[..., object], args: tuple) -> tuple[object, objec
 
 
 def forms(name: str) -> list[str]:
-    """The f64 name and the f32 name."""
+    """Return the f64 name and the f32 name."""
     return [name, name + "_f32"]
 
 

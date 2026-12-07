@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pyrmexpmath as rm
 import pytest
+import test_replay
 
 ROOT = Path(__file__).resolve().parents[2]
 PLATFORMS = {"linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "windows-amd64"}
@@ -35,8 +36,6 @@ def test_installed_wheel_uses_the_pyo3_module() -> None:
 @installed
 def test_replay_through_pyo3_has_equal_bits() -> None:
     """Given the installed wheel, when the fixture replay runs, then every f64/f32 line passes."""
-    import test_replay
-
     for name in test_replay.FUNCTIONS:
         for suffix in ("", "_f32"):
             assert getattr(rm, name + suffix) is getattr(vars(rm)["_layer"], name + suffix)
@@ -50,20 +49,23 @@ def test_import_falls_back_to_the_ctypes_layer() -> None:
     library = ROOT / "target/release/libricemath_expmath_capi.so"
     if not library.is_file():
         pytest.skip("needs the C library of target/release")
-    code = (
-        "import importlib.abc, json, sys\n"
-        "class Block(importlib.abc.MetaPathFinder):\n"
-        "    def find_spec(self, name, path, target=None):\n"
-        "        if name == 'pyrmexpmath._native_pyo3':\n"
-        "            raise ImportError(name)\n"
-        "sys.meta_path.insert(0, Block())\n"
-        "import pyrmexpmath as rm\n"
-        "print(json.dumps([rm._BACKEND, sorted(rm.__all__),"
-        " 'pyrmexpmath._native_pyo3' in sys.modules]))\n"
-    )
     env = dict(os.environ, PYTHONPATH=str(ROOT / "python"), RICEMATH_EXPMATH_LIB=str(library))
     out = subprocess.run(
-        [sys.executable, "-c", code],
+        [
+            sys.executable,
+            "-c",
+            (
+                "import importlib.abc, json, sys\n"
+                "class Block(importlib.abc.MetaPathFinder):\n"
+                "    def find_spec(self, name, path, target=None):\n"
+                "        if name == 'pyrmexpmath._native_pyo3':\n"
+                "            raise ImportError(name)\n"
+                "sys.meta_path.insert(0, Block())\n"
+                "import pyrmexpmath as rm\n"
+                "print(json.dumps([rm._BACKEND, sorted(rm.__all__),"
+                " 'pyrmexpmath._native_pyo3' in sys.modules]))\n"
+            ),
+        ],
         env=env,
         check=True,
         capture_output=True,
