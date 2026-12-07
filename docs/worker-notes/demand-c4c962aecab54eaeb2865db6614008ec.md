@@ -6,3 +6,4 @@ First: read tests/sverif.rs to learn column meanings and comparison rule.
 - python: wrote python/tests/test_fresh_points.py; building capi and running pytest
 - report: D5.5/D5.7/D5.10 -> yes; D5.6/8/9/11/12 SKIPPED with reasons; running tools/gate.sh
 - 2026-12-07T09:51:55Z launcher: no commit for 60 s; 270 s elapsed. Files changed so far: docs/worker-notes/demand-c4c962aecab54eaeb2865db6614008ec.md, go/expmath_fresh_test.go, python/tests/test_fresh_points.py, wasm/tests/replay.mjs.
+- gate run 1 failed on Go funlen (freshMore); split into freshLattice; report updated; rerunning gate
