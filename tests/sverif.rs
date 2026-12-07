@@ -105,6 +105,9 @@ fn fresh<T: Float>() {
         let got = evaluate::<T>(name, args).unwrap();
         let want: Vec<_> = expected.split(',').collect();
         assert_eq!(got.len(), want.len(), "{name} {args}");
+        if *x != "-" {
+            assert_eq!(x.split(',').count(), got.len(), "X width: {name} {args}");
+        }
         let scale: f64 = scale.parse().unwrap();
         let bound = k.parse::<f64>().unwrap() * T::EPSILON.to_f64() * scale;
         for (j, (g, w)) in got.iter().zip(want).enumerate() {
@@ -122,7 +125,14 @@ fn fresh<T: Float>() {
                     }
                     if *x != "-" {
                         let x = x.split(',').nth(j).unwrap().parse::<f64>().unwrap();
-                        assert!((v - x).abs() <= bound + (x - o).abs());
+                        assert!(
+                            (x - o).abs() <= bound,
+                            "O/X disagreement: {name} {args} [{j}]"
+                        );
+                        assert!(
+                            (v - x).abs() <= bound,
+                            "X: {name} {args} [{j}]: {v} reference {x} bound {bound}"
+                        );
                     }
                 }
             }
@@ -162,4 +172,118 @@ fn dyadic_round_trips() {
             "numerator {n}"
         );
     }
+}
+
+use ricemath_expmath::constants::{Constant, constant, constant_dd};
+fn constants<T: Float>() -> usize {
+    let r = common::replay::<T, _>("constant", |c| {
+        Ok(vec![common::fl(constant::<T>(Constant::ALL[c.size(0)]))])
+    });
+    let report = r.unwrap();
+    assert_eq!(report.x_rows, 0);
+    report.rows
+}
+#[test]
+fn all_functions_have_independent_routes() {
+    use std::collections::BTreeSet;
+    let expected: BTreeSet<_> = concat!(
+        "cf_terms convergents cf_value best_rational rational_within farey_neighbors ",
+        "simplest_between sqrt_cf pell pell_negative pell_nth pell_general ",
+        "pell_general_next quadratic_cf pade pade_eval series_reciprocal series_exp ",
+        "series_log pslq find_poly identify_linear lll_reduce hermite_normal_form ",
+        "smith_normal_form integer_kernel solve_integer "
+    )
+    .trim_end()
+    .split(' ')
+    .collect();
+    for precision in ["f64", "f32"] {
+        let rows: Vec<_> = include_str!("sverif/generated/fresh_points.tsv")
+            .lines()
+            .filter(|r| r.starts_with(precision))
+            .map(|r| r.split('\t').collect::<Vec<_>>())
+            .collect();
+        let actual: BTreeSet<_> = rows.iter().map(|f| f[1]).collect();
+        assert_eq!(actual, expected, "{precision}: fresh O coverage");
+        for name in &expected {
+            assert!(
+                rows.iter().filter(|f| f[1] == *name).count() >= 3,
+                "{precision}: {name} needs the full fresh input family"
+            );
+        }
+        let x: BTreeSet<_> = rows.iter().filter(|f| f[12] != "-").map(|f| f[1]).collect();
+        assert_eq!(x, ["cf_value", "pade", "pade_eval"].into_iter().collect());
+        println!(
+            "{precision}: fresh X unavailable for {:?}; P is separate",
+            expected.difference(&x).copied().collect::<Vec<_>>()
+        );
+    }
+    println!(
+        "constant and constant_dd: X unavailable; LLL package route unavailable \
+         (no fplll/fpylll); C extension routes: capi/tests/replay.rs."
+    );
+    assert_eq!((constants::<f64>(), constants::<f32>()), (12, 12));
+    let dd = common::replay::<f64, _>("constant_dd", |c| {
+        let (hi, lo) = constant_dd(Constant::ALL[c.size(0)]);
+        assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
+        Ok(vec![Out::F(hi), Out::F(lo)])
+    })
+    .unwrap();
+    assert_eq!(dd.rows, 24);
+    assert_eq!(expected.len() + 2, 29);
+}
+fn no_value<V: core::fmt::Debug>(r: &Result<V, Error>) {
+    assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
+}
+fn bad_in<V: core::fmt::Debug>(r: &Result<V, Error>, n: &str) {
+    assert!(
+        matches!(r, Err(Error::InvalidInput { name, .. }) if *name == n),
+        "{r:?}"
+    );
+}
+fn range_ends<T: Float>() {
+    let eps = 1.0 - T::EPSILON.to_f64();
+    let (cf_low, cf_high) = (2.0_f64.powi(-62), 2.0_f64.powi(62));
+    let (rat_low, rat_high) = (2.0_f64.powi(-30), 2.0_f64.powi(30));
+    for sign in [-1.0, 1.0] {
+        let s = |x: f64| T::from_f64(sign * x);
+        let one = if sign < 0.0 { -1 } else { 1 };
+        let mut terms = [0; 64];
+        for x in [cf_low / 2.0, cf_low * eps, cf_high] {
+            no_value(&cf_terms(s(x), &mut terms));
+        }
+        // Powers of two have a one- or two-term exact expansion at the lower endpoint.
+        let (count, complete) = cf_terms(s(cf_low), &mut terms).unwrap();
+        assert!(complete);
+        let (mut p, mut q) = ([0; 64], [0; 64]);
+        convergents(&terms[..count], &mut p[..count], &mut q[..count]).unwrap();
+        assert_eq!((p[count - 1], q[count - 1]), (one, 1_i64 << 62));
+        for x in [rat_low / 2.0, rat_low * eps, rat_high] {
+            no_value(&best_rational(s(x), 32));
+            no_value(&rational_within(s(x), T::from_f64(rat_low)));
+        }
+        assert_eq!(best_rational(s(rat_low), 1 << 30).unwrap(), (one, 1 << 30));
+        let upper = T::from_f64(rat_high).to_f64();
+        assert!(best_rational(s(upper * eps), 32).is_ok());
+        assert!(cf_terms(s(cf_high * eps), &mut terms).is_ok());
+    }
+    invalid_float_inputs::<T>();
+}
+fn invalid_float_inputs<T: Float>() {
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        bad_in(&cf_terms(T::from_f64(bad), &mut [0; 4]), "x");
+        bad_in(&best_rational(T::from_f64(bad), 1), "x");
+        bad_in(&rational_within(T::from_f64(bad), T::ONE), "x");
+    }
+    for zero in [0.0, -0.0] {
+        assert_eq!(best_rational(T::from_f64(zero), 1).unwrap(), (0, 1));
+        assert_eq!(rational_within(T::from_f64(zero), T::ONE).unwrap(), (0, 1));
+    }
+    for den in [0, (1 << 31) + 1, u32::MAX] {
+        bad_in(&best_rational(T::ONE, den), "max_den");
+    }
+}
+#[test]
+fn range_end_matrix_both_precisions() {
+    range_ends::<f64>();
+    range_ends::<f32>();
 }
