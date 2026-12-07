@@ -568,7 +568,8 @@ mod tests {
                 .map(|v| integer(v.parse::<i128>().unwrap()))
                 .collect();
             let got = index.map_or(values, |i| &values[i..=i]);
-            assert_eq!(got, &want[..got.len()], "{f:?}");
+            assert_eq!(got.len(), want.len(), "independent result width: {f:?}");
+            assert_eq!(got, want, "{f:?}");
         }
     }
     #[test]
