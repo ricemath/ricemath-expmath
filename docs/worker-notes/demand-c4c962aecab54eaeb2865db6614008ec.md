@@ -1,3 +1,4 @@
 - Fix pyright reportCallIssue at python/tests/test_fresh_points.py:78: pass quadratic_cf p, q, d explicitly instead of star-unpacking a list.
 - Then run pyright on the file and tools/gate.sh.
 - 2026-12-07T10:05:13Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-c4c962aecab54eaeb2865db6614008ec.md, go/expmath_fresh_test.go, python/tests/test_fresh_points.py, wasm/tests/replay.mjs.
+- 2026-12-07T10:06:13Z launcher: no commit for 60 s; 240 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-c4c962aecab54eaeb2865db6614008ec.md, go/expmath_fresh_test.go, python/tests/test_fresh_points.py, wasm/tests/replay.mjs.
