@@ -10,3 +10,4 @@ All Rust host tests also pass without default features; documentation builds pas
 Gate stopped at Go staticcheck because its default cache is read-only in this sandbox; retry the unchanged gate with XDG_CACHE_HOME in writable /tmp.
 The writable-cache gate rerun passed Rust checks again and reached Go linting without the prior read-only-cache error; implementation and tests are complete, waiting for the remaining gate stages.
 Go static analysis reports zero issues, race tests and one-shot benchmarks pass; the gate is now running Go cross builds before the remaining language bindings.
+- 2026-12-07T01:09:12Z launcher: no commit for 60 s; 424 s elapsed. Files changed so far: docs/worker-notes/demand-b4082733a76a4f9dbcdafa94a9fcc501.md, spec/contfrac.yaml, src/contfrac.rs, tests/contfrac.rs, tests/sverif.rs.
