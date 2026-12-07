@@ -7,23 +7,22 @@ import os
 import struct
 import subprocess
 import sys
+from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
 import pyrmexpmath as rm
 import pytest
-from pyrmexpmath._functions import FUNCTIONS, PUBLIC
-from pyrmexpmath._native import LIB, Detail
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def cases() -> list[list[str]]:
     """Select two distinct valid Rust inputs per function and precision."""
-    groups = {}
+    groups, count = {}, len(import_module("pyrmexpmath._functions").FUNCTIONS)
     for line in Path(os.environ["RICEMATH_EXPMATH_RESULTS"]).read_text().splitlines():
         row = line.split("\t")
-        if row[0] == "R" and int(row[2]) < len(FUNCTIONS) and row[6] == "0":
+        if row[0] == "R" and int(row[2]) < count and row[6] == "0":
             groups.setdefault(tuple(row[1:3]), {})[row[4]] = row
     selected = [r for group in groups.values() for r in list(group.values())[:2]]
     selected += [[r[0], "f32", *r[2:]] for r in selected if r[1] == "f64" and 4 <= int(r[2]) <= 7]
@@ -65,7 +64,7 @@ def prepare(name: str, raw: str) -> tuple:
 def test_core_bits(row: list[str]) -> None:
     """Given two valid inputs, each precision returns the Rust core's exact bits."""
     _, precision, number, _, raw, expected, *_ = row
-    name = list(FUNCTIONS)[int(number)]
+    name = list(import_module("pyrmexpmath._functions").FUNCTIONS)[int(number)]
     args = prepare(name, raw)
     result = getattr(rm, name + ("_f32" if precision == "f32" else ""))(*args)
     values = list(result) if isinstance(result, tuple) else [] if result is None else [result]
@@ -93,7 +92,7 @@ def test_public_signatures() -> None:
         for n in tree.body
         if isinstance(n, ast.FunctionDef)
     }
-    assert set(functions) == set(PUBLIC)
+    assert set(functions) == set(import_module("pyrmexpmath._functions").PUBLIC)
     for name in rm.__all__:
         assert name in ast.unparse(tree)
         if name in functions:
@@ -119,16 +118,18 @@ def test_error_detail(name: str, suffix: str) -> None:
         "series_log": ([-1.0], [0.0]),
         "pslq": ([1.0], 10, 20, [0]),
     }[name]
+    # The ctypes layer loads here, so test_replay can import from an installed wheel.
+    native = import_module("pyrmexpmath._native")
     native_name = "rm_expmath_" + name + (suffix if name != "lll_reduce" else "")
-    function, calls = getattr(LIB, native_name), []
+    function, calls = getattr(native.LIB, native_name), []
 
     def record(*args: object) -> int:
         code = function(*args)
-        calls.append((code, ct.cast(args[-1], ct.POINTER(Detail)).contents))
+        calls.append((code, ct.cast(args[-1], ct.POINTER(native.Detail)).contents))
         return code
 
     with (
-        patch.object(LIB, native_name, side_effect=record),
+        patch.object(native.LIB, native_name, side_effect=record),
         pytest.raises(rm.InvalidInputError) as caught,
     ):
         getattr(rm, name + suffix)(*args)

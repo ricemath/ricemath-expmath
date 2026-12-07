@@ -99,20 +99,19 @@ def test_error_detail(name: str, args: tuple, suffix: str) -> None:
     """Given invalid input, preserve class, status, name, reason and C position."""
     # The ctypes layer loads here, so test_replay can import flatten from an installed wheel.
     native = import_module("pyrmexpmath._native")
-    LIB, Detail = native.LIB, native.Detail
     native_name = "rm_expmath_" + name + (suffix if name != "pell" else "")
-    function, calls = getattr(LIB, native_name), []
+    function, calls = getattr(native.LIB, native_name), []
 
     def record(*args: object) -> int:
         code = function(*args)
-        detail = Detail.from_buffer_copy(
-            ct.cast(cast("ct.c_void_p", args[-1]), ct.POINTER(Detail)).contents
+        detail = native.Detail.from_buffer_copy(
+            ct.cast(cast("ct.c_void_p", args[-1]), ct.POINTER(native.Detail)).contents
         )
         calls.append((code, detail))
         return code
 
     with (
-        patch.object(LIB, native_name, side_effect=record),
+        patch.object(native.LIB, native_name, side_effect=record),
         pytest.raises(rm.InvalidInputError) as caught,
     ):
         getattr(rm, name + suffix)(*args)
