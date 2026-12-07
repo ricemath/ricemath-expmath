@@ -112,7 +112,13 @@ fn fresh<T: Float>() {
         let bound = k.parse::<f64>().unwrap() * T::EPSILON.to_f64() * scale;
         for (j, (g, w)) in got.iter().zip(want).enumerate() {
             match g {
-                Out::I(v) => assert_eq!(*v, w.parse::<i128>().unwrap(), "{name} {args} [{j}]"),
+                Out::I(v) => {
+                    assert_eq!(*v, w.parse::<i128>().unwrap(), "{name} {args} [{j}]");
+                    if *x != "-" {
+                        let x = x.split(',').nth(j).unwrap().parse::<i128>().unwrap();
+                        assert_eq!(*v, x, "route S: {name} {args} [{j}]");
+                    }
+                }
                 Out::F(v) => {
                     let o = w.parse::<f64>().unwrap();
                     if scale.to_bits() == 0 {
@@ -211,7 +217,19 @@ fn all_functions_have_independent_routes() {
             );
         }
         let x: BTreeSet<_> = rows.iter().filter(|f| f[12] != "-").map(|f| f[1]).collect();
-        assert_eq!(x, ["cf_value", "pade", "pade_eval"].into_iter().collect());
+        assert_eq!(
+            x,
+            [
+                "cf_value",
+                "pade",
+                "pade_eval",
+                "pslq",
+                "find_poly",
+                "identify_linear"
+            ]
+            .into_iter()
+            .collect()
+        );
         println!(
             "{precision}: fresh X unavailable for {:?}; P is separate",
             expected.difference(&x).copied().collect::<Vec<_>>()
