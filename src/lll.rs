@@ -335,13 +335,6 @@ fn min_in_col(
 /// Integer input: no float type. The matrix is overwritten.
 /// Common mistakes: column-major data; a `cols` that is not the row length.
 ///
-/// # Usage
-///
-/// Use for the invariant factors of a small integer matrix; `a` is overwritten as work space.
-/// Inputs: `cols` in `1..=8`; `a` row-major with `1..=8` rows; each `|entry| <= 2^20`.
-/// Integer input: no float type. The matrix is overwritten.
-/// Common mistakes: column-major data; a `cols` that is not the row length.
-///
 /// # Errors
 ///
 /// `invalid("cols")` when `cols` is not in `1..=8`; `invalid("a")` when the length is not a
