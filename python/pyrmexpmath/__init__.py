@@ -12,19 +12,22 @@ except ImportError:
     _layer = None
 
 if _layer is not None:
-    BACKEND = "pyo3"
-    _NAMES = tuple(
-        name for name in dir(_layer) if not name.startswith("_") and callable(getattr(_layer, name))
-    )
-    PUBLIC = {name: getattr(_layer, name) for name in _NAMES if name != "raise_for_status"}
+    _BACKEND = "pyo3"
     ERRORS = _layer.ERRORS
+    # Only the library functions: not the error classes, ERRORS or the status helper.
+    _SKIP = {"ERRORS", "raise_for_status"} | {error.__name__ for error in ERRORS}
+    PUBLIC = {
+        name: getattr(_layer, name)
+        for name in dir(_layer)
+        if not name.startswith("_") and name not in _SKIP
+    }
     __version__ = _layer.__version__
 else:
     from ._errors import ERRORS
     from ._functions import PUBLIC
     from ._native import LIB
 
-    BACKEND = "ctypes"
+    _BACKEND = "ctypes"
     __version__ = LIB.rm_expmath_version().decode()
 
 EXPORTS = (

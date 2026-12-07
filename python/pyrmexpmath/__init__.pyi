@@ -6,7 +6,7 @@ from ._errors import NoValueError as NoValueError
 from ._errors import NullPointerError as NullPointerError
 from ._errors import PanicError as PanicError
 from ._errors import UnknownError as UnknownError
-from ._native import LibraryNotFoundError as LibraryNotFoundError
+from ._notfound import LibraryNotFoundError as LibraryNotFoundError
 
 __version__: str
 
