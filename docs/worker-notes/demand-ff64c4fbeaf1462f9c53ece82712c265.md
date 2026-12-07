@@ -21,3 +21,4 @@ Stop at a source-module boundary and record the remainder if time runs out.
 - 2026-12-07T21:48:12Z launcher: no commit for 60 s; 1027 s elapsed. Files changed so far: docs/worker-notes/demand-ff64c4fbeaf1462f9c53ece82712c265.md, python/pyo3/src/functions.rs, python/pyo3/src/lib.rs, python/pyo3/tests/test_pyo3_parity.py.
 - 2026-12-07T21:49:13Z launcher: no commit for 60 s; 1087 s elapsed. Files changed so far: docs/worker-notes/demand-ff64c4fbeaf1462f9c53ece82712c265.md, python/pyo3/src/functions.rs, python/pyo3/src/lib.rs, python/pyo3/tests/test_pyo3_parity.py.
 - 2026-12-07T21:50:13Z launcher: no commit for 60 s; 1147 s elapsed. Files changed so far: docs/worker-notes/demand-ff64c4fbeaf1462f9c53ece82712c265.md, python/pyo3/src/functions.rs, python/pyo3/src/lib.rs, python/pyo3/tests/test_pyo3_parity.py.
+- done: gate GREEN (91 pyo3 tests), docs/python.md section added; stubs already matched (test checks)

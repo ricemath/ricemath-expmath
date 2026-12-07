@@ -117,3 +117,12 @@ poly: -2 0 1
 pi f32: 3.14159274
 error: 257 1 invalid_input 0 n: must not be a perfect square
 ```
+
+## pyo3 module functions
+
+`pyrmexpmath._native_pyo3` has every public function of the ctypes package (f64 and `_f32` forms), with
+the same names, parameter names and results (`python/pyo3/src/functions.rs`, grouped by source module).
+Slice inputs use the buffer protocol (`array.array`, `memoryview`) or any sequence. Output slices are
+written back in place, as the ctypes layer does. Pure math runs with the GIL released (`Python::detach`).
+`python/pyo3/tests/test_pyo3_parity.py` checks names, signatures, error classes and result bits against
+the ctypes layer.
