@@ -492,8 +492,8 @@ fn scalar_positions<T: Float>(ctx: &str, v: T) -> usize {
         (true, true) => Want::Finite,
         (true, false) => Want::NoValue,
     };
-    let relation = if fin { Want::FiniteOrNoValue } else { Want::Invalid("x") };
-    let basis = if fin { Want::FiniteOrNoValue } else { Want::Invalid("basis") };
+    let relation = some_or(fin, "x");
+    let basis = some_or(fin, "basis");
     let ints = |_: &[i64]| Vec::new();
     let mut n = run(&format!("{ctx} cf_terms x"), range, || {
         cf_terms(v, &mut [0; 8]).map(|_| Vec::new())
@@ -505,9 +505,11 @@ fn scalar_positions<T: Float>(ctx: &str, v: T) -> usize {
         rational_within(v, T::from_f64(2.0_f64.powi(-20))).map(|_| Vec::new())
     });
     // Every special value is outside [2^-30, 2^30] or not finite.
-    n += run(&format!("{ctx} rational_within tol"), Want::Invalid("tol"), || {
-        rational_within(T::from_f64(0.75), v).map(|_| Vec::new())
-    });
+    n += run(
+        &format!("{ctx} rational_within tol"),
+        Want::Invalid("tol"),
+        || rational_within(T::from_f64(0.75), v).map(|_| Vec::new()),
+    );
     let mut rel = [0_i64; 3];
     // find_poly documents InvalidInput "x" when a power of x overflows (MAX squared).
     let power_overflows = fin && !(v * v).is_finite();
