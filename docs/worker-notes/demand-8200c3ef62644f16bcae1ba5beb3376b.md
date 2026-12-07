@@ -4,3 +4,4 @@ Fix the duplicate-body finding: test_replay.flatten copies test_part2.flatten.
 Plan: import flatten from test_part2 in test_replay (test_part2 loads no ctypes layer at import), delete the copy, run the gate.
 - removed test_replay.flatten copy, import from test_part2; running gate
 - 2026-12-07T23:10:28Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-8200c3ef62644f16bcae1ba5beb3376b.md, python/tests/test_part2.py.
+- 2026-12-07T23:11:28Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-8200c3ef62644f16bcae1ba5beb3376b.md, python/tests/test_part2.py.
