@@ -75,7 +75,9 @@ EVALUATE: dict[str, Run] = {
     "pell_nth": lambda a: list(rm.pell_nth(*_ints(a))),
     "pell_general_next": lambda a: list(rm.pell_general_next(*_ints(a))),
     "quadratic_cf": lambda a: _filled(
-        int(a[3]), lambda t: rm.quadratic_cf(*_ints(a[:3]), t), lambda r, t: [*r, *t[: r[0] + r[1]]]
+        int(a[3]),
+        lambda t: rm.quadratic_cf(int(a[0]), int(a[1]), int(a[2]), t),
+        lambda r, t: [*r, *t[: r[0] + r[1]]],
     ),
     "pell_general": _pell_general,
     "pade": lambda a: _pairs(
