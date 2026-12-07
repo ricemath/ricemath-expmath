@@ -21,3 +21,4 @@ XLL static analysis passed, but Wine cannot create its server directory under th
 Final gate retry uses writable cache/runtime directories and system find; Rust, Go and C checks passed again, now continuing through Perl validation toward the Wine harness.
 Final retry has passed Perl syntax/critic/tidy and started Perl tests; waiting for unchanged binding checks and validation of the writable Wine runtime.
 Final retry again passes all Perl tests, WebAssembly replay and Python tests; MATLAB and Excel checks precede the remaining Wine harness retry.
+Final retry passed MATLAB and Excel again and reached XLL checks with the writable Wine runtime configured; waiting for the final harness and gate result.
