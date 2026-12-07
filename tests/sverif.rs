@@ -164,7 +164,6 @@ fn dyadic_round_trips() {
     }
 }
 
-/// The fresh generator covers every callable family except the input-free constants.
 #[test]
 fn all_functions_have_independent_routes() {
     use ricemath_expmath::constants::{Constant, constant, constant_dd};
@@ -189,9 +188,9 @@ fn all_functions_have_independent_routes() {
         assert_eq!(actual, expected, "{precision}: fresh O coverage");
         let x: BTreeSet<_> = rows.iter().filter(|f| f[12] != "-").map(|f| f[1]).collect();
         assert_eq!(x, ["cf_value", "pade", "pade_eval"].into_iter().collect());
-        let gap: Vec<_> = expected.difference(&x).collect();
         println!(
-            "{precision}: fresh X unavailable for {gap:?}; P and exact cross-checks are separate routes"
+            "{precision}: fresh X unavailable for {:?}; P is separate",
+            expected.difference(&x)
         );
     }
     println!(
@@ -213,10 +212,8 @@ fn all_functions_have_independent_routes() {
     })
     .unwrap();
     assert_eq!(dd.rows, 24);
-    println!("constants: independent X absent; O is mpmath and P checks normalization.");
     assert_eq!(expected.len() + 2, 29);
 }
-
 fn no_value<V: std::fmt::Debug>(r: Result<V, Error>) {
     assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
 }

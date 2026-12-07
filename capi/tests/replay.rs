@@ -502,7 +502,6 @@ mod tests {
     }
     extension_runner!(extension64, f64, wide);
     extension_runner!(extension32, f32, narrow);
-
     fn detail_text(text: &[c_char]) -> String {
         text.iter()
             .take_while(|&&v| v != 0)
@@ -524,16 +523,12 @@ mod tests {
             assert!(matches!(error, "no_value" | "NoValue"), "{error}");
             2
         };
-        assert_eq!(code, want, "{name} {error}");
-        assert_eq!(d.code, want);
+        assert_eq!((code, d.code), (want, want), "{name} {error}");
         assert_eq!((d.set, d.expected, d.found, d.index), (0, 0, 0, 0));
         assert_eq!(d.expected_value.to_bits() | d.found_value.to_bits(), 0);
         assert_eq!(detail_text(&d.field), field.unwrap_or(""));
-        if code == 0 {
-            assert_eq!(*d, detail(0));
-        } else {
-            assert_ne!(detail_text(&d.reason), "");
-        }
+        assert!(code != 0 || *d == detail(0));
+        assert!(code == 0 || !detail_text(&d.reason).is_empty());
     }
 
     fn epsilon(wide: bool) -> f64 {
@@ -605,12 +600,10 @@ mod tests {
                     check_extension_detail(name, &error, code, &d);
                     let (null_code, null_values) = run(name, label, args, ptr::null_mut());
                     assert_eq!((null_code, &null_values), (code, &values), "{line}");
-                    let counts = covered.entry(name).or_default();
-                    counts[usize::from(code != 0)] += 1;
-                    if code != 0 {
-                        continue;
+                    covered.entry(name).or_default()[usize::from(code != 0)] += 1;
+                    if code == 0 {
+                        check_extension_values(name, &f, &expected, index, &values, wide);
                     }
-                    check_extension_values(name, &f, &expected, index, &values, wide);
                 }
             }
             assert_eq!(covered.len(), 14);
