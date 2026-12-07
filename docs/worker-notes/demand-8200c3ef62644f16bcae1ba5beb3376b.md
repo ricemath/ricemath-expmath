@@ -6,3 +6,4 @@ Plan: import flatten from test_part2 in test_replay (test_part2 loads no ctypes 
 - 2026-12-07T23:10:28Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-8200c3ef62644f16bcae1ba5beb3376b.md, python/tests/test_part2.py.
 - 2026-12-07T23:11:28Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-8200c3ef62644f16bcae1ba5beb3376b.md, python/tests/test_part2.py.
 - 2026-12-07T23:12:28Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/worker-notes/demand-8200c3ef62644f16bcae1ba5beb3376b.md, python/tests/test_part2.py.
+- test_part2 import pulled test_part1.cases() -> _functions -> ctypes layer in the wheel run; moved flatten to python/tests/nested.py (no side effects); rerun gate

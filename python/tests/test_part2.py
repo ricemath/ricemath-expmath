@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pyrmexpmath as rm
 import pytest
+from nested import flatten
 from test_part1 import decode
 
 
@@ -48,13 +49,6 @@ def prepare(name: str, raw: str) -> tuple:
         "best_rational": lambda: (a[0], int(a[1])),
         "rational_within": lambda: tuple(a),
     }[name]()
-
-
-def flatten(value: object) -> list:
-    """Flatten nested output pairs while preserving every integer bit."""
-    if isinstance(value, (tuple, list)):
-        return [item for v in value for item in flatten(v)]
-    return [value]
 
 
 @pytest.mark.parametrize("row", cases())
@@ -97,7 +91,6 @@ def test_core_bits(row: list[str]) -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_error_detail(name: str, args: tuple, suffix: str) -> None:
     """Given invalid input, preserve class, status, name, reason and C position."""
-    # The ctypes layer loads here, not at import, so test_replay can import flatten under the wheel.
     native = import_module("pyrmexpmath._native")
     native_name = "rm_expmath_" + name + (suffix if name != "pell" else "")
     function, calls = getattr(native.LIB, native_name), []

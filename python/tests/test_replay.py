@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pyrmexpmath as rm
 import pytest
-from test_part2 import flatten
+from nested import flatten
 
 
 @dataclass(frozen=True)
