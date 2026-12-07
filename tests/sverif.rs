@@ -227,46 +227,36 @@ fn bad_x<V: std::fmt::Debug>(r: Result<V, Error>) {
     );
 }
 fn range_ends<T: Float>() {
+    let eps = 1.0 - T::EPSILON.to_f64();
+    let (cf_low, cf_high) = (2.0_f64.powi(-62), 2.0_f64.powi(62));
+    let (rat_low, rat_high) = (2.0_f64.powi(-30), 2.0_f64.powi(30));
     for sign in [-1.0, 1.0] {
+        let s = |x: f64| T::from_f64(sign * x);
+        let one = if sign < 0.0 { -1 } else { 1 };
         let mut terms = [0; 64];
-        let cf_low = 2.0_f64.powi(-62);
-        let cf_high = 2.0_f64.powi(62);
-        let rat_low = 2.0_f64.powi(-30);
-        let rat_high = 2.0_f64.powi(30);
-        for x in [cf_low / 2.0, cf_low * (1.0 - T::EPSILON.to_f64()), cf_high] {
-            no_value(cf_terms(T::from_f64(sign * x), &mut terms));
+        for x in [cf_low / 2.0, cf_low * eps, cf_high] {
+            no_value(cf_terms(s(x), &mut terms));
         }
         // Powers of two have a one- or two-term exact expansion at the lower endpoint.
-        let (count, complete) = cf_terms(T::from_f64(sign * cf_low), &mut terms).unwrap();
+        let (count, complete) = cf_terms(s(cf_low), &mut terms).unwrap();
         assert!(complete);
         let (mut p, mut q) = ([0; 64], [0; 64]);
         convergents(&terms[..count], &mut p[..count], &mut q[..count]).unwrap();
-        assert_eq!(p[count - 1], if sign.is_sign_negative() { -1 } else { 1 });
-        assert_eq!(q[count - 1], 1_i64 << 62);
-        for x in [
-            rat_low / 2.0,
-            rat_low * (1.0 - T::EPSILON.to_f64()),
-            rat_high,
-        ] {
-            no_value(best_rational(T::from_f64(sign * x), 32));
-            no_value(rational_within(T::from_f64(sign * x), T::from_f64(rat_low)));
+        assert_eq!((p[count - 1], q[count - 1]), (one, 1_i64 << 62));
+        for x in [rat_low / 2.0, rat_low * eps, rat_high] {
+            no_value(best_rational(s(x), 32));
+            no_value(rational_within(s(x), T::from_f64(rat_low)));
         }
-        let x = T::from_f64(sign * rat_low);
-        let (p, q) = best_rational(x, 1 << 30).unwrap();
-        assert_eq!(q, 1 << 30);
-        assert_eq!(p, if sign.is_sign_negative() { -1 } else { 1 });
+        assert_eq!(best_rational(s(rat_low), 1 << 30).unwrap(), (one, 1 << 30));
         let upper = T::from_f64(rat_high).to_f64();
-        let inside = T::from_f64(sign * (upper - upper * T::EPSILON.to_f64()));
-        assert!(best_rational(inside, 32).is_ok());
-        let cf_inside = T::from_f64(sign * (cf_high - cf_high * T::EPSILON.to_f64()));
-        assert!(cf_terms(cf_inside, &mut terms).is_ok());
+        assert!(best_rational(s(upper * eps), 32).is_ok());
+        assert!(cf_terms(s(cf_high * eps), &mut terms).is_ok());
     }
     invalid_float_inputs::<T>();
 }
 fn invalid_float_inputs<T: Float>() {
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        let mut terms = [0; 4];
-        bad_x(cf_terms(T::from_f64(bad), &mut terms));
+        bad_x(cf_terms(T::from_f64(bad), &mut [0; 4]));
         bad_x(best_rational(T::from_f64(bad), 1));
         bad_x(rational_within(T::from_f64(bad), T::ONE));
     }
