@@ -164,6 +164,7 @@ fn dyadic_round_trips() {
     }
 }
 
+use ricemath_expmath::constants::{Constant, constant, constant_dd};
 fn constants<T: Float>() -> usize {
     let r = common::replay::<T, _>("constant", |c| {
         Ok(vec![common::fl(constant::<T>(Constant::ALL[c.size(0)]))])
@@ -174,7 +175,6 @@ fn constants<T: Float>() -> usize {
 }
 #[test]
 fn all_functions_have_independent_routes() {
-    use ricemath_expmath::constants::{Constant, constant, constant_dd};
     use std::collections::BTreeSet;
     let expected: BTreeSet<_> = concat!(
         "cf_terms convergents cf_value best_rational rational_within farey_neighbors ",
@@ -253,7 +253,7 @@ fn range_ends<T: Float>() {
 }
 fn invalid_float_inputs<T: Float>() {
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        bad_x(cf_terms(T::from_f64(bad), &mut [0; 4]));
+        bad_x(&cf_terms(T::from_f64(bad), &mut [0; 4]));
         bad_x(&best_rational(T::from_f64(bad), 1));
         bad_x(&rational_within(T::from_f64(bad), T::ONE));
     }
