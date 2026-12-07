@@ -417,10 +417,7 @@ mod tests {
         ($runner:ident, $t:ty, $which:ident) => {
             fn $runner(name: &str, label: &str, raw: &str, detail: *mut Detail) -> (i32, Vec<Value>) {
                 let args: Vec<_> = raw.split(',').collect();
-                let i = |n: usize| args[n].parse::<i64>().unwrap();
-                let u = |n: usize| args[n].parse::<u64>().unwrap();
                 let z = |n: usize| args[n].parse::<usize>().unwrap();
-                let w = |n: usize| args[n].parse::<u32>().unwrap();
                 let mut values = Vec::new();
                 let code = match name {
                     "series_reciprocal" | "series_exp" | "series_log" => {
@@ -465,6 +462,22 @@ mod tests {
                         values.extend(out.into_iter().map(integer));
                         code
                     }
+                    _ => return extension_integer(name, raw, detail, matches!(stringify!($which), "wide")),
+                };
+                (code, values)
+            }
+        };
+    }
+    macro_rules! integer_runner {
+        ($runner:ident, $which:ident) => {
+            fn $runner(name: &str, raw: &str, detail: *mut Detail) -> (i32, Vec<Value>) {
+                let args: Vec<_> = raw.split(',').collect();
+                let i = |n: usize| args[n].parse::<i64>().unwrap();
+                let u = |n: usize| args[n].parse::<u64>().unwrap();
+                let z = |n: usize| args[n].parse::<usize>().unwrap();
+                let w = |n: usize| args[n].parse::<u32>().unwrap();
+                let mut values = Vec::new();
+                let code = match name {
                     "quadratic_cf" => {
                         let mut terms = vec![0_i64; z(3)];
                         let (mut prefix, mut period) = (91, 91);
@@ -508,6 +521,20 @@ mod tests {
             }
         };
     }
+    integer_runner!(integer64, wide);
+    integer_runner!(integer32, narrow);
+    fn extension_integer(
+        name: &str,
+        raw: &str,
+        detail: *mut Detail,
+        wide: bool,
+    ) -> (i32, Vec<Value>) {
+        if wide {
+            integer64(name, raw, detail)
+        } else {
+            integer32(name, raw, detail)
+        }
+    }
     extension_runner!(extension64, f64, wide);
     extension_runner!(extension32, f32, narrow);
 
@@ -545,10 +572,46 @@ mod tests {
         if code == 0 {
             assert_eq!(*d, detail(0));
         } else {
-            assert!(!detail_text(&d.reason).is_empty());
+            assert_ne!(detail_text(&d.reason), "");
         }
     }
 
+    fn check_extension_values(
+        name: &str,
+        f: &[&str],
+        expected: &str,
+        index: Option<usize>,
+        values: &[Value],
+        wide: bool,
+    ) {
+        if name.starts_with("series_") {
+            let Value::Real(y) = values[index.unwrap()] else {
+                panic!("expected float")
+            };
+            let o: f64 = expected.parse().unwrap();
+            let scale: f64 = f[6].parse().unwrap();
+            let k: f64 = f[7].parse().unwrap();
+            let x: f64 = f[8].parse().unwrap();
+            let eps = if wide {
+                f64::EPSILON
+            } else {
+                f64::from(f32::EPSILON)
+            };
+            let bound = k * eps * scale;
+            assert!((y - o).abs() <= bound, "O: {f:?} got {y}");
+            assert!((y - x).abs() <= bound + (x - o).abs(), "X: {f:?} got {y}");
+        } else {
+            let want: Vec<_> = expected
+                .split(',')
+                .map(|v| Value::Integer(v.parse().unwrap()))
+                .collect();
+            if let Some(index) = index {
+                assert_eq!(values[index], want[0], "{f:?}");
+            } else {
+                assert_eq!(values, want.as_slice(), "{f:?}");
+            }
+        }
+    }
     /// Independently generated fixtures, including both integer aliases and both series precisions.
     #[test]
     fn extensions_independent_replay() {
@@ -601,33 +664,9 @@ mod tests {
                     if code != 0 {
                         continue;
                     }
+                    check_extension_values(name, &f, &expected, index, &values, wide);
                     if name.starts_with("series_") {
-                        let Value::Real(y) = values[index.unwrap()] else {
-                            panic!("expected float")
-                        };
-                        let o: f64 = expected.parse().unwrap();
-                        let scale: f64 = f[6].parse().unwrap();
-                        let k: f64 = f[7].parse().unwrap();
-                        let x: f64 = f[8].parse().unwrap();
-                        let eps = if wide {
-                            f64::EPSILON
-                        } else {
-                            f64::from(f32::EPSILON)
-                        };
-                        let bound = k * eps * scale;
-                        assert!((y - o).abs() <= bound, "O: {line} got {y}");
-                        assert!((y - x).abs() <= bound + (x - o).abs(), "X: {line} got {y}");
                         counts[2] += 1;
-                    } else {
-                        let want: Vec<_> = expected
-                            .split(',')
-                            .map(|v| Value::Integer(v.parse().unwrap()))
-                            .collect();
-                        if let Some(index) = index {
-                            assert_eq!(values[index], want[0], "{line}");
-                        } else {
-                            assert_eq!(values, want, "{line}");
-                        }
                     }
                 }
             }
