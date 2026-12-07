@@ -156,6 +156,7 @@ def test_error_classes_match(name: str, args: tuple) -> None:
 def test_f64_and_f32_results_match_the_ctypes_layer(name: str, args: tuple) -> None:
     """f64 and f32 results match in bits (python/tests/features/pyo3_parity.feature)."""
     for form in forms(name):
+        getattr(pyrmexpmath, form)(*copy.deepcopy(args))  # the input is valid: no error
         expected = outcome(getattr(pyrmexpmath, form), args)
         assert outcome(getattr(PYO3, form), args) == expected, form
 
