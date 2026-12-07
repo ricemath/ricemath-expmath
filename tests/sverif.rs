@@ -218,7 +218,10 @@ fn no_value<V: core::fmt::Debug>(r: &Result<V, Error>) {
     assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
 }
 fn bad_in<V: core::fmt::Debug>(r: &Result<V, Error>, n: &str) {
-    assert!(matches!(r, Err(Error::InvalidInput { name, .. }) if *name == n), "{r:?}");
+    assert!(
+        matches!(r, Err(Error::InvalidInput { name, .. }) if *name == n),
+        "{r:?}"
+    );
 }
 fn range_ends<T: Float>() {
     let eps = 1.0 - T::EPSILON.to_f64();
