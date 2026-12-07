@@ -168,6 +168,7 @@ fn dyadic_round_trips() {
 /// The fresh generator covers every callable family except the input-free constants.
 #[test]
 fn all_functions_have_independent_routes() {
+    use ricemath_expmath::constants::{Constant, constant, constant_dd};
     use std::collections::BTreeSet;
     let expected: BTreeSet<_> = [
         "cf_terms",
@@ -218,9 +219,8 @@ fn all_functions_have_independent_routes() {
     }
     println!("Independent LLL package route unavailable: provenance excludes fplll/fpylll.");
     println!(
-        "Bindings expose the original fifteen functions; extension routes in Go, Python and WASM are unavailable. C extensions are replayed in capi/tests/replay.rs."
+        "Binding fixture replay runs separately in the gate; independent fresh C extension routes run in capi/tests/replay.rs."
     );
-    use ricemath_expmath::constants::{Constant, constant, constant_dd};
     for narrow in [false, true] {
         let report = if narrow {
             common::replay::<f32, _>("constant", |c| {
@@ -291,6 +291,9 @@ fn range_ends<T: Float>() {
         let cf_inside = T::from_f64(cf_high - cf_high * T::EPSILON.to_f64());
         assert!(cf_terms(cf_inside, &mut terms).is_ok());
     }
+    invalid_float_inputs::<T>();
+}
+fn invalid_float_inputs<T: Float>() {
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let mut terms = [0; 4];
         assert!(matches!(
