@@ -43,6 +43,8 @@ for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 done
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
 python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
+python3 -c 'import setuptools' >/dev/null 2>&1 || fail "required Python module setuptools is missing"
+python3 -c 'import wheel' >/dev/null 2>&1 || fail "required Python module wheel is missing"
 for package in @types/node typescript-eslint; do
   [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is not installed"
 done
@@ -367,25 +369,21 @@ cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixtu
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" RICEMATH_EXPMATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python: wheel build, install and replay"
-if python3 -c 'import setuptools, wheel' 2>/dev/null; then
-  cmp LICENSE-MIT python/LICENSE-MIT
-  cmp LICENSE-APACHE python/LICENSE-APACHE
-  mkdir -p target/wheels target/wheel-run
-  find target/wheels -maxdepth 1 -name 'pyrmexpmath-*.whl' -delete
-  CARGO_NET_OFFLINE=true python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels python
-  wheels="$(find target/wheels -maxdepth 1 -name 'pyrmexpmath-0.1.0-py3-none-*.whl')"
-  test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmexpmath wheel: $wheels"; exit 1; }
-  case "$wheels" in *-any.whl) echo "wheel is not platform specific: $wheels"; exit 1;; esac
-  python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_lib/libricemath_expmath_capi.so' || { echo "no pyrmexpmath/_lib/ library in $wheels"; exit 1; }
-  test -x target/wheel-venv/bin/python || python3 -m venv --system-site-packages target/wheel-venv
-  target/wheel-venv/bin/python -m pip install -q --force-reinstall --no-deps --no-index "$wheels"
-  (cd target/wheel-run && env -u RICEMATH_EXPMATH_LIB -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 \
-    RICEMATH_EXPMATH_RESULTS="$PWD/../python/fixture_results.tsv" \
-    ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/tests/test_replay.py")
-  target/wheel-venv/bin/python -c 'import pathlib, pyrmexpmath._native as n; assert "site-packages" in str(pathlib.Path(n.__file__)), n.__file__'
-else
-  echo "SKIPPED: setuptools or wheel is not installed"
-fi
+cmp LICENSE-MIT python/LICENSE-MIT
+cmp LICENSE-APACHE python/LICENSE-APACHE
+mkdir -p target/wheels target/wheel-run
+find target/wheels -maxdepth 1 -name 'pyrmexpmath-*.whl' -delete
+CARGO_NET_OFFLINE=true python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels python
+wheels="$(find target/wheels -maxdepth 1 -name 'pyrmexpmath-0.1.0-py3-none-*.whl')"
+test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmexpmath wheel: $wheels"; exit 1; }
+case "$wheels" in *-any.whl) echo "wheel is not platform specific: $wheels"; exit 1;; esac
+python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_lib/libricemath_expmath_capi.so' || { echo "no pyrmexpmath/_lib/ library in $wheels"; exit 1; }
+test -x target/wheel-venv/bin/python || python3 -m venv --system-site-packages target/wheel-venv
+target/wheel-venv/bin/python -m pip install -q --force-reinstall --no-deps --no-index "$wheels"
+(cd target/wheel-run && env -u RICEMATH_EXPMATH_LIB -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 \
+  RICEMATH_EXPMATH_RESULTS="$PWD/../python/fixture_results.tsv" \
+  ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/tests/test_replay.py")
+target/wheel-venv/bin/python -c 'import pathlib, pyrmexpmath._native as n; assert "site-packages" in str(pathlib.Path(n.__file__)), n.__file__'
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
