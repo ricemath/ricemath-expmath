@@ -169,8 +169,10 @@ def main() -> None:
     if parser.parse_args().upstream_src:
         parser.error("PROVENANCE permits package calls, not upstream source reading")
     stamp = datetime.now(UTC).date()
-    rows = [(f"# generator: tools/sverif/fresh_points.py {stamp} mpmath {mp.__version__} "
-            f"upstream numpy {np.__version__}")]
+    scipy = importlib.import_module("scipy")
+    rows = [(f"# generator: tools/sverif/fresh_points.py {stamp}; python "
+             f"{sys.version.split()[0]}, mpmath {mp.__version__}, numpy {np.__version__}, "
+             f"scipy {scipy.__version__}")]
     with mp.workdps(60):
         for t, precision in ((np.float64, "f64"), (np.float32, "f32")):
             old = existing(t)
