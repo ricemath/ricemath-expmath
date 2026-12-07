@@ -141,10 +141,16 @@ fn value_falls_back_when_exact_integers_overflow() {
     for _ in 1..terms.len() {
         expected = 1.0 + 1.0 / expected;
     }
-    assert_eq!(cf_value::<f64>(&terms).unwrap().to_bits(), expected.to_bits());
+    assert_eq!(
+        cf_value::<f64>(&terms).unwrap().to_bits(),
+        expected.to_bits()
+    );
     let mut expected = 1.0_f32;
     for _ in 1..terms.len() {
         expected = 1.0 + 1.0 / expected;
     }
-    assert_eq!(cf_value::<f32>(&terms).unwrap().to_bits(), expected.to_bits());
+    assert_eq!(
+        cf_value::<f32>(&terms).unwrap().to_bits(),
+        expected.to_bits()
+    );
 }
