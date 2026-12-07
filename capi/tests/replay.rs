@@ -1,4 +1,4 @@
-//! Bit-exact C/core fixture replay and concurrent caller isolation.
+//! C/core replay, independent extension fixtures, and concurrent caller isolation.
 #[cfg(test)]
 mod tests {
     use core::{ffi::c_char, ptr};
@@ -372,6 +372,306 @@ mod tests {
         let total = failures.len();
         failures.truncate(20);
         assert!(total == 0, "{total} differences:\n{}", failures.join("\n"));
+    }
+    fn extension_parameters(name: &str) -> Option<&'static str> {
+        Some(match name {
+            "series_reciprocal" | "series_exp" | "series_log" => "f f_len out out_len",
+            "hermite_normal_form" => "a a_len cols out",
+            "smith_normal_form" => "a a_len cols diag diag_len out",
+            "integer_kernel" => "a a_len cols kernel kernel_len out",
+            "solve_integer" => "a a_len cols b b_len x x_len",
+            "pell_negative" => "n out_x out_y",
+            "pell_nth" => "n k out_x out_y",
+            "pell_general_next" => "n x y out_x out_y",
+            "pell_general" => "n c out out_len out_count",
+            "quadratic_cf" => "p q d terms terms_len out_k out_period",
+            "simplest_between" => "p1 q1 p2 q2 out_p out_q",
+            "farey_neighbors" => "p q n left_num left_den right_num right_den",
+            _ => return None,
+        })
+    }
+    #[derive(Debug, PartialEq)]
+    enum Value {
+        Integer(i128),
+        Real(f64),
+    }
+    fn integer(v: impl TryInto<i128>) -> Value {
+        Value::Integer(v.try_into().ok().unwrap())
+    }
+    macro_rules! extension_call {
+        ($which:ident, $detail:expr; $wide:ident, $narrow:ident; $($arg:expr),*) => {{
+            // SAFETY: arguments point to live, aligned, disjoint owned storage;
+            // the detail is caller-owned or null and lengths match allocations.
+            unsafe { select!($which, c::$wide, c::$narrow)($($arg),*, $detail) }
+        }};
+    }
+    macro_rules! extension_runner {
+        ($runner:ident, $rest:ident, $t:ty, $which:ident) => {
+            fn $runner(name: &str, label: &str, raw: &str, detail: *mut Detail) -> (i32, Vec<Value>) {
+                let args: Vec<_> = raw.split(',').collect();
+                let z = |n: usize| args[n].parse::<usize>().unwrap();
+                let mut values = Vec::new();
+                let code = match name {
+                    "series_reciprocal" | "series_exp" | "series_log" => {
+                        let f: Vec<$t> = args[1..].iter().map(|v| <$t>::from_f64(v.parse().unwrap())).collect();
+                        let mut out = vec![<$t>::ZERO; z(0)];
+                        let code = match name {
+                            "series_reciprocal" => extension_call!($which, detail; rm_expmath_series_reciprocal, rm_expmath_series_reciprocal_f32; f.as_ptr(), f.len(), out.as_mut_ptr(), out.len()),
+                            "series_exp" => extension_call!($which, detail; rm_expmath_series_exp, rm_expmath_series_exp_f32; f.as_ptr(), f.len(), out.as_mut_ptr(), out.len()),
+                            _ => extension_call!($which, detail; rm_expmath_series_log, rm_expmath_series_log_f32; f.as_ptr(), f.len(), out.as_mut_ptr(), out.len()),
+                        };
+                        values.extend(out.into_iter().map(|v| Value::Real(v.to_f64())));
+                        code
+                    }
+                    "hermite_normal_form" | "smith_normal_form" => {
+                        let cols = z(0);
+                        let mut a: Vec<i64> = args[1..].iter().map(|v| v.parse().unwrap()).collect();
+                        let rows = a.len().checked_div(cols).unwrap_or(0);
+                        let mut diag = vec![0_i64; rows.min(cols).saturating_sub(usize::from(label == "diag_short"))];
+                        let mut rank = 91;
+                        let code = if name == "hermite_normal_form" {
+                            extension_call!($which, detail; rm_expmath_hermite_normal_form, rm_expmath_hermite_normal_form_f32; a.as_mut_ptr(), a.len(), cols, &raw mut rank)
+                        } else {
+                            extension_call!($which, detail; rm_expmath_smith_normal_form, rm_expmath_smith_normal_form_f32; a.as_mut_ptr(), a.len(), cols, diag.as_mut_ptr(), diag.len(), &raw mut rank)
+                        };
+                        values.push(integer(rank));
+                        values.extend(if name == "hermite_normal_form" { a } else { diag }.into_iter().map(integer));
+                        code
+                    }
+                    "integer_kernel" | "solve_integer" => {
+                        let (cols, rows, len) = (z(0), z(1), z(2));
+                        let end = (3 + cols.saturating_mul(rows)).min(args.len());
+                        let a: Vec<i64> = args[3..end].iter().map(|v| v.parse().unwrap()).collect();
+                        let b: Vec<i64> = args[end..].iter().map(|v| v.parse().unwrap()).collect();
+                        let mut out = vec![0_i64; len];
+                        let mut count = 91;
+                        let code = if name == "integer_kernel" {
+                            extension_call!($which, detail; rm_expmath_integer_kernel, rm_expmath_integer_kernel_f32; a.as_ptr(), a.len(), cols, out.as_mut_ptr(), out.len(), &raw mut count)
+                        } else {
+                            extension_call!($which, detail; rm_expmath_solve_integer, rm_expmath_solve_integer_f32; a.as_ptr(), a.len(), cols, b.as_ptr(), b.len(), out.as_mut_ptr(), out.len())
+                        };
+                        if name == "integer_kernel" { values.push(integer(count)); }
+                        values.extend(out.into_iter().map(integer));
+                        code
+                    }
+                    _ => return $rest(name, label, &args, detail),
+                };
+                (code, values)
+            }
+            fn $rest(name: &str, _label: &str, args: &[&str], detail: *mut Detail) -> (i32, Vec<Value>) {
+                let z = |n: usize| args[n].parse::<usize>().unwrap();
+                let i = |n: usize| args[n].parse::<i64>().unwrap();
+                let u = |n: usize| args[n].parse::<u64>().unwrap();
+                let w = |n: usize| args[n].parse::<u32>().unwrap();
+                let mut values = Vec::new();
+                let code = match name {
+                    "quadratic_cf" => {
+                        let mut terms = vec![0_i64; z(3)];
+                        let (mut prefix, mut period) = (91, 91);
+                        let code = extension_call!($which, detail; rm_expmath_quadratic_cf, rm_expmath_quadratic_cf_f32; i(0), i(1), u(2), terms.as_mut_ptr(), terms.len(), &raw mut prefix, &raw mut period);
+                        values.extend([integer(prefix), integer(period)]);
+                        values.extend(terms.into_iter().take(prefix + period).map(integer));
+                        code
+                    }
+                    "pell_general" => {
+                        let mut out = vec![0_u64; 2 * z(2)];
+                        let mut count = 91;
+                        let code = extension_call!($which, detail; rm_expmath_pell_general, rm_expmath_pell_general_f32; u(0), i(1), out.as_mut_ptr(), z(2), &raw mut count);
+                        values.push(integer(count));
+                        values.extend(out.into_iter().take(2 * count).map(integer));
+                        code
+                    }
+                    "pell_negative" | "pell_nth" | "pell_general_next" => {
+                        let (mut x, mut y) = (91_u64, 91_u64);
+                        let code = match name {
+                            "pell_negative" => extension_call!($which, detail; rm_expmath_pell_negative, rm_expmath_pell_negative_f32; u(0), &raw mut x, &raw mut y),
+                            "pell_nth" => extension_call!($which, detail; rm_expmath_pell_nth, rm_expmath_pell_nth_f32; u(0), w(1), &raw mut x, &raw mut y),
+                            _ => extension_call!($which, detail; rm_expmath_pell_general_next, rm_expmath_pell_general_next_f32; u(0), u(1), u(2), &raw mut x, &raw mut y),
+                        };
+                        values.extend([integer(x), integer(y)]);
+                        code
+                    }
+                    "simplest_between" | "farey_neighbors" => {
+                        let (mut p, mut q, mut r, mut s) = (91_i64, 91_u32, 91_i64, 91_u32);
+                        let code = if name == "simplest_between" {
+                            extension_call!($which, detail; rm_expmath_simplest_between, rm_expmath_simplest_between_f32; i(0), w(1), i(2), w(3), &raw mut p, &raw mut q)
+                        } else {
+                            extension_call!($which, detail; rm_expmath_farey_neighbors, rm_expmath_farey_neighbors_f32; i(0), w(1), w(2), &raw mut p, &raw mut q, &raw mut r, &raw mut s)
+                        };
+                        values.extend([integer(p), integer(q)]);
+                        if name == "farey_neighbors" { values.extend([integer(r), integer(s)]); }
+                        code
+                    }
+                    _ => panic!("unknown extension {name}"),
+                };
+                (code, values)
+            }
+        };
+    }
+    extension_runner!(extension64, extension64_rest, f64, wide);
+    extension_runner!(extension32, extension32_rest, f32, narrow);
+    fn detail_text(text: &[c_char]) -> String {
+        text.iter()
+            .take_while(|&&v| v != 0)
+            .map(|v| char::from(v.to_ne_bytes()[0]))
+            .collect()
+    }
+    fn check_extension_detail(name: &str, error: &str, code: i32, d: &Detail) {
+        let field = error
+            .strip_prefix("invalid:")
+            .or_else(|| error.strip_prefix("InvalidInput:"));
+        let want = if error == "-" {
+            0
+        } else if let Some(field) = field {
+            let position = extension_parameters(name)
+                .and_then(|p| p.split(' ').position(|p| p == field))
+                .unwrap();
+            1 + 256 * (i32::try_from(position).unwrap() + 1)
+        } else {
+            assert!(matches!(error, "no_value" | "NoValue"), "{error}");
+            2
+        };
+        assert_eq!((code, d.code), (want, want), "{name} {error}");
+        assert_eq!((d.set, d.expected, d.found, d.index), (0, 0, 0, 0));
+        assert_eq!(d.expected_value.to_bits() | d.found_value.to_bits(), 0);
+        assert_eq!(detail_text(&d.field), field.unwrap_or(""));
+        assert!(code != 0 || *d == detail(0));
+        assert!(code == 0 || !detail_text(&d.reason).is_empty());
+    }
+
+    fn epsilon(wide: bool) -> f64 {
+        if wide {
+            f64::EPSILON
+        } else {
+            f64::from(f32::EPSILON)
+        }
+    }
+    fn check_extension_values(
+        name: &str,
+        f: &[&str],
+        expected: &str,
+        index: Option<usize>,
+        values: &[Value],
+        wide: bool,
+    ) {
+        if name.starts_with("series_") {
+            let Value::Real(y) = values[index.unwrap()] else {
+                panic!("expected float")
+            };
+            let [o, scale, k, x] = [expected, f[6], f[7], f[8]].map(|v| v.parse::<f64>().unwrap());
+            let bound = k * epsilon(wide) * scale;
+            assert!((y - o).abs() <= bound, "O: {f:?} got {y}");
+            assert!((y - x).abs() <= bound + (x - o).abs(), "X: {f:?} got {y}");
+        } else {
+            let want: Vec<_> = expected
+                .split(',')
+                .map(|v| integer(v.parse::<i128>().unwrap()))
+                .collect();
+            let got = index.map_or(values, |i| &values[i..=i]);
+            assert_eq!(got.len(), want.len(), "independent result width: {f:?}");
+            assert_eq!(got, want, "{f:?}");
+        }
+    }
+    #[test]
+    #[should_panic(expected = "independent result width")]
+    fn independent_replay_rejects_truncated_results() {
+        // A shortened C output must not pass by matching only an oracle prefix.
+        check_extension_values("pell_nth", &[], "1,2", None, &[integer(1)], true);
+    }
+    #[test]
+    fn extensions_independent_replay() {
+        let files = [
+            include_str!("../../tests/data/farey.tsv"),
+            include_str!("../../tests/data/normal_forms.tsv"),
+            include_str!("../../tests/data/kernel.tsv"),
+            include_str!("../../tests/data/quadratic_cf.tsv"),
+            include_str!("../../tests/data/pell_general.tsv"),
+        ];
+        for wide in [true, false] {
+            let run = if wide { extension64 } else { extension32 };
+            let mut d = detail(0x5a);
+            let mut covered = std::collections::BTreeMap::<&str, [usize; 2]>::new();
+            let series = if wide {
+                include_str!("../../tests/data/series.tsv")
+            } else {
+                include_str!("../../tests/data/series_f32.tsv")
+            };
+            for text in files.into_iter().chain([series]) {
+                for line in text
+                    .lines()
+                    .filter(|s| !s.starts_with('#') && !s.starts_with("function"))
+                {
+                    let f: Vec<_> = line.split('\t').collect();
+                    let (name, label, args) = (f[0], f[1], f[2]);
+                    let (error, expected, index) = match (f.len(), f[3].strip_prefix("error:")) {
+                        (9, _) => (f[4].into(), f[5].into(), f[3].parse().ok()),
+                        (5, _) => (f[3].into(), f[4].into(), None),
+                        (4, Some(field)) => (format!("invalid:{field}"), "-".into(), None),
+                        (4, None) => ("-".into(), f[3].replace(['/', ' '], ","), None),
+                        _ => panic!("bad fixture {line}"),
+                    };
+                    // Reuse the same detail record: every success following an error must clear it.
+                    let (code, values) = run(name, label, args, &raw mut d);
+                    check_extension_detail(name, &error, code, &d);
+                    let (null_code, null_values) = run(name, label, args, ptr::null_mut());
+                    assert_eq!((null_code, &null_values), (code, &values), "{line}");
+                    covered.entry(name).or_default()[usize::from(code != 0)] += 1;
+                    if code == 0 {
+                        check_extension_values(name, &f, &expected, index, &values, wide);
+                    }
+                }
+            }
+            assert_eq!(covered.len(), 14);
+            for (name, counts) in covered {
+                assert!(counts[0] > 0 && counts[1] > 0, "{name}: {counts:?}");
+            }
+        }
+    }
+    #[test]
+    fn extensions_fresh_points_after_error() {
+        let mut covered = std::collections::BTreeSet::new();
+        for line in include_str!("../../tests/sverif/generated/fresh_points.tsv")
+            .lines()
+            .filter(|s| !s.starts_with('#'))
+        {
+            let f: Vec<_> = line.split('\t').collect();
+            let (wide, name) = (f[0] == "f64", f[1]);
+            if extension_parameters(name).is_none() {
+                continue;
+            }
+            let mut args: Vec<_> = f[2..9]
+                .iter()
+                .filter(|&&v| v != "-")
+                .map(|v| (*v).to_string())
+                .collect();
+            if name.starts_with("series_") {
+                args.insert(0, args.len().to_string());
+            }
+            if matches!(name, "integer_kernel" | "solve_integer") {
+                args.insert(1, "2".into());
+                args.insert(2, if name == "integer_kernel" { "6" } else { "4" }.into());
+            }
+            let run = if wide { extension64 } else { extension32 };
+            let mut d = detail(0x5a);
+            let (code, _) = run("series_log", "error", "1,-1", &raw mut d);
+            check_extension_detail("series_log", "invalid:f", code, &d);
+            let (code, values) = run(name, "fresh", &args.join(","), &raw mut d);
+            check_extension_detail(name, "-", code, &d);
+            let expected: Vec<_> = f[9].split(',').collect();
+            assert_eq!(values.len(), expected.len(), "{line}");
+            let bound =
+                f[11].parse::<f64>().unwrap() * f[10].parse::<f64>().unwrap() * epsilon(wide);
+            for (actual, e) in values.iter().zip(expected) {
+                match *actual {
+                    Value::Integer(n) => assert_eq!(n, e.parse::<i128>().unwrap(), "{line}"),
+                    Value::Real(y) => {
+                        assert!((y - e.parse::<f64>().unwrap()).abs() <= bound, "{line}");
+                    }
+                }
+            }
+            covered.insert((wide, name));
+        }
+        assert_eq!(covered.len(), 28);
     }
     #[test]
     fn threads() {
