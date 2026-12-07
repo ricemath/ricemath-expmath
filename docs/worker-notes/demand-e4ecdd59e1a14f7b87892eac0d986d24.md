@@ -1,3 +1,4 @@
 # demand-e4ecdd59 notes
 - Merge of dev-001 already resolved in bd3781e (no markers, dev-001 is ancestor).
 - Remaining: gate reported "gate timed out" (at octave step). Inspect tools/gate.sh and find slow step.
+- Gate log showed "gate timed out" during the Octave pkg test step; the branch diff vs dev-001 changes only docs and Go/Python/wasm tests (84 rows each, cheap). Running the full gate locally in the background to check.
