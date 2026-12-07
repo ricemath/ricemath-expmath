@@ -122,7 +122,9 @@ type R = PyResult<Py<PyAny>>;
 fn cf_terms_body<T: Num>(m: M<'_, '_>, x: A<'_, '_>, terms: A<'_, '_>) -> R {
     let xv = T::get(x)?;
     let mut buf = read::<i64>(terms)?;
-    let (r, buf) = m.py().detach(move || (ex::contfrac::cf_terms(xv, &mut buf), buf));
+    let (r, buf) = m
+        .py()
+        .detach(move || (ex::contfrac::cf_terms(xv, &mut buf), buf));
     put(terms, &buf)?;
     let (n, complete) = r.map_err(fail(m, "x terms terms_len out_n out_complete"))?;
     (n, complete).into_py_any(m.py())
@@ -161,7 +163,13 @@ fn best_rational_body<T: Num>(m: M<'_, '_>, x: A<'_, '_>, max_den: A<'_, '_>) ->
     r.map_err(fail(m, "x max_den out_p out_q"))?
         .into_py_any(m.py())
 }
-float_pair!(best_rational, best_rational_f32, best_rational_body, x, max_den);
+float_pair!(
+    best_rational,
+    best_rational_f32,
+    best_rational_body,
+    x,
+    max_den
+);
 
 fn rational_within_body<T: Num>(m: M<'_, '_>, x: A<'_, '_>, tol: A<'_, '_>) -> R {
     let xv = T::get(x)?;
@@ -169,18 +177,34 @@ fn rational_within_body<T: Num>(m: M<'_, '_>, x: A<'_, '_>, tol: A<'_, '_>) -> R
     let r = m.py().detach(move || ex::rational::rational_within(xv, tv));
     r.map_err(fail(m, "x tol out_p out_q"))?.into_py_any(m.py())
 }
-float_pair!(rational_within, rational_within_f32, rational_within_body, x, tol);
+float_pair!(
+    rational_within,
+    rational_within_f32,
+    rational_within_body,
+    x,
+    tol
+);
 
 fn farey_neighbors_body(m: M<'_, '_>, p: A<'_, '_>, q: A<'_, '_>, n: A<'_, '_>) -> R {
-    let (pv, qv, nv) = (p.extract::<i64>()?, q.extract::<u32>()?, n.extract::<u32>()?);
-    let r = m.py().detach(move || ex::rational::farey_neighbors(pv, qv, nv));
-    let (left, right) = r.map_err(fail(
-        m,
-        "p q n left_num left_den right_num right_den",
-    ))?;
+    let (pv, qv, nv) = (
+        p.extract::<i64>()?,
+        q.extract::<u32>()?,
+        n.extract::<u32>()?,
+    );
+    let r = m
+        .py()
+        .detach(move || ex::rational::farey_neighbors(pv, qv, nv));
+    let (left, right) = r.map_err(fail(m, "p q n left_num left_den right_num right_den"))?;
     (left, right).into_py_any(m.py())
 }
-int_pair!(farey_neighbors, farey_neighbors_f32, farey_neighbors_body, p, q, n);
+int_pair!(
+    farey_neighbors,
+    farey_neighbors_f32,
+    farey_neighbors_body,
+    p,
+    q,
+    n
+);
 
 fn simplest_between_body(
     m: M<'_, '_>,
@@ -191,18 +215,30 @@ fn simplest_between_body(
 ) -> R {
     let (a, b) = (p1.extract::<i64>()?, q1.extract::<u32>()?);
     let (c, d) = (p2.extract::<i64>()?, q2.extract::<u32>()?);
-    let r = m.py().detach(move || ex::rational::simplest_between(a, b, c, d));
+    let r = m
+        .py()
+        .detach(move || ex::rational::simplest_between(a, b, c, d));
     r.map_err(fail(m, "p1 q1 p2 q2 out_p out_q"))?
         .into_py_any(m.py())
 }
-int_pair!(simplest_between, simplest_between_f32, simplest_between_body, p1, q1, p2, q2);
+int_pair!(
+    simplest_between,
+    simplest_between_f32,
+    simplest_between_body,
+    p1,
+    q1,
+    p2,
+    q2
+);
 
 // ---- source module quadratic ----
 
 fn sqrt_cf_body(m: M<'_, '_>, n: A<'_, '_>, terms: A<'_, '_>) -> R {
     let nv = n.extract::<u64>()?;
     let mut buf = read::<u64>(terms)?;
-    let (r, buf) = m.py().detach(move || (ex::quadratic::sqrt_cf(nv, &mut buf), buf));
+    let (r, buf) = m
+        .py()
+        .detach(move || (ex::quadratic::sqrt_cf(nv, &mut buf), buf));
     put(terms, &buf)?;
     r.into_py_any(m.py())
 }
@@ -222,7 +258,11 @@ fn quadratic_cf_body(
     d: A<'_, '_>,
     terms: A<'_, '_>,
 ) -> R {
-    let (pv, qv, dv) = (p.extract::<i64>()?, q.extract::<i64>()?, d.extract::<u64>()?);
+    let (pv, qv, dv) = (
+        p.extract::<i64>()?,
+        q.extract::<i64>()?,
+        d.extract::<u64>()?,
+    );
     let mut buf = read::<i64>(terms)?;
     let (r, buf) = m
         .py()
@@ -231,7 +271,15 @@ fn quadratic_cf_body(
     r.map_err(fail(m, "p q d terms terms_len out_k out_period"))?
         .into_py_any(m.py())
 }
-int_pair!(quadratic_cf, quadratic_cf_f32, quadratic_cf_body, p, q, d, terms);
+int_pair!(
+    quadratic_cf,
+    quadratic_cf_f32,
+    quadratic_cf_body,
+    p,
+    q,
+    d,
+    terms
+);
 
 fn pell_negative_body(m: M<'_, '_>, n: A<'_, '_>) -> R {
     let nv = n.extract::<u64>()?;
@@ -274,13 +322,24 @@ fn pell_general_body(m: M<'_, '_>, n: A<'_, '_>, c: A<'_, '_>, out: A<'_, '_>) -
 int_pair!(pell_general, pell_general_f32, pell_general_body, n, c, out);
 
 fn pell_general_next_body(m: M<'_, '_>, n: A<'_, '_>, x: A<'_, '_>, y: A<'_, '_>) -> R {
-    let (nv, xv, yv) = (n.extract::<u64>()?, x.extract::<u64>()?, y.extract::<u64>()?);
+    let (nv, xv, yv) = (
+        n.extract::<u64>()?,
+        x.extract::<u64>()?,
+        y.extract::<u64>()?,
+    );
     let r = m
         .py()
         .detach(move || ex::quadratic::pell_general_next(nv, xv, yv));
     r.map_err(fail(m, "n x y out_x out_y"))?.into_py_any(m.py())
 }
-int_pair!(pell_general_next, pell_general_next_f32, pell_general_next_body, n, x, y);
+int_pair!(
+    pell_general_next,
+    pell_general_next_f32,
+    pell_general_next_body,
+    n,
+    x,
+    y
+);
 
 // ---- source module pade ----
 
@@ -334,7 +393,13 @@ fn series<T: Num>(m: M<'_, '_>, f: A<'_, '_>, out: A<'_, '_>, run: Series<T>) ->
 fn series_reciprocal_body<T: Num>(m: M<'_, '_>, f: A<'_, '_>, out: A<'_, '_>) -> R {
     series(m, f, out, ex::pade::series_reciprocal::<T>)
 }
-float_pair!(series_reciprocal, series_reciprocal_f32, series_reciprocal_body, f, out);
+float_pair!(
+    series_reciprocal,
+    series_reciprocal_f32,
+    series_reciprocal_body,
+    f,
+    out
+);
 
 fn series_exp_body<T: Num>(m: M<'_, '_>, f: A<'_, '_>, out: A<'_, '_>) -> R {
     series(m, f, out, ex::pade::series_exp::<T>)
@@ -388,7 +453,13 @@ fn hermite_normal_form_body(m: M<'_, '_>, a: A<'_, '_>, cols: A<'_, '_>) -> R {
     put(a, &av)?;
     r.map_err(fail(m, "a a_len cols out"))?.into_py_any(m.py())
 }
-int_pair!(hermite_normal_form, hermite_normal_form_f32, hermite_normal_form_body, a, cols);
+int_pair!(
+    hermite_normal_form,
+    hermite_normal_form_f32,
+    hermite_normal_form_body,
+    a,
+    cols
+);
 
 fn smith_normal_form_body(m: M<'_, '_>, a: A<'_, '_>, cols: A<'_, '_>, diag: A<'_, '_>) -> R {
     let mut av = read::<i64>(a)?;
@@ -403,7 +474,14 @@ fn smith_normal_form_body(m: M<'_, '_>, a: A<'_, '_>, cols: A<'_, '_>, diag: A<'
     r.map_err(fail(m, "a a_len cols diag diag_len out"))?
         .into_py_any(m.py())
 }
-int_pair!(smith_normal_form, smith_normal_form_f32, smith_normal_form_body, a, cols, diag);
+int_pair!(
+    smith_normal_form,
+    smith_normal_form_f32,
+    smith_normal_form_body,
+    a,
+    cols,
+    diag
+);
 
 fn integer_kernel_body(m: M<'_, '_>, a: A<'_, '_>, cols: A<'_, '_>, kernel: A<'_, '_>) -> R {
     let av = read::<i64>(a)?;
@@ -416,7 +494,14 @@ fn integer_kernel_body(m: M<'_, '_>, a: A<'_, '_>, cols: A<'_, '_>, kernel: A<'_
     r.map_err(fail(m, "a a_len cols kernel kernel_len out"))?
         .into_py_any(m.py())
 }
-int_pair!(integer_kernel, integer_kernel_f32, integer_kernel_body, a, cols, kernel);
+int_pair!(
+    integer_kernel,
+    integer_kernel_f32,
+    integer_kernel_body,
+    a,
+    cols,
+    kernel
+);
 
 fn solve_integer_body(
     m: M<'_, '_>,
@@ -436,7 +521,15 @@ fn solve_integer_body(
     r.map_err(fail(m, "a a_len cols b b_len x x_len"))?;
     Ok(m.py().None())
 }
-int_pair!(solve_integer, solve_integer_f32, solve_integer_body, a, cols, b, x);
+int_pair!(
+    solve_integer,
+    solve_integer_f32,
+    solve_integer_body,
+    a,
+    cols,
+    b,
+    x
+);
 
 // ---- source module identify ----
 
@@ -457,7 +550,15 @@ fn find_poly_body<T: Num>(
     r.map_err(fail(m, "x max_coeff max_iter coeffs coeffs_len"))?;
     Ok(m.py().None())
 }
-float_pair!(find_poly, find_poly_f32, find_poly_body, x, max_coeff, max_iter, coeffs);
+float_pair!(
+    find_poly,
+    find_poly_f32,
+    find_poly_body,
+    x,
+    max_coeff,
+    max_iter,
+    coeffs
+);
 
 fn identify_linear_body<T: Num>(
     m: M<'_, '_>,
@@ -476,7 +577,10 @@ fn identify_linear_body<T: Num>(
         (r, cv)
     });
     put(coeffs, &cv)?;
-    r.map_err(fail(m, "x basis basis_len max_coeff max_iter coeffs coeffs_len"))?;
+    r.map_err(fail(
+        m,
+        "x basis basis_len max_coeff max_iter coeffs coeffs_len",
+    ))?;
     Ok(m.py().None())
 }
 float_pair!(
@@ -499,18 +603,82 @@ macro_rules! add {
 
 /// Add every public function of the ctypes package to `module`.
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    add!(module, cf_terms, cf_terms_f32, convergents, convergents_f32, cf_value, cf_value_f32);
-    add!(module, best_rational, best_rational_f32, rational_within, rational_within_f32);
-    add!(module, farey_neighbors, farey_neighbors_f32, simplest_between, simplest_between_f32);
-    add!(module, sqrt_cf, sqrt_cf_f32, pell, pell_f32, quadratic_cf, quadratic_cf_f32);
-    add!(module, pell_negative, pell_negative_f32, pell_nth, pell_nth_f32);
-    add!(module, pell_general, pell_general_f32, pell_general_next, pell_general_next_f32);
+    add!(
+        module,
+        cf_terms,
+        cf_terms_f32,
+        convergents,
+        convergents_f32,
+        cf_value,
+        cf_value_f32
+    );
+    add!(
+        module,
+        best_rational,
+        best_rational_f32,
+        rational_within,
+        rational_within_f32
+    );
+    add!(
+        module,
+        farey_neighbors,
+        farey_neighbors_f32,
+        simplest_between,
+        simplest_between_f32
+    );
+    add!(
+        module,
+        sqrt_cf,
+        sqrt_cf_f32,
+        pell,
+        pell_f32,
+        quadratic_cf,
+        quadratic_cf_f32
+    );
+    add!(
+        module,
+        pell_negative,
+        pell_negative_f32,
+        pell_nth,
+        pell_nth_f32
+    );
+    add!(
+        module,
+        pell_general,
+        pell_general_f32,
+        pell_general_next,
+        pell_general_next_f32
+    );
     add!(module, pade, pade_f32, pade_eval, pade_eval_f32);
-    add!(module, series_reciprocal, series_reciprocal_f32, series_exp, series_exp_f32);
+    add!(
+        module,
+        series_reciprocal,
+        series_reciprocal_f32,
+        series_exp,
+        series_exp_f32
+    );
     add!(module, series_log, series_log_f32, pslq, pslq_f32);
-    add!(module, lll_reduce, lll_reduce_f32, hermite_normal_form, hermite_normal_form_f32);
-    add!(module, smith_normal_form, smith_normal_form_f32, integer_kernel, integer_kernel_f32);
-    add!(module, solve_integer, solve_integer_f32, find_poly, find_poly_f32);
+    add!(
+        module,
+        lll_reduce,
+        lll_reduce_f32,
+        hermite_normal_form,
+        hermite_normal_form_f32
+    );
+    add!(
+        module,
+        smith_normal_form,
+        smith_normal_form_f32,
+        integer_kernel,
+        integer_kernel_f32
+    );
+    add!(
+        module,
+        solve_integer,
+        solve_integer_f32,
+        find_poly,
+        find_poly_f32
+    );
     add!(module, identify_linear, identify_linear_f32);
     Ok(())
 }
