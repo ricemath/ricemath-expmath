@@ -653,15 +653,12 @@ mod tests {
             assert_eq!(values.len(), expected.len(), "{line}");
             let bound =
                 f[11].parse::<f64>().unwrap() * f[10].parse::<f64>().unwrap() * epsilon(wide);
-            for (actual, expected) in values.iter().zip(expected) {
-                match actual {
-                    Value::Integer(n) => {
-                        assert_eq!(*n, expected.parse::<i128>().unwrap(), "{line}");
+            for (actual, e) in values.iter().zip(expected) {
+                match *actual {
+                    Value::Integer(n) => assert_eq!(n, e.parse::<i128>().unwrap(), "{line}"),
+                    Value::Real(y) => {
+                        assert!((y - e.parse::<f64>().unwrap()).abs() <= bound, "{line}")
                     }
-                    Value::Real(y) => assert!(
-                        (y - expected.parse::<f64>().unwrap()).abs() <= bound,
-                        "{line}: {y}"
-                    ),
                 }
             }
             covered.insert((wide, name));
