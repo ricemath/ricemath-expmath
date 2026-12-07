@@ -737,7 +737,7 @@ mod tests {
             for (actual, expected) in values.iter().zip(expected) {
                 match actual {
                     Value::Integer(n) => {
-                        assert_eq!(*n, expected.parse::<i128>().unwrap(), "{line}")
+                        assert_eq!(*n, expected.parse::<i128>().unwrap(), "{line}");
                     }
                     Value::Real(y) => assert!(
                         (y - expected.parse::<f64>().unwrap()).abs() <= bound,
