@@ -189,11 +189,10 @@ fn all_functions_have_independent_routes() {
         assert_eq!(actual, expected, "{precision}: fresh O coverage");
         let x: BTreeSet<_> = rows.iter().filter(|f| f[12] != "-").map(|f| f[1]).collect();
         assert_eq!(x, ["cf_value", "pade", "pade_eval"].into_iter().collect());
-        for name in expected.difference(&x) {
-            println!(
-                "{precision} {name}: fresh X unavailable; exact cross-checks and P are separate routes"
-            );
-        }
+        let gap: Vec<_> = expected.difference(&x).collect();
+        println!(
+            "{precision}: fresh X unavailable for {gap:?}; P and exact cross-checks are separate routes"
+        );
     }
     println!(
         "LLL package route unavailable (no fplll/fpylll); C extension routes: capi/tests/replay.rs."
