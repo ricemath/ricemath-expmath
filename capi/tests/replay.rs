@@ -680,6 +680,76 @@ mod tests {
         }
     }
     #[test]
+    fn extensions_fresh_points_after_error() {
+        let mut covered = std::collections::BTreeSet::new();
+        for line in include_str!("../../tests/sverif/generated/fresh_points.tsv")
+            .lines()
+            .filter(|s| !s.starts_with('#'))
+        {
+            let f: Vec<_> = line.split('\t').collect();
+            let (wide, name) = (f[0] == "f64", f[1]);
+            if !matches!(
+                name,
+                "series_reciprocal"
+                    | "series_exp"
+                    | "series_log"
+                    | "hermite_normal_form"
+                    | "smith_normal_form"
+                    | "integer_kernel"
+                    | "solve_integer"
+                    | "quadratic_cf"
+                    | "pell_general"
+                    | "pell_general_next"
+                    | "pell_negative"
+                    | "pell_nth"
+                    | "simplest_between"
+                    | "farey_neighbors"
+            ) {
+                continue;
+            }
+            let mut args: Vec<_> = f[2..9]
+                .iter()
+                .filter(|&&v| v != "-")
+                .map(|v| (*v).to_string())
+                .collect();
+            if name.starts_with("series_") {
+                args.insert(0, args.len().to_string());
+            }
+            if matches!(name, "integer_kernel" | "solve_integer") {
+                args.insert(1, "2".into());
+                args.insert(2, if name == "integer_kernel" { "6" } else { "4" }.into());
+            }
+            let run = if wide { extension64 } else { extension32 };
+            let mut d = detail(0x5a);
+            let (code, _) = run("series_log", "error", "1,-1", &raw mut d);
+            check_extension_detail("series_log", "invalid:f", code, &d);
+            let (code, values) = run(name, "fresh", &args.join(","), &raw mut d);
+            check_extension_detail(name, "-", code, &d);
+            let expected: Vec<_> = f[9].split(',').collect();
+            assert_eq!(values.len(), expected.len(), "{line}");
+            let bound = f[11].parse::<f64>().unwrap()
+                * f[10].parse::<f64>().unwrap()
+                * if wide {
+                    f64::EPSILON
+                } else {
+                    f64::from(f32::EPSILON)
+                };
+            for (actual, expected) in values.iter().zip(expected) {
+                match actual {
+                    Value::Integer(n) => {
+                        assert_eq!(*n, expected.parse::<i128>().unwrap(), "{line}")
+                    }
+                    Value::Real(y) => assert!(
+                        (y - expected.parse::<f64>().unwrap()).abs() <= bound,
+                        "{line}: {y}"
+                    ),
+                }
+            }
+            covered.insert((wide, name));
+        }
+        assert_eq!(covered.len(), 28);
+    }
+    #[test]
     fn threads() {
         let cases: Vec<_> = cases(FILES[0].1)
             .into_iter()
