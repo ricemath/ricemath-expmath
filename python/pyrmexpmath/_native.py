@@ -17,8 +17,6 @@ HEADER = (
 ).read_text()
 
 
-
-
 class Detail(ct.Structure):
     """Caller-owned C error detail; numeric fields are presently always unset."""
 

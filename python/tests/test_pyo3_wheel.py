@@ -1,4 +1,4 @@
-"""The maturin wheel: pyo3 module in use, replay through it, ctypes fallback, workflow, docs, gate."""
+"""Test the maturin wheel: pyo3 in use, replay, ctypes fallback, workflow, docs and gate."""
 
 import json
 import os
@@ -58,12 +58,17 @@ def test_import_falls_back_to_the_ctypes_layer() -> None:
         "            raise ImportError(name)\n"
         "sys.meta_path.insert(0, Block())\n"
         "import pyrmexpmath as rm\n"
-        "print(json.dumps([vars(rm)["_BACKEND"], sorted(rm.__all__),"
+        "print(json.dumps([rm._BACKEND, sorted(rm.__all__),"
         " 'pyrmexpmath._native_pyo3' in sys.modules]))\n"
     )
     env = dict(os.environ, PYTHONPATH=str(ROOT / "python"), RICEMATH_EXPMATH_LIB=str(library))
     out = subprocess.run(
-        [sys.executable, "-c", code], env=env, check=True, capture_output=True, text=True, timeout=50
+        [sys.executable, "-c", code],
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=50,
     ).stdout
     backend, names, loaded = json.loads(out)
     assert backend == "ctypes"
