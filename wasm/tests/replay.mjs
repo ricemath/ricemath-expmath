@@ -105,3 +105,65 @@ for (const precision of ['f64', 'f32']) {
 }
 assert.equal(differences, 0, `${differences} fixture differences`);
 console.log(`wasm replay: ${count} fixture rows with equal bits`);
+
+// Fresh f64 points (tests/sverif/generated/fresh_points.tsv): column O to the row bound k * eps * scale.
+const fresh = (await readFile(new URL('../../tests/sverif/generated/fresh_points.tsv', import.meta.url), 'utf8'))
+  .trimEnd().split('\n').filter(line => line.startsWith('f64\t'));
+const floatOutputs = new Set(['cf_value', 'pade', 'pade_eval', 'series_reciprocal', 'series_exp', 'series_log']);
+/** @param {any} p @param {string} name @param {string[]} a @returns {(number | bigint)[]} */
+function freshEvaluate(p, name, a) {
+  const n = (/** @type {number} */ i) => Number(a[i]);
+  const b = (/** @type {number} */ i) => BigInt(a[i]);
+  const ints = (/** @type {number} */ from) => a.slice(from).map(v => BigInt(v));
+  const nums = (/** @type {number} */ from) => a.slice(from).map(Number);
+  switch (name) {
+    case 'cf_terms': { const v = p.cfTerms(n(0), n(1)); return [v.n, v.complete ? 1 : 0, ...v.terms.slice(0, v.n)]; }
+    case 'convergents': { const v = p.convergents(ints(0)); return [...v.p, ...v.q]; }
+    case 'cf_value': return [p.cfValue(ints(0))];
+    case 'best_rational': { const v = p.bestRational(n(0), n(1)); return [v.p, v.q]; }
+    case 'rational_within': { const v = p.rationalWithin(n(0), n(1)); return [v.p, v.q]; }
+    case 'farey_neighbors': { const v = p.fareyNeighbors(b(0), n(1), n(2)); return [v.p1, v.q1, v.p2, v.q2]; }
+    case 'simplest_between': { const v = p.simplestBetween(b(0), n(1), b(2), n(3)); return [v.p, v.q]; }
+    case 'sqrt_cf': { const v = p.sqrtCf(b(0), n(1)); return [v.a0, v.period, ...v.terms.slice(0, Math.min(v.period, n(1)))]; }
+    case 'pell': { const v = p.pell(b(0)); return [v.x, v.y]; }
+    case 'pell_negative': { const v = p.pellNegative(b(0)); return [v.x, v.y]; }
+    case 'pell_nth': { const v = p.pellNth(b(0), n(1)); return [v.x, v.y]; }
+    case 'pell_general_next': { const v = p.pellGeneralNext(b(0), b(1), b(2)); return [v.x, v.y]; }
+    case 'quadratic_cf': { const v = p.quadraticCf(b(0), b(1), b(2), n(3)); return [v.n, v.period, ...v.terms.slice(0, Math.min(v.n + v.period, n(3)))]; }
+    case 'pell_general': { const v = p.pellGeneral(b(0), b(1), n(2)); return [v.count, ...v.out.slice(0, Math.min(v.count, n(2))).flatMap((/** @type {any} */ o) => [o.x, o.y])]; }
+    case 'pade': { const v = p.pade(n(0), n(1), 64, nums(2)); return [...v.num, ...v.den]; }
+    case 'pade_eval': return [p.padeEval(n(4), 2, [n(0), n(1)], [n(2), n(3)])];
+    case 'series_reciprocal': return [...p.seriesReciprocal(nums(0))];
+    case 'series_exp': return [...p.seriesExp(nums(0))];
+    case 'series_log': return [...p.seriesLog(nums(0))];
+    case 'pslq': return [...p.pslq(1000n, 1000, nums(0)).rel];
+    case 'find_poly': return [...p.findPoly(n(0), 1000n, 1000, 2)];
+    case 'identify_linear': return [...p.identifyLinear(n(0), 1000n, 1000, [n(1)])];
+    case 'lll_reduce': { const v = p.lllReduce(n(0), ints(1)); return [v.swaps, ...v.basis]; }
+    case 'hermite_normal_form': { const v = p.hermiteNormalForm(n(0), ints(1)); return [v.rank, ...v.a]; }
+    case 'smith_normal_form': { const v = p.smithNormalForm(n(0), 2, ints(1)); return [v.rank, ...v.diag]; }
+    case 'integer_kernel': { const v = p.integerKernel(n(0), n(0) * n(0) + 2, ints(1)); return [v.rank, ...v.kernel]; }
+    case 'solve_integer': { const all = ints(1); return [...p.solveInteger(n(0), all.length - 4, n(0) + 2, all.slice(0, 4), all.slice(4))]; }
+    default: throw new Error(`unknown fresh function ${name}`);
+  }
+}
+let freshCount = 0;
+for (const line of fresh) {
+  const [, name, ...rest] = line.split('\t');
+  const [expected, scaleText, kText] = rest.slice(7, 10);
+  const args = rest.slice(0, 7).filter(v => v !== '-');
+  const got = freshEvaluate(m.f64, name, args);
+  const want = expected.split(',');
+  assert.equal(got.length, want.length, `fresh ${name} ${args}: width`);
+  const scale = Number(scaleText);
+  const bound = Number(kText) * Number.EPSILON * scale;
+  got.forEach((v, j) => {
+    const label = `fresh ${name} ${args} [${j}]: ${v} oracle ${want[j]} bound ${bound}`;
+    if (!floatOutputs.has(name)) assert.equal(BigInt(v), BigInt(want[j]), label);
+    else if (scale === 0) assert.ok(Object.is(Number(v), Number(want[j])), label);
+    else assert.ok(Math.abs(Number(v) - Number(want[j])) <= bound, label);
+  });
+  freshCount++;
+}
+assert.ok(freshCount >= 60, 'fresh f64 coverage');
+console.log(`wasm replay: ${freshCount} fresh f64 rows equal column O to the row bound`);
