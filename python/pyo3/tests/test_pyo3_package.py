@@ -19,8 +19,10 @@ def test_pyo3_package_is_not_a_workspace_member() -> None:
             sys.executable,
             "-I",
             "-c",
-            "import subprocess; subprocess.run(['cargo', 'metadata', '--offline', '--no-deps',"
-            " '--format-version', '1'], check=True)",
+            (
+                "import subprocess; subprocess.run(['cargo', 'metadata', '--offline', '--no-deps',"
+                " '--format-version', '1'], check=True)"
+            ),
         ],
         cwd=ROOT,
         check=True,
