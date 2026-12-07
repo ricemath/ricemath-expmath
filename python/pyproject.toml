@@ -37,4 +37,4 @@ python-source = "."
 python-packages = ["pyrmexpmath"]
 # abi3: one wheel for CPython 3.11 and later (pyo3 feature abi3-py311 in pyo3/Cargo.toml).
 features = ["pyo3/abi3-py311", "pyo3/extension-module"]
-include = [{ path = "pyrmexpmath/py.typed", format = "wheel" }, { path = "pyrmexpmath/*.pyi", format = "wheel" }]
+exclude = ["pyrmexpmath/__pycache__/**"]

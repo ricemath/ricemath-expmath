@@ -10,7 +10,13 @@ from pathlib import Path
 
 import pyrmexpmath as rm
 import pytest
-from test_part2 import flatten
+
+
+def flatten(value: object) -> list:
+    """Flatten nested output pairs while preserving every integer bit."""
+    if isinstance(value, (tuple, list)):
+        return [item for v in value for item in flatten(v)]
+    return [value]
 
 
 @dataclass(frozen=True)
