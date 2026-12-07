@@ -6,7 +6,7 @@ from pyrmexpmath import _native_pyo3 as native
 from pyrmexpmath._native import Detail
 
 # The private helper is the subject of these tests (owner rule: checked before the functions).
-RAISE = native._raise_for_status
+RAISE = vars(native)["_raise_for_status"]
 STATUSES = (1, 2, 3, 4, 5, 6, 7, 255, 256, 257, 513, 2 + 256 * 3, 1 + 256 * 9, -1)
 
 

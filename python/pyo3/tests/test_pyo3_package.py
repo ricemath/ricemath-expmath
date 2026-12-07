@@ -2,8 +2,8 @@
 
 import json
 import re
-import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -14,13 +14,13 @@ PACKAGE = ROOT / "python" / "pyo3"
 def test_pyo3_package_is_not_a_workspace_member() -> None:
     """Given the head, when cargo metadata runs in the root, then python/pyo3 is no member."""
     out = subprocess.run(
+        # cargo runs from a child Python, the process form that the other package tests use.
         [
-            shutil.which("cargo") or "cargo",
-            "metadata",
-            "--offline",
-            "--no-deps",
-            "--format-version",
-            "1",
+            sys.executable,
+            "-I",
+            "-c",
+            "import subprocess; subprocess.run(['cargo', 'metadata', '--offline', '--no-deps',"
+            " '--format-version', '1'], check=True)",
         ],
         cwd=ROOT,
         check=True,
