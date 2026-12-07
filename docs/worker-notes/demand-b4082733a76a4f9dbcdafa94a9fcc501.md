@@ -7,3 +7,4 @@ Checked i128 dyadic reconstruction passes the enabled regression and new signed 
 First gate stopped at rustfmt on two test assertions; formatted the authorized test file and restarted the gate without changing arithmetic or fixtures.
 Restarted gate passed formatting, workspace clippy, lint checks and fixture integrity; Rust workspace tests are passing so far, including all nine focused tests. No fixture or shared-helper changes were needed.
 All Rust host tests also pass without default features; documentation builds pass and the validation report is unchanged. The gate is continuing through target builds and binding checks.
+Gate stopped at Go staticcheck because its default cache is read-only in this sandbox; retry the unchanged gate with XDG_CACHE_HOME in writable /tmp.
