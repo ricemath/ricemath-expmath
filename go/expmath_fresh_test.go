@@ -36,8 +36,13 @@ func (a freshArgs) u(j int) uint64 {
 	return v
 }
 
-func (a freshArgs) u32(j int) uint32 { return uint32(a.u(j)) }
-func (a freshArgs) n(j int) int      { return int(a.i(j)) }
+func (a freshArgs) u32(j int) uint32 {
+	v, err := strconv.ParseUint(a[j], 10, 32)
+	must(err)
+	return uint32(v)
+}
+
+func (a freshArgs) n(j int) int { return int(a.i(j)) }
 
 func (a freshArgs) ints(from int) []int64 {
 	out := make([]int64, 0, len(a)-from)
@@ -128,7 +133,7 @@ var freshEvaluate = map[string]func(a freshArgs) []any{
 		must(err)
 		out := []any{n}
 		for _, v := range t[:min(n, len(t))] {
-			out = append(out, v[0], v[1])
+			out = list(out, v[0], v[1])
 		}
 		return out
 	},
