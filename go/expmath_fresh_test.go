@@ -42,9 +42,11 @@ func (a freshArgs) u32(j int) uint32 {
 	return uint32(v)
 }
 
-func (a freshArgs) n(j int) int                 { return int(a.i(j)) }
-func (a freshArgs) ints(from int) []int64       { return each(len(a), from, a.i) }
-func (a freshArgs) floats(from int) []float64   { return each(len(a), from, a.f) }
+func (a freshArgs) n(j int) int { return int(a.i(j)) }
+
+func (a freshArgs) ints(from int) []int64 { return each(len(a), from, a.i) }
+
+func (a freshArgs) floats(from int) []float64 { return each(len(a), from, a.f) }
 
 func each[T any](end, from int, at func(int) T) []T {
 	out := make([]T, 0, end-from)
