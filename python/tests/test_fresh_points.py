@@ -1,6 +1,7 @@
 """Replay the f64 rows of tests/sverif/generated/fresh_points.tsv against column O."""
 
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import ricemath_expmath as rm
@@ -11,111 +12,141 @@ FLOAT_OUTPUTS = frozenset(
 )
 
 
-def _cf(name: str, a: list[str]) -> list | None:
-    """Continued fraction and rational rows, or None for another function."""
-    if name == "cf_terms":
-        t = [0] * int(a[1])
-        n, done = rm.cf_terms(float(a[0]), t)
-        return [n, int(done), *t[:n]]
-    if name == "convergents":
-        t = [int(v) for v in a]
-        p, q = [0] * len(t), [0] * len(t)
-        rm.convergents(t, p, q)
-        return p + q
-    if name == "cf_value":
-        return [rm.cf_value([int(v) for v in a])]
-    if name == "best_rational":
-        return list(rm.best_rational(float(a[0]), int(a[1])))
-    if name == "rational_within":
-        return list(rm.rational_within(float(a[0]), float(a[1])))
-    if name == "farey_neighbors":
-        (p1, q1), (p2, q2) = rm.farey_neighbors(int(a[0]), int(a[1]), int(a[2]))
-        return [p1, q1, p2, q2]
-    if name == "simplest_between":
-        return list(rm.simplest_between(*(int(v) for v in a)))
-    return None
+def _ints(a: list[str]) -> list[int]:
+    return [int(v) for v in a]
 
 
-def _quadratic(name: str, a: list[str]) -> list | None:
-    """Quadratic and Pell rows, or None for another function."""
-    i = [int(v) if "." not in v else 0 for v in a]
-    pairs = {
-        "pell": rm.pell,
-        "pell_negative": rm.pell_negative,
-        "pell_nth": rm.pell_nth,
-        "pell_general_next": rm.pell_general_next,
-    }
-    if name in pairs:
-        return list(pairs[name](*i))
-    if name == "sqrt_cf":
-        t = [0] * i[1]
-        a0, n = rm.sqrt_cf(i[0], t)
-        return [a0, n, *t[: min(n, len(t))]]
-    if name == "quadratic_cf":
-        t = [0] * i[3]
-        pre, period = rm.quadratic_cf(i[0], i[1], i[2], t)
-        return [pre, period, *t[: min(pre + period, len(t))]]
-    if name == "pell_general":
-        out = [(0, 0)] * i[2]
-        n = rm.pell_general(i[0], i[1], out)
-        return [n, *(v for pair in out[: min(n, len(out))] for v in pair)]
-    return None
+def _floats(a: list[str]) -> list[float]:
+    return [float(v) for v in a]
 
 
-def _more(name: str, a: list[str]) -> list:
-    """Pade, series, relation and lattice rows."""
-    f = [float(v) for v in a]
-    if name == "pade":
-        num, den = [0.0] * int(f[0]), [0.0] * int(f[1])
-        rm.pade(f[2:], num, den, [0.0] * 64)
-        return num + den
-    if name == "pade_eval":
-        return [rm.pade_eval(f[0:2], f[2:4], f[4])]
-    series = {
-        "series_reciprocal": rm.series_reciprocal,
-        "series_exp": rm.series_exp,
-        "series_log": rm.series_log,
-    }
-    if name in series:
-        out = [0.0] * len(f)
-        series[name](f, out)
+def _cf_terms(a: list[str]) -> list:
+    t = [0] * int(a[1])
+    n, done = rm.cf_terms(float(a[0]), t)
+    return [n, int(done), *t[:n]]
+
+
+def _convergents(a: list[str]) -> list:
+    t = _ints(a)
+    p, q = [0] * len(t), [0] * len(t)
+    rm.convergents(t, p, q)
+    return p + q
+
+
+def _farey(a: list[str]) -> list:
+    (p1, q1), (p2, q2) = rm.farey_neighbors(*_ints(a))
+    return [p1, q1, p2, q2]
+
+
+def _sqrt_cf(a: list[str]) -> list:
+    n, size = _ints(a)
+    t = [0] * size
+    a0, period = rm.sqrt_cf(n, t)
+    return [a0, period, *t[: min(period, size)]]
+
+
+def _quadratic_cf(a: list[str]) -> list:
+    p, q, d, size = _ints(a)
+    t = [0] * size
+    pre, period = rm.quadratic_cf(p, q, d, t)
+    return [pre, period, *t[: min(pre + period, size)]]
+
+
+def _pell_general(a: list[str]) -> list:
+    n, c, size = _ints(a)
+    out = [(0, 0)] * size
+    count = rm.pell_general(n, c, out)
+    return [count, *(v for pair in out[: min(count, size)] for v in pair)]
+
+
+def _pade(a: list[str]) -> list:
+    f = _floats(a)
+    num, den = [0.0] * int(f[0]), [0.0] * int(f[1])
+    rm.pade(f[2:], num, den, [0.0] * 64)
+    return num + den
+
+
+def _series(fn: Callable) -> Callable[[list[str]], list]:
+    def run(a: list[str]) -> list:
+        out = [0.0] * len(a)
+        fn(_floats(a), out)
         return out
-    rel = [0, 0]
-    if name == "pslq":
-        rm.pslq(f, 1000, 1000, rel)
-        return rel
-    if name == "find_poly":
-        rm.find_poly(f[0], 1000, 1000, rel)
-        return rel
-    if name == "identify_linear":
-        rm.identify_linear(f[0], [f[1]], 1000, 1000, rel)
-        return rel
-    cols, b = int(a[0]), [int(v) for v in a[1:]]
-    if name == "lll_reduce":
-        return [rm.lll_reduce(b, cols), *b]
-    if name == "hermite_normal_form":
-        return [rm.hermite_normal_form(b, cols), *b]
-    if name == "smith_normal_form":
-        d = [0, 0]
-        return [rm.smith_normal_form(b, cols, d), *d]
-    if name == "integer_kernel":
-        k = [0] * (cols * cols + 2)
-        return [rm.integer_kernel(b, cols, k), *k]
-    if name == "solve_integer":
-        x = [0] * (cols + 2)
-        rm.solve_integer(b[:4], cols, b[4:], x)
-        return x
-    msg = f"unknown fresh function {name}"
-    raise AssertionError(msg)
+
+    return run
 
 
-def evaluate(name: str, a: list[str]) -> list:
-    """Call the Python binding of a fresh row; outputs follow the order of column O."""
-    for part in (_cf, _quadratic):
-        got = part(name, a)
-        if got is not None:
-            return got
-    return _more(name, a)
+def _relation(call: Callable[[list[float], list[int]], object]) -> Callable[[list[str]], list]:
+    def run(a: list[str]) -> list:
+        rel = [0, 0]
+        call(_floats(a), rel)
+        return rel
+
+    return run
+
+
+def _lattice(call: Callable[[list[int], int], list]) -> Callable[[list[str]], list]:
+    def run(a: list[str]) -> list:
+        return call(_ints(a[1:]), int(a[0]))
+
+    return run
+
+
+def _lll(b: list[int], cols: int) -> list:
+    return [rm.lll_reduce(b, cols), *b]
+
+
+def _hermite(b: list[int], cols: int) -> list:
+    return [rm.hermite_normal_form(b, cols), *b]
+
+
+def _smith(b: list[int], cols: int) -> list:
+    d = [0, 0]
+    return [rm.smith_normal_form(b, cols, d), *d]
+
+
+def _kernel(b: list[int], cols: int) -> list:
+    k = [0] * (cols * cols + 2)
+    return [rm.integer_kernel(b, cols, k), *k]
+
+
+def _solve(b: list[int], cols: int) -> list:
+    x = [0] * (cols + 2)
+    rm.solve_integer(b[:4], cols, b[4:], x)
+    return x
+
+
+# Each entry calls the Python binding; outputs follow the order of column O.
+EVALUATE: dict[str, Callable[[list[str]], list]] = {
+    "cf_terms": _cf_terms,
+    "convergents": _convergents,
+    "cf_value": lambda a: [rm.cf_value(_ints(a))],
+    "best_rational": lambda a: list(rm.best_rational(float(a[0]), int(a[1]))),
+    "rational_within": lambda a: list(rm.rational_within(*_floats(a))),
+    "farey_neighbors": _farey,
+    "simplest_between": lambda a: list(rm.simplest_between(*_ints(a))),
+    "sqrt_cf": _sqrt_cf,
+    "pell": lambda a: list(rm.pell(*_ints(a))),
+    "pell_negative": lambda a: list(rm.pell_negative(*_ints(a))),
+    "pell_nth": lambda a: list(rm.pell_nth(*_ints(a))),
+    "pell_general_next": lambda a: list(rm.pell_general_next(*_ints(a))),
+    "quadratic_cf": _quadratic_cf,
+    "pell_general": _pell_general,
+    "pade": _pade,
+    "pade_eval": lambda a: [rm.pade_eval(_floats(a[0:2]), _floats(a[2:4]), float(a[4]))],
+    "series_reciprocal": _series(rm.series_reciprocal),
+    "series_exp": _series(rm.series_exp),
+    "series_log": _series(rm.series_log),
+    "pslq": _relation(lambda f, rel: rm.pslq(f, 1000, 1000, rel)),
+    "find_poly": _relation(lambda f, rel: rm.find_poly(f[0], 1000, 1000, rel)),
+    "identify_linear": _relation(
+        lambda f, rel: rm.identify_linear(f[0], [f[1]], 1000, 1000, rel)
+    ),
+    "lll_reduce": _lattice(_lll),
+    "hermite_normal_form": _lattice(_hermite),
+    "smith_normal_form": _lattice(_smith),
+    "integer_kernel": _lattice(_kernel),
+    "solve_integer": _lattice(_solve),
+}
 
 
 def test_fresh_points_f64() -> None:
@@ -131,7 +162,7 @@ def test_fresh_points_f64() -> None:
         want = fields[9].split(",")
         scale = float(fields[10])
         bound = float(fields[11]) * 2.0**-52 * scale
-        got = evaluate(name, args)
+        got = EVALUATE[name](args)
         assert len(got) == len(want), (name, args, got, want)
         for j, (g, w) in enumerate(zip(got, want, strict=True)):
             label = (name, args, j, g, w, bound)
