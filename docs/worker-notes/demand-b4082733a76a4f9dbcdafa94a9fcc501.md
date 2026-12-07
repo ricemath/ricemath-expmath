@@ -12,3 +12,4 @@ The writable-cache gate rerun passed Rust checks again and reached Go linting wi
 Go static analysis reports zero issues, race tests and one-shot benchmarks pass; the gate is now running Go cross builds before the remaining language bindings.
 - 2026-12-07T01:09:12Z launcher: no commit for 60 s; 424 s elapsed. Files changed so far: docs/worker-notes/demand-b4082733a76a4f9dbcdafa94a9fcc501.md, spec/contfrac.yaml, src/contfrac.rs, tests/contfrac.rs, tests/sverif.rs.
 Gate passed Go cross builds and C checks, then the environment find shim corrupted NUL-delimited Perl paths with shortening text. Retry with a shell function invoking /usr/bin/find, retaining the writable cache and unchanged gate.
+Using /usr/bin/find resolved Perl discovery; the unchanged gate passed C checks and all Perl syntax checks and is continuing through binding validation.
