@@ -368,6 +368,16 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" RICEMATH_EXPMATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: pyo3 package python/pyo3 (fmt, clippy, unit tests, build, pytest)"
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+cargo test --offline --locked $J --quiet --manifest-path python/pyo3/Cargo.toml
+cargo build --offline --locked $J --quiet --release --manifest-path python/pyo3/Cargo.toml
+# python/pyo3/tests/conftest.py adds this folder to pyrmexpmath.__path__ for _native_pyo3.
+mkdir -p target/pyo3
+cp python/pyo3/target/release/lib_native_pyo3.so target/pyo3/_native_pyo3.abi3.so
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_PYO3_DIR="$PWD/target/pyo3" RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+
 step "Python: wheel build, install and replay"
 cmp LICENSE-MIT python/LICENSE-MIT
 cmp LICENSE-APACHE python/LICENSE-APACHE
