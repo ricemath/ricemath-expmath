@@ -28,16 +28,18 @@ class BuildWithLibrary(build_py):
         """Run the normal Python build, then add the native files."""
         super().run()
         # The manifest path makes cargo build in the repository root found from this file.
-        self.spawn([
-            "cargo",
-            "build",
-            "--release",
-            "--locked",
-            "--manifest-path",
-            str(ROOT / "Cargo.toml"),
-            "-p",
-            "ricemath-expmath-capi",
-        ])
+        self.spawn(
+            [
+                "cargo",
+                "build",
+                "--release",
+                "--locked",
+                "--manifest-path",
+                str(ROOT / "Cargo.toml"),
+                "-p",
+                "ricemath-expmath-capi",
+            ]
+        )
         triple = os.environ.get("CARGO_BUILD_TARGET")
         release = ROOT / "target" / triple / "release" if triple else ROOT / "target" / "release"
         destination = Path(self.build_lib) / "pyrmexpmath" / "_lib"
