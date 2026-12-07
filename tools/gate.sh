@@ -382,7 +382,7 @@ test -x target/wheel-venv/bin/python || python3 -m venv --system-site-packages t
 target/wheel-venv/bin/python -m pip install -q --force-reinstall --no-deps --no-index "$wheels"
 (cd target/wheel-run && env -u RICEMATH_EXPMATH_LIB -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 \
   RICEMATH_EXPMATH_RESULTS="$PWD/../python/fixture_results.tsv" \
-  ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/tests/test_replay.py")
+  "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir . "$OLDPWD/python/tests/test_replay.py")
 target/wheel-venv/bin/python -c 'import pathlib, pyrmexpmath._native as n; assert "site-packages" in str(pathlib.Path(n.__file__)), n.__file__'
 
 step "MATLAB: generated files match the C header"
