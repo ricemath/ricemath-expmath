@@ -396,3 +396,40 @@ fn find_poly_identify_linear_agree_with_mpmath_pslq() {
     assert_eq!(relations_match_mpmath_pslq::<f64>("f64"), 6);
     assert_eq!(relations_match_mpmath_pslq::<f32>("f32"), 6);
 }
+/// D3.6 and D3.15: rational parameter bounds and `pade_eval` poles, both precisions.
+fn parameter_bounds_and_poles<T: Float>() {
+    let (low, high) = (2.0_f64.powi(-30), 2.0_f64.powi(30));
+    let (down, up) = (1.0 - T::EPSILON.to_f64(), 1.0 + T::EPSILON.to_f64());
+    let x = T::from_f64(1.5);
+    // max_den 1 and 2^31 are the inclusive ends of 1..=2^31.
+    assert_eq!(best_rational(x, 1).unwrap().1, 1);
+    assert!(best_rational(x, 1 << 31).is_ok());
+    // tol 2^-30 and 2^30 are inclusive; the adjacent outside values are rejected.
+    for tol in [low, high] {
+        assert!(rational_within(x, T::from_f64(tol)).is_ok());
+    }
+    for tol in [low * down, high * up, f64::NAN, f64::INFINITY] {
+        bad_in(&rational_within(x, T::from_f64(tol)), "tol");
+    }
+    // Den 1 - x (either coefficient order) vanishes exactly at x = 1.
+    let (num, den) = ([T::ONE], [T::ONE, T::from_f64(-1.0)]);
+    no_value(&pade_eval(&num, &den, T::ONE));
+    // Adjacent point 1 - ulp/2: 1 - x is exact, so |1 / (1 - x)| is 1 / gap.
+    let below = T::from_f64(1.0 - T::EPSILON.to_f64() / 2.0);
+    let gap = 1.0 - below.to_f64();
+    let value = pade_eval(&num, &den, below).unwrap().to_f64().abs();
+    let bound = 4.0 * T::EPSILON.to_f64() / gap;
+    assert!((value - 1.0 / gap).abs() <= bound, "{value}");
+    // A pole-free evaluation that overflows is NoValue.
+    let big = T::from_f64(if T::EPSILON.to_f64() < 1e-10 {
+        f64::MAX
+    } else {
+        3.0e38
+    });
+    no_value(&pade_eval(&[big], &den, T::from_f64(0.5)));
+}
+#[test]
+fn parameter_bounds_and_poles_both_precisions() {
+    parameter_bounds_and_poles::<f64>();
+    parameter_bounds_and_poles::<f32>();
+}
