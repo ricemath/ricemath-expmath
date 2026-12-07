@@ -2,3 +2,4 @@
 - Then run pyright on the file and tools/gate.sh.
 - 2026-12-07T10:05:13Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-c4c962aecab54eaeb2865db6614008ec.md, go/expmath_fresh_test.go, python/tests/test_fresh_points.py, wasm/tests/replay.mjs.
 - 2026-12-07T10:06:13Z launcher: no commit for 60 s; 240 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-c4c962aecab54eaeb2865db6614008ec.md, go/expmath_fresh_test.go, python/tests/test_fresh_points.py, wasm/tests/replay.mjs.
+- Gate first failed on Go compile: basis() wanted int count, LllReduce returns uint32; made basis generic over int|uint32. Then gofumpt flagged padded one-line methods; unpadded them. Final: tools/gate.sh ends GATE GREEN.
