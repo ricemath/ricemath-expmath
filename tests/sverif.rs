@@ -433,6 +433,20 @@ fn parameter_bounds_and_poles_both_precisions() {
     parameter_bounds_and_poles::<f64>();
     parameter_bounds_and_poles::<f32>();
 }
+#[test]
+fn fresh_points_record_the_pinned_oracle() {
+    let header = include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .next()
+        .unwrap();
+    assert!(header.starts_with("# generator: tools/sverif/fresh_points.py "));
+    for pin in ["mpmath 1.4.1", "numpy 2.5.5", "scipy 1.18.1"] {
+        assert!(
+            header.contains(pin),
+            "fresh_points.tsv header lacks {pin}: {header}"
+        );
+    }
+}
 /// D3.1 and D3.2 (F2): the documented outcome of one float input position.
 #[derive(Clone, Copy, Debug)]
 enum Want {
