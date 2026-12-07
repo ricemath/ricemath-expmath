@@ -9,3 +9,4 @@ Restarted gate passed formatting, workspace clippy, lint checks and fixture inte
 All Rust host tests also pass without default features; documentation builds pass and the validation report is unchanged. The gate is continuing through target builds and binding checks.
 Gate stopped at Go staticcheck because its default cache is read-only in this sandbox; retry the unchanged gate with XDG_CACHE_HOME in writable /tmp.
 The writable-cache gate rerun passed Rust checks again and reached Go linting without the prior read-only-cache error; implementation and tests are complete, waiting for the remaining gate stages.
+Go static analysis reports zero issues, race tests and one-shot benchmarks pass; the gate is now running Go cross builds before the remaining language bindings.
