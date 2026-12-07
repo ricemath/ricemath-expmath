@@ -169,36 +169,15 @@ fn dyadic_round_trips() {
 fn all_functions_have_independent_routes() {
     use ricemath_expmath::constants::{Constant, constant, constant_dd};
     use std::collections::BTreeSet;
-    let expected: BTreeSet<_> = [
-        "cf_terms",
-        "convergents",
-        "cf_value",
-        "best_rational",
-        "rational_within",
-        "farey_neighbors",
-        "simplest_between",
-        "sqrt_cf",
-        "pell",
-        "pell_negative",
-        "pell_nth",
-        "pell_general",
-        "pell_general_next",
-        "quadratic_cf",
-        "pade",
-        "pade_eval",
-        "series_reciprocal",
-        "series_exp",
-        "series_log",
-        "pslq",
-        "find_poly",
-        "identify_linear",
-        "lll_reduce",
-        "hermite_normal_form",
-        "smith_normal_form",
-        "integer_kernel",
-        "solve_integer",
-    ]
-    .into_iter()
+    let expected: BTreeSet<_> = concat!(
+        "cf_terms convergents cf_value best_rational rational_within farey_neighbors ",
+        "simplest_between sqrt_cf pell pell_negative pell_nth pell_general ",
+        "pell_general_next quadratic_cf pade pade_eval series_reciprocal series_exp ",
+        "series_log pslq find_poly identify_linear lll_reduce hermite_normal_form ",
+        "smith_normal_form integer_kernel solve_integer "
+    )
+    .trim_end()
+    .split(' ')
     .collect();
     for precision in ["f64", "f32"] {
         let rows: Vec<_> = include_str!("sverif/generated/fresh_points.tsv")
@@ -211,9 +190,7 @@ fn all_functions_have_independent_routes() {
         let x: BTreeSet<_> = rows.iter().filter(|f| f[12] != "-").map(|f| f[1]).collect();
         assert_eq!(x, ["cf_value", "pade", "pade_eval"].into_iter().collect());
         for name in expected.difference(&x) {
-            println!(
-                "{precision} {name}: fresh X unavailable; exact cross-checks and P are separate routes, not an upstream package"
-            );
+            println!("{precision} {name}: fresh X unavailable; exact cross-checks and P are separate routes");
         }
     }
     println!("Independent LLL package route unavailable: provenance excludes fplll/fpylll.");
@@ -249,6 +226,12 @@ fn all_functions_have_independent_routes() {
     assert_eq!(expected.len() + 2, 29);
 }
 
+fn no_value<V: std::fmt::Debug>(r: Result<V, Error>) {
+    assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
+}
+fn bad_x<V: std::fmt::Debug>(r: Result<V, Error>) {
+    assert!(matches!(r, Err(Error::InvalidInput { name: "x", .. })), "{r:?}");
+}
 fn range_ends<T: Float>() {
     for sign in [-1.0, 1.0] {
         let cf_low = 2.0_f64.powi(-62);
@@ -257,10 +240,7 @@ fn range_ends<T: Float>() {
         let rat_high = 2.0_f64.powi(30);
         for x in [cf_low / 2.0, cf_low * (1.0 - T::EPSILON.to_f64()), cf_high] {
             let mut terms = [0; 64];
-            assert!(matches!(
-                cf_terms(T::from_f64(sign * x), &mut terms),
-                Err(Error::NoValue { .. })
-            ));
+            no_value(cf_terms(T::from_f64(sign * x), &mut terms));
         }
         // Powers of two have a one- or two-term exact expansion at the lower endpoint.
         let mut terms = [0; 64];
@@ -275,14 +255,8 @@ fn range_ends<T: Float>() {
             rat_low * (1.0 - T::EPSILON.to_f64()),
             rat_high,
         ] {
-            assert!(matches!(
-                best_rational(T::from_f64(sign * x), 32),
-                Err(Error::NoValue { .. })
-            ));
-            assert!(matches!(
-                rational_within(T::from_f64(sign * x), T::from_f64(rat_low)),
-                Err(Error::NoValue { .. })
-            ));
+            no_value(best_rational(T::from_f64(sign * x), 32));
+            no_value(rational_within(T::from_f64(sign * x), T::from_f64(rat_low)));
         }
         let x = T::from_f64(sign * rat_low);
         let (p, q) = best_rational(x, 1 << 30).unwrap();
@@ -299,18 +273,9 @@ fn range_ends<T: Float>() {
 fn invalid_float_inputs<T: Float>() {
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let mut terms = [0; 4];
-        assert!(matches!(
-            cf_terms(T::from_f64(bad), &mut terms),
-            Err(Error::InvalidInput { name: "x", .. })
-        ));
-        assert!(matches!(
-            best_rational(T::from_f64(bad), 1),
-            Err(Error::InvalidInput { name: "x", .. })
-        ));
-        assert!(matches!(
-            rational_within(T::from_f64(bad), T::ONE),
-            Err(Error::InvalidInput { name: "x", .. })
-        ));
+        bad_x(cf_terms(T::from_f64(bad), &mut terms));
+        bad_x(best_rational(T::from_f64(bad), 1));
+        bad_x(rational_within(T::from_f64(bad), T::ONE));
     }
     for zero in [0.0, -0.0] {
         assert_eq!(best_rational(T::from_f64(zero), 1).unwrap(), (0, 1));
