@@ -5,14 +5,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const js = join(root, 'wasm/js');
 const pkg = JSON.parse(readFileSync(join(js, 'package.json'), 'utf8'));
-const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 
 test('package.json is publishable and matches the crate version', () => {
   assert.equal(pkg.private, undefined);
@@ -44,7 +44,8 @@ test('npm pack tarball installs offline and load() works with and without bytes'
   writeFileSync(join(app, 'package.json'), '{"name":"probe","private":true,"type":"module"}\n');
   run('npm', ['install', '--offline', '--no-audit', '--no-fund', '--no-package-lock', join(dir, packed.filename)], app);
   // One recorded result of the pell function (u -> x:u y:u), made by the fixture_results example.
-  const results = run(process.env.CARGO ?? 'cargo', ['run', '--offline', '--locked', '--quiet', '-p', 'ricemath-expmath-wasm', '--example', 'fixture_results'], root);
+  const rustup = join(homedir(), '.cargo/bin/cargo');
+  const results = run(process.env.CARGO ?? (existsSync(rustup) ? rustup : 'cargo'), ['run', '--offline', '--locked', '--quiet', '-p', 'ricemath-expmath-wasm', '--example', 'fixture_results'], root);
   writeFileSync(join(app, 'probe.mjs'), `
 import { readFile } from 'node:fs/promises';
 import { load } from '@ricemath/expmath';
