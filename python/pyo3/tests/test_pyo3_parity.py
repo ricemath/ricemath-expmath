@@ -49,7 +49,7 @@ VALID = [
     ("lll_reduce", ([1, 1, 1, -1, 0, 2, 3, 5, 6], 3)),
     ("hermite_normal_form", ([2, 3, 4, 5], 2)),
     ("smith_normal_form", ([2, 4, 6, 8], 2, [0] * 2)),
-    ("integer_kernel", ([1, 2, 3, 4, 5, 6], 3, [0] * 3)),
+    ("integer_kernel", ([1, 2, 3, 4, 5, 6], 3, [0] * 9)),
     ("solve_integer", ([2, 0, 0, 3], 2, [4, 9], [0] * 2)),
     ("find_poly", (SQRT2, 100, 100, [0] * 3)),
     ("identify_linear", (1.0 + 2.0 * SQRT2, [1.0, SQRT2], 100, 100, [0] * 3)),
@@ -73,7 +73,7 @@ INVALID = [
     ("pade", ([], [0.0], [0.0], [0.0])),
     ("pade_eval", ([1.0], [], 0.0)),
     ("series_reciprocal", ([0.0], [0.0])),
-    ("series_exp", ([1.0], [0.0])),
+    ("series_exp", ([], [0.0])),
     ("series_log", ([0.0], [0.0])),
     ("pslq", ([1.0], 10, 10, [0])),
     ("lll_reduce", ([1, 2, 3], 2)),
@@ -86,9 +86,17 @@ INVALID = [
 ]
 
 
+# The class for a C library that cannot be loaded belongs to the ctypes layer only.
+CTYPES_ONLY = {"LibraryNotFoundError"}
+
+
 def public_functions() -> list[str]:
-    """The public function names of the ctypes package."""
-    return sorted(name for name in pyrmexpmath.__all__ if callable(getattr(pyrmexpmath, name)))
+    """The public names of the ctypes package that the pyo3 module also has."""
+    return sorted(
+        name
+        for name in pyrmexpmath.__all__
+        if callable(getattr(pyrmexpmath, name)) and name not in CTYPES_ONLY
+    )
 
 
 def bits(value: object) -> object:
@@ -105,7 +113,7 @@ def outcome(function: Callable[..., object], args: tuple) -> tuple[object, objec
     args = copy.deepcopy(args)
     try:
         result: object = function(*args)
-    except pyrmexpmath.ExpmathError as error:
+    except (pyrmexpmath.ExpmathError, PYO3.ExpmathError) as error:
         result = (type(error).__name__, tuple(getattr(error, f) for f in FIELDS), str(error))
     return bits(result), bits(list(args))
 
