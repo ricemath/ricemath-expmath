@@ -11,6 +11,14 @@ use core::fmt;
 use crate::float::Float;
 
 /// Why a function gave no value.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_expmath::{Error, pell};
+/// assert_eq!(pell(2), Ok((3, 2)));
+/// assert!(matches!(pell(0), Err(Error::InvalidInput { name: "n", .. })));
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
