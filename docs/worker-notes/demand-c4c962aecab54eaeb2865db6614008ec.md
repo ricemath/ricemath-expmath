@@ -9,3 +9,4 @@ First: read tests/sverif.rs to learn column meanings and comparison rule.
 - gate run 1 failed on Go funlen (freshMore); split into freshLattice; report updated; rerunning gate
 - 2026-12-07T09:53:56Z launcher: no commit for 60 s; 391 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-c4c962aecab54eaeb2865db6614008ec.md, go/expmath_fresh_test.go, python/tests/test_fresh_points.py, wasm/tests/replay.mjs.
 - 2026-12-07T09:54:56Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-c4c962aecab54eaeb2865db6614008ec.md, go/expmath_fresh_test.go, python/tests/test_fresh_points.py, wasm/tests/replay.mjs.
+- 2026-12-07T09:55:57Z launcher: no commit for 60 s; 512 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-c4c962aecab54eaeb2865db6614008ec.md, go/expmath_fresh_test.go, python/tests/test_fresh_points.py, wasm/tests/replay.mjs.
