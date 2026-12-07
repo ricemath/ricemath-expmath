@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import cast
 from unittest.mock import patch
 
-import pytest
 import pyrmexpmath as rm
+import pytest
 from pyrmexpmath._functions import PART2
 from pyrmexpmath._native import LIB, Detail
 from test_part1 import decode

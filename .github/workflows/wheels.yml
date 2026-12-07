@@ -48,7 +48,7 @@ jobs:
             RICEMATH_EXPMATH_RESULTS={project}/target-fixture_results.tsv
             python -m pytest -q -p no:cacheprovider {project}/python/tests/test_replay.py
           CIBW_TEST_COMMAND_WINDOWS: >-
-            set RICEMATH_EXPMATH_RESULTS={project}\target-fixture_results.tsv &&
+            set "RICEMATH_EXPMATH_RESULTS={project}\target-fixture_results.tsv" &&
             python -m pytest -q -p no:cacheprovider {project}\python\tests\test_replay.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

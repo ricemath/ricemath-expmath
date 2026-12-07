@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
-import pytest
 import pyrmexpmath as rm
+import pytest
 from pyrmexpmath._functions import FUNCTIONS, PUBLIC
 from pyrmexpmath._native import LIB, Detail
 

@@ -11,9 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGED = Path(__file__).resolve().parent / "_lib"
 _PACKAGED_HEADER = PACKAGED / "ricemath_expmath.h"
 HEADER = (
-    _PACKAGED_HEADER
-    if _PACKAGED_HEADER.is_file()
-    else ROOT / "capi/include/ricemath_expmath.h"
+    _PACKAGED_HEADER if _PACKAGED_HEADER.is_file() else ROOT / "capi/include/ricemath_expmath.h"
 ).read_text()
 
 

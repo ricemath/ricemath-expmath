@@ -1,11 +1,29 @@
 # Python package
 
-The package `python/ricemath_expmath/` calls the C library of `capi/` with `ctypes`. It uses the Python
+The package `python/pyrmexpmath/` calls the C library of `capi/` with `ctypes`. It uses the Python
 standard library only and gives the same bits, status codes and error fields as the Rust core.
+
+## Install
+
+The PyPI package `pyrmexpmath` is a platform wheel (`py3-none-<platform>`) with the C library inside, in
+`pyrmexpmath/_lib/`. It has no runtime dependency.
+
+```sh
+pip install pyrmexpmath
+```
+
+```python
+import pyrmexpmath
+```
+
+`python/setup.py` builds the wheel: it runs `cargo build --release --locked -p ricemath-expmath-capi` and
+copies the library and its header into the wheel. `.github/workflows/wheels.yml` builds the wheels for
+Linux, macOS and Windows and keeps them as artifacts; it uploads nothing to PyPI.
 
 ## Status
 
-The package is not published. There is no wheel and no upload to PyPI. Use it from this repository.
+Version 0.1.0 is not on PyPI yet. Until it is, build the wheel with
+`python3 -m pip wheel --no-deps -w target/wheels python` or use the package from this repository.
 
 ## Why ctypes
 

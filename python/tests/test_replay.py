@@ -8,8 +8,8 @@ from itertools import starmap
 from operator import itemgetter
 from pathlib import Path
 
-import pytest
 import pyrmexpmath as rm
+import pytest
 from test_part2 import flatten
 
 
