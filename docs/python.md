@@ -1,11 +1,29 @@
 # Python package
 
-The package `python/ricemath_expmath/` calls the C library of `capi/` with `ctypes`. It uses the Python
+The package `python/pyrmexpmath/` calls the C library of `capi/` with `ctypes`. It uses the Python
 standard library only and gives the same bits, status codes and error fields as the Rust core.
+
+## Install
+
+The PyPI package `pyrmexpmath` is a platform wheel (`py3-none-<platform>`) with the C library inside, in
+`pyrmexpmath/_lib/`. It has no runtime dependency.
+
+```sh
+pip install pyrmexpmath
+```
+
+```python
+import pyrmexpmath
+```
+
+`python/setup.py` builds the wheel: it runs `cargo build --release --locked -p ricemath-expmath-capi` and
+copies the library and its header into the wheel. `.github/workflows/wheels.yml` builds the wheels for
+Linux, macOS and Windows and keeps them as artifacts; it uploads nothing to PyPI.
 
 ## Status
 
-The package is not published. There is no wheel and no upload to PyPI. Use it from this repository.
+Version 0.1.0 is not on PyPI yet. Until it is, build the wheel with
+`python3 -m pip wheel --no-deps -w target/wheels python` or use the package from this repository.
 
 ## Why ctypes
 
@@ -18,8 +36,10 @@ to find the prototypes, so a new C function appears in the package after the hea
 1. Build the C library: `cargo build --release -p ricemath-expmath-capi`. This makes
    `target/release/libricemath_expmath_capi.so` (`.dylib` on macOS, `.dll` on Windows).
 2. Run Python with `PYTHONPATH=python` from the repository root.
-3. To load another build of the library, set `RICEMATH_EXPMATH_LIB` to its full path. When the library
-   cannot be loaded, the import raises `LibraryNotFoundError` with both paths.
+3. To load another build of the library, set `RICEMATH_EXPMATH_LIB` to its full path. With no override,
+   the package loads `_lib/<library>` next to `_native.py` (an installed wheel), then the repository
+   `target/release/` build. When the library cannot be loaded, the import raises `LibraryNotFoundError`
+   with all three paths.
 
 ## API
 

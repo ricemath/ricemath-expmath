@@ -3,7 +3,7 @@
 import struct
 from concurrent.futures import ThreadPoolExecutor
 
-import ricemath_expmath as rm
+import pyrmexpmath as rm
 from test_part2 import flatten
 from test_replay import FUNCTIONS, Row, read_rows
 
