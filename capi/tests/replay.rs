@@ -406,13 +406,10 @@ mod tests {
         }};
     }
     macro_rules! extension_runner {
-        ($runner:ident, $t:ty, $which:ident) => {
+        ($runner:ident, $rest:ident, $t:ty, $which:ident) => {
             fn $runner(name: &str, label: &str, raw: &str, detail: *mut Detail) -> (i32, Vec<Value>) {
                 let args: Vec<_> = raw.split(',').collect();
                 let z = |n: usize| args[n].parse::<usize>().unwrap();
-                let i = |n: usize| args[n].parse::<i64>().unwrap();
-                let u = |n: usize| args[n].parse::<u64>().unwrap();
-                let w = |n: usize| args[n].parse::<u32>().unwrap();
                 let mut values = Vec::new();
                 let code = match name {
                     "series_reciprocal" | "series_exp" | "series_log" => {
@@ -457,6 +454,17 @@ mod tests {
                         values.extend(out.into_iter().map(integer));
                         code
                     }
+                    _ => return $rest(name, label, &args, detail),
+                };
+                (code, values)
+            }
+            fn $rest(name: &str, _label: &str, args: &[&str], detail: *mut Detail) -> (i32, Vec<Value>) {
+                let z = |n: usize| args[n].parse::<usize>().unwrap();
+                let i = |n: usize| args[n].parse::<i64>().unwrap();
+                let u = |n: usize| args[n].parse::<u64>().unwrap();
+                let w = |n: usize| args[n].parse::<u32>().unwrap();
+                let mut values = Vec::new();
+                let code = match name {
                     "quadratic_cf" => {
                         let mut terms = vec![0_i64; z(3)];
                         let (mut prefix, mut period) = (91, 91);
@@ -500,8 +508,8 @@ mod tests {
             }
         };
     }
-    extension_runner!(extension64, f64, wide);
-    extension_runner!(extension32, f32, narrow);
+    extension_runner!(extension64, extension64_rest, f64, wide);
+    extension_runner!(extension32, extension32_rest, f32, narrow);
     fn detail_text(text: &[c_char]) -> String {
         text.iter()
             .take_while(|&&v| v != 0)
@@ -650,7 +658,7 @@ mod tests {
                 match *actual {
                     Value::Integer(n) => assert_eq!(n, e.parse::<i128>().unwrap(), "{line}"),
                     Value::Real(y) => {
-                        assert!((y - e.parse::<f64>().unwrap()).abs() <= bound, "{line}")
+                        assert!((y - e.parse::<f64>().unwrap()).abs() <= bound, "{line}");
                     }
                 }
             }
