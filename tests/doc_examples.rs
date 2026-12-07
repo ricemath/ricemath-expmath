@@ -301,7 +301,12 @@ fn plan_acknowledges_present_matrix_and_binding_surfaces() {
     // Given the implemented matrix API and bindings, when PLAN.md is read, then they are named
     // as present and the deferred work is listed separately.
     let plan = include_str!("../PLAN.md");
-    for name in ["hermite_normal_form", "smith_normal_form", "integer_kernel", "solve_integer"] {
+    for name in [
+        "hermite_normal_form",
+        "smith_normal_form",
+        "integer_kernel",
+        "solve_integer",
+    ] {
         assert!(plan.contains(name), "{name}");
     }
     for dir in ["capi/", "python/", "go/", "wasm/"] {
