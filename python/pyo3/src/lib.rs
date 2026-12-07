@@ -8,6 +8,8 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple, PyType};
 use ricemath_expmath::Error;
 
+mod functions;
+
 /// The full module name, the `__module__` of each class.
 const MODULE: &str = "pyrmexpmath._native_pyo3";
 
@@ -162,6 +164,7 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     }
     module.add("ERRORS", PyTuple::new(py, errors)?)?;
     module.add_function(wrap_pyfunction!(raise_for_status, module)?)?;
+    functions::register(module)?;
     Ok(())
 }
 
