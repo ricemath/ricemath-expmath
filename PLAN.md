@@ -9,7 +9,7 @@ The owner publishes. Nothing is published; `publish = false` remains in place. P
 
 The plan row says: "needs D1 bigint/bigfloat" (`rug` and `malachite` are LGPL: no; R4-5 open). The crate
 is still worth it as the fixed-precision slice: `no_std` and no allocation (microcontrollers,
-WebAssembly, C and Python bindings later), `f32` and `f64` through one trait, exact `i64`/`i128`
+WebAssembly, C and Python bindings, now in the tree), `f32` and `f64` through one trait, exact `i64`/`i128`
 integer parts (continued fractions, Pell, LLL of small lattices) that need no bigint, and generated
 fixtures with a provenance record. The parts that need big numbers wait for R4-5 (see "Later").
 
@@ -40,9 +40,13 @@ constants are computed by mpmath from their definitions).
 
 Later, not in 0.1: big integers and big floats after R4-5 (then multi-precision PSLQ, exact LLL, BKZ,
 big-float constants, generalized continued fractions of functions), an `identify` with formula families,
-Pade from a function by automatic Taylor coefficients, Hermite and Smith normal forms (the plan's
-`linalg-small`), the Python package (its own repository), other languages, the platform
-matrix of the owner decision of 2026-11-28.
+Pade from a function by automatic Taylor coefficients, the platform matrix of the owner decision of
+2026-11-28, and the publication of any package.
+
+Present since the first scope text (acknowledged, not deferred): the small integer matrix functions
+(`hermite_normal_form`, `smith_normal_form`, `integer_kernel`, `solve_integer` in `lll`), the Pade series
+helpers, the extra Pell and Farey functions, and the bindings in `capi/`, `python/`, `go/`, `wasm/`,
+`excel/`, `matlab/` and `perl/`. These are in the tree; none is published (`publish = false`).
 
 ## Design points
 
@@ -51,7 +55,7 @@ matrix of the owner decision of 2026-11-28.
 | E1 | A sealed trait `Float` (`src/float.rs`), for `f32` and `f64` only, with the constants, `From<u16>`, `from_f64` (rounds to the type), `to_f64`, `from_i64` (one rounding), `round_to_i64` (halfway away from 0, `None` out of range), `floor`, and the operations of `libm`. |
 | E2 | Units do not occur. Integer results are `i64` (`u64` or `u32` where the sign is fixed); counts are `usize` or `u32`. |
 | E3 | `Error` (one `#[non_exhaustive]` enum, `Display`, `core::error::Error`): `InvalidInput { name, reason }` and `NoValue { reason }`. Inputs are checked first, in the order of each module doc; helpers `crate::error::{invalid, no_value, check_finite, mul_add_i64}`. `NoValue`: an integer result outside its type, an input outside the exact range of a method, a singular Pade system, no relation within the bounds. On an error after the checks an output slice holds an unspecified state. |
-| E4 | Each function is a free function of one public module per row. Every function name is unique in the crate, so the report row can re-export all of them at the root. |
+| E4 | Each function is a free function of one public module per row. Every function name is unique in the crate. The root re-exports the main functions listed in `src/lib.rs`; the matrix, series and extra Pell and Farey functions are reached through their module path. |
 | E5 | `contfrac` (seed): the exact value `x = p / 2^s` of a float (`binary_fraction`, crate-internal), the Euclid algorithm in `i128`; range `x = 0` or `2^-62 <= |x| < 2^62`; terms and convergents in `i64` (`NoValue` beyond). |
 | E6 | `rational`: exact `i128` arithmetic on `x = m / 2^s` for `2^-30 <= |x| < 2^30`; best approximation by the last convergent or the largest semiconvergent (tie: smaller `q`, then smaller `p`); the simplest fraction of `[x - tol, x + tol]` for `tol` in `[2^-30, 2^30]`. |
 | E7 | `quadratic`: the `m, d, a` recurrence in `u128`; Pell from the convergent at the end of the period (twice when it is odd), `NoValue` above `u64`. |
