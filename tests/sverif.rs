@@ -396,7 +396,7 @@ fn find_poly_identify_linear_agree_with_mpmath_pslq() {
     assert_eq!(relations_match_mpmath_pslq::<f64>("f64"), 6);
     assert_eq!(relations_match_mpmath_pslq::<f32>("f32"), 6);
 }
-/// D3.6 and D3.15: rational parameter bounds and pade_eval poles, both precisions.
+/// D3.6 and D3.15: rational parameter bounds and `pade_eval` poles, both precisions.
 fn parameter_bounds_and_poles<T: Float>() {
     let (low, high) = (2.0_f64.powi(-30), 2.0_f64.powi(30));
     let (down, up) = (1.0 - T::EPSILON.to_f64(), 1.0 + T::EPSILON.to_f64());
