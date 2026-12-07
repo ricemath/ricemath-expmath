@@ -9,6 +9,14 @@ readme = "README.md"
 keywords = ["continued-fraction", "pslq", "lll", "pade", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-expmath-rust"
+# Files of the crates.io package. The last line holds the files that tests under tests/ read;
+# the gate step "crates.io package: file list and size" holds the same extra paths in EXTRA.
+include = [
+    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
+    "/CITATION.cff", "/Cargo.toml",
+    "/PLAN.md", "/docs/guide/**", "/tools/gate.sh", "/tools/lint/**", "/.cargo/config.toml",
+]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
 
