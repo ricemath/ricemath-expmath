@@ -1,9 +1,26 @@
 {
   "name": "@ricemath/expmath",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Experimental mathematics functions (continued fractions, LLL, PSLQ, Pade, Pell) as a WebAssembly module",
   "type": "module",
   "main": "./expmath.js",
   "types": "./expmath.d.ts",
   "exports": { ".": { "types": "./expmath.d.ts", "import": "./expmath.js" } },
+  "files": [
+    "expmath.js",
+    "expmath.d.ts",
+    "expmath.wasm",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-expmath-rust.git",
+    "directory": "wasm/js"
+  },
+  "engines": { "node": ">=22" },
   "license": "MIT OR Apache-2.0"
 }

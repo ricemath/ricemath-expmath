@@ -8,7 +8,7 @@ const names = text => [...text.matchAll(/export\s+(?:async\s+)?(?:const|class|fu
 assert.doesNotMatch(source + types, /export\s*(?:\{|default\b)/);
 assert.deepEqual(names(source), Object.keys(api).sort());
 assert.deepEqual(names(types), Object.keys(api).sort());
-assert.equal(pkg.private, true);
+assert.equal(pkg.private, undefined);
 for (const key of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
   assert.equal(Object.keys(pkg[key] ?? {}).length, 0);
 }
