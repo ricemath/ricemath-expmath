@@ -10,7 +10,7 @@ signatures: |
   pub fn cf_value<T: Float>(terms: &[i64]) -> Result<T, Error>
 summary: "the simple continued fraction of the exact value of a float, its convergents, and the value of a list of terms"
 fixture: cases.tsv cf_terms
-formula: "x = p / 2^s exactly; a = floor(p / q), (p, q) = (q, p - a q); p_k = a_k p_(k-1) + p_(k-2), q_k = a_k q_(k-1) + q_(k-2); value v = a_n, v = a_k + 1 / v"
+formula: "x = p / 2^s exactly; a = floor(p / q), (p, q) = (q, p - a q); p_k = a_k p_(k-1) + p_(k-2), q_k = a_k q_(k-1) + q_(k-2); value: checked i128 backward fraction, exact scaling for representable dyadics; otherwise v = a_n, v = a_k + 1 / v"
 range_note: "cf_terms: x finite, terms not empty, x = 0 or 2^-62 <= |x| < 2^62 (else NoValue), terms in i64; convergents: terms not empty, a_k >= 1 for k >= 1, p and q one entry per term, results in i64; cf_value: the same term rules"
 citations:
   - source: "The theory of simple continued fractions (Euclid algorithm, convergent recurrence) as the number theory textbooks give it; no source text was read in the seed session"
@@ -27,6 +27,6 @@ validation:
     what: "cf_value: numpy float64 of p_n / q_n (the x column); cf_terms and convergents are exact integer rows without an x column"
     test: tests/contfrac.rs
   - route: P
-    what: "a complete expansion gives back x with the same bits; p_k q_(k-1) - p_(k-1) q_k = (-1)^(k-1); a short buffer gives a prefix of the full expansion; f32 and f64 expansions of one value agree; the last term is at least 2"
+    what: "a complete expansion gives back x with the same bits for both float types across the documented range; integer overflow in value reconstruction retains backward float evaluation; p_k q_(k-1) - p_(k-1) q_k = (-1)^(k-1); a short buffer gives a prefix of the full expansion; f32 and f64 expansions of one value agree; the last term is at least 2"
     test: tests/contfrac.rs
 types: [f32, f64]
