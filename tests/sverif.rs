@@ -217,11 +217,8 @@ fn all_functions_have_independent_routes() {
 fn no_value<V: core::fmt::Debug>(r: &Result<V, Error>) {
     assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
 }
-fn bad_x<V: core::fmt::Debug>(r: &Result<V, Error>) {
-    assert!(
-        matches!(r, Err(Error::InvalidInput { name: "x", .. })),
-        "{r:?}"
-    );
+fn bad_in<V: core::fmt::Debug>(r: &Result<V, Error>, n: &str) {
+    assert!(matches!(r, Err(Error::InvalidInput { name, .. }) if *name == n), "{r:?}");
 }
 fn range_ends<T: Float>() {
     let eps = 1.0 - T::EPSILON.to_f64();
@@ -253,23 +250,16 @@ fn range_ends<T: Float>() {
 }
 fn invalid_float_inputs<T: Float>() {
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        bad_x(&cf_terms(T::from_f64(bad), &mut [0; 4]));
-        bad_x(&best_rational(T::from_f64(bad), 1));
-        bad_x(&rational_within(T::from_f64(bad), T::ONE));
+        bad_in(&cf_terms(T::from_f64(bad), &mut [0; 4]), "x");
+        bad_in(&best_rational(T::from_f64(bad), 1), "x");
+        bad_in(&rational_within(T::from_f64(bad), T::ONE), "x");
     }
     for zero in [0.0, -0.0] {
         assert_eq!(best_rational(T::from_f64(zero), 1).unwrap(), (0, 1));
         assert_eq!(rational_within(T::from_f64(zero), T::ONE).unwrap(), (0, 1));
     }
     for den in [0, (1 << 31) + 1, u32::MAX] {
-        let r = best_rational(T::ONE, den);
-        assert!(matches!(
-            r,
-            Err(Error::InvalidInput {
-                name: "max_den",
-                ..
-            })
-        ));
+        bad_in(&best_rational(T::ONE, den), "max_den");
     }
 }
 #[test]
