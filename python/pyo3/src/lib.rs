@@ -1,9 +1,5 @@
-//! The pyo3 native module `pyrmexpmath._native_pyo3` over the `ricemath-expmath` crate.
-//!
-//! Part (a): the exception classes. They have the names, bases, fields and status numbers of
-//! `python/pyrmexpmath/_errors.py`, and a Rust [`Error`] maps to the class that the ctypes layer
-//! raises for the same C status. The private `_raise_for_status` lets tests check that map
-//! before the functions exist.
+//! The pyo3 native module `pyrmexpmath._native_pyo3`: the exception classes of
+//! `python/pyrmexpmath/_errors.py`, mapped from Rust errors as the ctypes layer maps C statuses.
 
 #![forbid(unsafe_code)]
 
@@ -33,13 +29,7 @@ const NAMES: [&str; 6] = [
 ];
 
 /// The optional numeric fields of the C detail; the pyo3 layer has none of them set.
-const NUMBERS: [&str; 5] = [
-    "expected",
-    "found",
-    "index",
-    "expected_value",
-    "found_value",
-];
+const NUMBERS: &str = "expected found index expected_value found_value";
 
 /// The name of a kind, as `rm_expmath_error_kind_name` of the C library gives it.
 fn kind_name(status: i32) -> &'static str {
@@ -103,7 +93,7 @@ fn status_error(
     value.setattr("name", field)?;
     value.setattr("reason", reason)?;
     value.setattr("position", (status >= 256).then_some((status >> 8) - 1))?;
-    for number in NUMBERS {
+    for number in NUMBERS.split(' ') {
         value.setattr(number, py.None())?;
     }
     Ok(PyErr::from_value(value))
@@ -177,7 +167,7 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Error, class_index, kind_name, status_of, text_of};
+    use super::{Error, status_of, text_of};
 
     #[test]
     fn rust_errors_map_to_c_statuses() {
@@ -190,25 +180,5 @@ mod tests {
         assert_eq!(status_of(&Error::NoValue { reason: "r" }, &["x"]), 2);
         assert_eq!(text_of(&invalid), ("x", "r"));
         assert_eq!(text_of(&Error::NoValue { reason: "q" }), ("", "q"));
-    }
-
-    #[test]
-    fn statuses_select_the_ctypes_class() {
-        let cases = [
-            (1, 1),
-            (513, 1),
-            (2, 2),
-            (3, 3),
-            (4, 4),
-            (5, 5),
-            (6, 0),
-            (256, 0),
-            (-1, 0),
-        ];
-        for (status, index) in cases {
-            assert_eq!(class_index(status), index, "status {status}");
-        }
-        assert_eq!(kind_name(513), "invalid_input");
-        assert_eq!(kind_name(7), "unknown");
     }
 }

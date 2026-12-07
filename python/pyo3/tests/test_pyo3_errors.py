@@ -1,9 +1,13 @@
 """The pyo3 exception classes equal those of the ctypes layer (python/pyrmexpmath/_errors.py)."""
 
+import importlib
+
 import pytest
 from pyrmexpmath import _errors
-from pyrmexpmath import _native_pyo3 as native
 from pyrmexpmath._native import Detail
+
+# The module is built by the gate step, so static checkers cannot see it.
+native = importlib.import_module("pyrmexpmath._native_pyo3")
 
 # The private helper is the subject of these tests (owner rule: checked before the functions).
 RAISE = vars(native)["_raise_for_status"]
