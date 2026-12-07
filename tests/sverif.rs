@@ -287,3 +287,43 @@ fn range_end_matrix_both_precisions() {
     range_ends::<f64>();
     range_ends::<f32>();
 }
+/// Oracle rows `(index into Constant::ALL, component, value)` of one fixture file.
+fn constant_rows(text: &str, function: &str) -> Vec<(usize, usize, f64)> {
+    text.lines()
+        .map(|r| r.split('\t').collect::<Vec<_>>())
+        .filter(|f| f.first() == Some(&function))
+        .map(|f| (f[2].parse().unwrap(), f[3].parse().unwrap(), f[5].parse().unwrap()))
+        .collect()
+}
+#[test]
+fn constants_hi_lo_agree_with_60_digit_reference() {
+    // The fixture rows are mpmath at 60 digits rounded to f64 (hi, lo) and to f32 (route O).
+    let dd = constant_rows(include_str!("fixtures/cases.tsv"), "constant_dd");
+    let single = constant_rows(include_str!("fixtures/cases_f32.tsv"), "constant");
+    let double = constant_rows(include_str!("fixtures/cases.tsv"), "constant");
+    assert_eq!((dd.len(), single.len(), double.len()), (24, 12, 12));
+    for (n, c) in Constant::ALL.into_iter().enumerate() {
+        let find = |rows: &[(usize, usize, f64)], k: usize| {
+            rows.iter()
+                .find(|r| r.0 == n && r.1 == k)
+                .map(|r| r.2)
+                .unwrap_or_else(|| panic!("{c:?}: no reference component {k}"))
+        };
+        let (ref_hi, ref_lo) = (find(&dd, 0), find(&dd, 1));
+        let (hi, lo) = constant_dd(c);
+        assert_eq!(hi.to_bits(), ref_hi.to_bits(), "{c:?} hi");
+        assert_eq!(lo.to_bits(), ref_lo.to_bits(), "{c:?} lo");
+        // Stated bound: hi + lo is a normalised pair, |lo| <= ulp(hi) / 2.
+        assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0, "{c:?} pair not normalised");
+        assert_eq!(constant::<f64>(c).to_bits(), find(&double, 0).to_bits(), "{c:?} f64");
+        assert_eq!(constant::<f64>(c).to_bits(), hi.to_bits(), "{c:?} f64 = hi");
+        let s = constant::<f32>(c);
+        assert_eq!(s.to_bits(), (find(&single, 0) as f32).to_bits(), "{c:?} f32");
+        // Stated bound: f32 is the correctly rounded reference, |s - (hi + lo)| <= ulp_f32 / 2.
+        let err = (f64::from(s) - hi) - lo;
+        assert!(
+            err.abs() <= hi.abs() * f64::from(f32::EPSILON) / 2.0,
+            "{c:?} f32 error {err:e}"
+        );
+    }
+}
