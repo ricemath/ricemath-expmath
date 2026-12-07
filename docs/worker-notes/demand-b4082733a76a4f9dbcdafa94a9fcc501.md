@@ -15,3 +15,4 @@ Gate passed Go cross builds and C checks, then the environment find shim corrupt
 Using /usr/bin/find resolved Perl discovery; the unchanged gate passed C checks and all Perl syntax checks and is continuing through binding validation.
 Perl syntax, critic and tidy checks pass; Perl tests are running. Rust/C checks remain green and no further source changes are required.
 All 4080 Perl tests pass; WebAssembly types and all 3887 fixture rows match native bits. The gate has reached Python tests and the remaining interfaces.
+Python reports 146 passing tests; MATLAB/Octave tests and 3887-row replay pass with zero differences. Gate continues through Excel checks.
