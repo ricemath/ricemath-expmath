@@ -1,0 +1,2 @@
+- Fix pyright reportCallIssue at python/tests/test_fresh_points.py:78: pass quadratic_cf p, q, d explicitly instead of star-unpacking a list.
+- Then run pyright on the file and tools/gate.sh.
