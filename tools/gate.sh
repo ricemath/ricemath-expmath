@@ -384,11 +384,15 @@ cmp LICENSE-APACHE python/LICENSE-APACHE
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing"
 mkdir -p target/wheels target/wheel-run
 find target/wheels -maxdepth 1 -name 'pyrmexpmath-*.whl' -delete
+# The ctypes layer needs its C library and header in the wheel (gitignored _lib/, listed in pyproject include).
+mkdir -p python/pyrmexpmath/_lib
+cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so python/pyrmexpmath/_lib/
 (cd python && PYTHONDONTWRITEBYTECODE=1 maturin build --quiet --release --offline --locked $J -o ../target/wheels)
 wheels="$(find target/wheels -maxdepth 1 -name 'pyrmexpmath-0.1.0-cp311-abi3-*.whl')"
 test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmexpmath abi3 wheel: $wheels"; exit 1; }
 python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_native_pyo3\.abi3\.so' || { echo "no pyo3 module in $wheels"; exit 1; }
 python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_native\.py' || { echo "no ctypes layer in $wheels"; exit 1; }
+python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_lib/ricemath_expmath\.h' || { echo "no ctypes header in $wheels"; exit 1; }
 # A fresh virtual environment each run; pytest comes from the system site packages.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$wheels"
