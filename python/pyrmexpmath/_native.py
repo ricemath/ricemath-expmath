@@ -6,6 +6,8 @@ import re
 import sys
 from pathlib import Path
 
+from ._notfound import LibraryNotFoundError
+
 ROOT = Path(__file__).resolve().parents[2]
 # An installed wheel carries the library and its header in _lib/ next to this file.
 PACKAGED = Path(__file__).resolve().parent / "_lib"
@@ -15,8 +17,6 @@ HEADER = (
 ).read_text()
 
 
-class LibraryNotFoundError(OSError):
-    """The override, packaged or repository release library could not be loaded."""
 
 
 class Detail(ct.Structure):

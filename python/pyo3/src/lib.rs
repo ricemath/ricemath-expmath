@@ -163,6 +163,7 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
         module.add(*name, class)?;
     }
     module.add("ERRORS", PyTuple::new(py, errors)?)?;
+    module.add("__version__", ricemath_expmath::VERSION)?;
     module.add_function(wrap_pyfunction!(raise_for_status, module)?)?;
     functions::register(module)?;
     Ok(())
