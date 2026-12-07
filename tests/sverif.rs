@@ -164,6 +164,14 @@ fn dyadic_round_trips() {
     }
 }
 
+fn constants<T: Float>() -> usize {
+    let r = common::replay::<T, _>("constant", |c| {
+        Ok(vec![common::fl(constant::<T>(Constant::ALL[c.size(0)]))])
+    });
+    let report = r.unwrap();
+    assert_eq!(report.x_rows, 0);
+    report.rows
+}
 #[test]
 fn all_functions_have_independent_routes() {
     use ricemath_expmath::constants::{Constant, constant, constant_dd};
@@ -196,14 +204,6 @@ fn all_functions_have_independent_routes() {
     println!(
         "LLL package route unavailable (no fplll/fpylll); C extension routes: capi/tests/replay.rs."
     );
-    fn constants<T: Float>() -> usize {
-        let r = common::replay::<T, _>("constant", |c| {
-            Ok(vec![common::fl(constant::<T>(Constant::ALL[c.size(0)]))])
-        });
-        let report = r.unwrap();
-        assert_eq!(report.x_rows, 0);
-        report.rows
-    }
     assert_eq!((constants::<f64>(), constants::<f32>()), (12, 12));
     let dd = common::replay::<f64, _>("constant_dd", |c| {
         let (hi, lo) = constant_dd(Constant::ALL[c.size(0)]);
@@ -214,10 +214,10 @@ fn all_functions_have_independent_routes() {
     assert_eq!(dd.rows, 24);
     assert_eq!(expected.len() + 2, 29);
 }
-fn no_value<V: std::fmt::Debug>(r: Result<V, Error>) {
+fn no_value<V: core::fmt::Debug>(r: &Result<V, Error>) {
     assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
 }
-fn bad_x<V: std::fmt::Debug>(r: Result<V, Error>) {
+fn bad_x<V: core::fmt::Debug>(r: &Result<V, Error>) {
     assert!(
         matches!(r, Err(Error::InvalidInput { name: "x", .. })),
         "{r:?}"
@@ -232,7 +232,7 @@ fn range_ends<T: Float>() {
         let one = if sign < 0.0 { -1 } else { 1 };
         let mut terms = [0; 64];
         for x in [cf_low / 2.0, cf_low * eps, cf_high] {
-            no_value(cf_terms(s(x), &mut terms));
+            no_value(&cf_terms(s(x), &mut terms));
         }
         // Powers of two have a one- or two-term exact expansion at the lower endpoint.
         let (count, complete) = cf_terms(s(cf_low), &mut terms).unwrap();
@@ -241,8 +241,8 @@ fn range_ends<T: Float>() {
         convergents(&terms[..count], &mut p[..count], &mut q[..count]).unwrap();
         assert_eq!((p[count - 1], q[count - 1]), (one, 1_i64 << 62));
         for x in [rat_low / 2.0, rat_low * eps, rat_high] {
-            no_value(best_rational(s(x), 32));
-            no_value(rational_within(s(x), T::from_f64(rat_low)));
+            no_value(&best_rational(s(x), 32));
+            no_value(&rational_within(s(x), T::from_f64(rat_low)));
         }
         assert_eq!(best_rational(s(rat_low), 1 << 30).unwrap(), (one, 1 << 30));
         let upper = T::from_f64(rat_high).to_f64();
@@ -254,8 +254,8 @@ fn range_ends<T: Float>() {
 fn invalid_float_inputs<T: Float>() {
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         bad_x(cf_terms(T::from_f64(bad), &mut [0; 4]));
-        bad_x(best_rational(T::from_f64(bad), 1));
-        bad_x(rational_within(T::from_f64(bad), T::ONE));
+        bad_x(&best_rational(T::from_f64(bad), 1));
+        bad_x(&rational_within(T::from_f64(bad), T::ONE));
     }
     for zero in [0.0, -0.0] {
         assert_eq!(best_rational(T::from_f64(zero), 1).unwrap(), (0, 1));
