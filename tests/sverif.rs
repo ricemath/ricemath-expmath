@@ -365,7 +365,7 @@ fn constants_hi_lo_agree_with_60_digit_reference() {
         );
     }
 }
-/// Route S: column X of the relation rows is `mpmath.pslq` at 60 digits (tools/sverif/fresh_points.py).
+/// Route S: column X of the relation rows is `mpmath.pslq` at 60 digits (`tools/sverif/fresh_points.py`).
 fn relations_match_mpmath_pslq<T: Float>(precision: &str) -> usize {
     let mut n = 0;
     for f in include_str!("sverif/generated/fresh_points.tsv")
