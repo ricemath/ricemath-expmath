@@ -164,3 +164,162 @@ fn dyadic_round_trips() {
         );
     }
 }
+
+/// The fresh generator covers every callable family except the input-free constants.
+#[test]
+fn all_functions_have_independent_routes() {
+    use std::collections::BTreeSet;
+    let expected: BTreeSet<_> = [
+        "cf_terms",
+        "convergents",
+        "cf_value",
+        "best_rational",
+        "rational_within",
+        "farey_neighbors",
+        "simplest_between",
+        "sqrt_cf",
+        "pell",
+        "pell_negative",
+        "pell_nth",
+        "pell_general",
+        "pell_general_next",
+        "quadratic_cf",
+        "pade",
+        "pade_eval",
+        "series_reciprocal",
+        "series_exp",
+        "series_log",
+        "pslq",
+        "find_poly",
+        "identify_linear",
+        "lll_reduce",
+        "hermite_normal_form",
+        "smith_normal_form",
+        "integer_kernel",
+        "solve_integer",
+    ]
+    .into_iter()
+    .collect();
+    for precision in ["f64", "f32"] {
+        let rows: Vec<_> = include_str!("sverif/generated/fresh_points.tsv")
+            .lines()
+            .filter(|r| r.starts_with(precision))
+            .map(|r| r.split('\t').collect::<Vec<_>>())
+            .collect();
+        let actual: BTreeSet<_> = rows.iter().map(|f| f[1]).collect();
+        assert_eq!(actual, expected, "{precision}: fresh O coverage");
+        let x: BTreeSet<_> = rows.iter().filter(|f| f[12] != "-").map(|f| f[1]).collect();
+        assert_eq!(x, ["cf_value", "pade", "pade_eval"].into_iter().collect());
+        for name in expected.difference(&x) {
+            println!(
+                "{precision} {name}: fresh X unavailable; exact cross-checks and P are separate routes, not an upstream package"
+            );
+        }
+    }
+    println!("Independent LLL package route unavailable: provenance excludes fplll/fpylll.");
+    println!(
+        "Bindings expose the original fifteen functions; extension routes in Go, Python and WASM are unavailable. C extensions are replayed in capi/tests/replay.rs."
+    );
+    use ricemath_expmath::constants::{Constant, constant, constant_dd};
+    for narrow in [false, true] {
+        let report = if narrow {
+            common::replay::<f32, _>("constant", |c| {
+                Ok(vec![common::fl(constant::<f32>(Constant::ALL[c.size(0)]))])
+            })
+        } else {
+            common::replay::<f64, _>("constant", |c| {
+                Ok(vec![common::fl(constant::<f64>(Constant::ALL[c.size(0)]))])
+            })
+        }
+        .unwrap();
+        assert_eq!((report.rows, report.x_rows), (12, 12));
+    }
+    let dd = common::replay::<f64, _>("constant_dd", |c| {
+        let (hi, lo) = constant_dd(Constant::ALL[c.size(0)]);
+        assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
+        Ok(vec![Out::F(hi), Out::F(lo)])
+    })
+    .unwrap();
+    assert_eq!(dd.rows, 24);
+    println!(
+        "constant_dd: independent X unavailable for low parts; O checks both parts and P checks normalization."
+    );
+    assert_eq!(expected.len() + 2, 29);
+}
+
+fn range_ends<T: Float>() {
+    for sign in [-1.0, 1.0] {
+        let cf_low = 2.0_f64.powi(-62);
+        let cf_high = 2.0_f64.powi(62);
+        let rat_low = 2.0_f64.powi(-30);
+        let rat_high = 2.0_f64.powi(30);
+        for x in [cf_low / 2.0, cf_high] {
+            let mut terms = [0; 64];
+            assert!(matches!(
+                cf_terms(T::from_f64(sign * x), &mut terms),
+                Err(Error::NoValue { .. })
+            ));
+        }
+        // Powers of two have a one- or two-term exact expansion at the lower endpoint.
+        let mut terms = [0; 64];
+        let x = T::from_f64(sign * cf_low);
+        let (count, complete) = cf_terms(x, &mut terms).unwrap();
+        assert!(complete);
+        assert_eq!(
+            cf_value::<T>(&terms[..count]).unwrap().to_f64().to_bits(),
+            x.to_f64().to_bits()
+        );
+        for x in [rat_low / 2.0, rat_high] {
+            assert!(matches!(
+                best_rational(T::from_f64(sign * x), 32),
+                Err(Error::NoValue { .. })
+            ));
+            assert!(matches!(
+                rational_within(T::from_f64(sign * x), T::from_f64(rat_low)),
+                Err(Error::NoValue { .. })
+            ));
+        }
+        let x = T::from_f64(sign * rat_low);
+        let (p, q) = best_rational(x, 1 << 30).unwrap();
+        assert_eq!(q, 1 << 30);
+        assert_eq!(p, if sign.is_sign_negative() { -1 } else { 1 });
+        let upper = T::from_f64(rat_high).to_f64();
+        let inside = T::from_f64(upper - upper * T::EPSILON.to_f64());
+        assert!(best_rational(inside, 32).is_ok());
+        let cf_inside = T::from_f64(cf_high - cf_high * T::EPSILON.to_f64());
+        assert!(cf_terms(cf_inside, &mut terms).is_ok());
+    }
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let mut terms = [0; 4];
+        assert!(matches!(
+            cf_terms(T::from_f64(bad), &mut terms),
+            Err(Error::InvalidInput { name: "x", .. })
+        ));
+        assert!(matches!(
+            best_rational(T::from_f64(bad), 1),
+            Err(Error::InvalidInput { name: "x", .. })
+        ));
+        assert!(matches!(
+            rational_within(T::from_f64(bad), T::ONE),
+            Err(Error::InvalidInput { name: "x", .. })
+        ));
+    }
+    for zero in [0.0, -0.0] {
+        assert_eq!(best_rational(T::from_f64(zero), 1).unwrap(), (0, 1));
+        assert_eq!(rational_within(T::from_f64(zero), T::ONE).unwrap(), (0, 1));
+    }
+    for denominator in [0, (1 << 31) + 1, u32::MAX] {
+        assert!(matches!(
+            best_rational(T::ONE, denominator),
+            Err(Error::InvalidInput {
+                name: "max_den",
+                ..
+            })
+        ));
+    }
+}
+#[test]
+fn range_end_matrix_both_precisions() {
+    range_ends::<f64>();
+    range_ends::<f32>();
+}

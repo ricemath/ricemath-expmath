@@ -386,12 +386,23 @@ mod tests {
             "pell_general" => &["n", "c", "out", "out_len", "out_count"],
             "quadratic_cf" => &["p", "q", "d", "terms", "terms_len", "out_k", "out_period"],
             "simplest_between" => &["p1", "q1", "p2", "q2", "out_p", "out_q"],
-            "farey_neighbors" => &["p", "q", "n", "left_num", "left_den", "right_num", "right_den"],
+            "farey_neighbors" => &[
+                "p",
+                "q",
+                "n",
+                "left_num",
+                "left_den",
+                "right_num",
+                "right_den",
+            ],
             _ => panic!("unknown extension {name}"),
         }
     }
     #[derive(Debug, PartialEq)]
-    enum Value { Integer(i128), Real(f64) }
+    enum Value {
+        Integer(i128),
+        Real(f64),
+    }
     fn integer(v: impl TryInto<i128>) -> Value {
         Value::Integer(v.try_into().ok().unwrap())
     }
@@ -501,12 +512,22 @@ mod tests {
     extension_runner!(extension32, f32, narrow);
 
     fn detail_text(text: &[c_char]) -> String {
-        text.iter().take_while(|&&v| v != 0).map(|v| char::from(v.to_ne_bytes()[0])).collect()
+        text.iter()
+            .take_while(|&&v| v != 0)
+            .map(|v| char::from(v.to_ne_bytes()[0]))
+            .collect()
     }
     fn check_extension_detail(name: &str, error: &str, code: i32, d: &Detail) {
-        let field = error.strip_prefix("invalid:").or_else(|| error.strip_prefix("InvalidInput:"));
-        let want = if error == "-" { 0 } else if let Some(field) = field {
-            let position = extension_parameters(name).iter().position(|&p| p == field).unwrap();
+        let field = error
+            .strip_prefix("invalid:")
+            .or_else(|| error.strip_prefix("InvalidInput:"));
+        let want = if error == "-" {
+            0
+        } else if let Some(field) = field {
+            let position = extension_parameters(name)
+                .iter()
+                .position(|&p| p == field)
+                .unwrap();
             1 + 256 * (i32::try_from(position).unwrap() + 1)
         } else {
             assert!(matches!(error, "no_value" | "NoValue"), "{error}");
@@ -516,10 +537,16 @@ mod tests {
         assert_eq!(d.code, want);
         assert_eq!(d.set, 0);
         assert_eq!((d.expected, d.found, d.index), (0, 0, 0));
-        assert_eq!((d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0));
+        assert_eq!(
+            (d.expected_value.to_bits(), d.found_value.to_bits()),
+            (0, 0)
+        );
         assert_eq!(detail_text(&d.field), field.unwrap_or(""));
-        if code == 0 { assert_eq!(*d, detail(0)); }
-        else { assert!(!detail_text(&d.reason).is_empty()); }
+        if code == 0 {
+            assert_eq!(*d, detail(0));
+        } else {
+            assert!(!detail_text(&d.reason).is_empty());
+        }
     }
 
     /// Independently generated fixtures, including both integer aliases and both series precisions.
@@ -536,17 +563,32 @@ mod tests {
             let run = if wide { extension64 } else { extension32 };
             let mut d = detail(0x5a);
             let mut covered = std::collections::BTreeMap::<&str, [usize; 3]>::new();
-            let series = if wide { include_str!("../../tests/data/series.tsv") } else { include_str!("../../tests/data/series_f32.tsv") };
+            let series = if wide {
+                include_str!("../../tests/data/series.tsv")
+            } else {
+                include_str!("../../tests/data/series_f32.tsv")
+            };
             for text in files.into_iter().chain([series]) {
-                for line in text.lines().filter(|s| !s.starts_with('#') && !s.starts_with("function")) {
+                for line in text
+                    .lines()
+                    .filter(|s| !s.starts_with('#') && !s.starts_with("function"))
+                {
                     let f: Vec<_> = line.split('\t').collect();
                     let (name, label, args) = (f[0], f[1], f[2]);
                     let (error, expected, index) = match f.len() {
-                        9 => (f[4].to_string(), f[5].to_string(), Some(f[3].parse::<usize>().unwrap())),
+                        9 => (
+                            f[4].to_string(),
+                            f[5].to_string(),
+                            Some(f[3].parse::<usize>().unwrap()),
+                        ),
                         5 => (f[3].to_string(), f[4].to_string(), None),
-                        4 => if let Some(field) = f[3].strip_prefix("error:") {
-                            (format!("invalid:{field}"), "-".into(), None)
-                        } else { ("-".into(), f[3].replace(['/', ' '], ","), None) },
+                        4 => {
+                            if let Some(field) = f[3].strip_prefix("error:") {
+                                (format!("invalid:{field}"), "-".into(), None)
+                            } else {
+                                ("-".into(), f[3].replace(['/', ' '], ","), None)
+                            }
+                        }
                         _ => panic!("bad fixture {line}"),
                     };
                     // Reuse the same detail record: every success following an error must clear it.
@@ -556,29 +598,45 @@ mod tests {
                     assert_eq!((null_code, &null_values), (code, &values), "{line}");
                     let counts = covered.entry(name).or_default();
                     counts[usize::from(code != 0)] += 1;
-                    if code != 0 { continue; }
+                    if code != 0 {
+                        continue;
+                    }
                     if name.starts_with("series_") {
-                        let Value::Real(y) = values[index.unwrap()] else { panic!("expected float") };
+                        let Value::Real(y) = values[index.unwrap()] else {
+                            panic!("expected float")
+                        };
                         let o: f64 = expected.parse().unwrap();
                         let scale: f64 = f[6].parse().unwrap();
                         let k: f64 = f[7].parse().unwrap();
                         let x: f64 = f[8].parse().unwrap();
-                        let eps = if wide { f64::EPSILON } else { f64::from(f32::EPSILON) };
+                        let eps = if wide {
+                            f64::EPSILON
+                        } else {
+                            f64::from(f32::EPSILON)
+                        };
                         let bound = k * eps * scale;
                         assert!((y - o).abs() <= bound, "O: {line} got {y}");
                         assert!((y - x).abs() <= bound + (x - o).abs(), "X: {line} got {y}");
                         counts[2] += 1;
                     } else {
-                        let want: Vec<_> = expected.split(',').map(|v| Value::Integer(v.parse().unwrap())).collect();
-                        if let Some(index) = index { assert_eq!(values[index], want[0], "{line}"); }
-                        else { assert_eq!(values, want, "{line}"); }
+                        let want: Vec<_> = expected
+                            .split(',')
+                            .map(|v| Value::Integer(v.parse().unwrap()))
+                            .collect();
+                        if let Some(index) = index {
+                            assert_eq!(values[index], want[0], "{line}");
+                        } else {
+                            assert_eq!(values, want, "{line}");
+                        }
                     }
                 }
             }
             assert_eq!(covered.len(), 14);
             for (name, counts) in covered {
                 assert!(counts[0] > 0 && counts[1] > 0, "{name}: {counts:?}");
-                if name.starts_with("series_") { assert!(counts[2] > 0); }
+                if name.starts_with("series_") {
+                    assert!(counts[2] > 0);
+                }
             }
         }
     }
