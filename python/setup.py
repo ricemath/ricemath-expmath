@@ -65,7 +65,12 @@ class BinaryDistribution(Distribution):
         return True
 
 
+# Build output goes to target/, never into python/, so no build copy of the package is saved.
+BUILD = ROOT / "target" / "python-build"
+BUILD.mkdir(parents=True, exist_ok=True)
+
 setup(
     distclass=BinaryDistribution,
+    options={"build": {"build_base": str(BUILD)}, "egg_info": {"egg_base": str(BUILD)}},
     cmdclass={"build_py": BuildWithLibrary, "bdist_wheel": PlatformWheel},
 )
