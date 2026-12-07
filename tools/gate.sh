@@ -373,7 +373,7 @@ cmp LICENSE-MIT python/LICENSE-MIT
 cmp LICENSE-APACHE python/LICENSE-APACHE
 mkdir -p target/wheels target/wheel-run
 find target/wheels -maxdepth 1 -name 'pyrmexpmath-*.whl' -delete
-CARGO_NET_OFFLINE=true python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels python
+CARGO_NET_OFFLINE=true python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels ./python
 wheels="$(find target/wheels -maxdepth 1 -name 'pyrmexpmath-0.1.0-py3-none-*.whl')"
 test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmexpmath wheel: $wheels"; exit 1; }
 case "$wheels" in *-any.whl) echo "wheel is not platform specific: $wheels"; exit 1;; esac
