@@ -19,3 +19,4 @@ Python reports 146 passing tests; MATLAB/Octave tests and 3887-row replay pass w
 All 20 Excel tests and add-in build pass; XLL cross-build passes and its static analysis/harness checks are next. No additional source edits since the focused tests passed.
 XLL static analysis passed, but Wine cannot create its server directory under the inherited read-only runtime path. Retry the unchanged gate with a writable XDG_RUNTIME_DIR in target as well as the existing cache/find adjustments.
 Final gate retry uses writable cache/runtime directories and system find; Rust, Go and C checks passed again, now continuing through Perl validation toward the Wine harness.
+Final retry has passed Perl syntax/critic/tidy and started Perl tests; waiting for unchanged binding checks and validation of the writable Wine runtime.
