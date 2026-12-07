@@ -373,6 +373,155 @@ mod tests {
         failures.truncate(20);
         assert!(total == 0, "{total} differences:\n{}", failures.join("\n"));
     }
+    /// Check one C call against the core error: code layout, detail record and null-detail form.
+    fn verify_ext(
+        function: &str,
+        params: &[&str],
+        core: Option<&Error>,
+        code: i32,
+        d: &Detail,
+        again: i32,
+    ) {
+        match core {
+            None => {
+                assert_eq!((code, again), (0, 0), "{function}");
+            }
+            Some(e) => {
+                let want = match e {
+                    Error::InvalidInput { name, .. } => {
+                        let at = params.iter().position(|p| p == name).expect("named parameter");
+                        1 + 256 * (i32::try_from(at).unwrap() + 1)
+                    }
+                    Error::NoValue { .. } => 2,
+                    _ => panic!("unexpected core error {e:?}"),
+                };
+                assert_eq!((code, again), (want, want), "{function} {e:?}");
+                assert_eq!(*d, c::fault_of(e, params).detail(), "{function} {e:?}");
+                assert_eq!(d.code, want, "{function}");
+            }
+        }
+    }
+    /// Extension functions, both aliases: values and error details match the core, success after error is clean.
+    #[test]
+    fn extensions_integer_functions() {
+        let mut errors = 0;
+        let mut successes = 0;
+        for n in [0_u64, 1, 2, 3, 4, 13, 61, 122, 1000, u64::MAX] {
+            for wide in [true, false] {
+                let (mut x, mut y) = (91_u64, 91_u64);
+                let core = ricemath_expmath::quadratic::pell_negative(n);
+                let mut d = detail(0x5a);
+                // SAFETY: live, aligned, distinct scalars.
+                let code = unsafe {
+                    if wide {
+                        c::rm_expmath_pell_negative(n, &raw mut x, &raw mut y, &raw mut d)
+                    } else {
+                        c::rm_expmath_pell_negative_f32(n, &raw mut x, &raw mut y, &raw mut d)
+                    }
+                };
+                let (mut x2, mut y2) = (91_u64, 91_u64);
+                // SAFETY: as above; null detail is permitted.
+                let again = unsafe {
+                    c::rm_expmath_pell_negative(n, &raw mut x2, &raw mut y2, ptr::null_mut())
+                };
+                verify_ext("pell_negative", &["n", "out_x", "out_y"], core.as_ref().err(), code, &d, again);
+                match core {
+                    Ok(v) => {
+                        assert_eq!((x, y), v);
+                        successes += 1;
+                    }
+                    Err(_) => {
+                        assert_eq!((x, y), (91, 91), "no write on error");
+                        errors += 1;
+                    }
+                }
+            }
+            for k in [0_u32, 1, 2, 5, 40] {
+                let core = ricemath_expmath::quadratic::pell_nth(n, k);
+                let (mut x, mut y) = (91_u64, 91_u64);
+                let mut d = detail(0x5a);
+                // SAFETY: live, aligned, distinct scalars.
+                let code = unsafe { c::rm_expmath_pell_nth_f32(n, k, &raw mut x, &raw mut y, &raw mut d) };
+                let (mut x2, mut y2) = (91_u64, 91_u64);
+                // SAFETY: as above.
+                let again = unsafe { c::rm_expmath_pell_nth(n, k, &raw mut x2, &raw mut y2, ptr::null_mut()) };
+                verify_ext("pell_nth", &["n", "k", "out_x", "out_y"], core.as_ref().err(), code, &d, again);
+                match core {
+                    Ok(v) => {
+                        assert_eq!(((x, y), (x2, y2)), (v, v));
+                        successes += 1;
+                    }
+                    Err(_) => {
+                        assert_eq!((x, y), (91, 91));
+                        errors += 1;
+                    }
+                }
+            }
+        }
+        for (n, x0, y0) in [(122_u64, 11_u64, 1_u64), (122, 0, 0), (0, 1, 1), (122, 5, 3), (13, 18, 5), (2, u64::MAX, 1)] {
+            let core = ricemath_expmath::quadratic::pell_general_next(n, x0, y0);
+            let (mut x, mut y) = (91_u64, 91_u64);
+            let mut d = detail(0x5a);
+            // SAFETY: live, aligned, distinct scalars.
+            let code = unsafe { c::rm_expmath_pell_general_next(n, x0, y0, &raw mut x, &raw mut y, &raw mut d) };
+            let (mut x2, mut y2) = (91_u64, 91_u64);
+            // SAFETY: as above.
+            let again = unsafe { c::rm_expmath_pell_general_next_f32(n, x0, y0, &raw mut x2, &raw mut y2, ptr::null_mut()) };
+            verify_ext("pell_general_next", &["n", "x", "y", "out_x", "out_y"], core.as_ref().err(), code, &d, again);
+            match core {
+                Ok(v) => {
+                    assert_eq!(((x, y), (x2, y2)), (v, v));
+                    successes += 1;
+                }
+                Err(_) => errors += 1,
+            }
+        }
+        for (p1, q1, p2, q2) in [(11_i64, 31_u32, 12_i64, 31_u32), (0, 1, 1, 1), (1, 0, 1, 2), (3, 2, 1, 2), (-5, 3, -1, 3), (1, 2, 1, 2), (0, 0, 0, 0)] {
+            let core = ricemath_expmath::rational::simplest_between(p1, q1, p2, q2);
+            let (mut a, mut b) = (91_i64, 91_u32);
+            let mut d = detail(0x5a);
+            // SAFETY: live, aligned, distinct scalars.
+            let code = unsafe { c::rm_expmath_simplest_between(p1, q1, p2, q2, &raw mut a, &raw mut b, &raw mut d) };
+            let (mut a2, mut b2) = (91_i64, 91_u32);
+            // SAFETY: as above.
+            let again = unsafe { c::rm_expmath_simplest_between_f32(p1, q1, p2, q2, &raw mut a2, &raw mut b2, ptr::null_mut()) };
+            verify_ext("simplest_between", &["p1", "q1", "p2", "q2", "out_p", "out_q"], core.as_ref().err(), code, &d, again);
+            match core {
+                Ok(v) => {
+                    assert_eq!(((a, b), (a2, b2)), (v, v));
+                    successes += 1;
+                }
+                Err(_) => {
+                    assert_eq!((a, b), (91, 91));
+                    errors += 1;
+                }
+            }
+        }
+        for (p, q, n) in [(11_i64, 17_u32, 31_u32), (-6, 1, 12), (0, 1, 1), (1, 0, 5), (1, 2, 0), (5, 3, 1), (i64::MAX, 1, 3)] {
+            let core = ricemath_expmath::rational::farey_neighbors(p, q, n);
+            let (mut a, mut b, mut cc, mut dd) = (91_i64, 91_u32, 91_i64, 91_u32);
+            let mut d = detail(0x5a);
+            // SAFETY: live, aligned, distinct scalars.
+            let code = unsafe { c::rm_expmath_farey_neighbors_f32(p, q, n, &raw mut a, &raw mut b, &raw mut cc, &raw mut dd, &raw mut d) };
+            let again = unsafe {
+                let (mut a2, mut b2, mut c2, mut d2) = (91_i64, 91_u32, 91_i64, 91_u32);
+                // SAFETY: as above.
+                c::rm_expmath_farey_neighbors(p, q, n, &raw mut a2, &raw mut b2, &raw mut c2, &raw mut d2, ptr::null_mut())
+            };
+            verify_ext("farey_neighbors", &["p", "q", "n", "left_num", "left_den", "right_num", "right_den"], core.as_ref().err(), code, &d, again);
+            match core {
+                Ok(((l1, l2), (r1, r2))) => {
+                    assert_eq!((a, b, cc, dd), (l1, l2, r1, r2));
+                    successes += 1;
+                }
+                Err(_) => {
+                    assert_eq!((a, b, cc, dd), (91, 91, 91, 91));
+                    errors += 1;
+                }
+            }
+        }
+        assert!(errors >= 8 && successes >= 20, "coverage: {errors} errors, {successes} successes");
+    }
     #[test]
     fn threads() {
         let cases: Vec<_> = cases(FILES[0].1)
