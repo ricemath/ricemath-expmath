@@ -14,3 +14,4 @@ Go static analysis reports zero issues, race tests and one-shot benchmarks pass;
 Gate passed Go cross builds and C checks, then the environment find shim corrupted NUL-delimited Perl paths with shortening text. Retry with a shell function invoking /usr/bin/find, retaining the writable cache and unchanged gate.
 Using /usr/bin/find resolved Perl discovery; the unchanged gate passed C checks and all Perl syntax checks and is continuing through binding validation.
 Perl syntax, critic and tidy checks pass; Perl tests are running. Rust/C checks remain green and no further source changes are required.
+All 4080 Perl tests pass; WebAssembly types and all 3887 fixture rows match native bits. The gate has reached Python tests and the remaining interfaces.
