@@ -451,7 +451,7 @@ fn specials<T: Float>() -> [(&'static str, T); 8] {
     let minus_one = T::ZERO - T::ONE;
     let inf = T::MAX * T::TWO;
     let tiny = T::MIN_POSITIVE * T::EPSILON;
-    assert!(tiny > T::ZERO && tiny * T::HALF == T::ZERO, "smallest subnormal");
+    assert!(tiny > T::ZERO && tiny * T::HALF == T::ZERO, "subnormal");
     assert!(!inf.is_finite() && !inf.is_nan(), "infinity");
     [
         ("+0", T::ZERO),
@@ -476,6 +476,14 @@ fn run(ctx: &str, want: Want, f: impl FnOnce() -> Result<Vec<f64>, Error>) -> us
     };
     assert!(ok, "{ctx}: want {want:?}, got {r:?}");
     1
+}
+/// `FiniteOrNoValue` when `ok`, otherwise `InvalidInput` with the argument `name`.
+fn some_or(ok: bool, name: &'static str) -> Want {
+    if ok {
+        Want::FiniteOrNoValue
+    } else {
+        Want::Invalid(name)
+    }
 }
 fn to_f64s<T: Float>(v: &[T]) -> Vec<f64> {
     v.iter().map(|x| x.to_f64()).collect()
@@ -512,8 +520,7 @@ fn scalar_positions<T: Float>(ctx: &str, v: T) -> usize {
     );
     let mut rel = [0_i64; 3];
     // find_poly documents InvalidInput "x" when a power of x overflows (MAX squared).
-    let power_overflows = fin && !(v * v).is_finite();
-    let poly = if power_overflows { Want::Invalid("x") } else { relation };
+    let poly = some_or((v * v).is_finite(), "x");
     n += run(&format!("{ctx} find_poly x"), poly, || {
         find_poly(v, 1000, 1000, &mut rel).map(|()| ints(&rel))
     });
@@ -532,7 +539,7 @@ fn scalar_positions<T: Float>(ctx: &str, v: T) -> usize {
 /// The slice positions: `c` of `pade`, `num`, `den` and `x` of `pade_eval`, `x` of `pslq`.
 fn slice_positions<T: Float>(ctx: &str, v: T) -> usize {
     let fin = v.is_finite();
-    let some = |name| if fin { Want::FiniteOrNoValue } else { Want::Invalid(name) };
+    let some = |name| some_or(fin, name);
     let mut n = 0;
     for at in 0..3 {
         let mut c = [T::ONE, T::ONE, T::HALF];
@@ -548,7 +555,8 @@ fn slice_positions<T: Float>(ctx: &str, v: T) -> usize {
         });
     }
     for at in 0..5 {
-        let mut a = [T::ONE, T::HALF, T::ONE, T::ZERO - T::HALF, T::HALF * T::HALF];
+        let quarter = T::HALF * T::HALF;
+        let mut a = [T::ONE, T::HALF, T::ONE, T::ZERO - T::HALF, quarter];
         a[at] = v;
         let name = ["num", "num", "den", "den", "x"][at];
         n += run(&format!("{ctx} pade_eval {name}[{at}]"), some(name), || {
@@ -565,12 +573,10 @@ fn series_positions<T: Float>(ctx: &str, v: T) -> usize {
         let mut f = [T::ONE, T::HALF, T::HALF * T::HALF];
         f[at] = v;
         let mut out = [T::ZERO; 3];
-        let base = if fin { Want::FiniteOrNoValue } else { Want::Invalid("f") };
+        let base = some_or(fin, "f");
         // A zero constant (reciprocal) and a nonpositive constant (log) are InvalidInput "f".
-        let zero_constant = at == 0 && v == T::ZERO;
-        let log_bad = at == 0 && !(v > T::ZERO);
-        let recip = if zero_constant { Want::Invalid("f") } else { base };
-        let log = if log_bad { Want::Invalid("f") } else { base };
+        let recip = some_or(fin && !(at == 0 && v == T::ZERO), "f");
+        let log = some_or(fin && !(at == 0 && v <= T::ZERO), "f");
         n += run(&format!("{ctx} series_exp f[{at}]"), base, || {
             p::series_exp(&f, &mut out).map(|()| to_f64s(&out))
         });
@@ -614,5 +620,6 @@ fn f32_overflow_pairs_resolve_in_f64() {
     p::series_reciprocal(&[1.0, x, 0.0], &mut out).unwrap();
     assert_eq!(out[0], 1.0);
     assert_eq!(out[1], -x);
-    assert!((out[2] - x * x).abs() <= 4.0 * f64::EPSILON * x * x, "{out:?}");
+    let tol = 4.0 * f64::EPSILON * x * x;
+    assert!((out[2] - x * x).abs() <= tol, "{out:?}");
 }
