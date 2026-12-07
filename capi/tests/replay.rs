@@ -410,6 +410,9 @@ mod tests {
             fn $runner(name: &str, label: &str, raw: &str, detail: *mut Detail) -> (i32, Vec<Value>) {
                 let args: Vec<_> = raw.split(',').collect();
                 let z = |n: usize| args[n].parse::<usize>().unwrap();
+                let i = |n: usize| args[n].parse::<i64>().unwrap();
+                let u = |n: usize| args[n].parse::<u64>().unwrap();
+                let w = |n: usize| args[n].parse::<u32>().unwrap();
                 let mut values = Vec::new();
                 let code = match name {
                     "series_reciprocal" | "series_exp" | "series_log" => {
@@ -454,22 +457,6 @@ mod tests {
                         values.extend(out.into_iter().map(integer));
                         code
                     }
-                    _ => return extension_integer(name, raw, detail, matches!(stringify!($which), "wide")),
-                };
-                (code, values)
-            }
-        };
-    }
-    macro_rules! integer_runner {
-        ($runner:ident, $which:ident) => {
-            fn $runner(name: &str, raw: &str, detail: *mut Detail) -> (i32, Vec<Value>) {
-                let args: Vec<_> = raw.split(',').collect();
-                let i = |n: usize| args[n].parse::<i64>().unwrap();
-                let u = |n: usize| args[n].parse::<u64>().unwrap();
-                let z = |n: usize| args[n].parse::<usize>().unwrap();
-                let w = |n: usize| args[n].parse::<u32>().unwrap();
-                let mut values = Vec::new();
-                let code = match name {
                     "quadratic_cf" => {
                         let mut terms = vec![0_i64; z(3)];
                         let (mut prefix, mut period) = (91, 91);
@@ -512,20 +499,6 @@ mod tests {
                 (code, values)
             }
         };
-    }
-    integer_runner!(integer64, wide);
-    integer_runner!(integer32, narrow);
-    fn extension_integer(
-        name: &str,
-        raw: &str,
-        detail: *mut Detail,
-        wide: bool,
-    ) -> (i32, Vec<Value>) {
-        if wide {
-            integer64(name, raw, detail)
-        } else {
-            integer32(name, raw, detail)
-        }
     }
     extension_runner!(extension64, f64, wide);
     extension_runner!(extension32, f32, narrow);

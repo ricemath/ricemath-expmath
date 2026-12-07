@@ -190,29 +190,23 @@ fn all_functions_have_independent_routes() {
         let x: BTreeSet<_> = rows.iter().filter(|f| f[12] != "-").map(|f| f[1]).collect();
         assert_eq!(x, ["cf_value", "pade", "pade_eval"].into_iter().collect());
         for name in expected.difference(&x) {
-            println!("{precision} {name}: fresh X unavailable; exact cross-checks and P are separate routes");
+            println!(
+                "{precision} {name}: fresh X unavailable; exact cross-checks and P are separate routes"
+            );
         }
     }
-    println!("Independent LLL package route unavailable: provenance excludes fplll/fpylll.");
     println!(
-        "Binding fixture replay runs separately in the gate; independent fresh C extension routes run in capi/tests/replay.rs."
+        "LLL package route unavailable (no fplll/fpylll); C extension routes: capi/tests/replay.rs."
     );
-    for narrow in [false, true] {
-        let report = if narrow {
-            common::replay::<f32, _>("constant", |c| {
-                Ok(vec![common::fl(constant::<f32>(Constant::ALL[c.size(0)]))])
-            })
-        } else {
-            common::replay::<f64, _>("constant", |c| {
-                Ok(vec![common::fl(constant::<f64>(Constant::ALL[c.size(0)]))])
-            })
-        }
-        .unwrap();
-        assert_eq!((report.rows, report.x_rows), (12, 0));
-        println!(
-            "constant: independent X absent from fixtures; O is mpmath and P checks double-double normalization"
-        );
+    fn constants<T: Float>() -> usize {
+        let r = common::replay::<T, _>("constant", |c| {
+            Ok(vec![common::fl(constant::<T>(Constant::ALL[c.size(0)]))])
+        });
+        let report = r.unwrap();
+        assert_eq!(report.x_rows, 0);
+        report.rows
     }
+    assert_eq!((constants::<f64>(), constants::<f32>()), (12, 12));
     let dd = common::replay::<f64, _>("constant_dd", |c| {
         let (hi, lo) = constant_dd(Constant::ALL[c.size(0)]);
         assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
@@ -220,9 +214,7 @@ fn all_functions_have_independent_routes() {
     })
     .unwrap();
     assert_eq!(dd.rows, 24);
-    println!(
-        "constant_dd: independent X unavailable for low parts; O checks both parts and P checks normalization."
-    );
+    println!("constants: independent X absent; O is mpmath and P checks normalization.");
     assert_eq!(expected.len() + 2, 29);
 }
 
@@ -230,20 +222,22 @@ fn no_value<V: std::fmt::Debug>(r: Result<V, Error>) {
     assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
 }
 fn bad_x<V: std::fmt::Debug>(r: Result<V, Error>) {
-    assert!(matches!(r, Err(Error::InvalidInput { name: "x", .. })), "{r:?}");
+    assert!(
+        matches!(r, Err(Error::InvalidInput { name: "x", .. })),
+        "{r:?}"
+    );
 }
 fn range_ends<T: Float>() {
     for sign in [-1.0, 1.0] {
+        let mut terms = [0; 64];
         let cf_low = 2.0_f64.powi(-62);
         let cf_high = 2.0_f64.powi(62);
         let rat_low = 2.0_f64.powi(-30);
         let rat_high = 2.0_f64.powi(30);
         for x in [cf_low / 2.0, cf_low * (1.0 - T::EPSILON.to_f64()), cf_high] {
-            let mut terms = [0; 64];
             no_value(cf_terms(T::from_f64(sign * x), &mut terms));
         }
         // Powers of two have a one- or two-term exact expansion at the lower endpoint.
-        let mut terms = [0; 64];
         let (count, complete) = cf_terms(T::from_f64(sign * cf_low), &mut terms).unwrap();
         assert!(complete);
         let (mut p, mut q) = ([0; 64], [0; 64]);
@@ -281,9 +275,10 @@ fn invalid_float_inputs<T: Float>() {
         assert_eq!(best_rational(T::from_f64(zero), 1).unwrap(), (0, 1));
         assert_eq!(rational_within(T::from_f64(zero), T::ONE).unwrap(), (0, 1));
     }
-    for denominator in [0, (1 << 31) + 1, u32::MAX] {
+    for den in [0, (1 << 31) + 1, u32::MAX] {
+        let r = best_rational(T::ONE, den);
         assert!(matches!(
-            best_rational(T::ONE, denominator),
+            r,
             Err(Error::InvalidInput {
                 name: "max_den",
                 ..
