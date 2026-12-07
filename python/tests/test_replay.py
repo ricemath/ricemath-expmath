@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pyrmexpmath as rm
 import pytest
+from test_part2 import flatten
 
 
 @dataclass(frozen=True)
@@ -119,16 +120,6 @@ def slots(raw: str) -> tuple[str, ...]:
     values = () if raw == "-" else tuple(raw.split(","))
     assert all(len(v) == 16 and all(c in "0123456789abcdef" for c in v) for v in values)
     return values
-
-
-def flatten(value: object) -> list:
-    """Flatten nested output pairs while preserving every integer bit.
-
-    Kept here, not imported from test_part2: that module loads the ctypes layer at import.
-    """
-    if isinstance(value, (tuple, list)):
-        return [item for v in value for item in flatten(v)]
-    return [value]
 
 
 def decode_line(line: str) -> Row:

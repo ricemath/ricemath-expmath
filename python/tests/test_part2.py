@@ -97,7 +97,7 @@ def test_core_bits(row: list[str]) -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_error_detail(name: str, args: tuple, suffix: str) -> None:
     """Given invalid input, preserve class, status, name, reason and C position."""
-    # The ctypes layer loads here, so test_replay can import flatten from an installed wheel.
+    # The ctypes layer loads here, not at import, so test_replay can import flatten under the wheel.
     native = import_module("pyrmexpmath._native")
     native_name = "rm_expmath_" + name + (suffix if name != "pell" else "")
     function, calls = getattr(native.LIB, native_name), []
