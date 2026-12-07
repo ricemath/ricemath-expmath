@@ -101,3 +101,50 @@ fn prefixes_types_and_last_term() {
         Ok(true)
     );
 }
+
+/// Given exact dyadics across the documented range, full expansion and evaluation
+/// return the same bits for both float types, including signed range boundaries.
+#[test]
+fn exact_dyadics_across_range() {
+    fn check<T: Float>(x: T) {
+        let mut terms = [0; 128];
+        let (n, complete) = cf_terms(x, &mut terms).unwrap();
+        assert!(complete, "{x}");
+        assert_eq!(
+            cf_value::<T>(&terms[..n]).unwrap().to_f64().to_bits(),
+            x.to_f64().to_bits(),
+            "{x} {terms:?}"
+        );
+    }
+    let fraction_mask = (1_u64 << 52) - 1;
+    for exponent in -62..62 {
+        for fraction in [0, 1, fraction_mask / 3, fraction_mask - 1, fraction_mask] {
+            let bits = (u64::try_from(exponent + 1023).unwrap() << 52) | fraction;
+            for sign in [0, 1_u64 << 63] {
+                let x = f64::from_bits(bits | sign);
+                check(x);
+                let y = <f32 as Float>::from_f64(x);
+                if f64::from(y).abs() < 2.0_f64.powi(62) {
+                    check(y);
+                }
+            }
+        }
+    }
+}
+
+/// Given a fraction whose exact integers exceed i128, evaluation still uses the
+/// documented backward float recurrence without imposing a new size limit.
+#[test]
+fn value_falls_back_when_exact_integers_overflow() {
+    let terms = [1; 256];
+    let mut expected = 1.0_f64;
+    for _ in 1..terms.len() {
+        expected = 1.0 + 1.0 / expected;
+    }
+    assert_eq!(cf_value::<f64>(&terms).unwrap().to_bits(), expected.to_bits());
+    let mut expected = 1.0_f32;
+    for _ in 1..terms.len() {
+        expected = 1.0 + 1.0 / expected;
+    }
+    assert_eq!(cf_value::<f32>(&terms).unwrap().to_bits(), expected.to_bits());
+}
