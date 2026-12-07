@@ -256,7 +256,7 @@ fn range_ends<T: Float>() {
         let cf_high = 2.0_f64.powi(62);
         let rat_low = 2.0_f64.powi(-30);
         let rat_high = 2.0_f64.powi(30);
-        for x in [cf_low / 2.0, cf_high] {
+        for x in [cf_low / 2.0, cf_low * (1.0 - T::EPSILON.to_f64()), cf_high] {
             let mut terms = [0; 64];
             assert!(matches!(
                 cf_terms(T::from_f64(sign * x), &mut terms),
@@ -271,7 +271,11 @@ fn range_ends<T: Float>() {
         convergents(&terms[..count], &mut p[..count], &mut q[..count]).unwrap();
         assert_eq!(p[count - 1], if sign.is_sign_negative() { -1 } else { 1 });
         assert_eq!(q[count - 1], 1_i64 << 62);
-        for x in [rat_low / 2.0, rat_high] {
+        for x in [
+            rat_low / 2.0,
+            rat_low * (1.0 - T::EPSILON.to_f64()),
+            rat_high,
+        ] {
             assert!(matches!(
                 best_rational(T::from_f64(sign * x), 32),
                 Err(Error::NoValue { .. })
@@ -286,9 +290,9 @@ fn range_ends<T: Float>() {
         assert_eq!(q, 1 << 30);
         assert_eq!(p, if sign.is_sign_negative() { -1 } else { 1 });
         let upper = T::from_f64(rat_high).to_f64();
-        let inside = T::from_f64(upper - upper * T::EPSILON.to_f64());
+        let inside = T::from_f64(sign * (upper - upper * T::EPSILON.to_f64()));
         assert!(best_rational(inside, 32).is_ok());
-        let cf_inside = T::from_f64(cf_high - cf_high * T::EPSILON.to_f64());
+        let cf_inside = T::from_f64(sign * (cf_high - cf_high * T::EPSILON.to_f64()));
         assert!(cf_terms(cf_inside, &mut terms).is_ok());
     }
     invalid_float_inputs::<T>();
