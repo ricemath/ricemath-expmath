@@ -188,6 +188,12 @@ func freshMore(name string, a freshArgs) []any {
 			freshCheck(IdentifyLinear(a.f(0), []float64{a.f(1)}, 1000, 1000, rel))
 		}
 		return freshList(nil, rel)
+	}
+	return freshLattice(name, a)
+}
+
+func freshLattice(name string, a freshArgs) []any {
+	switch name {
 	case "lll_reduce":
 		b := a.ints(1)
 		n, err := LllReduce(b, a.n(0))
