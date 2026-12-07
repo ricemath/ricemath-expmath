@@ -42,20 +42,14 @@ func (a freshArgs) u32(j int) uint32 {
 	return uint32(v)
 }
 
-func (a freshArgs) n(j int) int { return int(a.i(j)) }
+func (a freshArgs) n(j int) int                 { return int(a.i(j)) }
+func (a freshArgs) ints(from int) []int64       { return each(len(a), from, a.i) }
+func (a freshArgs) floats(from int) []float64   { return each(len(a), from, a.f) }
 
-func (a freshArgs) ints(from int) []int64 {
-	out := make([]int64, 0, len(a)-from)
-	for j := from; j < len(a); j++ {
-		out = append(out, a.i(j))
-	}
-	return out
-}
-
-func (a freshArgs) floats(from int) []float64 {
-	out := make([]float64, 0, len(a)-from)
-	for j := from; j < len(a); j++ {
-		out = append(out, a.f(j))
+func each[T any](end, from int, at func(int) T) []T {
+	out := make([]T, 0, end-from)
+	for j := from; j < end; j++ {
+		out = append(out, at(j))
 	}
 	return out
 }
@@ -85,6 +79,14 @@ func relation(fn func(a freshArgs, rel []int64) error) func(freshArgs) []any {
 		rel := make([]int64, 2)
 		must(fn(a, rel))
 		return list(nil, rel...)
+	}
+}
+
+func basis(fn func([]int64, int) (int, error)) func(freshArgs) []any {
+	return func(a freshArgs) []any {
+		b := a.ints(1)
+		n, err := fn(b, a.n(0))
+		return list(two(n, "", err)[:1], b...)
 	}
 }
 
@@ -157,16 +159,8 @@ var freshEvaluate = map[string]func(a freshArgs) []any{
 	"identify_linear": relation(func(a freshArgs, rel []int64) error {
 		return IdentifyLinear(a.f(0), []float64{a.f(1)}, 1000, 1000, rel)
 	}),
-	"lll_reduce": func(a freshArgs) []any {
-		b := a.ints(1)
-		n, err := LllReduce(b, a.n(0))
-		return list(two(n, "", err)[:1], b...)
-	},
-	"hermite_normal_form": func(a freshArgs) []any {
-		b := a.ints(1)
-		n, err := HermiteNormalForm(b, a.n(0))
-		return list(two(n, "", err)[:1], b...)
-	},
+	"lll_reduce":          basis(LllReduce),
+	"hermite_normal_form": basis(HermiteNormalForm),
 	"smith_normal_form": func(a freshArgs) []any {
 		d := make([]int64, 2)
 		n, err := SmithNormalForm(a.ints(1), a.n(0), d)
