@@ -7,6 +7,8 @@ JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
+# Keep tool caches writable when the user's cache directory is read-only.
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/gate-cache}"
 export CARGO_NET_OFFLINE=true
 J="-j 2"
 
