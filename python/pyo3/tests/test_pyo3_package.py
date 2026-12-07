@@ -60,4 +60,4 @@ def test_gate_runs_the_pyo3_step() -> None:
     assert "SKIPPED" not in body
     for needle in ("clippy", "fmt", "--manifest-path python/pyo3/Cargo.toml", "python/pyo3/tests"):
         assert needle in body, needle
-    assert gate.rstrip().endswith('echo "GATE GREEN"') or "GATE GREEN" in gate.splitlines()[-1]
+    assert "GATE GREEN" in gate.rstrip().splitlines()[-1]
