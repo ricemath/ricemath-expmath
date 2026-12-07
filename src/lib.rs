@@ -3,18 +3,25 @@
 //! Continued fractions of the exact value of a float, their convergents and values; best
 //! rational approximations; the periodic continued fraction of `sqrt(n)` and the Pell
 //! equation; Pade approximants; integer relations by PSLQ; LLL reduction of small integer
-//! lattices; mathematical constants in `f32`, `f64` and double-double; and constant
+//! lattices (with Hermite and Smith normal forms, integer kernel and solve); mathematical constants in `f32`, `f64` and double-double; and constant
 //! recognition (minimal polynomials and rational combinations of given constants) on top of
 //! PSLQ. Every function that can fail returns a value or an [`Error`]. The float functions
 //! are generic over the sealed trait [`Float`].
+//!
+//! Units: every angle-free quantity is dimensionless; a float argument is a plain number, never a
+//! unit-carrying value. Integer ranges are stated in each function's `# Usage` section. The
+//! caller chooses the float type `T` (`f32` or `f64`); the method runs in `T`, so `f32` gives
+//! about 7 digits and `f64` about 15.
 //!
 //! The precision is that of the type: a relation that PSLQ finds in `f64` is a candidate to
 //! about 12 digits, not a proof. Arbitrary precision (big integers and big floats) is later
 //! work (`PLAN.md`).
 //!
 //! The modules are [`constants`], [`contfrac`], [`identify`], [`lll`], [`mod@pade`],
-//! [`mod@pslq`], [`quadratic`] and [`rational`]. Every public function, and the enum
-//! [`Constant`], is also re-exported at the crate root:
+//! [`mod@pslq`], [`quadratic`] and [`rational`]. The main functions, and the enum
+//! [`Constant`], are re-exported at the crate root; the others (for example
+//! `lll::hermite_normal_form`, `pade::series_exp`, `quadratic::pell_general`,
+//! `rational::farey_neighbors`) are reached through their module path:
 //!
 //! ```
 //! use ricemath_expmath::{
@@ -57,7 +64,7 @@ pub mod rational;
 pub use error::Error;
 pub use float::Float;
 
-// Root-level re-exports of every public function, and of `Constant` (design point E4).
+// Root-level re-exports of the main functions, and of `Constant` (design point E4).
 pub use constants::{Constant, constant, constant_dd};
 pub use contfrac::{cf_terms, cf_value, convergents};
 pub use identify::{find_poly, identify_linear};
