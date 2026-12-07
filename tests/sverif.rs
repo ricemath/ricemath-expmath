@@ -421,7 +421,11 @@ fn parameter_bounds_and_poles<T: Float>() {
     let bound = 4.0 * T::EPSILON.to_f64() / gap;
     assert!((value - 1.0 / gap).abs() <= bound, "{value}");
     // A pole-free evaluation that overflows is NoValue.
-    let big = T::from_f64(if T::EPSILON.to_f64() < 1e-10 { f64::MAX } else { 3.0e38 });
+    let big = T::from_f64(if T::EPSILON.to_f64() < 1e-10 {
+        f64::MAX
+    } else {
+        3.0e38
+    });
     no_value(&pade_eval(&[big], &den, T::from_f64(0.5)));
 }
 #[test]
