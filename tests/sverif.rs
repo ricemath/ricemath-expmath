@@ -466,7 +466,7 @@ fn specials<T: Float>() -> [(&'static str, T); 8] {
 }
 /// Runs `f`, fails with `ctx` on a panic, and checks the result against `want`.
 fn run(ctx: &str, want: Want, f: impl FnOnce() -> Result<Vec<f64>, Error>) -> usize {
-    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
+    let r = std::panic::catch_unwind(core::panic::AssertUnwindSafe(f))
         .unwrap_or_else(|_| panic!("{ctx}: panicked"));
     let ok = match (&r, want) {
         (Err(Error::InvalidInput { name, .. }), Want::Invalid(n)) => *name == n,
@@ -494,7 +494,7 @@ fn scalar_positions<T: Float>(ctx: &str, v: T) -> usize {
     let fin = v.is_finite();
     // 0 and -1.5 are inside 2^-62 <= |x| < 2^62 and 2^-30 <= |x| < 2^30; the subnormal and
     // MAX are outside both ranges.
-    let exact = v == T::ZERO || v.to_f64() == -1.5;
+    let exact = v == T::ZERO || v == T::from_f64(-1.5);
     let range = match (fin, exact) {
         (false, _) => Want::Invalid("x"),
         (true, true) => Want::Finite,
