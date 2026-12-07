@@ -37,6 +37,8 @@ workspace = true
 
 [workspace]
 members = ["capi", "wasm"]
+# python/pyo3 has its own Cargo.lock and lint tables (pyo3 is not a dependency of the workspace).
+exclude = ["python/pyo3"]
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
