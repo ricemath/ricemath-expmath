@@ -2,6 +2,7 @@
 
 import json
 import re
+import shutil
 import subprocess
 import tomllib
 from pathlib import Path
@@ -13,7 +14,14 @@ PACKAGE = ROOT / "python" / "pyo3"
 def test_pyo3_package_is_not_a_workspace_member() -> None:
     """Given the head, when cargo metadata runs in the root, then python/pyo3 is no member."""
     out = subprocess.run(
-        ["cargo", "metadata", "--offline", "--no-deps", "--format-version", "1"],
+        [
+            shutil.which("cargo") or "cargo",
+            "metadata",
+            "--offline",
+            "--no-deps",
+            "--format-version",
+            "1",
+        ],
         cwd=ROOT,
         check=True,
         capture_output=True,
@@ -53,7 +61,7 @@ def test_pyo3_source_has_no_unsafe_code() -> None:
 
 
 def test_gate_runs_the_pyo3_step() -> None:
-    """Given tools/gate.sh, when read, then its pyo3 step builds, lints and tests unconditionally."""
+    """Given tools/gate.sh, when read, then the pyo3 step always runs."""
     gate = (ROOT / "tools" / "gate.sh").read_text(encoding="utf-8")
     start = gate.index('step "Python: pyo3 package')
     body = gate[start : gate.index("\nstep ", start + 1)]

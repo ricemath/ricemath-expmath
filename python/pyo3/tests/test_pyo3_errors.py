@@ -1,11 +1,12 @@
 """The pyo3 exception classes equal those of the ctypes layer (python/pyrmexpmath/_errors.py)."""
 
 import pytest
-
 from pyrmexpmath import _errors
 from pyrmexpmath import _native_pyo3 as native
 from pyrmexpmath._native import Detail
 
+# The private helper is the subject of these tests (owner rule: checked before the functions).
+RAISE = native._raise_for_status
 STATUSES = (1, 2, 3, 4, 5, 6, 7, 255, 256, 257, 513, 2 + 256 * 3, 1 + 256 * 9, -1)
 
 
@@ -38,7 +39,7 @@ def test_each_status_maps_to_the_same_class(status: int, field: str, reason: str
     """Given a C status, when the helper raises it, then class, message and fields are equal."""
     theirs = _ctypes_error(status, field, reason)
     with pytest.raises(native.ExpmathError) as caught:
-        native._raise_for_status(status, field, reason)
+        RAISE(status, field, reason)
     mine = caught.value
     assert type(mine).__name__ == type(theirs).__name__
     assert native.ERRORS.index(type(mine)) == _errors.ERRORS.index(type(theirs))
@@ -49,5 +50,5 @@ def test_each_status_maps_to_the_same_class(status: int, field: str, reason: str
 
 def test_status_zero_raises_nothing() -> None:
     """Given status 0, when the helper runs, then nothing is raised, as in check."""
-    assert native._raise_for_status(0) is None
+    assert RAISE(0) is None
     _errors.check(0, Detail())

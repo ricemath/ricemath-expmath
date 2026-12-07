@@ -373,11 +373,10 @@ cargo fmt --manifest-path python/pyo3/Cargo.toml --check
 cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
 cargo test --offline --locked $J --quiet --manifest-path python/pyo3/Cargo.toml
 cargo build --offline --locked $J --quiet --release --manifest-path python/pyo3/Cargo.toml
-# The module pyrmexpmath._native_pyo3 next to a copy of the ctypes package, for the tests.
-mkdir -p target/pyo3/pkg/pyrmexpmath
-cp python/pyrmexpmath/*.py target/pyo3/pkg/pyrmexpmath/
-cp python/pyo3/target/release/lib_native_pyo3.so target/pyo3/pkg/pyrmexpmath/_native_pyo3.abi3.so
-PYTHONPATH=target/pyo3/pkg PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+# python/pyo3/tests/conftest.py adds this folder to pyrmexpmath.__path__ for _native_pyo3.
+mkdir -p target/pyo3
+cp python/pyo3/target/release/lib_native_pyo3.so target/pyo3/_native_pyo3.abi3.so
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_PYO3_DIR="$PWD/target/pyo3" RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 
 step "Python: wheel build, install and replay"
 cmp LICENSE-MIT python/LICENSE-MIT
