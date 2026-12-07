@@ -3,3 +3,4 @@
   write the route S relation in the upstream (X) column, regenerate the TSV, add a Rust test that checks crate == pslq relation.
 - Then mark each statement in docs/sverif/report.md yes or SKIPPED with reason; update followups.md.
 - Keep tools/gate.sh green; commit often.
+- regenerated TSV with FM.pslq_mp route S in column X; added Rust route-S test; running tests
