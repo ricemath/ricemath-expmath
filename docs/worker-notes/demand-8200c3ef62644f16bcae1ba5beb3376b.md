@@ -9,3 +9,4 @@ Read the test and the gate wheel step, find why ctypes layer is used instead of 
 - 2026-12-07T23:05:46Z launcher: no commit for 60 s; 362 s elapsed. Files changed so far: docs/worker-notes/demand-8200c3ef62644f16bcae1ba5beb3376b.md, python/tests/test_replay.py.
 - 2026-12-07T23:06:46Z launcher: no commit for 60 s; 423 s elapsed. Files changed so far: docs/worker-notes/demand-8200c3ef62644f16bcae1ba5beb3376b.md, python/tests/test_replay.py.
 - 2026-12-07T23:07:47Z launcher: no commit for 60 s; 484 s elapsed. Files changed so far: docs/worker-notes/demand-8200c3ef62644f16bcae1ba5beb3376b.md, python/tests/test_replay.py.
+- tools/gate.sh: wheel step 19 passed in 1.26s, last line GATE GREEN. Done.
