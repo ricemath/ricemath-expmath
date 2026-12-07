@@ -2,8 +2,8 @@
 mod common;
 use common::Out;
 use ricemath_expmath::{
-    best_rational, cf_terms, cf_value, convergents, find_poly, identify_linear, lll_reduce, pade,
-    pade_eval, pell, pslq, rational_within, sqrt_cf, Error, Float,
+    Error, Float, best_rational, cf_terms, cf_value, convergents, find_poly, identify_linear,
+    lll_reduce, pade, pade_eval, pell, pslq, rational_within, sqrt_cf,
 };
 use ricemath_expmath::{lll as l, pade as p, quadratic as q, rational as r};
 macro_rules! dispatch {
@@ -180,7 +180,7 @@ fn dyadic_round_trips() {
     }
 }
 
-use ricemath_expmath::constants::{constant, constant_dd, Constant};
+use ricemath_expmath::constants::{Constant, constant, constant_dd};
 fn constants<T: Float>() -> usize {
     let r = common::replay::<T, _>("constant", |c| {
         Ok(vec![common::fl(constant::<T>(Constant::ALL[c.size(0)]))])
