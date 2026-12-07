@@ -138,9 +138,7 @@ EVALUATE: dict[str, Callable[[list[str]], list]] = {
     "series_log": _series(rm.series_log),
     "pslq": _relation(lambda f, rel: rm.pslq(f, 1000, 1000, rel)),
     "find_poly": _relation(lambda f, rel: rm.find_poly(f[0], 1000, 1000, rel)),
-    "identify_linear": _relation(
-        lambda f, rel: rm.identify_linear(f[0], [f[1]], 1000, 1000, rel)
-    ),
+    "identify_linear": _relation(lambda f, rel: rm.identify_linear(f[0], [f[1]], 1000, 1000, rel)),
     "lll_reduce": _lattice(_lll),
     "hermite_normal_form": _lattice(_hermite),
     "smith_normal_form": _lattice(_smith),
