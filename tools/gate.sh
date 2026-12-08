@@ -367,7 +367,9 @@ diff -u target/wasm/example.expected target/wasm/example.actual
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
-mkdir -p target/python
+mkdir -p target/python target/wheels
+# Clear wheels left by an earlier run before the tests look at target/wheels; the wheel step below rebuilds it.
+find target/wheels -maxdepth 1 -name 'pyrmathexpmath-*.whl' -delete
 cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" RICEMATH_EXPMATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
