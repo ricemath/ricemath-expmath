@@ -22,3 +22,4 @@ docs/mutants/8-rational-float.md, then run tools/gate.sh.
 - 2026-12-08T05:07:49Z launcher: no commit for 60 s; 1041 s elapsed. Files changed so far: docs/mutants/8-rational-float.md, docs/worker-notes/demand-cbc656b0ac7e4bf0b934ec0c4ca2e6d2.md, tests/mutants_8_rational_float.rs.
 - float:241 is exponent<1075 (equivalent); removed round_to_i64 test; doc counts 2 killed / 25 equivalent; running gate
 - 2026-12-08T05:10:19Z launcher: no commit for 60 s; 1191 s elapsed. Files changed so far: docs/mutants/8-rational-float.md, docs/worker-notes/demand-cbc656b0ac7e4bf0b934ec0c4ca2e6d2.md, tests/mutants_8_rational_float.rs.
+- 2026-12-08T05:11:20Z launcher: no commit for 61 s; 1253 s elapsed. Files changed so far: docs/mutants/8-rational-float.md, docs/worker-notes/demand-cbc656b0ac7e4bf0b934ec0c4ca2e6d2.md, tests/mutants_8_rational_float.rs.
