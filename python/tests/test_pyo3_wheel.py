@@ -97,13 +97,15 @@ def test_wheel_holds_both_layers() -> None:
 
 
 def test_wheel_workflow_builds_without_publishing() -> None:
-    """Given wheels.yml, when it is read, then maturin-action builds all platforms, no publish."""
+    """Given wheels.yml, when it is read, then maturin-action builds all platforms; the only upload is the publish job's trusted publishing step."""
     text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
     assert "uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b" in text
     assert set(re.findall(r"name: ([\w-]+), os:", text)) == PLATFORMS
     assert "secrets" not in text
     lowered = text.lower()
-    assert not re.search(r"publish@|twine|maturin publish|command: publish|upload-release", lowered)
+    assert not re.search(r"twine|maturin publish|command: publish|upload-release", lowered)
+    assert text.count("pypa/gh-action-pypi-publish@") == 1
+    assert "  publish:" in text
 
 
 def test_docs_describe_the_compiled_module() -> None:
