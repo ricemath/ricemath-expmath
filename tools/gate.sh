@@ -69,6 +69,22 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "workflows name no retired macOS runner (macos-13, macos-14)"
+python3 -I - <<'PY_RETIRED_RUNNERS'
+import re
+import sys
+from pathlib import Path
+
+retired = re.compile(r"macos-1[34](?![0-9])")
+bad = []
+for path in sorted(Path(".github/workflows").glob("*.yml")):
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if retired.search(line):
+            bad.append(f"{path}:{number}: retired runner (use macos-15-intel or macos-15)")
+if bad:
+    sys.exit("\n".join(bad))
+PY_RETIRED_RUNNERS
+
 step "wheels.yml publishes to PyPI from py-v tags only"
 python3 -I - <<'PY_WHEELS_PUBLISH'
 import re
