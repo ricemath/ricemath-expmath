@@ -97,7 +97,10 @@ def test_wheel_holds_both_layers() -> None:
 
 
 def test_wheel_workflow_builds_without_publishing() -> None:
-    """Given wheels.yml, when it is read, then maturin-action builds all platforms; the only upload is the publish job's trusted publishing step."""
+    """Given wheels.yml, when it is read, then maturin-action builds all platforms.
+
+    The only upload is the publish job's trusted publishing step.
+    """
     text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
     assert "uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b" in text
     assert set(re.findall(r"name: ([\w-]+), os:", text)) == PLATFORMS

@@ -7,7 +7,7 @@ build-backend = "maturin"
 [project]
 name = "pyrmathexpmath"
 version = "0.1.0"
-description = "Continued fractions, Pell equations, Pade approximants, PSLQ and LLL for Python, over the ricemath-expmath library (pyo3, with a ctypes fallback)."
+description = "Continued fractions, Pell equations, Pade approximants, PSLQ and LLL for Python."
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 requires-python = ">=3.11"
@@ -27,7 +27,10 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ricemath/ricemath-expmath-rust"
+Homepage = "https://github.com/ricemath/ricemath-expmath"
+Documentation = "https://github.com/ricemath/ricemath-expmath/blob/main/docs/python.md"
+Repository = "https://github.com/ricemath/ricemath-expmath"
+Issues = "https://github.com/ricemath/ricemath-expmath/issues"
 
 [tool.maturin]
 bindings = "pyo3"
