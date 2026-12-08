@@ -69,6 +69,70 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "wheels.yml publishes to PyPI from py-v tags only"
+python3 -I - <<'PY_WHEELS_PUBLISH'
+import re
+from pathlib import Path
+
+
+def check_wheels(text):
+    """Return an error message for a wheels.yml that breaks the publish rules, or None."""
+    lines = text.splitlines()
+    if not re.search(r'^\s*tags:\s*\[\s*"py-v\*"\s*\]\s*$', text, re.M):
+        return "trigger must be tags py-v*"
+    if re.search(r'"v\*"|\'v\*\'|^\s*-\s*["\']?v\*', text, re.M):
+        return "a v* tag trigger must not start the wheels workflow"
+    if not re.search(r"^\s*workflow_dispatch:", text, re.M):
+        return "workflow_dispatch trigger is required"
+    blocks = {}
+    current = None
+    in_jobs = False
+    for line in lines:
+        if re.match(r"^jobs:\s*$", line):
+            in_jobs = True
+            continue
+        if in_jobs and re.match(r"^\S", line):
+            in_jobs = False
+        match = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line) if in_jobs else None
+        if match:
+            current = match.group(1)
+            blocks[current] = []
+        elif current is not None:
+            blocks[current].append(line)
+    if "publish" not in blocks:
+        return "missing job publish"
+    publish = "\n".join(blocks["publish"])
+    build_jobs = [name for name in blocks if name != "publish"]
+    if not build_jobs:
+        return "no build job before publish"
+    if not re.search(r"^    needs:\s*(\[.*\]|" + "|".join(build_jobs) + r")\s*$", publish, re.M):
+        return "publish must need the build jobs"
+    for name in build_jobs:
+        if re.search(r"id-token:\s*write", "\n".join(blocks[name])):
+            return "only the publish job may have id-token: write"
+    if not re.search(r"^\s*id-token:\s*write\s*$", publish, re.M):
+        return "publish must have id-token: write"
+    if not re.search(r"^\s*if:\s*startsWith\(github\.ref, 'refs/tags/py-v'\)\s*$", publish, re.M):
+        return "publish must run only on refs/tags/py-v"
+    if not re.search(r"^\s*name:\s*pypi\s*$", publish, re.M):
+        return "publish must use environment pypi"
+    if not re.search(r"^\s*url:\s*https://pypi\.org/p/pyrmathexpmath\s*$", publish, re.M):
+        return "environment url must be https://pypi.org/p/pyrmathexpmath"
+    if "python/pyproject.toml" not in publish or "py-v" not in publish:
+        return "publish must check the version against the py-v tag"
+    if not re.search(r"pypa/gh-action-pypi-publish@[a-fA-F0-9]{40}", publish):
+        return "publish must use pypa/gh-action-pypi-publish pinned by full commit hash"
+    if not re.search(r"^\s*packages-dir:\s*dist\s*$", publish, re.M):
+        return "publish must set packages-dir: dist"
+    return None
+
+
+PY_WHEELS_TEXT = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+error = check_wheels(PY_WHEELS_TEXT)
+if error:
+    raise SystemExit("wheels.yml: " + error)
+PY_WHEELS_PUBLISH
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
@@ -212,6 +276,9 @@ else
   for f in $JS_FILES; do node --check "$f"; done
 fi
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'; b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -364,7 +431,9 @@ diff -u target/wasm/example.expected target/wasm/example.actual
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
-mkdir -p target/python
+mkdir -p target/python target/wheels
+# Clear wheels left by an earlier run before the tests look at target/wheels; the wheel step below rebuilds it.
+find target/wheels -maxdepth 1 -name 'pyrmathexpmath-*.whl' -delete
 cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" RICEMATH_EXPMATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
@@ -373,7 +442,7 @@ cargo fmt --manifest-path python/pyo3/Cargo.toml --check
 cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
 cargo test --offline --locked $J --quiet --manifest-path python/pyo3/Cargo.toml
 cargo build --offline --locked $J --quiet --release --manifest-path python/pyo3/Cargo.toml
-# python/pyo3/tests/conftest.py adds this folder to pyrmexpmath.__path__ for _native_pyo3.
+# python/pyo3/tests/conftest.py adds this folder to pyrmathexpmath.__path__ for _native_pyo3.
 mkdir -p target/pyo3
 cp python/pyo3/target/release/lib_native_pyo3.so target/pyo3/_native_pyo3.abi3.so
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_PYO3_DIR="$PWD/target/pyo3" RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
@@ -383,16 +452,16 @@ cmp LICENSE-MIT python/LICENSE-MIT
 cmp LICENSE-APACHE python/LICENSE-APACHE
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing"
 mkdir -p target/wheels target/wheel-run
-find target/wheels -maxdepth 1 -name 'pyrmexpmath-*.whl' -delete
+find target/wheels -maxdepth 1 -name 'pyrmathexpmath-*.whl' -delete
 # The ctypes layer needs its C library and header in the wheel (gitignored _lib/, listed in pyproject include).
-mkdir -p python/pyrmexpmath/_lib
-cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so python/pyrmexpmath/_lib/
+mkdir -p python/pyrmathexpmath/_lib
+cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so python/pyrmathexpmath/_lib/
 (cd python && PYTHONDONTWRITEBYTECODE=1 maturin build --quiet --release --offline --locked $J -o ../target/wheels)
-wheels="$(find target/wheels -maxdepth 1 -name 'pyrmexpmath-0.1.0-cp311-abi3-*.whl')"
-test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmexpmath abi3 wheel: $wheels"; exit 1; }
-python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_native_pyo3\.abi3\.so' || { echo "no pyo3 module in $wheels"; exit 1; }
-python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_native\.py' || { echo "no ctypes layer in $wheels"; exit 1; }
-python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_lib/ricemath_expmath\.h' || { echo "no ctypes header in $wheels"; exit 1; }
+wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.0-cp311-abi3-*.whl')"
+test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmathexpmath abi3 wheel: $wheels"; exit 1; }
+python3 -m zipfile -l "$wheels" | grep -q 'pyrmathexpmath/_native_pyo3\.abi3\.so' || { echo "no pyo3 module in $wheels"; exit 1; }
+python3 -m zipfile -l "$wheels" | grep -q 'pyrmathexpmath/_native\.py' || { echo "no ctypes layer in $wheels"; exit 1; }
+python3 -m zipfile -l "$wheels" | grep -q 'pyrmathexpmath/_lib/ricemath_expmath\.h' || { echo "no ctypes header in $wheels"; exit 1; }
 # A fresh virtual environment each run; pytest comes from the system site packages.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$wheels"
@@ -401,7 +470,7 @@ target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$wheels"
   "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir . \
   "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py")
 (cd target/wheel-run && env -u PYTHONPATH "$OLDPWD/target/wheel-venv/bin/python" -c \
-  'import pathlib, sys, pyrmexpmath; n = sys.modules["pyrmexpmath._native_pyo3"]; assert "site-packages" in str(pathlib.Path(n.__file__)), n.__file__')
+  'import pathlib, sys, pyrmathexpmath; n = sys.modules["pyrmathexpmath._native_pyo3"]; assert "site-packages" in str(pathlib.Path(n.__file__)), n.__file__')
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

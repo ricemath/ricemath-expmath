@@ -1,5 +1,5 @@
-//! The pyo3 native module `pyrmexpmath._native_pyo3`: the exception classes of
-//! `python/pyrmexpmath/_errors.py`, mapped from Rust errors as the ctypes layer maps C statuses.
+//! The pyo3 native module `pyrmathexpmath._native_pyo3`: the exception classes of
+//! `python/pyrmathexpmath/_errors.py`, mapped from Rust errors as the ctypes layer maps C statuses.
 
 #![forbid(unsafe_code)]
 
@@ -11,7 +11,7 @@ use ricemath_expmath::Error;
 mod functions;
 
 /// The full module name, the `__module__` of each class.
-const MODULE: &str = "pyrmexpmath._native_pyo3";
+const MODULE: &str = "pyrmathexpmath._native_pyo3";
 
 /// The C kind codes (`RM_EXPMATH_*` of the C library).
 const INVALID_INPUT: i32 = 1;
@@ -136,7 +136,7 @@ fn new_class<'py>(
     py.get_type::<PyType>().call1((name, bases, namespace))
 }
 
-/// The module `pyrmexpmath._native_pyo3`.
+/// The module `pyrmathexpmath._native_pyo3`.
 #[pymodule]
 #[pyo3(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {

@@ -9,7 +9,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-import pyrmexpmath as rm
+import pyrmathexpmath as rm
 import pytest
 import test_replay
 
@@ -23,14 +23,14 @@ installed = pytest.mark.skipif(
 
 @installed
 def test_installed_wheel_uses_the_pyo3_module() -> None:
-    """Given the installed wheel, when pyrmexpmath is imported, then _native_pyo3 is in use."""
-    native = sys.modules["pyrmexpmath._native_pyo3"]
+    """Given the installed wheel, when pyrmathexpmath is imported, then _native_pyo3 is in use."""
+    native = sys.modules["pyrmathexpmath._native_pyo3"]
     assert vars(rm)["_BACKEND"] == "pyo3"
     assert vars(rm)["_layer"] is native
     assert Path(str(native.__file__)).name.startswith("_native_pyo3.")
     assert rm.cf_terms is native.cf_terms
     assert rm.ExpmathError is native.ExpmathError
-    assert "pyrmexpmath._native" not in sys.modules, "the ctypes layer must not load"
+    assert "pyrmathexpmath._native" not in sys.modules, "the ctypes layer must not load"
 
 
 @installed
@@ -45,7 +45,7 @@ def test_replay_through_pyo3_has_equal_bits() -> None:
 
 
 def test_import_falls_back_to_the_ctypes_layer() -> None:
-    """Given a blocked _native_pyo3 import, when pyrmexpmath is imported, then ctypes is used."""
+    """Given a blocked _native_pyo3 import, when pyrmathexpmath is imported, then ctypes is used."""
     library = ROOT / "target/release/libricemath_expmath_capi.so"
     if not library.is_file():
         pytest.skip("needs the C library of target/release")
@@ -58,12 +58,12 @@ def test_import_falls_back_to_the_ctypes_layer() -> None:
                 "import importlib.abc, json, sys\n"
                 "class Block(importlib.abc.MetaPathFinder):\n"
                 "    def find_spec(self, name, path, target=None):\n"
-                "        if name == 'pyrmexpmath._native_pyo3':\n"
+                "        if name == 'pyrmathexpmath._native_pyo3':\n"
                 "            raise ImportError(name)\n"
                 "sys.meta_path.insert(0, Block())\n"
-                "import pyrmexpmath as rm\n"
+                "import pyrmathexpmath as rm\n"
                 "print(json.dumps([rm._BACKEND, sorted(rm.__all__),"
-                " 'pyrmexpmath._native_pyo3' in sys.modules]))\n"
+                " 'pyrmathexpmath._native_pyo3' in sys.modules]))\n"
             ),
         ],
         env=env,
@@ -76,7 +76,7 @@ def test_import_falls_back_to_the_ctypes_layer() -> None:
     assert backend == "ctypes"
     assert not loaded
     assert set(names) == set(vars(rm)["__all__"])
-    stub = (ROOT / "python/pyrmexpmath/__init__.pyi").read_text(encoding="utf-8")
+    stub = (ROOT / "python/pyrmathexpmath/__init__.pyi").read_text(encoding="utf-8")
     assert set(re.findall(r"^def (\w+)\(", stub, re.MULTILINE)) <= set(names)
 
 
@@ -86,9 +86,9 @@ def test_wheel_holds_both_layers() -> None:
     assert project["build-system"]["build-backend"] == "maturin"
     maturin = project["tool"]["maturin"]
     assert maturin["bindings"] == "pyo3"
-    assert maturin["module-name"] == "pyrmexpmath._native_pyo3"
+    assert maturin["module-name"] == "pyrmathexpmath._native_pyo3"
     assert "pyo3/abi3-py311" in maturin["features"]
-    wheels = sorted((ROOT / "target/wheels").glob("pyrmexpmath-*-abi3-*.whl"))
+    wheels = sorted((ROOT / "target/wheels").glob("pyrmathexpmath-*-abi3-*.whl"))
     if not wheels:
         pytest.skip("no built wheel in target/wheels")
     names = {Path(n).name for n in zipfile.ZipFile(wheels[-1]).namelist() if "/" in n}
@@ -97,19 +97,24 @@ def test_wheel_holds_both_layers() -> None:
 
 
 def test_wheel_workflow_builds_without_publishing() -> None:
-    """Given wheels.yml, when it is read, then maturin-action builds all platforms, no publish."""
+    """Given wheels.yml, when it is read, then maturin-action builds all platforms.
+
+    The only upload is the publish job's trusted publishing step.
+    """
     text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
     assert "uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b" in text
     assert set(re.findall(r"name: ([\w-]+), os:", text)) == PLATFORMS
     assert "secrets" not in text
     lowered = text.lower()
-    assert not re.search(r"publish@|twine|maturin publish|command: publish|upload-release", lowered)
+    assert not re.search(r"twine|maturin publish|command: publish|upload-release", lowered)
+    assert text.count("pypa/gh-action-pypi-publish@") == 1
+    assert "  publish:" in text
 
 
 def test_docs_describe_the_compiled_module() -> None:
     """Given docs/python.md, then it names the compiled pyo3 module and the overhead note."""
     text = (ROOT / "docs/python.md").read_text(encoding="utf-8")
-    assert "pyrmexpmath._native_pyo3" in text
+    assert "pyrmathexpmath._native_pyo3" in text
     assert re.search(r"call overhead", text, re.IGNORECASE)
     assert "ctypes" in text
 

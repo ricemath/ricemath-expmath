@@ -1,9 +1,9 @@
 [package]
-name = "pyrmexpmath-pyo3"
+name = "pyrmathexpmath-pyo3"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "The pyo3 native module pyrmexpmath._native_pyo3 over the ricemath-expmath crate."
+description = "The pyo3 native module pyrmathexpmath._native_pyo3 over the ricemath-expmath crate."
 license = "MIT OR Apache-2.0"
 # Guard: refuses `cargo publish`. This package is never published to crates.io.
 publish = false

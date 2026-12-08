@@ -1,4 +1,4 @@
-"""Parity of pyrmexpmath._native_pyo3 with the ctypes package: names, signatures, errors, bits."""
+"""Parity of pyrmathexpmath._native_pyo3 and ctypes package: names, signatures, errors, bits."""
 
 import ast
 import copy
@@ -11,13 +11,13 @@ from array import array
 from collections.abc import Callable
 from pathlib import Path
 
-import pyrmexpmath
+import pyrmathexpmath
 import pytest
 
-PYO3 = importlib.import_module("pyrmexpmath._native_pyo3")
+PYO3 = importlib.import_module("pyrmathexpmath._native_pyo3")
 ROOT = Path(__file__).resolve().parents[3]
 SOURCES = ROOT / "python" / "pyo3" / "src"
-STUBS = ROOT / "python" / "pyrmexpmath" / "__init__.pyi"
+STUBS = ROOT / "python" / "pyrmathexpmath" / "__init__.pyi"
 FIELDS = [
     "status",
     "kind",
@@ -103,8 +103,8 @@ def public_functions() -> list[str]:
     """Return the public names of the ctypes package that the pyo3 module also has."""
     return sorted(
         name
-        for name in pyrmexpmath.__all__
-        if callable(getattr(pyrmexpmath, name)) and name not in CTYPES_ONLY
+        for name in pyrmathexpmath.__all__
+        if callable(getattr(pyrmathexpmath, name)) and name not in CTYPES_ONLY
     )
 
 
@@ -122,7 +122,7 @@ def outcome(function: Callable[..., object], args: tuple) -> tuple[object, objec
     args = copy.deepcopy(args)
     try:
         result: object = function(*args)
-    except (pyrmexpmath.ExpmathError, PYO3.ExpmathError) as error:
+    except (pyrmathexpmath.ExpmathError, PYO3.ExpmathError) as error:
         result = (type(error).__name__, tuple(getattr(error, f) for f in FIELDS), str(error))
     return bits(result), bits(list(args))
 
@@ -135,14 +135,14 @@ def forms(name: str) -> list[str]:
 def test_public_names_and_signatures_match() -> None:
     """Public names and signatures match (python/tests/features/pyo3_parity.feature)."""
     names = public_functions()
-    errors = [n for n in names if isinstance(getattr(pyrmexpmath, n), type)]
+    errors = [n for n in names if isinstance(getattr(pyrmathexpmath, n), type)]
     assert len(names) - len(errors) == 54
     for name in names:
         assert hasattr(PYO3, name), name
         if name in errors:
             continue
         ours = inspect.signature(getattr(PYO3, name))
-        theirs = inspect.signature(getattr(pyrmexpmath, name))
+        theirs = inspect.signature(getattr(pyrmathexpmath, name))
         assert [(p.name, p.kind, p.default) for p in ours.parameters.values()] == [
             (p.name, p.kind, p.default) for p in theirs.parameters.values()
         ], name
@@ -153,9 +153,9 @@ def test_public_names_and_signatures_match() -> None:
 def test_error_classes_match(name: str, args: tuple) -> None:
     """Error classes and fields match (python/tests/features/pyo3_parity.feature)."""
     for form in forms(name):
-        with pytest.raises(pyrmexpmath.ExpmathError):
-            getattr(pyrmexpmath, form)(*copy.deepcopy(args))
-        expected = outcome(getattr(pyrmexpmath, form), args)
+        with pytest.raises(pyrmathexpmath.ExpmathError):
+            getattr(pyrmathexpmath, form)(*copy.deepcopy(args))
+        expected = outcome(getattr(pyrmathexpmath, form), args)
         assert outcome(getattr(PYO3, form), args) == expected, form
         with pytest.raises(getattr(PYO3, expected[0][0])):
             getattr(PYO3, form)(*copy.deepcopy(args))
@@ -165,8 +165,8 @@ def test_error_classes_match(name: str, args: tuple) -> None:
 def test_f64_and_f32_results_match_the_ctypes_layer(name: str, args: tuple) -> None:
     """f64 and f32 results match in bits (python/tests/features/pyo3_parity.feature)."""
     for form in forms(name):
-        getattr(pyrmexpmath, form)(*copy.deepcopy(args))  # the input is valid: no error
-        expected = outcome(getattr(pyrmexpmath, form), args)
+        getattr(pyrmathexpmath, form)(*copy.deepcopy(args))  # the input is valid: no error
+        expected = outcome(getattr(pyrmathexpmath, form), args)
         assert outcome(getattr(PYO3, form), args) == expected, form
 
 
@@ -174,16 +174,16 @@ def test_slice_inputs_use_the_buffer_protocol() -> None:
     """array.array and memoryview inputs (python/tests/features/pyo3_parity.feature)."""
     num, den = array("d", [1.0, 0.5]), array("d", [1.0, -0.5])
     for form in forms("pade_eval"):
-        expected = getattr(pyrmexpmath, form)(list(num), list(den), 0.25)
+        expected = getattr(pyrmathexpmath, form)(list(num), list(den), 0.25)
         for kind in (array, memoryview):
             a, b = (num, den) if kind is array else (memoryview(num), memoryview(den))
             assert bits(getattr(PYO3, form)(a, b, 0.25)) == bits(expected)
-            assert bits(getattr(pyrmexpmath, form)(a, b, 0.25)) == bits(expected)
+            assert bits(getattr(pyrmathexpmath, form)(a, b, 0.25)) == bits(expected)
     terms = array("q", [3, 7, 15, 1])
     for view in (terms, memoryview(terms)):
-        assert bits(PYO3.cf_value(view)) == bits(pyrmexpmath.cf_value(view))
+        assert bits(PYO3.cf_value(view)) == bits(pyrmathexpmath.cf_value(view))
     wrong = array("d", [1.5, 2.0])
-    for module in (pyrmexpmath, PYO3):
+    for module in (pyrmathexpmath, PYO3):
         with pytest.raises(TypeError):
             module.cf_value(memoryview(wrong))
         with pytest.raises(TypeError):
@@ -199,7 +199,7 @@ def test_stubs_match_the_pyo3_module() -> None:
         if isinstance(node, ast.FunctionDef)
     }
     for name in public_functions():
-        if isinstance(getattr(pyrmexpmath, name), type):
+        if isinstance(getattr(pyrmathexpmath, name), type):
             continue
         params = list(inspect.signature(getattr(PYO3, name)).parameters)
         assert stubs.get(name) == params, name
