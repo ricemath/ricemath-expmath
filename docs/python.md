@@ -11,7 +11,7 @@ the same bits, status codes and error fields as the Rust core.
 
 ## Install
 
-The PyPI package `pyrmathexpmath` is an abi3 platform wheel (`cp311-abi3-<platform>`, CPython 3.11 or later).
+The PyPI package `pyrmathexpmath` needs Python 3.11 or later. It is an abi3 platform wheel (`cp311-abi3-<platform>`).
 The wheel uses the compiled module: it holds `pyrmathexpmath/_native_pyo3.abi3.so` (`.pyd` on Windows) and the
 `ctypes` layer files. It has no runtime dependency.
 
@@ -27,13 +27,9 @@ import pyrmathexpmath
 `module-name = "pyrmathexpmath._native_pyo3"`, abi3 through the pyo3 feature `abi3-py311`):
 `cd python && maturin build --release --locked`. `.github/workflows/wheels.yml` builds the wheels with
 `PyO3/maturin-action` for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (amd64), replays the
-fixtures through the installed wheel and keeps the wheels as artifacts; it uploads nothing to PyPI and uses
-no secret.
+fixtures through the installed wheel and keeps the wheels as artifacts.
 
-## Status
-
-Version 0.1.0 is not on PyPI yet. Until it is, build the wheel with maturin as above or use the package from
-this repository.
+To build from source, install maturin and run `cd python && maturin build --release --locked`.
 
 ## Call overhead: ctypes vs pyo3
 
