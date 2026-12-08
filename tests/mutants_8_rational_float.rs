@@ -80,9 +80,17 @@ fn best_rational_breaks_exact_ties_toward_the_smaller_denominator() {
             let x = f64::from(i32::try_from(k).expect("small")) / f64::from(1_u32 << j);
             for max_den in 1_u32..=12 {
                 let expected = nearest(k, j, max_den);
-                assert_eq!(best_rational(x, max_den), Ok(expected), "x = {k}/2^{j}, max_den = {max_den}");
+                assert_eq!(
+                    best_rational(x, max_den),
+                    Ok(expected),
+                    "x = {k}/2^{j}, max_den = {max_den}"
+                );
                 let x32 = f32::from(i16::try_from(k).expect("small")) / f32::from(1_u16 << j);
-                assert_eq!(best_rational(x32, max_den), Ok(expected), "f32 x = {k}/2^{j}");
+                assert_eq!(
+                    best_rational(x32, max_den),
+                    Ok(expected),
+                    "f32 x = {k}/2^{j}"
+                );
                 if (k * 2) % (1 << j) != 0 && max_den >= 2 {
                     ties += 1;
                 }
