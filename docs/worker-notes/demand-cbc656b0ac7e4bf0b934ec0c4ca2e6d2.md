@@ -5,3 +5,4 @@ docs/mutants/8-rational-float.md, then run tools/gate.sh.
 - wrote tests/mutants_8_rational_float.rs (farey identity, best_rational ties, round_to_i64 at 1); running
 - focused cargo mutants run started; rational.rs:156 is the unused old_t line (equivalent)
 - doc drafted; waiting for focused run
+- 2026-12-08T04:53:59Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/mutants/8-rational-float.md, docs/worker-notes/demand-cbc656b0ac7e4bf0b934ec0c4ca2e6d2.md, tests/mutants_8_rational_float.rs.
