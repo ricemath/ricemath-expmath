@@ -27,7 +27,9 @@ fn readme_sections_are_in_order() {
         assert!(example < other, "## Other languages must follow ## Example");
     }
     let install_text = &README[README.find("## Install").unwrap_or(0)..];
-    let cargo_add = install_text.find("cargo add ricemath-expmath").expect("cargo add line");
+    let cargo_add = install_text
+        .find("cargo add ricemath-expmath")
+        .expect("cargo add line");
     assert!(cargo_add < install_text.find("## Example").unwrap_or(usize::MAX));
 }
 
