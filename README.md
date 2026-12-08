@@ -142,7 +142,7 @@ See [the validation plan](PLAN.md).
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python (package `pyrmexpmath`, `ctypes` only).
+The repository of this crate also contains a binding over the C library for Python (package `pyrmathexpmath`, `ctypes` only).
 Status: complete, not yet published.
 See [docs/python.md](docs/python.md).
 

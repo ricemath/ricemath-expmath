@@ -185,9 +185,8 @@ fn javascript_step(tree: &LintTree, setup: &str) -> Output {
     let (_, rest) = gate
         .split_once("step \"JavaScript lint v1\"\n")
         .expect("JavaScript step");
-    let (step, _) = rest
-        .split_once("step \"Python lint v1\"")
-        .expect("Python step");
+    // The step ends at the next `step "` header; the Python steps may be inserted after it.
+    let (step, _) = rest.split_once("\nstep \"").expect("next gate step");
     Command::new("bash")
         .args(["-euo", "pipefail", "-c", &format!("{setup}\n{step}")])
         .current_dir(&tree.0)

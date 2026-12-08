@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pyrmexpmath as rm
+import pyrmathexpmath as rm
 
 ROOT = Path(__file__).resolve().parents[2]
 

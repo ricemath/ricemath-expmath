@@ -11,7 +11,7 @@ from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
-import pyrmexpmath as rm
+import pyrmathexpmath as rm
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def cases() -> list[list[str]]:
     """Select two distinct valid Rust inputs per function and precision."""
-    groups, count = {}, len(import_module("pyrmexpmath._functions").FUNCTIONS)
+    groups, count = {}, len(import_module("pyrmathexpmath._functions").FUNCTIONS)
     for line in Path(os.environ["RICEMATH_EXPMATH_RESULTS"]).read_text().splitlines():
         row = line.split("\t")
         if row[0] == "R" and int(row[2]) < count and row[6] == "0":
@@ -64,7 +64,7 @@ def prepare(name: str, raw: str) -> tuple:
 def test_core_bits(row: list[str]) -> None:
     """Given two valid inputs, each precision returns the Rust core's exact bits."""
     _, precision, number, _, raw, expected, *_ = row
-    name = list(import_module("pyrmexpmath._functions").FUNCTIONS)[int(number)]
+    name = list(import_module("pyrmathexpmath._functions").FUNCTIONS)[int(number)]
     args = prepare(name, raw)
     result = getattr(rm, name + ("_f32" if precision == "f32" else ""))(*args)
     values = list(result) if isinstance(result, tuple) else [] if result is None else [result]
@@ -86,13 +86,13 @@ def test_core_bits(row: list[str]) -> None:
 
 def test_public_signatures() -> None:
     """Given every public name, the static stub exposes the same parameter names."""
-    tree = ast.parse((ROOT / "python/pyrmexpmath/__init__.pyi").read_text())
+    tree = ast.parse((ROOT / "python/pyrmathexpmath/__init__.pyi").read_text())
     functions = {
         n.name: tuple(a.arg for a in n.args.args)
         for n in tree.body
         if isinstance(n, ast.FunctionDef)
     }
-    assert set(functions) == set(import_module("pyrmexpmath._functions").PUBLIC)
+    assert set(functions) == set(import_module("pyrmathexpmath._functions").PUBLIC)
     for name in rm.__all__:
         assert name in ast.unparse(tree)
         if name in functions:
@@ -119,7 +119,7 @@ def test_error_detail(name: str, suffix: str) -> None:
         "pslq": ([1.0], 10, 20, [0]),
     }[name]
     # The ctypes layer loads here, so test_replay can import from an installed wheel.
-    native = import_module("pyrmexpmath._native")
+    native = import_module("pyrmathexpmath._native")
     native_name = "rm_expmath_" + name + (suffix if name != "lll_reduce" else "")
     function, calls = getattr(native.LIB, native_name), []
 
@@ -147,7 +147,7 @@ def test_missing_library(tmp_path: Path) -> None:
     """Given a missing override, importing raises the loader's named exception."""
     env = os.environ | {"RICEMATH_EXPMATH_LIB": str(tmp_path / "missing.so")}
     result = subprocess.run(
-        [sys.executable, "-c", "import pyrmexpmath"],
+        [sys.executable, "-c", "import pyrmathexpmath"],
         env=env,
         capture_output=True,
         text=True,

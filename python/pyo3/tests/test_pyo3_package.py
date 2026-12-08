@@ -31,7 +31,7 @@ def test_pyo3_package_is_not_a_workspace_member() -> None:
         timeout=50,
     ).stdout
     meta = json.loads(out)
-    assert all("pyrmexpmath-pyo3" not in member for member in meta["workspace_members"])
+    assert all("pyrmathexpmath-pyo3" not in member for member in meta["workspace_members"])
     root = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
     assert "python/pyo3" in root["workspace"]["exclude"]
     assert (PACKAGE / "Cargo.lock").is_file()
