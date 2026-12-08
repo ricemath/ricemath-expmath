@@ -1,4 +1,4 @@
-"""Parity of pyrmathexpmath._native_pyo3 with the ctypes package: names, signatures, errors, bits."""
+"""Parity of pyrmathexpmath._native_pyo3 and ctypes package: names, signatures, errors, bits."""
 
 import ast
 import copy
