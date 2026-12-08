@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-expmath"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Continued fractions, rational approximations, Pell equations, Pade approximants, PSLQ integer relations and LLL lattice reduction for f32/f64 Rust, with no_std and no allocation."

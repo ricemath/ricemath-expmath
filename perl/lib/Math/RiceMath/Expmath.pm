@@ -6,7 +6,7 @@ use warnings;
 
 use Exporter qw(import);
 
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 use Math::RiceMath::Expmath::Error;
 use Math::RiceMath::Expmath::Contfrac qw(cf_terms convergents cf_value);
 use Math::RiceMath::Expmath::Lll @Math::RiceMath::Expmath::Lll::EXPORT_OK;

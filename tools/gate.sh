@@ -197,6 +197,17 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
 PY_RELEASE
 
+step "Python package version equals the crate version"
+python3 -I - <<'PY_VERSION'
+import tomllib
+from pathlib import Path
+
+crate = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
+python = tomllib.loads(Path("python/pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+if python != crate:
+    raise SystemExit(f"python/pyproject.toml version {python} differs from Cargo.toml version {crate}")
+PY_VERSION
+
 step "crates.io package: file list and size"
 python3 -I - <<'PY_PACKAGE'
 import os
@@ -473,7 +484,7 @@ find target/wheels -maxdepth 1 -name 'pyrmathexpmath-*.whl' -delete
 mkdir -p python/pyrmathexpmath/_lib
 cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so python/pyrmathexpmath/_lib/
 (cd python && PYTHONDONTWRITEBYTECODE=1 maturin build --quiet --release --offline --locked $J -o ../target/wheels)
-wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.0-cp311-abi3-*.whl')"
+wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.1-cp311-abi3-*.whl')"
 test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmathexpmath abi3 wheel: $wheels"; exit 1; }
 python3 -m zipfile -l "$wheels" | grep -q 'pyrmathexpmath/_native_pyo3\.abi3\.so' || { echo "no pyo3 module in $wheels"; exit 1; }
 python3 -m zipfile -l "$wheels" | grep -q 'pyrmathexpmath/_native\.py' || { echo "no ctypes layer in $wheels"; exit 1; }
