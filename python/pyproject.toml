@@ -31,6 +31,10 @@ Homepage = "https://github.com/ricemath/ricemath-expmath"
 Documentation = "https://github.com/ricemath/ricemath-expmath/blob/main/docs/python.md"
 Repository = "https://github.com/ricemath/ricemath-expmath"
 Issues = "https://github.com/ricemath/ricemath-expmath/issues"
+Install = "https://github.com/ricemath/ricemath-expmath/blob/main/docs/python-install.md"
+Wheels = "https://github.com/ricemath/ricemath-expmath/blob/main/docs/python-wheels.md"
+"Python notes" = "https://github.com/ricemath/ricemath-expmath/blob/main/docs/python-notes.md"
+Changelog = "https://github.com/ricemath/ricemath-expmath/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 bindings = "pyo3"

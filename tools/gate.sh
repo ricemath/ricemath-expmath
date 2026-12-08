@@ -459,9 +459,12 @@ cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so py
 (cd python && PYTHONDONTWRITEBYTECODE=1 maturin build --quiet --release --offline --locked $J -o ../target/wheels)
 wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.0-cp311-abi3-*.whl')"
 test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmathexpmath abi3 wheel: $wheels"; exit 1; }
-python3 -m zipfile -l "$wheels" | grep -q 'pyrmathexpmath/_native_pyo3\.abi3\.so' || { echo "no pyo3 module in $wheels"; exit 1; }
-python3 -m zipfile -l "$wheels" | grep -q 'pyrmathexpmath/_native\.py' || { echo "no ctypes layer in $wheels"; exit 1; }
-python3 -m zipfile -l "$wheels" | grep -q 'pyrmathexpmath/_lib/ricemath_expmath\.h' || { echo "no ctypes header in $wheels"; exit 1; }
+# List the wheel once: piping the listing into `grep -q` closes the pipe early, and the
+# BrokenPipeError of python3 -m zipfile then fails the step under pipefail.
+wheel_list="$(python3 -m zipfile -l "$wheels")"
+grep -q 'pyrmathexpmath/_native_pyo3\.abi3\.so' <<<"$wheel_list" || { echo "no pyo3 module in $wheels"; exit 1; }
+grep -q 'pyrmathexpmath/_native\.py' <<<"$wheel_list" || { echo "no ctypes layer in $wheels"; exit 1; }
+grep -q 'pyrmathexpmath/_lib/ricemath_expmath\.h' <<<"$wheel_list" || { echo "no ctypes header in $wheels"; exit 1; }
 # A fresh virtual environment each run; pytest comes from the system site packages.
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$wheels"
