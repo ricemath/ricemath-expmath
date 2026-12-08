@@ -43,7 +43,7 @@ def test_document_has_a_title_and_good_links(name: str) -> None:
 def test_project_urls_and_readme_links() -> None:
     """Given pyproject.toml and the readme, then both link the three documents."""
     urls = tomllib.loads(text_of("python/pyproject.toml"))["project"]["urls"]
-    wanted = dict(zip(("Install", "Wheels", "Python notes"), DOCS, strict=True))
+    wanted: dict[str, str] = dict(zip(("Install", "Wheels", "Python notes"), DOCS, strict=True))
     wanted["Changelog"] = "CHANGELOG.md"
     for key, name in wanted.items():
         assert urls[key] == BASE + name
