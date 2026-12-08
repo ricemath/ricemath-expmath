@@ -1,30 +1,30 @@
 # Python package
 
-The package `python/pyrmexpmath/` has two layers with the same public names, parameters, defaults, error
+The package `python/pyrmathexpmath/` has two layers with the same public names, parameters, defaults, error
 classes, error fields and messages:
 
-- the compiled pyo3 module `pyrmexpmath._native_pyo3` (`python/pyo3/`), which calls the Rust core directly;
+- the compiled pyo3 module `pyrmathexpmath._native_pyo3` (`python/pyo3/`), which calls the Rust core directly;
 - the `ctypes` layer, which calls the C library of `capi/` and uses the Python standard library only.
 
-`import pyrmexpmath` uses `pyrmexpmath._native_pyo3` when it is present, else the `ctypes` layer. Both give
+`import pyrmathexpmath` uses `pyrmathexpmath._native_pyo3` when it is present, else the `ctypes` layer. Both give
 the same bits, status codes and error fields as the Rust core.
 
 ## Install
 
-The PyPI package `pyrmexpmath` is an abi3 platform wheel (`cp311-abi3-<platform>`, CPython 3.11 or later).
-The wheel uses the compiled module: it holds `pyrmexpmath/_native_pyo3.abi3.so` (`.pyd` on Windows) and the
+The PyPI package `pyrmathexpmath` is an abi3 platform wheel (`cp311-abi3-<platform>`, CPython 3.11 or later).
+The wheel uses the compiled module: it holds `pyrmathexpmath/_native_pyo3.abi3.so` (`.pyd` on Windows) and the
 `ctypes` layer files. It has no runtime dependency.
 
 ```sh
-pip install pyrmexpmath
+pip install pyrmathexpmath
 ```
 
 ```python
-import pyrmexpmath
+import pyrmathexpmath
 ```
 
 `python/pyproject.toml` builds the wheel with maturin (`bindings = "pyo3"`,
-`module-name = "pyrmexpmath._native_pyo3"`, abi3 through the pyo3 feature `abi3-py311`):
+`module-name = "pyrmathexpmath._native_pyo3"`, abi3 through the pyo3 feature `abi3-py311`):
 `cd python && maturin build --release --locked`. `.github/workflows/wheels.yml` builds the wheels with
 `PyO3/maturin-action` for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (amd64), replays the
 fixtures through the installed wheel and keeps the wheels as artifacts; it uploads nothing to PyPI and uses
@@ -144,7 +144,7 @@ error: 257 1 invalid_input 0 n: must not be a perfect square
 
 ## pyo3 module functions
 
-`pyrmexpmath._native_pyo3` has every public function of the ctypes package (f64 and `_f32` forms), with
+`pyrmathexpmath._native_pyo3` has every public function of the ctypes package (f64 and `_f32` forms), with
 the same names, parameter names and results (`python/pyo3/src/functions.rs`, grouped by source module).
 Slice inputs use the buffer protocol (`array.array`, `memoryview`) or any sequence. Output slices are
 written back in place, as the ctypes layer does. Pure math runs with the GIL released (`Python::detach`).

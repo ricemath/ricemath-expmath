@@ -1,4 +1,4 @@
-//! The public functions of the ctypes package `pyrmexpmath`, grouped by the source module of the
+//! The public functions of the ctypes package `pyrmathexpmath`, grouped by the source module of the
 //! crate. Each function has the name, the parameter names and the results of its ctypes form.
 //! Slices come in through the buffer protocol (or any sequence) and output slices are written
 //! back in place, also when the call fails, as the ctypes layer does. Pure math runs with the

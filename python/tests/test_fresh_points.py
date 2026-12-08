@@ -5,7 +5,7 @@ from collections.abc import Callable
 from itertools import chain
 from pathlib import Path
 
-import pyrmexpmath as rm
+import pyrmathexpmath as rm
 
 FRESH = Path(__file__).resolve().parents[2] / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 FLOATS = frozenset(

@@ -3,10 +3,10 @@ requires = ["maturin>=1.5,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrmexpmath-pyo3"
+name = "pyrmathexpmath-pyo3"
 version = "0.1.0"
 requires-python = ">=3.11"
 
 [tool.maturin]
-module-name = "pyrmexpmath._native_pyo3"
+module-name = "pyrmathexpmath._native_pyo3"
 features = ["pyo3/extension-module"]

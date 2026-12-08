@@ -1,4 +1,4 @@
-# Builds the pyrmexpmath abi3 wheels (cp311-abi3-<platform>: the pyo3 module pyrmexpmath._native_pyo3
+# Builds the pyrmathexpmath abi3 wheels (cp311-abi3-<platform>: the pyo3 module pyrmathexpmath._native_pyo3
 # and the ctypes layer) with maturin and keeps them as workflow artifacts. It publishes nothing and
 # uses no secret.
 name: wheels
@@ -42,7 +42,7 @@ jobs:
           rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1
           cargo run --release --locked -p ricemath-expmath-wasm --example fixture_results > fixture_results.tsv
           python -m pip install pytest
-          python -m pip install --no-deps --no-index --find-links wheelhouse pyrmexpmath
+          python -m pip install --no-deps --no-index --find-links wheelhouse pyrmathexpmath
           mkdir -p wheel-run && cd wheel-run
           RICEMATH_EXPMATH_RESULTS="$GITHUB_WORKSPACE/fixture_results.tsv" \
             python -m pytest -q -p no:cacheprovider --rootdir . \

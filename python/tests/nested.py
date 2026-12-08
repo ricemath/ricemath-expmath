@@ -1,4 +1,4 @@
-"""Shared test helper with no import side effects: it loads no layer of pyrmexpmath."""
+"""Shared test helper with no import side effects: it loads no layer of pyrmathexpmath."""
 
 
 def flatten(value: object) -> list:

@@ -1,13 +1,13 @@
-"""The pyo3 exception classes equal those of the ctypes layer (python/pyrmexpmath/_errors.py)."""
+"""The pyo3 exception classes equal those of the ctypes layer (python/pyrmathexpmath/_errors.py)."""
 
 import importlib
 
 import pytest
-from pyrmexpmath import _errors
-from pyrmexpmath._native import Detail
+from pyrmathexpmath import _errors
+from pyrmathexpmath._native import Detail
 
 # The module is built by the gate step, so static checkers cannot see it.
-native = importlib.import_module("pyrmexpmath._native_pyo3")
+native = importlib.import_module("pyrmathexpmath._native_pyo3")
 
 # The private helper is the subject of these tests (owner rule: checked before the functions).
 RAISE = vars(native)["_raise_for_status"]
@@ -20,7 +20,7 @@ def test_pyo3_exception_classes_match_the_ctypes_layer() -> None:
     for status, (mine, theirs) in enumerate(zip(native.ERRORS, _errors.ERRORS, strict=True)):
         assert mine.__name__ == theirs.__name__, status
         assert getattr(native, mine.__name__) is mine
-        assert mine.__module__ == "pyrmexpmath._native_pyo3"
+        assert mine.__module__ == "pyrmathexpmath._native_pyo3"
         bases = [base.__name__ for base in mine.__bases__]
         assert bases == [base.__name__ for base in theirs.__bases__], mine.__name__
         assert issubclass(mine, native.ExpmathError)

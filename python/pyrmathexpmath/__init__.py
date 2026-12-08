@@ -1,6 +1,6 @@
 """Python bindings for ricemath-expmath, Python 3.11+.
 
-The compiled pyo3 module ``pyrmexpmath._native_pyo3`` is used when it is present (an installed
+The compiled pyo3 module ``pyrmathexpmath._native_pyo3`` is used when it is present (an installed
 wheel); else the standard-library ctypes layer over the C library is used.
 """
 
@@ -9,7 +9,7 @@ from importlib import import_module
 from ._notfound import LibraryNotFoundError
 
 try:
-    _layer = import_module("pyrmexpmath._native_pyo3")
+    _layer = import_module("pyrmathexpmath._native_pyo3")
 except ImportError:
     _layer = None
 
