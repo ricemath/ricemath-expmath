@@ -1,25 +1,69 @@
 # Python package
 
-The package `python/ricemath_expmath/` calls the C library of `capi/` with `ctypes`. It uses the Python
-standard library only and gives the same bits, status codes and error fields as the Rust core.
+The package `python/pyrmexpmath/` has two layers with the same public names, parameters, defaults, error
+classes, error fields and messages:
+
+- the compiled pyo3 module `pyrmexpmath._native_pyo3` (`python/pyo3/`), which calls the Rust core directly;
+- the `ctypes` layer, which calls the C library of `capi/` and uses the Python standard library only.
+
+`import pyrmexpmath` uses `pyrmexpmath._native_pyo3` when it is present, else the `ctypes` layer. Both give
+the same bits, status codes and error fields as the Rust core.
+
+## Install
+
+The PyPI package `pyrmexpmath` is an abi3 platform wheel (`cp311-abi3-<platform>`, CPython 3.11 or later).
+The wheel uses the compiled module: it holds `pyrmexpmath/_native_pyo3.abi3.so` (`.pyd` on Windows) and the
+`ctypes` layer files. It has no runtime dependency.
+
+```sh
+pip install pyrmexpmath
+```
+
+```python
+import pyrmexpmath
+```
+
+`python/pyproject.toml` builds the wheel with maturin (`bindings = "pyo3"`,
+`module-name = "pyrmexpmath._native_pyo3"`, abi3 through the pyo3 feature `abi3-py311`):
+`cd python && maturin build --release --locked`. `.github/workflows/wheels.yml` builds the wheels with
+`PyO3/maturin-action` for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (amd64), replays the
+fixtures through the installed wheel and keeps the wheels as artifacts; it uploads nothing to PyPI and uses
+no secret.
 
 ## Status
 
-The package is not published. There is no wheel and no upload to PyPI. Use it from this repository.
+Version 0.1.0 is not on PyPI yet. Until it is, build the wheel with maturin as above or use the package from
+this repository.
+
+## Call overhead: ctypes vs pyo3
+
+Measured on Linux x86_64, CPython 3.14, release builds, best of 3 runs of 200000 calls:
+
+| Call | `ctypes` | pyo3 |
+| --- | --- | --- |
+| `cf_value([3, 7, 15, 1])` | 26.4 µs | 1.7 µs |
+| `pell(7)` | 22.6 µs | 0.63 µs |
+| `best_rational(math.pi, 1000)` | 22.7 µs | 0.45 µs |
+
+The `ctypes` layer converts each argument and builds the C error detail in Python, so each call costs about
+20 µs more than through the pyo3 module. For many small calls, use the wheel (the pyo3 module).
 
 ## Why ctypes
 
 The C library has a stable plain ABI (`docs/c-api.md`) and its header is generated. `ctypes` loads that
 library with no compiler, no build step for Python and no dependency. The package reads the generated header
-to find the prototypes, so a new C function appears in the package after the header is regenerated.
+to find the prototypes, so a new C function appears in the package after the header is regenerated. The
+`ctypes` layer is the fallback when the pyo3 module is not present, for example from a repository checkout.
 
 ## Setup
 
 1. Build the C library: `cargo build --release -p ricemath-expmath-capi`. This makes
    `target/release/libricemath_expmath_capi.so` (`.dylib` on macOS, `.dll` on Windows).
 2. Run Python with `PYTHONPATH=python` from the repository root.
-3. To load another build of the library, set `RICEMATH_EXPMATH_LIB` to its full path. When the library
-   cannot be loaded, the import raises `LibraryNotFoundError` with both paths.
+3. To load another build of the library, set `RICEMATH_EXPMATH_LIB` to its full path. With no override,
+   the `ctypes` layer loads `_lib/<library>` next to `_native.py`, then the repository
+   `target/release/` build. When the library cannot be loaded, the import raises `LibraryNotFoundError`
+   with all three paths.
 
 ## API
 
@@ -97,3 +141,12 @@ poly: -2 0 1
 pi f32: 3.14159274
 error: 257 1 invalid_input 0 n: must not be a perfect square
 ```
+
+## pyo3 module functions
+
+`pyrmexpmath._native_pyo3` has every public function of the ctypes package (f64 and `_f32` forms), with
+the same names, parameter names and results (`python/pyo3/src/functions.rs`, grouped by source module).
+Slice inputs use the buffer protocol (`array.array`, `memoryview`) or any sequence. Output slices are
+written back in place, as the ctypes layer does. Pure math runs with the GIL released (`Python::detach`).
+`python/pyo3/tests/test_pyo3_parity.py` checks names, signatures, error classes and result bits against
+the ctypes layer.

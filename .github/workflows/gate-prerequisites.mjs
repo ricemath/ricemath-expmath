@@ -205,3 +205,84 @@ test("Given malformed JSON, when the release step runs, then it fails", () => {
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stderr, /release files:/);
 });
+
+function checkPackage(list, exitCode = 0) {
+  const start = gate.indexOf('step "crates.io package: file list and size"');
+  assert.ok(start >= 0, "crates.io package step must exist");
+  const end = gate.indexOf("\nstep ", start + 1);
+  const home = mkdtempSync(join(tmpdir(), "gate-package-"));
+  try {
+    writeFileSync(join(home, "list.txt"), list.join("\n") + "\n");
+    writeFileSync(join(home, "cargo"), `#!/bin/sh\ncat '${join(home, "list.txt")}'\nexit ${exitCode}\n`, { mode: 0o755 });
+    return spawnSync("/bin/bash", ["-euc", "step() { :; }\n" + gate.slice(start, end)], {
+      cwd: root, encoding: "utf8", timeout: 30000,
+      env: { PATH: `${home}:${process.env.PATH}` },
+      input: "",
+    });
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
+function packageList() {
+  const manifest = readFileSync(join(root, "Cargo.toml"), "utf8");
+  const block = manifest.match(/^include = \[([\s\S]*?)^\]/m);
+  assert.ok(block, "Cargo.toml must have an include list");
+  const patterns = [...block[1].matchAll(/"\/([^"]+)"/g)].map((match) => match[1]);
+  const files = spawnSync("git", ["-C", root, "ls-files"], { encoding: "utf8" }).stdout.split("\n");
+  return files.filter((file) => patterns.some((pattern) =>
+    pattern.endsWith("/**") ? file.startsWith(pattern.slice(0, -2)) : file === pattern));
+}
+
+test("Given the package list of this repository, when the crates.io step runs, then it passes", () => {
+  const list = packageList();
+  assert.ok(list.includes("src/lib.rs") && list.includes("LICENSE-MIT"), list.join(" "));
+  const result = checkPackage([...list, "Cargo.toml.orig", ".cargo_vcs_info.json"]);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /^crates\.io package: \d+ files, archive \d+ bytes$/m);
+});
+test("Given a path outside the allowed list, when the crates.io step runs, then it fails and names it", () => {
+  const result = checkPackage([...packageList(), "docs/release-checklist-0.1.md"]);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /not allowed in the package: docs\/release-checklist-0\.1\.md/);
+});
+test("Given a list without LICENSE-MIT, when the crates.io step runs, then it fails", () => {
+  const result = checkPackage(packageList().filter((file) => file !== "LICENSE-MIT"));
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /required file not in the package: LICENSE-MIT/);
+});
+test("Given a failing cargo, when the crates.io step runs, then it fails", () => {
+  const result = checkPackage(packageList(), 1);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /cargo package --list failed/);
+});
+
+test("Given the release workflow, when inspected, then it publishes only from a tag with trusted publishing", () => {
+  const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+  assert.match(workflow, /^name: release$/m);
+  assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\n(?! )/m);
+  assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches/);
+  assert.match(workflow, /^permissions:\n  contents: read\n/m);
+  assert.doesNotMatch(workflow, /secrets\./);
+  for (const line of workflow.split("\n").filter((line) => line.includes("uses:"))) {
+    assert.match(line, /uses: [\w/-]+@[a-f0-9]{40} # v\S+$/);
+  }
+  const [check, publish] = workflow.split(/^  publish-crate:$/m);
+  assert.ok(publish, "job publish-crate must exist");
+  assert.match(check, /^  check:$/m);
+  assert.doesNotMatch(check, /id-token/);
+  assert.equal(publish.match(/id-token: write/g)?.length, 1);
+  assert.match(publish, /^    needs: check$/m);
+  assert.match(publish, /^    environment: crates-io$/m);
+  for (const text of ["bash .github/workflows/gate-setup.sh", "nice -n 10 tools/gate.sh",
+    'test "${GITHUB_REF_NAME}" = "v${v}"', "cargo publish --dry-run --locked"]) {
+    assert.ok(check.includes(text), text);
+  }
+  assert.ok(publish.includes("rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6"));
+  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
+  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
+  const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  for (const line of ci.split("\n").filter((line) => line.includes("uses:"))) {
+    assert.ok(check.includes(line.trim()), line);
+  }
+});

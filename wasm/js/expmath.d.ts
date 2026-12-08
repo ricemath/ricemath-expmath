@@ -62,4 +62,5 @@ export type Expmath = Readonly<{
   version: string; exports: WebAssembly.Exports; functionNames: readonly string[];
   f64: Functions; f32: Functions;
 }>;
-export function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Expmath>;
+/** Load the given bytes or module; with no argument, load expmath.wasm packaged next to expmath.js. */
+export function load(source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Expmath>;

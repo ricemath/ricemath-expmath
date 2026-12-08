@@ -3,7 +3,7 @@
 import math
 import sys
 
-import ricemath_expmath as rm
+import pyrmexpmath as rm
 
 # The package wraps no constant function: these values are the double rounding
 # of pi, its low part, and the float rounding (nine digits are printed).

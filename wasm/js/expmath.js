@@ -59,11 +59,32 @@ function bad(reason, input = '') {
   throw new ExpmathError(STATUS.BAD_CALL, 'bad_call', input, reason);
 }
 
-/** Load bytes or a compiled module without imports, fetching, or filesystem access.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+/** File name of the module packaged next to this file. */
+const PACKAGED = 'expmath.wasm';
+
+/** Read the packaged module: node:fs for a file: URL (Node), fetch otherwise (browser).
+ * @returns {Promise<ArrayBuffer | ArrayBufferView>}
+ */
+async function packagedBytes() {
+  const url = new URL(PACKAGED, import.meta.url);
+  if (url.protocol === 'file:') {
+    // Names in variables keep the Node modules out of browser bundles and out of the type check.
+    const fsName = 'node:fs/promises';
+    const urlName = 'node:url';
+    const [{ readFile }, { fileURLToPath }] = await Promise.all([import(fsName), import(urlName)]);
+    return /** @type {ArrayBufferView} */ (await readFile(fileURLToPath(url)));
+  }
+  const response = await fetch(url);
+  if (!response.ok) bad(`cannot fetch ${PACKAGED}: HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
+
+/** Load bytes or a compiled module without imports; with no argument, load the packaged module.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
  * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: readonly string[], f64: Functions, f32: Functions}>}
  */
 export async function load(source) {
+  if (source === undefined) source = await packagedBytes();
   const module = source instanceof WebAssembly.Module ? source :
     await WebAssembly.compile(/** @type {BufferSource} */ (ArrayBuffer.isView(source) ?
       new Uint8Array(source.buffer, source.byteOffset, source.byteLength) : source));

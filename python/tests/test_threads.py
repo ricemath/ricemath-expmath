@@ -3,8 +3,8 @@
 import struct
 from concurrent.futures import ThreadPoolExecutor
 
-import ricemath_expmath as rm
-from test_part2 import flatten
+import pyrmexpmath as rm
+from nested import flatten
 from test_replay import FUNCTIONS, Row, read_rows
 
 # The C library has no state. Each call makes its own detail struct and its own

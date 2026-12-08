@@ -130,8 +130,9 @@ The packages are not published; see [docs/wasm.md](docs/wasm.md) for build instr
 
 ## Python
 
-The package `python/ricemath_expmath/` calls the C library with `ctypes` and the Python standard library only.
-It gives the same bits and error fields as the Rust core. It is not published: there is no wheel and no PyPI upload.
+The package `python/pyrmexpmath/` calls the C library with `ctypes` and the Python standard library only.
+It gives the same bits and error fields as the Rust core.
+The PyPI package is `pyrmexpmath`: platform wheels with the C library inside (`pip install pyrmexpmath`).
 See [docs/python.md](docs/python.md) for setup, the API table and a checked example.
 
 - MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).

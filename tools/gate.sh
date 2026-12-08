@@ -43,6 +43,8 @@ for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 done
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
 python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
+python3 -c 'import setuptools' >/dev/null 2>&1 || fail "required Python module setuptools is missing"
+python3 -c 'import wheel' >/dev/null 2>&1 || fail "required Python module wheel is missing"
 for package in @types/node typescript-eslint; do
   [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is not installed"
 done
@@ -114,6 +116,63 @@ require(isinstance(creators, list) and bool(creators), ".zenodo.json creators mu
 for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
 PY_RELEASE
+
+step "crates.io package: file list and size"
+python3 -I - <<'PY_PACKAGE'
+import os
+import subprocess
+import tarfile
+import tempfile
+
+LIMIT = 5000000
+FIXED = (
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+    "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
+)
+FOLDERS = ("src/", "tests/", "examples/")
+# Files that tests under tests/ read (see the include key of Cargo.toml).
+EXTRA = (
+    "PLAN.md", "docs/guide/", "tools/gate.sh", "tools/lint/", ".cargo/config.toml",
+)
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+
+
+def allowed(path):
+    if path in FIXED or path.startswith(FOLDERS):
+        return True
+    return any(path == extra or (extra.endswith("/") and path.startswith(extra)) for extra in EXTRA)
+
+
+try:
+    listing = subprocess.run(
+        ["cargo", "package", "--list", "--allow-dirty", "--offline"],
+        capture_output=True, text=True, check=False,
+    )
+except OSError as error:
+    raise SystemExit("crates.io package: cargo package --list failed: " + str(error)) from error
+if listing.returncode != 0:
+    raise SystemExit("crates.io package: cargo package --list failed:\n" + listing.stderr)
+paths = [line.strip() for line in listing.stdout.splitlines() if line.strip()]
+for path in paths:
+    if not allowed(path):
+        raise SystemExit("crates.io package: path not allowed in the package: " + path)
+for path in REQUIRED:
+    if path not in paths:
+        raise SystemExit("crates.io package: required file not in the package: " + path)
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if os.path.isfile(path):
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    raise SystemExit(f"crates.io package: archive is {size} bytes, more than {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PY_PACKAGE
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
@@ -308,6 +367,41 @@ step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" RICEMATH_EXPMATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+
+step "Python: pyo3 package python/pyo3 (fmt, clippy, unit tests, build, pytest)"
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+cargo test --offline --locked $J --quiet --manifest-path python/pyo3/Cargo.toml
+cargo build --offline --locked $J --quiet --release --manifest-path python/pyo3/Cargo.toml
+# python/pyo3/tests/conftest.py adds this folder to pyrmexpmath.__path__ for _native_pyo3.
+mkdir -p target/pyo3
+cp python/pyo3/target/release/lib_native_pyo3.so target/pyo3/_native_pyo3.abi3.so
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_PYO3_DIR="$PWD/target/pyo3" RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+
+step "Python: wheel build (maturin, pyo3 abi3), fresh install and replay through pyo3"
+cmp LICENSE-MIT python/LICENSE-MIT
+cmp LICENSE-APACHE python/LICENSE-APACHE
+command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing"
+mkdir -p target/wheels target/wheel-run
+find target/wheels -maxdepth 1 -name 'pyrmexpmath-*.whl' -delete
+# The ctypes layer needs its C library and header in the wheel (gitignored _lib/, listed in pyproject include).
+mkdir -p python/pyrmexpmath/_lib
+cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so python/pyrmexpmath/_lib/
+(cd python && PYTHONDONTWRITEBYTECODE=1 maturin build --quiet --release --offline --locked $J -o ../target/wheels)
+wheels="$(find target/wheels -maxdepth 1 -name 'pyrmexpmath-0.1.0-cp311-abi3-*.whl')"
+test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmexpmath abi3 wheel: $wheels"; exit 1; }
+python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_native_pyo3\.abi3\.so' || { echo "no pyo3 module in $wheels"; exit 1; }
+python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_native\.py' || { echo "no ctypes layer in $wheels"; exit 1; }
+python3 -m zipfile -l "$wheels" | grep -q 'pyrmexpmath/_lib/ricemath_expmath\.h' || { echo "no ctypes header in $wheels"; exit 1; }
+# A fresh virtual environment each run; pytest comes from the system site packages.
+python3 -m venv --clear --system-site-packages target/wheel-venv
+target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$wheels"
+(cd target/wheel-run && env -u RICEMATH_EXPMATH_LIB -u PYTHONPATH -u RICEMATH_EXPMATH_PYO3_DIR PYTHONDONTWRITEBYTECODE=1 \
+  RICEMATH_EXPMATH_RESULTS="$PWD/../python/fixture_results.tsv" \
+  "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir . \
+  "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py")
+(cd target/wheel-run && env -u PYTHONPATH "$OLDPWD/target/wheel-venv/bin/python" -c \
+  'import pathlib, sys, pyrmexpmath; n = sys.modules["pyrmexpmath._native_pyo3"]; assert "site-packages" in str(pathlib.Path(n.__file__)), n.__file__')
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

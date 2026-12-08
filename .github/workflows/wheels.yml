@@ -1,0 +1,54 @@
+# Builds the pyrmexpmath abi3 wheels (cp311-abi3-<platform>: the pyo3 module pyrmexpmath._native_pyo3
+# and the ctypes layer) with maturin and keeps them as workflow artifacts. It publishes nothing and
+# uses no secret.
+name: wheels
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wheels:
+    name: wheels ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, target: x86_64, manylinux: auto }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, target: aarch64, manylinux: auto }
+          - { name: macos-x86_64, os: macos-13, target: x86_64, manylinux: "off" }
+          - { name: macos-arm64, os: macos-14, target: aarch64, manylinux: "off" }
+          - { name: windows-amd64, os: windows-2022, target: x64, manylinux: "off" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          rust-toolchain: 1.100.1
+          args: --release --locked --out ../wheelhouse
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+      # The replay runs against the installed wheel, outside python/, through the pyo3 module.
+      - name: replay through the installed wheel
+        shell: bash
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1
+          cargo run --release --locked -p ricemath-expmath-wasm --example fixture_results > fixture_results.tsv
+          python -m pip install pytest
+          python -m pip install --no-deps --no-index --find-links wheelhouse pyrmexpmath
+          mkdir -p wheel-run && cd wheel-run
+          RICEMATH_EXPMATH_RESULTS="$GITHUB_WORKSPACE/fixture_results.tsv" \
+            python -m pytest -q -p no:cacheprovider --rootdir . \
+            "$GITHUB_WORKSPACE/python/tests/test_replay.py" "$GITHUB_WORKSPACE/python/tests/test_pyo3_wheel.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
