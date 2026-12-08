@@ -1,38 +1,35 @@
 # ricemath-expmath
 
-Compute continued fractions, rational approximations, Pell equation solutions, Padé approximants, PSLQ integer relations and LLL lattice reductions in Rust for engineering and scientific calculations.
+This crate calculates continued fractions, rational approximations, Pell equation solutions and Padé approximants.
+It also finds PSLQ integer relations and reduces lattice bases with LLL.
+It is for Rust users who do engineering and scientific calculations.
+PSLQ uses the Ferguson–Bailey–Arno algorithm, and LLL uses the Lenstra–Lenstra–Lovász algorithm.
 
-A pure Go port of every function is in `go/` (package `expmath`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+- `no_std`: set `default-features = false` to remove the `std` feature.
+- No allocation: you supply the output and work slices.
+- No unsafe code in the Rust crate.
+- Float functions accept `f32` and `f64`.
+- Transcendental operations use `libm`.
 
-A pure Perl port is in `perl/` (not on CPAN); see [docs/perl.md](docs/perl.md).
+## Install
 
-## What you can compute
-
-- [Expand continued fractions and compute convergents](docs/guide/continued-fractions-and-convergents.md) of the exact binary float value.
-- [Find rational approximations](docs/guide/best-rational-approximations.md) with a denominator bound or an absolute tolerance.
-- [Compute square-root periods and solve the Pell equation](docs/guide/square-root-periods-and-pell-equation.md) with exact integer arithmetic.
-- [Build and evaluate Padé approximants](docs/guide/pade-approximants-from-series.md) from Taylor coefficients.
-- [Find integer relations with PSLQ](docs/guide/pslq-integer-relations.md), the Ferguson–Bailey–Arno algorithm.
-- [Reduce small lattice bases with LLL](docs/guide/lll-lattice-basis-reduction.md), the Lenstra–Lenstra–Lovász algorithm.
-- [Retrieve mathematical constants and double-double pairs](docs/guide/mathematical-constants-double-double.md).
-- [Recognize polynomial and linear relations](docs/guide/recognize-constants-with-pslq.md) using caller-supplied values.
-
-Use the [guide index and question map](docs/guide/index.md) to choose a function.
-The [function specifications](spec/) record the implemented methods and limits.
-
-## Install and compute continued-fraction convergents
-
-Release 0.1.0 is ready for the owner but has not been published to crates.io.
-For now, add a local checkout to your Cargo dependencies, replacing the path below:
-
-```toml
-[dependencies]
-ricemath-expmath = { version = "0.1.0", path = "path/to/ricemath-expmath-rust" }
+```sh
+cargo add ricemath-expmath
 ```
 
-This example computes the first convergents of the stored `f64` value of π.
-The final pair is the rational approximation 355/113. Run the block inside a function
-returning `Result<(), ricemath_expmath::Error>`:
+Or add this line to the `[dependencies]` table of your Cargo.toml:
+
+```toml
+ricemath-expmath = "0.1"
+```
+
+For `no_std`, use `ricemath-expmath = { version = "0.1", default-features = false }`.
+
+## Example
+
+This example calculates the first convergents of the stored `f64` value of π.
+The last pair is the rational approximation 355/113.
+Put the block in a function that returns `Result<(), ricemath_expmath::Error>`:
 
 ```rust
 use ricemath_expmath::{Error, cf_terms, convergents};
@@ -47,11 +44,26 @@ assert_eq!(q, [1, 7, 106, 113]);
 Ok::<(), Error>(())
 ```
 
-## Find a function
+## What you can calculate
 
-Every free function re-exported by [the crate root](src/lib.rs) is listed below.
-All mathematical inputs and outputs are dimensionless; lengths, iteration counts and
-swap counts are counts. Output slices are supplied by the caller.
+- [Expand continued fractions and compute convergents](docs/guide/continued-fractions-and-convergents.md) of the exact binary float value.
+- [Find rational approximations](docs/guide/best-rational-approximations.md) with a denominator bound or an absolute tolerance.
+- [Compute square-root periods and solve the Pell equation](docs/guide/square-root-periods-and-pell-equation.md) with exact integer arithmetic.
+- [Build and evaluate Padé approximants](docs/guide/pade-approximants-from-series.md) from Taylor coefficients.
+- [Find integer relations with PSLQ](docs/guide/pslq-integer-relations.md), the Ferguson–Bailey–Arno algorithm.
+- [Reduce small lattice bases with LLL](docs/guide/lll-lattice-basis-reduction.md), the Lenstra–Lenstra–Lovász algorithm.
+- [Retrieve mathematical constants and double-double pairs](docs/guide/mathematical-constants-double-double.md).
+- [Recognize polynomial and linear relations](docs/guide/recognize-constants-with-pslq.md) with values that you supply.
+
+The [guide index and question map](docs/guide/index.md) helps you choose a function.
+The [function specifications](spec/) record the methods and the limits.
+
+## Functions
+
+The table shows each free function of [the crate root](src/lib.rs).
+All mathematical inputs and outputs are dimensionless.
+Lengths, iteration counts and swap counts are counts.
+You supply the output slices.
 
 | Function | Returns or writes (dimensionless unless a count) | Main inputs (dimensionless unless a count) | Note |
 |---|---|---|---|
@@ -71,12 +83,13 @@ swap counts are counts. Output slices are supplied by the caller.
 | `find_poly` | `()`; writes `i64` polynomial coefficients | Float `x`, coefficient and iteration bounds, output slice | PSLQ on powers of `x`; increasing powers, last nonzero coefficient positive. |
 | `identify_linear` | `()`; writes `i64` linear-relation coefficients | Float `x`, basis constants, coefficient and iteration bounds, output slice | `c₀ x + Σ cᵢ basisᵢ = 0`, with `c₀ > 0`; candidate only. |
 
-## Handle errors and choose a float type
+## Errors and number types
 
-Fallible functions return `Result<_, Error>`. The root `Error` enum is non-exhaustive
-and implements `Display` and `core::error::Error`.
-`InvalidInput { name, reason }` identifies the first invalid argument in the module's
-check order. `NoValue { reason }` means valid inputs did not yield a representable result.
+Fallible functions return `Result<_, Error>`.
+The root `Error` enum is non-exhaustive.
+It implements `Display` and `core::error::Error`.
+`InvalidInput { name, reason }` identifies the first invalid argument in the check order of the module.
+`NoValue { reason }` means that valid inputs did not give a representable result.
 
 | Functions | `InvalidInput` | `NoValue` |
 |---|---|---|
@@ -88,58 +101,98 @@ check order. `NoValue { reason }` means valid inputs did not yield a representab
 | `lll_reduce` | Invalid dimension, basis length or entry magnitude | Dependent basis or checked arithmetic failure |
 
 `sqrt_cf`, `constant` and `constant_dd` return directly and have no error cases.
-For `cf_terms`, `x` must be zero or satisfy `2^-62 ≤ |x| < 2^62`.
-For rational approximation, `x` must be zero or satisfy `2^-30 ≤ |x| < 2^30`;
-`1 ≤ max_den ≤ 2^31` and `2^-30 ≤ tol ≤ 2^30`.
-PSLQ takes 2–8 values; polynomial degree is 1–7; linear recognition takes 1–7 basis values.
-LLL takes 1–8 vectors of dimension 1–8 with input magnitudes at most `2^20`.
-For Padé degrees `L` and `M`, supply at least `L + M + 1` series coefficients
-and `M * (M + 1)` workspace entries. See [specifications](spec/) for the full input rules.
 
-Float functions use the sealed root `Float` trait, implemented for `f32` and `f64`.
-Choose the type with a typed input or a type parameter such as `constant::<f32>`.
-`constant_dd` always returns two `f64` values. PSLQ and recognition results are
-candidates at the input precision, not proofs or guarantees of a minimal polynomial.
+Input ranges:
 
-To use `no_std`, set `default-features = false` on the dependency.
-The crate allocates nothing and uses caller output and work slices.
-Transcendental operations go through `libm` via `Float`.
+- `cf_terms`: `x` is zero or `2^-62 ≤ |x| < 2^62`.
+- Rational approximation: `x` is zero or `2^-30 ≤ |x| < 2^30`; `1 ≤ max_den ≤ 2^31`; `2^-30 ≤ tol ≤ 2^30`.
+- PSLQ takes 2–8 values. Polynomial degree is 1–7. Linear recognition takes 1–7 basis values.
+- LLL takes 1–8 vectors of dimension 1–8. Input magnitudes are at most `2^20`.
+- Padé degrees `L` and `M` need at least `L + M + 1` series coefficients and `M * (M + 1)` workspace entries.
 
-## Check accuracy and validation
+The [specifications](spec/) give the full input rules.
 
-The [validation report](docs/validation-report.json) records 1,235 f64-labelled rows and 1,103 f32-labelled rows, including 71 error rows and 101 route X rows per label.
-Rows count scalar results, not independent cases; both `constant_dd` labels replay the same f64 pairs, and integer-only functions are replayed under both labels.
-Route O uses exact Python arithmetic or mpmath at 60 digits; route S checks independently by brute force, other formulas or independent calculations.
-Route X compares with numpy/scipy float64 or Python fractions where applicable; route P tests identities, round trips and residuals in Rust.
-Float bounds are row-specific `k * eps * scale`; report `worst` is error in units of `eps * scale`, with the largest recorded values in `pade` (1.399e3 for f64, 1.585e2 for f32).
-Integer fixture results are exact; zero measured float error means agreement on those fixtures. These checks do not measure speed or arbitrary-precision behavior; see [the validation plan](PLAN.md).
+Float functions use the sealed root `Float` trait, for `f32` and `f64`.
+Choose the type with a typed input or a type parameter, for example `constant::<f32>`.
+`constant_dd` always returns two `f64` values.
+PSLQ and recognition results are candidates at the input precision.
+They are not proofs, and they do not guarantee a minimal polynomial.
 
-## C library
+## Accuracy and validation
 
-The C library `capi/` exposes the 15 functions listed in [docs/c-api.md](docs/c-api.md) to C with the bits of the Rust result.
-It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
-The C library is not published.
+The [validation report](docs/validation-report.json) records 1,235 f64-labelled rows and 1,103 f32-labelled rows.
+These include 71 error rows and 101 route X rows for each label.
+Rows count scalar results, not independent cases.
+Both `constant_dd` labels replay the same f64 pairs, and integer-only functions replay under both labels.
 
-## JavaScript and WebAssembly
+- Route O uses exact Python arithmetic or mpmath at 60 digits.
+- Route S checks independently by brute force, other formulas or independent calculations.
+- Route X compares with numpy/scipy float64 or Python fractions where applicable.
+- Route P tests identities, round trips and residuals in Rust.
 
-- [Excel add-in](docs/excel.md)
-- [Excel XLL](docs/excel-xll.md)
+Float bounds are row-specific `k * eps * scale`.
+The report value `worst` is the error in units of `eps * scale`.
+The largest values are in `pade`: 1.399e3 for f64 and 1.585e2 for f32.
+Integer fixture results are exact.
+Zero measured float error means agreement on those fixtures.
+These checks do not measure speed or arbitrary-precision behavior.
+See [the validation plan](PLAN.md).
 
-The private JavaScript wrapper loads the local WebAssembly module and provides f64 and f32 calls from Node or a browser.
-The packages are not published; see [docs/wasm.md](docs/wasm.md) for build instructions, usage rules and a checked Node example.
+## Other languages
 
-## Python
+### Python
 
-The package `python/pyrmexpmath/` calls the C library with `ctypes` and the Python standard library only.
-It gives the same bits and error fields as the Rust core.
-The PyPI package is `pyrmexpmath`: platform wheels with the C library inside (`pip install pyrmexpmath`).
-See [docs/python.md](docs/python.md) for setup, the API table and a checked example.
+The repository of this crate also contains a binding over the C library for Python (package `pyrmexpmath`, `ctypes` only).
+Status: complete, not yet published.
+See [docs/python.md](docs/python.md).
 
-- MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
+### C
+
+The repository of this crate also contains a binding over the C library for C (`capi/`, unsafe code only at the C boundary).
+Status: complete, not yet published.
+See [docs/c-api.md](docs/c-api.md).
+
+### WebAssembly and JavaScript
+
+The repository of this crate also contains a binding over the C library for WebAssembly and JavaScript.
+Status: complete, not yet published.
+See [docs/wasm.md](docs/wasm.md).
+
+### Go
+
+The repository of this crate also contains a complete port for Go (package `expmath`, standard library only).
+Status: complete, not yet published.
+See [docs/go.md](docs/go.md).
+
+### Perl
+
+The repository of this crate also contains a complete port for Perl (`Math::RiceMath::Expmath`).
+Status: complete, not yet published.
+See [docs/perl.md](docs/perl.md).
+
+### Excel (Office add-in)
+
+The repository of this crate also contains a binding over the C library for Excel (Office add-in).
+Status: complete, not yet published.
+See [docs/excel.md](docs/excel.md).
+
+### Excel (XLL add-in)
+
+The repository of this crate also contains a binding over the C library for Excel (XLL add-in, 64-bit Windows).
+Status: complete, not yet published.
+See [docs/excel-xll.md](docs/excel-xll.md).
+
+### MATLAB and Octave
+
+The repository of this crate also contains a binding over the C library for MATLAB and Octave (one MEX gateway).
+Status: complete, not yet published.
+See [docs/matlab.md](docs/matlab.md).
+
 ## Citations and licence
 
-The [specifications](spec/) record these method citations with `read: none` and
-`locator: missing`; they identify the mathematics without claiming source text was read:
+The [specifications](spec/) record these method citations with `read: none` and `locator: missing`.
+They identify the mathematics.
+They do not claim that the source text was read.
 
 - Ferguson, H. R. P., Bailey, D. H. and Arno, S., *Analysis of PSLQ, an integer relation finding algorithm* (1999).
 - Lenstra, A. K., Lenstra, H. W. and Lovász, L., the LLL paper (1982).
@@ -147,8 +200,8 @@ The [specifications](spec/) record these method citations with `read: none` and
 - Baker, G. A. and Graves-Morris, P., *Padé Approximants*.
 - Number theory textbooks for continued fractions and the Pell equation, and textbook definitions of the constants; no specific titles or locators recorded.
 
-The specs also record `read: none` for mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1
-and Python fractions: packages were called for reference values, and their source was not read.
+The specs also record `read: none` for mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 and Python fractions.
+These packages gave reference values. Their source was not read.
 The [provenance record](PROVENANCE.md) and [notice](NOTICE) describe their roles and licences.
 
 Licence: **MIT OR Apache-2.0**, as declared in Cargo.toml.
