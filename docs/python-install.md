@@ -82,6 +82,7 @@ The name of the C library depends on the system:
 The package uses its compiled module when that module is present.
 If it is not present, the package loads the C library with `ctypes`.
 Only this `ctypes` layer reads the environment variable `RICEMATH_EXPMATH_LIB`.
+This layer also reads the header `ricemath_expmath.h` from `_lib/` or from `capi/include/` of the repository.
 Set the variable to the full path of your C library:
 
 ```sh
