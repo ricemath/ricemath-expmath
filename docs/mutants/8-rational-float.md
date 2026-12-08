@@ -49,7 +49,7 @@ them run with no end. These are reported in the answer of the row.
 
 | Location | Mutation | Iteration limit |
 |---|---|---|
-| `src/quadratic.rs:38:19` (`sqrt_cf`) | `*` to `+` | none: the `loop` stops only at `a == 2 * root`; with `m = d + a - m` the recurrence leaves the period and the stop test may never be true (or `n - m * m` underflows and panics). |
+| `src/quadratic.rs:38:19` (`sqrt_cf`) | `*` to `+` | none: the `loop` stops only at the test `a == 2 * root`; with `a == 2 + root` the test is false for each term when `root != 2` (every term is at most `2 * root`, and the terms of one period other than the last are below `root + 2` only by chance), so the loop runs with no end. |
 | `src/quadratic.rs:130:16` (`quadratic_cf`) | `!=` to `==` | none: the Floyd loops have no counter; the first loop exits at once with `slow != fast`, and the preperiod loop at line 136 then steps both by one, so they never meet. |
 | `src/quadratic.rs:136:16` (`quadratic_cf`) | `!=` to `==` | none: the loop exits at once, and the period loop at line 143 then counts until a meet of points not on a common cycle phase, which may never come. |
 | `src/quadratic.rs:143:16` (`quadratic_cf`) | `!=` to `==` | none: for period 1, `fast == slow` stays true and the loop runs with no end. |
