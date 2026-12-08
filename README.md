@@ -176,6 +176,8 @@ The repository of this crate also contains a binding over the C library for Exce
 Status: complete, not yet published.
 See [docs/excel.md](docs/excel.md).
 
+- [Excel add-in](docs/excel.md)
+
 ### Excel (XLL add-in)
 
 The repository of this crate also contains a binding over the C library for Excel (XLL add-in, 64-bit Windows).
