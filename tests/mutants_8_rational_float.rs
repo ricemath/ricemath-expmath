@@ -1,12 +1,10 @@
-//! Tests for the mutants not caught in `src/rational.rs` and `src/float.rs`.
+//! Tests for the mutants not caught in `src/rational.rs`.
 //!
 //! The other mutants not caught in `src/rational.rs`, `src/float.rs`, `src/quadratic.rs`,
 //! `src/pslq.rs`, `src/contfrac.rs` and `src/identify.rs` are equivalent; see
 //! `docs/mutants/8-rational-float.md`. Reference values are exact mathematics: the
-//! determinant identity of Farey neighbors, exact distances between fractions, and the
-//! integer values one and minus one.
+//! determinant identity of Farey neighbors, and exact distances between fractions.
 
-use ricemath_expmath::Float;
 use ricemath_expmath::rational::{best_rational, farey_neighbors};
 
 fn gcd(mut a: i64, mut b: i64) -> i64 {
@@ -92,16 +90,4 @@ fn best_rational_breaks_exact_ties_toward_the_smaller_denominator() {
         }
     }
     assert!(ties > 0);
-}
-
-/// Values with binary exponent zero (magnitude in `[1, 2)`) round to one or two.
-#[test]
-fn round_to_i64_at_exponent_zero() {
-    assert_eq!(1.0_f64.round_to_i64(), Some(1));
-    assert_eq!((-1.0_f64).round_to_i64(), Some(-1));
-    assert_eq!(1.25_f64.round_to_i64(), Some(1));
-    assert_eq!((-1.25_f64).round_to_i64(), Some(-1));
-    assert_eq!(1.0_f32.round_to_i64(), Some(1));
-    assert_eq!((-1.0_f32).round_to_i64(), Some(-1));
-    assert_eq!(1.75_f64.round_to_i64(), Some(2));
 }

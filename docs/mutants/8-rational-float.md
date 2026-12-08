@@ -1,4 +1,4 @@
-Mutants not caught before this row: 27; killed by this row: KILLED; listed as equivalent: EQUIV.
+Mutants not caught before this row: 27; killed by this row: 2; listed as equivalent: 25.
 
 # Mutants of `src/rational.rs`, `src/float.rs`, `src/quadratic.rs`, `src/pslq.rs`, `src/contfrac.rs` and `src/identify.rs`
 
@@ -10,7 +10,8 @@ Source: cargo-mutants 27.1.0. Line and column numbers are those of the mutant li
 
 | Location | Mutation | Test |
 |---|---|---|
-KILLEDROWS
+| `src/rational.rs:231:49` (`best_rational`) | `<` to `<=` | `best_rational_breaks_exact_ties_toward_the_smaller_denominator` |
+| `src/rational.rs:231:49` (`best_rational`) | `<` to `==` | `best_rational_breaks_exact_ties_toward_the_smaller_denominator` |
 
 ## Equivalent
 
@@ -40,7 +41,7 @@ KILLEDROWS
 | `src/rational.rs:159:20` (`bezout_left`) | `*` to `/` | `sign` is always `1` (see line 158), and `x * 1 == x / 1`. |
 | `src/rational.rs:343:32` (`simplest_between_cf`) | `<` to `<=` | `hi > 0` here (line 334 recurses on `hi <= 0`), so `last_integer >= 0`, and `last_integer == 0` gives `first_integer <= 0`, which the branch before takes. |
 | `src/rational.rs:343:32` (`simplest_between_cf`) | `<` to `==` | `last_integer >= 0` here, and `last_integer == 0` is taken by the branch before, so the branch is never reached in either form. |
-EXTRAROWS
+| `src/float.rs:241:28` (`integral_to_i64`) | `<` to `<=` | the line is `exponent < 1075`, and at `exponent == 1075` both branches give `significand` (a shift by zero). |
 
 ## Mutants with a test run over 120 seconds
 
