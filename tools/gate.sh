@@ -73,6 +73,10 @@ step "workflow action pins: full sha, and the publish action names a real commit
 python3 -I tools/check_action_pins.py
 python3 -I tools/check_action_pins.py --self-test
 
+step "npm workflow: publish only from a tag in environment npm; a manual run is a dry run"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "workflows name no retired macOS runner (macos-13, macos-14)"
 python3 -I - <<'PY_RETIRED_RUNNERS'
 import re
