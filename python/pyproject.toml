@@ -6,7 +6,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathexpmath"
-version = "0.1.0"
+version = "0.1.1"
 description = "Continued fractions, Pell equations, Pade approximants, PSLQ and LLL for Python."
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]

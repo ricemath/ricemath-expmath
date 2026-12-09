@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "pyrmathexpmath-pyo3"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "pyo3",
  "ricemath-expmath",
@@ -117,7 +117,7 @@ dependencies = [
 
 [[package]]
 name = "ricemath-expmath"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libm",
 ]
