@@ -204,7 +204,10 @@ func TestFreshPointsF64(t *testing.T) {
 		}
 		for j, g := range got {
 			v, isFloat := g.(float64)
-			o, _ := strconv.ParseFloat(want[j], 64)
+			o, parseErr := strconv.ParseFloat(want[j], 64)
+			if parseErr != nil && isFloat {
+				t.Fatalf("column O %q: %v", want[j], parseErr)
+			}
 			ok := !isFloat && fmt.Sprint(g) == want[j] ||
 				isFloat && scale == 0 && math.Float64bits(v) == math.Float64bits(o) ||
 				isFloat && scale != 0 && math.Abs(v-o) <= bound

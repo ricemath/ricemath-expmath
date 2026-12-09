@@ -226,7 +226,10 @@ func checkRow(t *testing.T, row []string, a, b result) bool {
 	}
 	av, bv := a.values[i], b.values[i]
 	if x, ok := av.(float64); ok {
-		y := bv.(float64)
+		y, yIsFloat := bv.(float64)
+		if !yIsFloat {
+			t.Fatalf("output type mismatch: %v", row)
+		}
 		o, bound := num(row[5]), num(row[7])*0x1p-52*num(row[6])
 		if !(math.Abs(x-o) <= bound && math.Abs(y-o) <= bound && math.Abs(x-y) <= 2*bound) {
 			t.Errorf("%s/%s[%d]: Go %v cgo %v oracle %v bound %v", row[0], row[1], i, x, y, o, bound)
