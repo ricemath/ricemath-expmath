@@ -19,7 +19,7 @@ func quadraticRoot(n uint64) uint64 {
 // SqrtCf expands dimensionless sqrt(n) = [a0; a1, ...], returning a0 and the full period.
 // Writes at most one period excluding a0, preserving unused slots. Squares write nothing.
 // Errors: none; all uint64 inputs and empty or short slices are accepted.
-func SqrtCf(n uint64, terms []uint64) (uint64, int) {
+func SqrtCf(n uint64, terms []uint64) (intPart uint64, period int) {
 	root := quadraticRoot(n)
 	if root*root == n {
 		return root, 0
@@ -49,7 +49,7 @@ func quadraticN(n uint64, general bool) error {
 
 // Pell returns the fundamental dimensionless positive solution of x² - n*y² = 1.
 // Errors: InvalidInput n for squares; NoValue for a solution outside uint64.
-func Pell(n uint64) (uint64, uint64, error) {
+func Pell(n uint64) (x, y uint64, err error) {
 	if err := quadraticN(n, false); err != nil {
 		return 0, 0, err
 	}
@@ -61,7 +61,7 @@ func quadraticProduct(x, y uint64) *big.Int {
 	return new(big.Int).Mul(new(big.Int).SetUint64(x), new(big.Int).SetUint64(y))
 }
 
-func pellPair(x, y *big.Int, overflow string) (uint64, uint64, error) {
+func pellPair(x, y *big.Int, overflow string) (px, py uint64, err error) {
 	switch {
 	case x.BitLen() > 128 || y.BitLen() > 128:
 		return 0, 0, &NoValueError{overflow}
@@ -97,7 +97,7 @@ func (s *pellSequence) next() error {
 	return nil
 }
 
-func pellConvergent(n uint64, count int) (uint64, uint64, error) {
+func pellConvergent(n uint64, count int) (px, py uint64, err error) {
 	s := newPellSequence(n)
 	for range count {
 		if err := s.next(); err != nil {
@@ -111,7 +111,7 @@ type quadraticState struct{ p, q int64 }
 
 // Bounds on QuadraticCf keep complete quotients within int64. A negative
 // denominator needs the irrational remainder to lower the integer floor.
-func (v quadraticState) step(d, root int64) (int64, quadraticState) {
+func (v quadraticState) step(d, root int64) (quotient int64, following quadraticState) {
 	numerator := v.p + root + choose(v.q < 0, int64(1), 0)
 	a := numerator / v.q
 	if numerator%v.q != 0 && (numerator < 0) != (v.q < 0) {
@@ -127,7 +127,7 @@ func (v quadraticState) next(d, root int64) quadraticState { _, next := v.step(d
 // Writes the prefix that fits; unused slots stay unchanged, even for empty slices.
 // Errors: InvalidInput d (nonsquare, <= 2^40), q (nonzero, magnitude <= 2^20),
 // p (magnitude <= 2^20), then q (must divide d-p*p), checked in that order.
-func QuadraticCf(p, q int64, d uint64, terms []int64) (int, int, error) {
+func QuadraticCf(p, q int64, d uint64, terms []int64) (pre, per int, failure error) {
 	root := quadraticRoot(d)
 	switch {
 	case root*root == d || d > 1<<40:
@@ -165,7 +165,7 @@ func QuadraticCf(p, q int64, d uint64, terms []int64) (int, int, error) {
 
 // PellNegative returns the fundamental dimensionless solution of x² - n*y² = -1.
 // Errors: InvalidInput n for squares; NoValue for even periods or uint64 overflow.
-func PellNegative(n uint64) (uint64, uint64, error) {
+func PellNegative(n uint64) (x, y uint64, err error) {
 	if err := quadraticN(n, false); err != nil {
 		return 0, 0, err
 	}
