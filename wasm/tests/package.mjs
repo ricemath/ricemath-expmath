@@ -26,12 +26,35 @@ test('package.json is publishable and matches the crate version', () => {
   assert.equal(pkg.repository.directory, 'wasm/js');
 });
 
+test('package.json repository, homepage, bugs and version name the GitHub repository', () => {
+  const cargo = readFileSync(join(root, 'Cargo.toml'), 'utf8');
+  const repo = cargo.match(/^repository = "([^"]+)"/m)?.[1];
+  assert.ok(repo, 'Cargo.toml repository is set');
+  assert.equal(pkg.repository.url, `git+${repo}.git`, 'repository.url must be "git+" + Cargo.toml repository + ".git"');
+  assert.ok(pkg.homepage?.startsWith(repo), 'homepage must start with the Cargo.toml repository');
+  assert.ok(pkg.bugs?.url?.startsWith(repo), 'bugs.url must start with the Cargo.toml repository');
+  assert.equal(pkg.version, cargo.match(/^version = "([^"]+)"/m)?.[1], 'version must equal the Cargo.toml version');
+  assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length > 0, 'keywords must be a non-empty list');
+});
+
 test('build-npm.sh output is staged and git-ignored', () => {
   for (const f of ['expmath.wasm', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE']) {
     assert.ok(existsSync(join(js, f)), `wasm/js/${f} missing: run wasm/build-npm.sh first`);
     assert.equal(run('git', ['-C', root, 'check-ignore', `wasm/js/${f}`]).trim(), `wasm/js/${f}`);
   }
   assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(readFileSync(join(js, 'expmath.wasm')))), []);
+});
+
+test('no file of the packed tarball names the old repository ricemath-expmath-rust', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'expmath-npm-old-'));
+  const [packed] = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', dir], js));
+  const unpacked = join(dir, 'unpacked');
+  mkdirSync(unpacked);
+  run('tar', ['-xzf', join(dir, packed.filename), '-C', unpacked]);
+  for (const f of packed.files.map(x => x.path)) {
+    const text = readFileSync(join(unpacked, 'package', f), 'latin1');
+    assert.ok(!text.includes('ricemath-expmath-rust'), `tarball file ${f} names ricemath-expmath-rust`);
+  }
 });
 
 test('npm pack tarball installs offline and load() works with and without bytes', () => {
