@@ -84,9 +84,8 @@ func checkValue[T Float](c replayCase, values any, r *report) bool {
 }
 
 // runReplay checks each case once; errors match kind/name, missing rows fail, worst is in eps*scale units.
-func runReplay[T Float](function string, f any) (report, string) {
+func runReplay[T Float](function string, f any) (r report, msg string) {
 	all, err := cases[T]()
-	r := report{}
 	if err != nil {
 		return r, err.Error()
 	}
