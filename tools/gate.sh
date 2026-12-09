@@ -69,6 +69,10 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "workflow action pins: no retired pypa pin, full 40-hex shas"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
 step "workflows name no retired macOS runner (macos-13, macos-14)"
 python3 -I - <<'PY_RETIRED_RUNNERS'
 import re
