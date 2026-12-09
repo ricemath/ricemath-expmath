@@ -68,10 +68,10 @@ func (s *relationState[T]) reduce(i, j int) error {
 	return nil
 }
 
-func (s *relationState[T]) diagonalMax(weighted bool) (int, T) {
+func (s *relationState[T]) diagonalMax(weighted bool) (r int, largest T) {
 	gamma := T(1.1547005383792515)
 	g := choose(weighted, gamma, T(1))
-	r, largest := 0, T(-1)
+	r, largest = 0, T(-1)
 	for j := 0; j < s.n-1; j++ {
 		v := g * abs(s.h[j][j])
 		if v > largest {
