@@ -69,6 +69,10 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "workflow action pins: full sha, and the publish action names a real commit"
+python3 -I tools/check_action_pins.py
+python3 -I tools/check_action_pins.py --self-test
+
 step "workflows name no retired macOS runner (macos-13, macos-14)"
 python3 -I - <<'PY_RETIRED_RUNNERS'
 import re
