@@ -125,6 +125,15 @@ module's status name (`invalid_input`, `no_value`, or `bad_call`), `input` is th
 field, and `reason` is the detail reason. Unknown names throw status 100 before any
 module export is called. Wrapper argument type/range failures also throw status 100.
 
+## Install from npm
+
+```sh
+npm install @ricemath/expmath
+```
+
+Use Node 22 or later. The npm page is https://www.npmjs.com/package/@ricemath/expmath.
+The sections below tell how to build the module from source.
+
 ## Build
 
 The owner installs the target once as a toolchain setup step:
@@ -169,8 +178,8 @@ The example below takes the module path as its first command-line argument.
   Requests above the limit fail; numerical functions also retain their documented core limits.
 - A Rust panic traps as a `WebAssembly.RuntimeError`. It is not an `ExpmathError`;
   ordinary input errors carry the status, code, input and reason described above.
-- The JavaScript package is private, has no dependencies and is not published.
-  The Rust workspace member also has publishing disabled. Use the local checkout.
+- The JavaScript package has no dependencies. The Rust workspace member `ricemath-expmath-wasm`
+  has publishing disabled.
 
 ## Example
 
