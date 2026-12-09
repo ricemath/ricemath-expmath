@@ -69,6 +69,22 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "workflows name no retired macOS runner (macos-13, macos-14)"
+python3 -I - <<'PY_RETIRED_RUNNERS'
+import re
+import sys
+from pathlib import Path
+
+retired = re.compile(r"macos-1[34](?![0-9])")
+bad = []
+for path in sorted(Path(".github/workflows").glob("*.yml")):
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if retired.search(line):
+            bad.append(f"{path}:{number}: retired runner (use macos-15-intel or macos-15)")
+if bad:
+    sys.exit("\n".join(bad))
+PY_RETIRED_RUNNERS
+
 step "wheels.yml publishes to PyPI from py-v tags only"
 python3 -I - <<'PY_WHEELS_PUBLISH'
 import re
@@ -180,6 +196,17 @@ require(isinstance(creators, list) and bool(creators), ".zenodo.json creators mu
 for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
 PY_RELEASE
+
+step "Python package version equals the crate version"
+python3 -I - <<'PY_VERSION'
+import tomllib
+from pathlib import Path
+
+crate = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
+python = tomllib.loads(Path("python/pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+if python != crate:
+    raise SystemExit(f"python/pyproject.toml version {python} differs from Cargo.toml version {crate}")
+PY_VERSION
 
 step "crates.io package: file list and size"
 python3 -I - <<'PY_PACKAGE'
@@ -457,7 +484,7 @@ find target/wheels -maxdepth 1 -name 'pyrmathexpmath-*.whl' -delete
 mkdir -p python/pyrmathexpmath/_lib
 cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so python/pyrmathexpmath/_lib/
 (cd python && PYTHONDONTWRITEBYTECODE=1 maturin build --quiet --release --offline --locked $J -o ../target/wheels)
-wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.0-cp311-abi3-*.whl')"
+wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.1-cp311-abi3-*.whl')"
 test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmathexpmath abi3 wheel: $wheels"; exit 1; }
 # List the wheel once: piping the listing into `grep -q` closes the pipe early, and the
 # BrokenPipeError of python3 -m zipfile then fails the step under pipefail.
