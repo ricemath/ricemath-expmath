@@ -169,7 +169,8 @@ def _variant(old: str, new: str) -> str:
     """Return GOOD with one replacement (the failure under test)."""
     good = GOOD.replace("CHECKOUT_SHA", CHECKOUT_SHA)
     if old not in good:
-        raise ValueError(f"self-test text not found: {old!r}")
+        missing = "self-test text not found: " + repr(old)
+        raise ValueError(missing)
     return good.replace(old, new)
 
 
