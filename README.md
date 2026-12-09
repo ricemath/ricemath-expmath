@@ -156,6 +156,12 @@ See [docs/c-api.md](docs/c-api.md).
 
 The repository of this crate also contains a binding over the C library for WebAssembly and JavaScript.
 Status: complete, not yet published.
+Install the JavaScript package from npm:
+
+```sh
+npm install @ricemath/expmath
+```
+
 See [docs/wasm.md](docs/wasm.md).
 
 ### Go
