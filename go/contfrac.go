@@ -19,7 +19,7 @@ func binaryFraction(v float64) (*big.Int, uint, bool) {
 
 // CfTerms writes dimensionless x = [a0; a1, ...], returning count and completeness.
 // Errors in order: nonfinite x, empty terms (InvalidInput); nonzero |x| outside [2^-62, 2^62), or terms outside int64 (NoValue).
-func CfTerms[T Float](x T, terms []int64) (int, bool, error) {
+func CfTerms[T Float](x T, terms []int64) (count int, complete bool, failure error) {
 	if err := checkFinite("x", x); err != nil {
 		return 0, false, err
 	}

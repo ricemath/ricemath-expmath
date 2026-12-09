@@ -6,7 +6,7 @@ import "slices"
 // Unitless, increasing powers; L=len(num)-1, M=len(den)-1; work needs M*(M+1).
 // InvalidInputError checks num, den, used c prefix, then work before writes; extra c/work ignored.
 // NoValueError reports singular systems or nonfinite coefficients; output may be partial.
-func Pade[T Float](c []T, num []T, den []T, work []T) error {
+func Pade[T Float](c, num, den, work []T) error {
 	if len(num) == 0 {
 		return &InvalidInputError{"num", "must not be empty"}
 	}
@@ -102,7 +102,7 @@ func padeEliminate[T Float](matrix []T, m, width int) error {
 // PadeEval evaluates P(x)/Q(x) by Horner with increasing-power coefficients.
 // Unitless. InvalidInputError checks nonempty finite num, then den, then finite x.
 // NoValueError reports a zero/undefined denominator or nonfinite quotient.
-func PadeEval[T Float](num []T, den []T, x T) (T, error) {
+func PadeEval[T Float](num, den []T, x T) (T, error) {
 	for i, coefficients := range [][]T{num, den} {
 		name := choose(i == 0, "num", "den")
 		if len(coefficients) == 0 {
@@ -138,17 +138,17 @@ func padeHorner[T Float](c []T, x T) T {
 // Unitless, increasing powers and summation order; extra f entries ignored.
 // InvalidInputError checks out length 1..32, enough finite used f, then nonzero f_0;
 // NoValueError reports nonfinite output, which may be partial.
-func SeriesReciprocal[T Float](f []T, out []T) error { return seriesFill(f, out, seriesReciprocal) }
+func SeriesReciprocal[T Float](f, out []T) error { return seriesFill(f, out, seriesReciprocal) }
 
 // SeriesExp computes g=exp(f): g_0=exp(f_0), g_i=sum((k*f_k)*g_(i-k))/i (k=1..i).
 // Unitless, increasing powers and summation order; ignores extra f entries.
 // InvalidInputError: out length 1..32, then enough finite used f. NoValueError: nonfinite (possibly partial) output.
-func SeriesExp[T Float](f []T, out []T) error { return seriesFill(f, out, seriesExponential) }
+func SeriesExp[T Float](f, out []T) error { return seriesFill(f, out, seriesExponential) }
 
 // SeriesLog computes g=log(f): g_0=log(f_0), g_i=(f_i-sum(k*g_k*f_(i-k))/i)/f_0 (k=1..i-1).
 // Unitless, increasing powers and summation order; ignores extra f entries.
 // InvalidInputError: out length 1..32, enough finite used f, then positive f_0; NoValueError: nonfinite (possibly partial) output.
-func SeriesLog[T Float](f []T, out []T) error { return seriesFill(f, out, seriesLogarithm) }
+func SeriesLog[T Float](f, out []T) error { return seriesFill(f, out, seriesLogarithm) }
 
 type seriesMethod uint8
 
