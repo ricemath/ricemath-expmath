@@ -1550,3 +1550,14 @@ running 1 test
 .
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
+........................................................................ [ 79%]
+...................                                                      [100%]
+91 passed in 0.49s
+
+== Python: wheel build (maturin, pyo3 abi3), fresh install and replay through pyo3
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+📦 Including files matching "pyrmathexpmath/_lib/*"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathexpmath-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl
