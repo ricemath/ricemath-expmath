@@ -1601,3 +1601,150 @@ test_shapes.m: 12 of 12 passed
 == Excel: tsc --strict --noEmit
 
 == Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given JSDoc, when checked, then all 27 functions match and drift names CF_TERMS
+ok 1 - Given JSDoc, when checked, then all 27 functions match and drift names CF_TERMS
+  ---
+  duration_ms: 327.181479
+  type: 'test'
+  ...
+# Subtest: Given manifest, when checked, then bad namespace, missing resource and malformed XML fail
+ok 2 - Given manifest, when checked, then bad namespace, missing resource and malformed XML fail
+  ---
+  duration_ms: 300.046805
+  type: 'test'
+  ...
+# Subtest: Given metadata, when registration map is read, then every id occurs exactly once
+ok 3 - Given metadata, when registration map is read, then every id occurs exactly once
+  ---
+  duration_ms: 1.48869
+  type: 'test'
+  ...
+# Subtest: Given build inputs, when built, then browser imports and manifest resources exist
+ok 4 - Given build inputs, when built, then browser imports and manifest resources exist
+  ---
+  duration_ms: 3289.649094
+  type: 'test'
+  ...
+# Subtest: engine requires initialization
+ok 5 - engine requires initialization
+  ---
+  duration_ms: 2.600244
+  type: 'test'
+  ...
+# Subtest: four adapters preserve wrapper values and field order
+ok 6 - four adapters preserve wrapper values and field order
+  ---
+  duration_ms: 6.666164
+  type: 'test'
+  ...
+# Subtest: invalid inputs name the input and map to NUM
+ok 7 - invalid inputs name the input and map to NUM
+  ---
+  duration_ms: 2.248027
+  type: 'test'
+  ...
+# Subtest: error factory receives mapped codes; unrelated exceptions pass through
+ok 8 - error factory receives mapped codes; unrelated exceptions pass through
+  ---
+  duration_ms: 0.856985
+  type: 'test'
+  ...
+# Subtest: Office error factories may return structured error objects
+ok 9 - Office error factories may return structured error objects
+  ---
+  duration_ms: 0.934475
+  type: 'test'
+  ...
+# Subtest: Given missing Excel tools, when prerequisites run, then the gate fails before builds
+ok 10 - Given missing Excel tools, when prerequisites run, then the gate fails before builds
+  ---
+  duration_ms: 34.420439
+  type: 'test'
+  ...
+# Subtest: gate rejects lint exceptions without a rule or reason and reports the line
+ok 11 - gate rejects lint exceptions without a rule or reason and reports the line
+  ---
+  duration_ms: 38.913373
+  type: 'test'
+  ...
+# Subtest: Given integer bounds, when adapters run, then invalid scalars name their input
+ok 12 - Given integer bounds, when adapters run, then invalid scalars name their input
+  ---
+  duration_ms: 2.617012
+  type: 'test'
+  ...
+# Subtest: Given wrapper errors, when mapped, then every kind preserves its input and reason
+ok 13 - Given wrapper errors, when mapped, then every kind preserves its input and reason
+  ---
+  duration_ms: 1.35635
+  type: 'test'
+  ...
+# Subtest: Given multiple invalid inputs, when adapters run, then Rust input order is preserved
+ok 14 - Given multiple invalid inputs, when adapters run, then Rust input order is preserved
+  ---
+  duration_ms: 1.170911
+  type: 'test'
+  ...
+# Subtest: Given the head, when the Excel example runs, then its output equals the guide
+ok 15 - Given the head, when the Excel example runs, then its output equals the guide
+  ---
+  duration_ms: 198.320011
+  type: 'test'
+  ...
+# Subtest: Given a changed output line, when compared, then the failure names its document line
+ok 16 - Given a changed output line, when compared, then the failure names its document line
+  ---
+  duration_ms: 12.556641
+  type: 'test'
+  ...
+# Subtest: Given the guide, when read, then every function and required owner section is present
+ok 17 - Given the guide, when read, then every function and required owner section is present
+  ---
+  duration_ms: 15.384849
+  type: 'test'
+  ...
+# Subtest: missing adapters name their wrapper member
+ok 18 - missing adapters name their wrapper member
+  ---
+  duration_ms: 3.433362
+  type: 'test'
+  ...
+# Excel replay: 2413 f64 rows; integer text: 40 ; unbound: 0
+# Subtest: all f64 adapters replay every fixture result
+ok 19 - all f64 adapters replay every fixture result
+  ---
+  duration_ms: 476.816309
+  type: 'test'
+  ...
+# Subtest: integer text and independent output lengths are validated
+ok 20 - integer text and independent output lengths are validated
+  ---
+  duration_ms: 1.89101
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4168.204426
+
+== Excel: add-in build
+
+== XLL: capi static library (windows-gnu)
+    Finished `release` profile [optimized] target(s) in 0.03s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-120216-4b48c04764d54681a005e615b9536174/demand-783309f4853448d39b5865586555ba01-20261209-220452/work/excel-xll/src/xll.c.
