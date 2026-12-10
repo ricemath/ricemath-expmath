@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -263,7 +264,7 @@ func TestDocsNoReplaceLine(t *testing.T) {
 	module := "ricemath.com" + "/expmath"
 	old := "github.com/ricemath/ricemath-expmath" + "-rust/go"
 	replace := regexp.MustCompile(`(?m)^\s*replace\s+` + regexp.QuoteMeta(module))
-	err := filepath.WalkDir(".", func(path string, entry os.DirEntry, err error) error {
+	err := fs.WalkDir(os.DirFS("."), ".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -273,7 +274,7 @@ func TestDocsNoReplaceLine(t *testing.T) {
 			}
 			return nil
 		}
-		data, err := os.ReadFile(filepath.Clean(path))
+		data, err := fs.ReadFile(os.DirFS("."), path)
 		if err != nil {
 			return err
 		}
