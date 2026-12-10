@@ -20,12 +20,12 @@ Use Go 1.24 or newer with package `expmath`, standard library only.
 The module is unpublished. Clone this repository and replace the local path in your `go.mod`:
 
 ```gomod
-require github.com/ricemath/ricemath-expmath-rust/go v0.0.0
+require ricemath.com/expmath v0.0.0
 
-replace github.com/ricemath/ricemath-expmath-rust/go => /path/to/ricemath-expmath-rust/go
+replace ricemath.com/expmath => /path/to/ricemath-expmath-rust/go
 ```
 
-Import `github.com/ricemath/ricemath-expmath-rust/go` as `expmath`.
+Import `ricemath.com/expmath` as `expmath`.
 Choose `float32` or `float64` with typed arguments or `expmath.CfValue[float32](terms)`.
 Run `go doc` from `go/` for signatures, buffer requirements and input limits.
 
@@ -172,7 +172,7 @@ invalid input x: must be finite
 
 ## cgo package
 
-Import `github.com/ricemath/ricemath-expmath-rust/go/cgo` as `expmathcgo`.
+Import `ricemath.com/expmath/cgo` as `expmathcgo`.
 Build the Rust static library from the repository root before building Go:
 
 ```sh

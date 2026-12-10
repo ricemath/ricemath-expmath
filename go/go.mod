@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-expmath-rust/go
+module ricemath.com/expmath
 
 go 1.24

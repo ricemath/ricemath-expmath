@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package expmathcgo
 
@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	expmath "github.com/ricemath/ricemath-expmath-rust/go"
+	expmath "ricemath.com/expmath"
 )
 
 // ptr gives a non-nil pointer for a slice, also an empty one: the C library

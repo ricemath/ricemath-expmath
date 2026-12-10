@@ -10,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
+	"ricemath.com/expmath/internal/fixture"
 )
 
 func rationalReplay[T Float](t *testing.T) {
 	t.Helper()
-	for _, file := range []string{choose(is32[T](), "../tests/fixtures/cases_f32.tsv", "../tests/fixtures/cases.tsv"), "../tests/data/farey.tsv"} {
-		table, err := fixture.Read(file)
+	for _, file := range []string{choose(is32[T](), "cases_f32.tsv", "cases.tsv"), "farey.tsv"} {
+		table, err := rationalTable(t, file)
 		require(t, err == nil, err)
 		counts := map[string]report{"best_rational": {}, "rational_within": {}, "farey_neighbors": {}, "simplest_between": {}}
 		for _, row := range table.Rows {
@@ -199,4 +199,13 @@ func rationalTestU32(t *testing.T, v int64) uint32 {
 		return 0
 	}
 	return uint32(v)
+}
+
+// rationalTable reads a fixture copy in go/testdata or the Farey table of the repository.
+func rationalTable(t *testing.T, file string) (*fixture.Table, error) {
+	t.Helper()
+	if file == "farey.tsv" {
+		return fixture.Parse(repoFile(t, "tests/data/farey.tsv"))
+	}
+	return fixture.Read("testdata/fixtures/" + file)
 }
