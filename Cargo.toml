@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 readme = "README.md"
 keywords = ["continued-fraction", "pslq", "lll", "pade", "no-std"]
 categories = ["mathematics", "science", "no-std"]
-repository = "https://github.com/ricemath/ricemath-expmath-rust"
+repository = "https://github.com/ricemath/ricemath-expmath"
 # Files of the crates.io package. The last line holds the files that tests under tests/ read;
 # the gate step "crates.io package: file list and size" holds the same extra paths in EXTRA.
 include = [

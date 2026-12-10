@@ -143,10 +143,11 @@ func kernelProperties(t *testing.T, args, got []int64) {
 }
 
 // Independent Gram-Schmidt uses vectors sized to the input rather than fixed work arrays.
-func latticeGS(b []int64, dim int) ([][]float64, []float64) {
+func latticeGS(b []int64, dim int) (mu [][]float64, norms []float64) {
 	n := len(b) / dim
-	vs, norms := make([][]float64, n), make([]float64, n)
-	mu := make([][]float64, n)
+	vs := make([][]float64, n)
+	norms = make([]float64, n)
+	mu = make([][]float64, n)
 	for i := range n {
 		v := make([]float64, dim)
 		mu[i] = make([]float64, i)

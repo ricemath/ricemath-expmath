@@ -58,7 +58,8 @@ func (m *latticeMatrix) magnitude(v int64) int64 {
 func (m *latticeMatrix) negateRow(row int) {
 	for c := 0; c < m.cols && m.err == nil; c++ {
 		i := row*m.cols + c
-		if m.magnitude(m.a[i]); m.err != nil {
+		m.magnitude(m.a[i])
+		if m.err != nil {
 			return
 		}
 		m.a[i] = -m.a[i]
@@ -70,7 +71,7 @@ func (m *latticeMatrix) quotient(a, b int64) int64 {
 	return a / b
 }
 
-func (m *latticeMatrix) minEntry(from, col, end int) (int, int) {
+func (m *latticeMatrix) minEntry(from, col, end int) (row, column int) {
 	best, br, bc := int64(0), -1, -1
 	for r := from; r < len(m.a)/m.cols; r++ {
 		for c := col; c < end; c++ {
@@ -255,7 +256,7 @@ func latticeCoordinates(m []int64, width, rank int, b []int64) ([8]int64, error)
 
 // SolveInteger writes one dimensionless canonical solution of A x = b, with free
 // coordinates zero; zeros x[cols:]. Errors: InvalidInput cols, a, b, x in order; NoValue overflow or no integer solution.
-func SolveInteger(a []int64, cols int, b []int64, x []int64) error {
+func SolveInteger(a []int64, cols int, b, x []int64) error {
 	m, rank, err := latticeSystem(a, cols, b, x, true)
 	if err != nil {
 		return err

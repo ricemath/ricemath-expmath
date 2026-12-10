@@ -56,7 +56,7 @@ func call(f func(d *C.rm_expmath_error_detail) C.int32_t) error {
 // # Errors
 //
 // It returns the errors of expmath.CfTerms.
-func CfTerms(x float64, terms []int64) (int, bool, error) {
+func CfTerms(x float64, terms []int64) (count int, complete bool, failure error) {
 	var n C.size_t
 	var done C.int32_t
 	err := call(func(d *C.rm_expmath_error_detail) C.int32_t {
@@ -91,7 +91,7 @@ func CfValue(terms []int64) (float64, error) {
 }
 
 // pair runs a C function with a fraction result.
-func pair(f func(p *C.int64_t, q *C.uint32_t, d *C.rm_expmath_error_detail) C.int32_t) (int64, uint32, error) {
+func pair(f func(p *C.int64_t, q *C.uint32_t, d *C.rm_expmath_error_detail) C.int32_t) (num int64, den uint32, failure error) {
 	var p C.int64_t
 	var q C.uint32_t
 	err := call(func(d *C.rm_expmath_error_detail) C.int32_t { return f(&p, &q, d) })
@@ -103,7 +103,7 @@ func pair(f func(p *C.int64_t, q *C.uint32_t, d *C.rm_expmath_error_detail) C.in
 // # Errors
 //
 // It returns the errors of expmath.BestRational.
-func BestRational(x float64, maxDen uint32) (int64, uint32, error) {
+func BestRational(x float64, maxDen uint32) (num int64, den uint32, failure error) {
 	return pair(func(p *C.int64_t, q *C.uint32_t, d *C.rm_expmath_error_detail) C.int32_t {
 		return C.rm_expmath_best_rational(C.double(x), C.uint32_t(maxDen), p, q, d)
 	})
@@ -114,27 +114,27 @@ func BestRational(x float64, maxDen uint32) (int64, uint32, error) {
 // # Errors
 //
 // It returns the errors of expmath.RationalWithin.
-func RationalWithin(x, tol float64) (int64, uint32, error) {
+func RationalWithin(x, tol float64) (num int64, den uint32, failure error) {
 	return pair(func(p *C.int64_t, q *C.uint32_t, d *C.rm_expmath_error_detail) C.int32_t {
 		return C.rm_expmath_rational_within(C.double(x), C.double(tol), p, q, d)
 	})
 }
 
 // SqrtCf returns the integer part and period of sqrt(n); see expmath.SqrtCf.
-func SqrtCf(n uint64, terms []uint64) (uint64, int) {
+func SqrtCf(n uint64, terms []uint64) (root uint64, length int) {
 	var a C.uint64_t
-	var period C.size_t
+	var periodC C.size_t
 	err := call(func(d *C.rm_expmath_error_detail) C.int32_t {
-		return C.rm_expmath_sqrt_cf(C.uint64_t(n), cptr[C.uint64_t](ptr(terms)), C.size_t(len(terms)), &a, &period, d)
+		return C.rm_expmath_sqrt_cf(C.uint64_t(n), cptr[C.uint64_t](ptr(terms)), C.size_t(len(terms)), &a, &periodC, d)
 	})
 	if err != nil {
 		panic(err) // The core is infallible; all boundary pointers are non-null.
 	}
-	return uint64(a), int(period)
+	return uint64(a), int(periodC)
 }
 
 // Pell returns the fundamental positive Pell solution; see expmath.Pell.
-func Pell(n uint64) (uint64, uint64, error) {
+func Pell(n uint64) (xs, ys uint64, failure error) {
 	var x, y C.uint64_t
 	err := call(func(d *C.rm_expmath_error_detail) C.int32_t {
 		return C.rm_expmath_pell(C.uint64_t(n), &x, &y, d)

@@ -28,7 +28,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	blocks := regexp.MustCompile("(?ms)^```go\\n(.*?)^```").FindAllStringSubmatch(doc, -1)
+	blocks := regexp.MustCompile("(?m)(?s)^```go\\n(.*?)^```").FindAllStringSubmatch(doc, -1)
 	var output []string
 	marked := 0
 	for _, decl := range file.Decls {
@@ -107,12 +107,12 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 			continue
 		}
 		ast.Inspect(fn.Body, func(node ast.Node) bool {
-			pair, ok := node.(*ast.KeyValueExpr)
-			if !ok {
+			pair, isPair := node.(*ast.KeyValueExpr)
+			if !isPair {
 				return true
 			}
 			value := pair.Value
-			if indexed, ok := value.(*ast.IndexExpr); ok {
+			if indexed, isIndex := value.(*ast.IndexExpr); isIndex {
 				value = indexed.X
 			}
 			name, ok := value.(*ast.Ident)

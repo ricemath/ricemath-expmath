@@ -78,9 +78,9 @@ func pslqProperties[T Float](t *testing.T) {
 	_, err := Pslq([]T{3, 4}, 100, 100, rel)
 	require(t, err == nil && slices.Equal(rel, []int64{4, -3}), rel, err)
 	for _, iterations := range []uint32{0, 20} {
-		rel := []int64{9, 9, 9}
-		n, err := Pslq([]T{1.5, 0, 2}, 10, iterations, rel)
-		require(t, n == 0 && err == nil && slices.Equal(rel, []int64{0, 1, 0}), n, rel, err)
+		inner := []int64{9, 9, 9}
+		n, err2 := Pslq([]T{1.5, 0, 2}, 10, iterations, inner)
+		require(t, n == 0 && err2 == nil && slices.Equal(inner, []int64{0, 1, 0}), n, inner, err2)
 	}
 	_, err = Pslq([]T{1, 2}, 0, 10, rel)
 	require(t, errorMatches("InvalidInput:max_coeff", err), err)
