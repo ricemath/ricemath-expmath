@@ -1,6 +1,7 @@
-// Package expmath provides float wrappers. Floor, abs, copysign and round match
+// This file holds float wrappers. Floor, abs, copysign and round match
 // libm exactly, including float32; sqrt is correctly rounded. Other wrappers use Go math
 // algorithms, computing float32 in float64 before rounding; fixture tolerances apply.
+
 package expmath
 
 import "math"
