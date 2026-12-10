@@ -17,13 +17,13 @@
 ## Use
 
 Use Go 1.24 or newer with package `expmath`, standard library only.
-The module is unpublished. Clone this repository and replace the local path in your `go.mod`:
+Install it from the module proxy:
 
-```gomod
-require ricemath.com/expmath v0.0.0
-
-replace ricemath.com/expmath => /path/to/ricemath-expmath-rust/go
+```sh
+go get ricemath.com/expmath@latest
 ```
+
+See [go/README.md](../go/README.md) and https://pkg.go.dev/ricemath.com/expmath.
 
 Import `ricemath.com/expmath` as `expmath`.
 Choose `float32` or `float64` with typed arguments or `expmath.CfValue[float32](terms)`.
