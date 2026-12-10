@@ -1486,3 +1486,67 @@ perl/t/lib/Fixture.pm source OK
 == Perl: tests under prove
 perl/t/00-dist.t ....... ok
 perl/t/12-contfrac.t ... ok
+perl/t/13-lll.t ........ ok
+perl/t/14-pade.t ....... ok
+perl/t/15-pslq.t ....... ok
+perl/t/16-quadratic.t .. ok
+perl/t/17-rational.t ... ok
+perl/t/20-docs.t ....... ok
+perl/t/21-dist.t ....... ok
+All tests successful.
+Files=9, Tests=4080, 45 wallclock secs ( 0.52 usr  0.05 sys + 44.40 cusr  0.54 csys = 45.51 CPU)
+Result: PASS
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+    Finished `release` profile [optimized] target(s) in 0.41s
+types check: 3 value exports, 28 Functions members
+wasm replay: 3887 fixture rows with equal bits
+wasm replay: 84 fresh f64 rows equal column O to the row bound
+TAP version 13
+# Subtest: sections are in the order of the row
+ok 1 - sections are in the order of the row
+  ---
+  duration_ms: 4.533185
+  type: 'test'
+  ...
+# Subtest: every link is absolute https and no line names the old repository
+ok 2 - every link is absolute https and no line names the old repository
+  ---
+  duration_ms: 4.753256
+  type: 'test'
+  ...
+# Subtest: the first Node example runs on the built package and prints its commented output
+ok 3 - the first Node example runs on the built package and prints its commented output
+  ---
+  duration_ms: 112.613546
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 292.713017
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+22 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+........................................................................ [ 40%]
+..............................................................ss.s...... [ 81%]
+................................                                         [100%]
+173 passed, 3 skipped in 7.31s
+
+== Python: pyo3 package python/pyo3 (fmt, clippy, unit tests, build, pytest)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.22s
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
