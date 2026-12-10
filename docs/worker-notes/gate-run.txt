@@ -1401,3 +1401,76 @@ all doctests ran in 1.04s; merged doctests compilation took 1.02s
 ok  	github.com/ricemath/ricemath-expmath-rust/go	1.782s
 ok  	github.com/ricemath/ricemath-expmath-rust/go/cgo	1.297s
 ?   	github.com/ricemath/ricemath-expmath-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-expmath-rust/go	0.007s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-expmath-rust/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkCfTermsGo-88            	       1	     40334 ns/op
+BenchmarkCfTermsCgo-88           	       1	     30246 ns/op
+BenchmarkFareyNeighborsGo-88     	       1	     41968 ns/op
+BenchmarkFareyNeighborsCgo-88    	       1	     11000 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-expmath-rust/go/cgo	0.029s
+?   	github.com/ricemath/ricemath-expmath-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== C library: the header is generated and valid C99
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: C99 smoke test
+155 checks
+
+== C library: the header names equal the exported symbols
+
+== C library: no_std code on the host
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+
+== C library: no_std static library for thumbv7em-none-eabihf
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Expmath/Contfrac.pm syntax OK
+perl/lib/Math/RiceMath/Expmath/Error.pm syntax OK
+perl/lib/Math/RiceMath/Expmath/Identify.pm syntax OK
+perl/lib/Math/RiceMath/Expmath/Lll.pm syntax OK
+perl/lib/Math/RiceMath/Expmath/Pade.pm syntax OK
+perl/lib/Math/RiceMath/Expmath.pm syntax OK
+perl/lib/Math/RiceMath/Expmath/Pslq.pm syntax OK
+perl/lib/Math/RiceMath/Expmath/Quadratic.pm syntax OK
+perl/lib/Math/RiceMath/Expmath/Rational.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/12-contfrac.t syntax OK
+perl/t/13-lll.t syntax OK
+perl/t/14-pade.t syntax OK
+perl/t/15-pslq.t syntax OK
+perl/t/16-quadratic.t syntax OK
+perl/t/17-rational.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Fixture.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Expmath/Contfrac.pm source OK
+perl/lib/Math/RiceMath/Expmath/Error.pm source OK
+perl/lib/Math/RiceMath/Expmath/Identify.pm source OK
+perl/lib/Math/RiceMath/Expmath/Lll.pm source OK
+perl/lib/Math/RiceMath/Expmath/Pade.pm source OK
+perl/lib/Math/RiceMath/Expmath.pm source OK
+perl/lib/Math/RiceMath/Expmath/Pslq.pm source OK
+perl/lib/Math/RiceMath/Expmath/Quadratic.pm source OK
+perl/lib/Math/RiceMath/Expmath/Rational.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/12-contfrac.t source OK
+perl/t/13-lll.t source OK
+perl/t/14-pade.t source OK
