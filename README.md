@@ -167,6 +167,7 @@ See [docs/wasm.md](docs/wasm.md).
 ### Go
 
 The repository of this crate also contains a complete port for Go (package `expmath`, standard library only).
+Status: complete, not yet published.
 Install: `go get ricemath.com/expmath@latest`.
 Documentation: https://pkg.go.dev/ricemath.com/expmath.
 See [docs/go.md](docs/go.md).
