@@ -3,7 +3,6 @@ package expmath
 import (
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
