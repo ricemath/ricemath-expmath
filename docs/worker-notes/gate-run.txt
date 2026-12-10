@@ -1748,3 +1748,19 @@ ok 20 - integer text and independent output lengths are validated
 
 == XLL: clang-tidy and cppcheck
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-120216-4b48c04764d54681a005e615b9536174/demand-783309f4853448d39b5865586555ba01-20261209-220452/work/excel-xll/src/xll.c.
+78308 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-120216-4b48c04764d54681a005e615b9536174/demand-783309f4853448d39b5865586555ba01-20261209-220452/work/excel-xll/tests/harness.c.
+159612 warnings generated.
+
+== XLL: UDF harness under wine
+=EXPMATH.CF_VALUE({1,2,2}) | 1.40000000000
+=EXPMATH.PELL(2) | 3.00000000000, 2.00000000000
+=EXPMATH.PADE_EVAL({1,0.5},{1,-0.5},0.5) | 1.66666666667
+=EXPMATH.PELL(4) | #NUM!
+XLL document: function table and example match
+replay unfit: convergents fixtures/cases.tsv:506:empty
+replay unfit: cf_value fixtures/cases.tsv:511:empty
+XLL replay: 3887 lines, 2371 replayed, 0 not registered, 1474 f32, 40 large integers, 2 unfit, 0 differences
+XLL: 27 registrations and UDF comparisons, 0 failures
+
+GATE GREEN
