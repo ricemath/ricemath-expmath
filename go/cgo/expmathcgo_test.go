@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package expmathcgo
 
@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	expmath "github.com/ricemath/ricemath-expmath-rust/go"
-	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
+	expmath "ricemath.com/expmath"
+	"ricemath.com/expmath/internal/fixture"
 )
 
 // result preserves integer widths when checking fixture outputs.
@@ -181,7 +181,7 @@ func invokeRelation(f any, row []string) result {
 
 func loadCases(tb testing.TB) *fixture.Table {
 	tb.Helper()
-	table, err := fixture.Read("../../tests/fixtures/cases.tsv")
+	table, err := fixture.Read("../testdata/fixtures/cases.tsv")
 	if err != nil {
 		tb.Fatal(err)
 	}

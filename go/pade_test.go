@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
+	"ricemath.com/expmath/internal/fixture"
 )
 
 func padeFloats[T Float](args []string) []T {
@@ -50,7 +50,7 @@ func seriesFunction[T Float](name string) func([]T, []T) error {
 
 func padeReplay[T Float](t *testing.T, file string, want int) {
 	t.Helper()
-	table, err := fixture.Read("../tests/" + file)
+	table, err := fixture.Parse(repoFile(t, "tests/"+file))
 	require(t, err == nil, err)
 	counts := map[string]report{}
 	total := 0

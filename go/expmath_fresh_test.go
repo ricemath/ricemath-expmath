@@ -182,7 +182,7 @@ var freshEvaluate = map[string]func(a freshArgs) []any{
 
 // TestFreshPointsF64 replays the f64 rows of tests/sverif/generated/fresh_points.tsv against column O.
 func TestFreshPointsF64(t *testing.T) {
-	data, err := os.ReadFile("../tests/sverif/generated/fresh_points.tsv")
+	data, err := repoFile(t, "tests/sverif/generated/fresh_points.tsv"), error(nil)
 	must(err)
 	count := 0
 	for _, row := range strings.Split(strings.TrimRight(string(data), "\n"), "\n") {

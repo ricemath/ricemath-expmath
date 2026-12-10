@@ -22,6 +22,11 @@ func Read(path string) (*Table, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read fixture: %w", err)
 	}
+	return Parse(data)
+}
+
+// Parse parses the text of a table, ignoring comment lines and rejecting inconsistent widths.
+func Parse(data []byte) (*Table, error) {
 	table := &Table{}
 	scanner := bufio.NewScanner(strings.NewReader(string(data)))
 	for line := 1; scanner.Scan(); line++ {

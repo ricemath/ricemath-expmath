@@ -10,13 +10,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
+	"ricemath.com/expmath/internal/fixture"
 )
 
 func rationalReplay[T Float](t *testing.T) {
 	t.Helper()
-	for _, file := range []string{choose(is32[T](), "../tests/fixtures/cases_f32.tsv", "../tests/fixtures/cases.tsv"), "../tests/data/farey.tsv"} {
-		table, err := fixture.Read(file)
+	for _, file := range []string{choose(is32[T](), "cases_f32.tsv", "cases.tsv"), "farey.tsv"} {
+		var table *fixture.Table
+		var err error
+		if file == "farey.tsv" {
+			table, err = fixture.Parse(repoFile(t, "tests/data/farey.tsv"))
+		} else {
+			table, err = fixture.Read("testdata/fixtures/" + file)
+		}
 		require(t, err == nil, err)
 		counts := map[string]report{"best_rational": {}, "rational_within": {}, "farey_neighbors": {}, "simplest_between": {}}
 		for _, row := range table.Rows {

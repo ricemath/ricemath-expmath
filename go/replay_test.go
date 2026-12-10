@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
+	"ricemath.com/expmath/internal/fixture"
 )
 
 func fl[T Float](v T) any { return float64(v) }
@@ -44,7 +44,7 @@ func (c replayCase) ints(from int) []int64 {
 // cases selects the type's fixture. Integers retain their text, never float64.
 func cases[T Float]() (*fixture.Table, error) {
 	name := choose(is32[T](), "cases_f32.tsv", "cases.tsv")
-	table, err := fixture.Read("../tests/fixtures/" + name)
+	table, err := fixture.Read("testdata/fixtures/" + name)
 	if err == nil && strings.Join(table.Columns, "\t") != "function\tcase\targs\tindex\terror\to\tscale\tk\tx" {
 		err = fmt.Errorf("%s: columns %v", name, table.Columns)
 	}
