@@ -1474,3 +1474,15 @@ perl/t/00-dist.t source OK
 perl/t/12-contfrac.t source OK
 perl/t/13-lll.t source OK
 perl/t/14-pade.t source OK
+perl/t/15-pslq.t source OK
+perl/t/16-quadratic.t source OK
+perl/t/17-rational.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Fixture.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+perl/t/00-dist.t ....... ok
+perl/t/12-contfrac.t ... ok
