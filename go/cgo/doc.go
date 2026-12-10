@@ -3,6 +3,12 @@
 // "cargo build --release -p ricemath-expmath-capi". With CGO_ENABLED=0 only
 // this package comment is built. The pure Go package expmath is the default.
 //
+// This package is for tests in a clone of this repository. Build the C library
+// first ("cargo build --release" of the capi crate, as tools/gate.sh does).
+// Then run "go test -tags ricemath_capi ./cgo/..." in go/. It does not work
+// from the module cache, and without the ricemath_capi tag only this package
+// comment is built.
+//
 // The package covers float64 inputs and outputs and fixed-width integers:
 // CfTerms, Convergents, CfValue, BestRational, RationalWithin, SqrtCf, Pell,
 // Pade, PadeEval, Pslq, LllReduce, FindPoly and IdentifyLinear. Signatures

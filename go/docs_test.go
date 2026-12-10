@@ -21,7 +21,7 @@ func docsRead(t *testing.T, path string) string {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := docsRead(t, "../docs/go.md")
+	doc := string(repoFile(t, "docs/go.md"))
 	source := docsRead(t, "example_test.go")
 	files := token.NewFileSet()
 	file, err := parser.ParseFile(files, "example_test.go", source, parser.ParseComments)
@@ -95,7 +95,7 @@ func docsCheckOutput(t *testing.T, doc string, output []string) {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := docsRead(t, "../docs/go.md")
+	doc := string(repoFile(t, "docs/go.md"))
 	file, err := parser.ParseFile(token.NewFileSet(), "rational_test.go", docsRead(t, "rational_test.go"), 0)
 	if err != nil {
 		t.Fatal(err)

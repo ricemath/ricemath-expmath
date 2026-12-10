@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
+	"ricemath.com/expmath/internal/fixture"
 )
 
 func latticeInts(s string) []int64 { return (replayCase{"", "", s}).ints(0) }
@@ -49,7 +49,7 @@ func TestLllReduceHermiteNormalFormSmithNormalFormIntegerKernelSolveIntegerRepla
 
 func latticeReplay(t *testing.T, file string) {
 	t.Helper()
-	table, err := fixture.Read("../tests/" + file)
+	table, err := fixture.Parse(repoFile(t, "tests/"+file))
 	require(t, err == nil, err)
 	counts := map[string]report{"lll_reduce": {}, "hermite_normal_form": {}, "smith_normal_form": {}, "integer_kernel": {}, "solve_integer": {}}
 	for _, row := range table.Rows {

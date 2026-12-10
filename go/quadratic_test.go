@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-expmath-rust/go/internal/fixture"
+	"ricemath.com/expmath/internal/fixture"
 )
 
 func quadraticCall(t *testing.T, c replayCase) (any, error) {
@@ -84,7 +84,7 @@ func quadraticPairCall(t *testing.T, c replayCase, u func(int) uint64) (any, err
 
 func quadraticReplay(t *testing.T, file string, want int) {
 	t.Helper()
-	table, err := fixture.Read("../tests/" + file)
+	table, err := fixture.Parse(repoFile(t, "tests/"+file))
 	require(t, err == nil, err)
 	counts := map[string]report{"sqrt_cf": {}, "pell": {}, "quadratic_cf": {}, "pell_negative": {}, "pell_nth": {}, "pell_general": {}, "pell_general_next": {}}
 	rows := 0
