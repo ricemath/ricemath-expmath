@@ -273,7 +273,7 @@ func TestDocsNoReplaceLine(t *testing.T) {
 			}
 			return nil
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
 			return err
 		}
