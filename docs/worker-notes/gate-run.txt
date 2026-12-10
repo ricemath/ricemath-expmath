@@ -440,3 +440,964 @@ crates.io package: 86 files, archive 175777 bytes
 check_fixtures: 4 files match tests/fixtures/MANIFEST
 
 == each public function is in a spec, each spec names a function module (standard-library check)
+check_specs: 14 specs, 29 functions, 29 implemented, all consistent
+
+== public functions have Usage, Examples, See also and required Errors sections
+public function documentation: ok
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.14s
+
+== lint standard v1
+lint standard v1: ok, 0 baseline exceptions
+lint standard v1: ok, self-test, 0 baseline exceptions
+
+== C lint v1
+    Finished `release` profile [optimized] target(s) in 0.24s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-120216-4b48c04764d54681a005e615b9536174/demand-783309f4853448d39b5865586555ba01-20261209-220452/work/capi/examples/example.c.
+1509 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-120216-4b48c04764d54681a005e615b9536174/demand-783309f4853448d39b5865586555ba01-20261209-220452/work/capi/tests/smoke.c.
+5630 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.73s
+     Running unittests src/lib.rs (target/debug/build/ricemath-expmath/3a78bca37116da5b/out/ricemath_expmath-3a78bca37116da5b)
+
+running 16 tests
+test contfrac::tests::binary_fractions ... ok
+test contfrac::tests::shift_limit_is_126 ... ok
+test contfrac::tests::subnormal_fractions_are_outside_the_exact_range ... ok
+test error::tests::checks ... ok
+test contfrac::tests::edges_of_the_range ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test float::tests::integer_conversions ... ok
+test float::tests::inverse_and_hyperbolic_functions_use_libm ... ok
+test float::tests::libm_functions_are_used ... ok
+test lll::mutation_tests::divisibility_excludes_pivot_row_and_column ... ok
+test lll::mutation_tests::minima_keep_first_equal_entry ... ok
+test pslq::mutation_tests::diagonal_and_relation_ties_keep_first ... ok
+test pslq::mutation_tests::diagonal_uses_only_n_minus_one_columns ... ok
+test tests::version_is_set ... ok
+test pslq::mutation_tests::step_reduces_rows_below_the_swapped_pivot ... ok
+test error::tests::errors_display ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/constants.rs (target/debug/build/ricemath-expmath/e1c5b9d06be264d6/out/constants-e1c5b9d06be264d6)
+
+running 4 tests
+test route_p_all_order ... ok
+test route_p_core_bits ... ok
+test route_p_double_double_and_f32 ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/contfrac.rs (target/debug/build/ricemath-expmath/81bb23975502f4dc/out/contfrac-81bb23975502f4dc)
+
+running 5 tests
+test prefixes_types_and_last_term ... ok
+test round_trip_and_determinant ... ok
+test value_falls_back_when_exact_integers_overflow ... ok
+test exact_dyadics_across_range ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-expmath/c920d96332cd64b1/out/doc_examples-c920d96332cd64b1)
+
+running 14 tests
+test lll_lattice_basis_reduction_block_1 ... ok
+test mathematical_constants_double_double_block_1 ... ok
+test plan_acknowledges_present_matrix_and_binding_surfaces ... ok
+terms=[-3, 4], p=[-3, -11], q=[1, 4], value=-2.75
+nearest=355/113, within tolerance=201/64
+num=[1.0], den=[1.0, -1.0], value at 0.5=2
+test continued_fractions_and_convergents_block_1 ... ok
+test readme_quick_start_block_1 ... ok
+test best_rational_approximations_block_1 ... ok
+test pade_approximants_from_series_block_1 ... ok
+test pslq_integer_relations_block_1 ... ok
+test guide_index_covers_readme_task_groups ... ok
+a0=1, period=2, terms=[1, 2], x=2, y=1
+test readme_rust_blocks_match_executable_examples ... ok
+test recognize_constants_with_pslq_block_1 ... ok
+test square_root_periods_and_pell_equation_block_1 ... ok
+test guide_rust_blocks_match_executable_examples ... ok
+test readme_and_guide_links_resolve ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/farey.rs (target/debug/build/ricemath-expmath/2ea142bf19883357/out/farey-2ea142bf19883357)
+
+running 4 tests
+test invalid_argument_order ... ok
+test simplest_interval_and_symmetry ... ok
+test neighbors_satisfy_determinant_identities ... ok
+test fixture_rows_pass_exactly ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-expmath/26a96fe0db3ed6dd/out/fixtures-26a96fe0db3ed6dd)
+
+running 2 tests
+test both_files_hold_the_plan ... ok
+test the_oracle_passes_every_row ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/float_conversions.rs (target/debug/build/ricemath-expmath/7efe59c83a5b3c97/out/float_conversions-7efe59c83a5b3c97)
+
+running 5 tests
+test conversion_exceptions_are_cleared ... ok
+test integer_conversions_match_independent_decimal_parsing ... ok
+test rounding_to_integer_matches_decimal_range_checks ... ok
+test distributed_bit_patterns_match_decimal_parsing ... ok
+test narrowing_matches_exact_decimal_parsing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-expmath/12af06e0dc3f4de8/out/fn_docs-12af06e0dc3f4de8)
+
+running 6 tests
+test example_headings_and_previous_item_docs_do_not_count ... ok
+test comments_strings_and_restricted_functions_are_ignored ... ok
+test missing_sections_fail_with_location ... ok
+test documented_functions_and_attributes_pass ... ok
+test qualified_multiline_result_requires_errors ... ok
+test each_required_section_is_checked_independently ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/identify.rs (target/debug/build/ricemath-expmath/a31a7ef8b6bae6f2/out/identify-a31a7ef8b6bae6f2)
+
+running 5 tests
+test exact_pi_basis_both_precisions ... ok
+test route_p_rational_and_sqrt2 ... ok
+test route_p_invalid_basis_and_no_x ... ok
+test route_p_unit_and_pi_combination ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/kernel.rs (target/debug/build/ricemath-expmath/13c0ed36c25c487b/out/kernel-13c0ed36c25c487b)
+
+running 1 test
+test replay_every_row ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lint_standard.rs (target/debug/build/ricemath-expmath/04d9ec69b477bfb9/out/lint_standard-04d9ec69b477bfb9)
+
+running 8 tests
+test javascript_syntax_failure_stops_the_gate ... ok
+test missing_node_fails_the_step ... ok
+test absent_javascript_has_a_skip_reason ... ok
+test standard_configuration_passes ... ok
+test changed_configuration_fails ... ok
+test weakened_workspace_and_package_lints_fail ... ok
+test baseline_counts_every_lint_and_marker ... ok
+test forbidden_attributes_and_missing_reasons_fail ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/lll.rs (target/debug/build/ricemath-expmath/5e84fb56076349cc/out/lll-5e84fb56076349cc)
+
+running 4 tests
+test route_p_errors ... ok
+test route_p_identity_and_idempotent ... ok
+test route_p_reduced_and_det ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/mutants_1_pslq_quadratic.rs (target/debug/build/ricemath-expmath/bafdd50ee38a5018/out/mutants_1_pslq_quadratic-bafdd50ee38a5018)
+
+running 12 tests
+test lll_dependence_threshold ... ok
+test lll_entry_limit_boundary ... ok
+test lll_lovasz_equality_does_not_swap ... ok
+test pslq_coefficient_limit_boundaries ... ok
+test quadratic_cf_input_boundaries ... ok
+test quadratic_cf_p_boundaries ... ok
+test pell_values_and_input_limits ... ok
+test lll_reductions_with_swaps ... ok
+test quadratic_cf_q_boundaries ... ok
+test sqrt_cf_terms_and_period ... ok
+test pslq_norm_bound_stop_steps ... ok
+test pslq_relations_and_step_counts ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_2_identify_pade.rs (target/debug/build/ricemath-expmath/ee8a8f0e491a8c3d/out/mutants_2_identify_pade-ee8a8f0e491a8c3d)
+
+running 6 tests
+test best_rational_tie_uses_smaller_numerator ... ok
+test coefficient_limit_one_is_inclusive ... ok
+test interval_integer_nearest_to_center_can_round_up ... ok
+test negative_coefficient_limit_precedes_overflowing_powers ... ok
+test pade_keeps_first_pivot_on_equal_magnitudes ... ok
+test pade_swaps_a_strictly_larger_pivot ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_3_rational_lll.rs (target/debug/build/ricemath-expmath/6baca16a29bbcac4/out/mutants_3_rational_lll-6baca16a29bbcac4)
+
+running 8 tests
+test farey_closed_magnitude_and_order_limits ... ok
+test open_interval_accepts_endpoint_magnitude_limit ... ok
+test open_interval_selects_integer_nearest_zero ... ok
+test kernel_shape_limit_and_output_square ... ok
+test pslq_norm_bound_equality_uses_iteration_limit ... ok
+test pell_residual_has_the_requested_nonzero_sign ... ok
+test quadratic_discriminant_limit_is_already_a_square ... ok
+test rational_equal_distance_prefers_smaller_numerator ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_4_contfrac_identify.rs (target/debug/build/ricemath-expmath/9560576b105a6a02/out/mutants_4_contfrac_identify-9560576b105a6a02)
+
+running 2 tests
+test signed_zero_has_the_same_complete_continued_fraction ... ok
+test zero_root_has_a_positive_last_nonzero_coefficient ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_identify.rs (target/debug/build/ricemath-expmath/88fe03d355ee18a8/out/mutants_6_identify-88fe03d355ee18a8)
+
+running 3 tests
+test minus_half_gives_positive_leading_coefficient ... ok
+test half_gives_positive_leading_coefficient ... ok
+test zero_root_last_nonzero_coefficient_is_positive ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_7_float_contfrac.rs (target/debug/build/ricemath-expmath/704dda9b76f63d95/out/mutants_7_float_contfrac-704dda9b76f63d95)
+
+running 7 tests
+test dyadic_at_mantissa_limit_is_exact ... ok
+test nan_payload_high_bits_are_kept ... ok
+test infinities_narrow_to_infinities ... ok
+test quiet_nan_narrows_to_quiet_nan ... ok
+test wide_dyadic_f32_uses_rounded_terms ... ok
+test signalling_nan_is_quieted ... ok
+test wide_dyadic_f64_uses_rounded_terms ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_8_rational_float.rs (target/debug/build/ricemath-expmath/60fc7a5c82e8319f/out/mutants_8_rational_float-60fc7a5c82e8319f)
+
+running 2 tests
+test best_rational_breaks_exact_ties_toward_the_smaller_denominator ... ok
+test farey_neighbors_satisfy_the_determinant_identity ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/mutants_9_lll.rs (target/debug/build/ricemath-expmath/25722e63713d5804/out/mutants_9_lll-25722e63713d5804)
+
+running 4 tests
+test hnf_negative_pivot_becomes_positive ... ok
+test hnf_single_entry_sign_boundary ... ok
+test hnf_zero_column_has_no_pivot ... ok
+test snf_negative_single_entry ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/normal_forms.rs (target/debug/build/ricemath-expmath/a8f1e88fb86be2c6/out/normal_forms-a8f1e88fb86be2c6)
+
+running 3 tests
+test hermite_is_idempotent_and_row_permutation_invariant ... ok
+test square_nonsingular_pivots_and_diagonal_give_det ... ok
+test replay_every_row ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/pade.rs (target/debug/build/ricemath-expmath/bbc3d50a50aaea48/out/pade-bbc3d50a50aaea48)
+
+running 8 tests
+test evaluation_checks_poles_and_overflow ... ok
+test input_checks_precede_writes ... ok
+test log1p_types_agree ... ok
+test pivot_swap_and_unused_tails ... ok
+test exp_product_residual_and_value ... ok
+test polynomial_and_geometric_cases ... ok
+test singular_and_short_work ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/pell_general.rs (target/debug/build/ricemath-expmath/6aaaf003d8a3c5f8/out/pell_general-6aaaf003d8a3c5f8)
+
+running 3 tests
+test replay_exact_rows_and_errors ... ok
+test complete_small_solution_sets ... ok
+test primitive_solutions_and_class_successors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/pslq.rs (target/debug/build/ricemath-expmath/a2fcac60487360ba/out/pslq-a2fcac60487360ba)
+
+running 9 tests
+test exact_relation_respects_coefficient_bound ... ok
+test exact_repeated_entries_both_precisions ... ok
+test exact_dependent_pairs_both_precisions ... ok
+test near_dependent_pair_and_zero_iteration_limit ... ok
+test route_p_invalid_coeff_and_no_relation ... ok
+test route_p_logs_permutation_and_scale ... ok
+test route_p_small_integers ... ok
+test route_p_zero_entry ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/python_version_gate.rs (target/debug/build/ricemath-expmath/263be1044e7651c0/out/python_version_gate-263be1044e7651c0)
+
+running 2 tests
+test gate_accepts_equal_versions ... ok
+test gate_rejects_a_python_version_that_differs_from_the_crate ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/quadratic.rs (target/debug/build/ricemath-expmath/38a6fb5802f2b214/out/quadratic-38a6fb5802f2b214)
+
+running 8 tests
+test pell_overflow_and_largest_input ... ok
+test one_term_period_family ... ok
+test squares_write_nothing_and_pell_rejects_them ... ok
+test periods_are_palindromes_before_the_last_term ... ok
+test short_and_empty_slices_preserve_period ... ok
+test pell_residuals ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/quadratic_cf.rs (target/debug/build/ricemath-expmath/9fea5ae2ed070e0c/out/quadratic_cf-9fea5ae2ed070e0c)
+
+running 5 tests
+test pell_power_recurrence ... ok
+test pell_properties ... ok
+test square_root_expansions_match ... ok
+test replay_exact_rows_and_errors ... ok
+test signed_prefixes_and_unused_slots ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/rational.rs (target/debug/build/ricemath-expmath/4e5a398f6c240bca/out/rational-4e5a398f6c240bca)
+
+running 6 tests
+test best_known_values_and_symmetry ... ok
+test input_checks_follow_declared_order ... ok
+test exact_ties_endpoints_and_signed_zero ... ok
+test bounded_best_against_brute_force ... ok
+test tolerance_and_smallest_denominator ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-expmath/711834c65864d712/out/readme_for_users-711834c65864d712)
+
+running 4 tests
+test readme_has_no_repository_work_text ... ok
+test readme_starts_with_crate_name_and_description ... ok
+test readme_sections_are_in_order ... ok
+test readme_lists_each_language_with_status_and_link ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-expmath/806f3154207c594c/out/replay_guard-806f3154207c594c)
+
+running 5 tests
+test a_wrong_input_name_fails ... ok
+test a_value_for_an_error_row_fails ... ok
+test a_relative_error_of_1e_12_fails ... ok
+test a_term_off_by_one_fails ... ok
+test a_float_for_an_integer_row_fails ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/series.rs (target/debug/build/ricemath-expmath/7c0a5b6545704651/out/series-7c0a5b6545704651)
+
+running 3 tests
+test unused_tail_and_validation_before_output ... ok
+test route_p_exact ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-expmath/f87360d85d959a89/out/sverif-f87360d85d959a89)
+
+running 12 tests
+test f32_overflow_pairs_resolve_in_f64 ... ok
+test fresh_points_record_the_pinned_oracle ... ok
+test parameter_bounds_and_poles_both_precisions ... ok
+test range_end_matrix_both_precisions ... ok
+test signed_zero_cf_contract ... ok
+test float_position_matrix_both_precisions ... ok
+test find_poly_identify_linear_agree_with_mpmath_pslq ... ok
+test dyadic_round_trips ... ok
+test constants_hi_lo_agree_with_60_digit_reference ... ok
+test fresh_f32 ... ok
+test fresh_f64 ... ok
+test all_functions_have_independent_routes ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-expmath-capi/24c410b35eee59d0/out/ricemath_expmath_capi-24c410b35eee59d0)
+
+running 20 tests
+test tests::chain_f64::relations ... ok
+test tests::chain_f32::relations ... ok
+test tests::codes_and_text ... ok
+test tests::detail_layout ... ok
+test tests::f32_boundary ... ok
+test tests::f64_boundary ... ok
+test tests::catches_panic ... ok
+test tests::chain_f32::rationals ... ok
+test tests::chain_f64::rationals ... ok
+test tests::chain_f32::approximants ... ok
+test tests::chain_f64::approximants ... ok
+test tests::chain_f64_examples ... ok
+test tests::f64_details ... ok
+test tests::f32_details ... ok
+test tests::integer_and_dd_boundary ... ok
+test tests::integer_and_dd_details ... ok
+test tests::fault_text_and_numbers ... ok
+test tests::square_root_periods ... ok
+test tests::pell_and_lattice ... ok
+test tests::thread_details_are_independent ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/replay.rs (target/debug/build/ricemath-expmath-capi/4b08f4957dd5308f/out/replay-4b08f4957dd5308f)
+
+running 5 tests
+test tests::independent_replay_rejects_truncated_results - should panic ... ok
+test tests::extensions_fresh_points_after_error ... ok
+test tests::threads ... ok
+test tests::replay ... ok
+test tests::extensions_independent_replay ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-expmath-wasm/d2f3936198ab71a6/out/ricemath_expmath_wasm-d2f3936198ab71a6)
+
+running 4 tests
+test tests::errors_give_c_codes_and_details ... ok
+test tests::names_match_function_count ... ok
+test tests::contfrac_lll_pade_give_core_bits ... ok
+test tests::identify_quadratic_rational_give_core_bits ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_expmath
+
+running 33 tests
+test src/constants.rs - constants::constant_dd (line 236) ... ok
+test src/error.rs - error::Error (line 17) ... ok
+test src/contfrac.rs - contfrac::convergents (line 148) ... ok
+test src/contfrac.rs - contfrac::cf_value (line 206) ... ok
+test src/constants.rs - constants::constant (line 198) ... ok
+test src/identify.rs - identify::find_poly (line 122) ... ok
+test src/float.rs - float::Float (line 25) ... ok
+test src/contfrac.rs - contfrac::cf_terms (line 81) ... ok
+test src/lib.rs - (line 26) ... ok
+test src/identify.rs - identify::identify_linear (line 183) ... ok
+test src/lib.rs - (line 40) ... ok
+test src/lll.rs - lll::integer_kernel (line 550) ... ok
+test src/lll.rs - lll::hermite_normal_form (line 346) ... ok
+test src/lll.rs - lll::lll_reduce (line 169) ... ok
+test src/lll.rs - lll::solve_integer (line 584) ... ok
+test src/lll.rs - lll::smith_normal_form (line 468) ... ok
+test src/pade.rs - pade::pade (line 66) ... ok
+test src/pade.rs - pade::pade_eval (line 210) ... ok
+test src/pade.rs - pade::series_exp (line 285) ... ok
+test src/quadratic.rs - quadratic::pell (line 51) ... ok
+test src/pade.rs - pade::series_reciprocal (line 262) ... ok
+test src/quadratic.rs - quadratic::pell_general (line 244) ... ok
+test src/pade.rs - pade::series_log (line 309) ... ok
+test src/pslq.rs - pslq::pslq (line 270) ... ok
+test src/quadratic.rs - quadratic::pell_negative (line 176) ... ok
+test src/quadratic.rs - quadratic::pell_nth (line 201) ... ok
+test src/quadratic.rs - quadratic::pell_general_next (line 299) ... ok
+test src/quadratic.rs - quadratic::quadratic_cf (line 104) ... ok
+test src/quadratic.rs - quadratic::sqrt_cf (line 13) ... ok
+test src/rational.rs - rational::farey_neighbors (line 65) ... ok
+test src/rational.rs - rational::rational_within (line 258) ... ok
+test src/rational.rs - rational::best_rational (line 192) ... ok
+test src/rational.rs - rational::simplest_between (line 107) ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.90s; merged doctests compilation took 0.89s
+   Doc-tests ricemath_expmath_capi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_expmath_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== validation report equals docs/validation-report.json
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running `target/debug/examples/validation_report target/validation-report.json`
+
+== cargo test --no-default-features (no_std mode on the host)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+     Running unittests src/lib.rs (target/debug/build/ricemath-expmath/4ff90ab0d1d4586e/out/ricemath_expmath-4ff90ab0d1d4586e)
+
+running 15 tests
+test contfrac::tests::edges_of_the_range ... ok
+test error::tests::checks ... ok
+test float::tests::inverse_and_hyperbolic_functions_use_libm ... ok
+test float::tests::libm_functions_are_used ... ok
+test lll::mutation_tests::divisibility_excludes_pivot_row_and_column ... ok
+test lll::mutation_tests::minima_keep_first_equal_entry ... ok
+test contfrac::tests::binary_fractions ... ok
+test contfrac::tests::shift_limit_is_126 ... ok
+test contfrac::tests::subnormal_fractions_are_outside_the_exact_range ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test float::tests::integer_conversions ... ok
+test pslq::mutation_tests::diagonal_and_relation_ties_keep_first ... ok
+test pslq::mutation_tests::diagonal_uses_only_n_minus_one_columns ... ok
+test tests::version_is_set ... ok
+test pslq::mutation_tests::step_reduces_rows_below_the_swapped_pivot ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/constants.rs (target/debug/build/ricemath-expmath/dbc7a32819c88cd0/out/constants-dbc7a32819c88cd0)
+
+running 4 tests
+test route_p_all_order ... ok
+test route_p_double_double_and_f32 ... ok
+test route_p_core_bits ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/contfrac.rs (target/debug/build/ricemath-expmath/8d0181615da1ac35/out/contfrac-8d0181615da1ac35)
+
+running 5 tests
+test prefixes_types_and_last_term ... ok
+test round_trip_and_determinant ... ok
+test value_falls_back_when_exact_integers_overflow ... ok
+test exact_dyadics_across_range ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-expmath/fb58fb0ab74a3bbd/out/doc_examples-fb58fb0ab74a3bbd)
+
+running 14 tests
+nearest=355/113, within tolerance=201/64
+terms=[-3, 4], p=[-3, -11], q=[1, 4], value=-2.75
+test best_rational_approximations_block_1 ... ok
+num=[1.0], den=[1.0, -1.0], value at 0.5=2
+test continued_fractions_and_convergents_block_1 ... ok
+test lll_lattice_basis_reduction_block_1 ... ok
+test mathematical_constants_double_double_block_1 ... ok
+test pade_approximants_from_series_block_1 ... ok
+test guide_index_covers_readme_task_groups ... ok
+test plan_acknowledges_present_matrix_and_binding_surfaces ... ok
+test pslq_integer_relations_block_1 ... ok
+test readme_quick_start_block_1 ... ok
+test readme_rust_blocks_match_executable_examples ... ok
+a0=1, period=2, terms=[1, 2], x=2, y=1
+test square_root_periods_and_pell_equation_block_1 ... ok
+test recognize_constants_with_pslq_block_1 ... ok
+test guide_rust_blocks_match_executable_examples ... ok
+test readme_and_guide_links_resolve ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/farey.rs (target/debug/build/ricemath-expmath/e2c475b4c9870b47/out/farey-e2c475b4c9870b47)
+
+running 4 tests
+test invalid_argument_order ... ok
+test simplest_interval_and_symmetry ... ok
+test neighbors_satisfy_determinant_identities ... ok
+test fixture_rows_pass_exactly ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-expmath/962ed5dd00d1036d/out/fixtures-962ed5dd00d1036d)
+
+running 2 tests
+test both_files_hold_the_plan ... ok
+test the_oracle_passes_every_row ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+
+     Running tests/float_conversions.rs (target/debug/build/ricemath-expmath/c7ac144ff4d6303a/out/float_conversions-c7ac144ff4d6303a)
+
+running 5 tests
+test conversion_exceptions_are_cleared ... ok
+test integer_conversions_match_independent_decimal_parsing ... ok
+test rounding_to_integer_matches_decimal_range_checks ... ok
+test distributed_bit_patterns_match_decimal_parsing ... ok
+test narrowing_matches_exact_decimal_parsing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-expmath/a68cfc0525210196/out/fn_docs-a68cfc0525210196)
+
+running 6 tests
+test comments_strings_and_restricted_functions_are_ignored ... ok
+test missing_sections_fail_with_location ... ok
+test documented_functions_and_attributes_pass ... ok
+test example_headings_and_previous_item_docs_do_not_count ... ok
+test qualified_multiline_result_requires_errors ... ok
+test each_required_section_is_checked_independently ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/identify.rs (target/debug/build/ricemath-expmath/ca93ea7d5d7f7876/out/identify-ca93ea7d5d7f7876)
+
+running 5 tests
+test exact_pi_basis_both_precisions ... ok
+test route_p_invalid_basis_and_no_x ... ok
+test route_p_rational_and_sqrt2 ... ok
+test route_p_unit_and_pi_combination ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/kernel.rs (target/debug/build/ricemath-expmath/21d9d99f333a2154/out/kernel-21d9d99f333a2154)
+
+running 1 test
+test replay_every_row ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/lint_standard.rs (target/debug/build/ricemath-expmath/a1579e8071c104e2/out/lint_standard-a1579e8071c104e2)
+
+running 8 tests
+test javascript_syntax_failure_stops_the_gate ... ok
+test missing_node_fails_the_step ... ok
+test absent_javascript_has_a_skip_reason ... ok
+test standard_configuration_passes ... ok
+test changed_configuration_fails ... ok
+test weakened_workspace_and_package_lints_fail ... ok
+test forbidden_attributes_and_missing_reasons_fail ... ok
+test baseline_counts_every_lint_and_marker ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/lll.rs (target/debug/build/ricemath-expmath/3c922ddd503488ed/out/lll-3c922ddd503488ed)
+
+running 4 tests
+test route_p_errors ... ok
+test route_p_identity_and_idempotent ... ok
+test route_p_reduced_and_det ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/mutants_1_pslq_quadratic.rs (target/debug/build/ricemath-expmath/0aafcbb1e225f016/out/mutants_1_pslq_quadratic-0aafcbb1e225f016)
+
+running 12 tests
+test lll_dependence_threshold ... ok
+test lll_entry_limit_boundary ... ok
+test lll_lovasz_equality_does_not_swap ... ok
+test quadratic_cf_input_boundaries ... ok
+test quadratic_cf_p_boundaries ... ok
+test pslq_coefficient_limit_boundaries ... ok
+test pell_values_and_input_limits ... ok
+test sqrt_cf_terms_and_period ... ok
+test quadratic_cf_q_boundaries ... ok
+test lll_reductions_with_swaps ... ok
+test pslq_norm_bound_stop_steps ... ok
+test pslq_relations_and_step_counts ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_2_identify_pade.rs (target/debug/build/ricemath-expmath/b3cb148419ab1a88/out/mutants_2_identify_pade-b3cb148419ab1a88)
+
+running 6 tests
+test best_rational_tie_uses_smaller_numerator ... ok
+test coefficient_limit_one_is_inclusive ... ok
+test negative_coefficient_limit_precedes_overflowing_powers ... ok
+test interval_integer_nearest_to_center_can_round_up ... ok
+test pade_keeps_first_pivot_on_equal_magnitudes ... ok
+test pade_swaps_a_strictly_larger_pivot ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_rational_lll.rs (target/debug/build/ricemath-expmath/e2abdca7ff23c632/out/mutants_3_rational_lll-e2abdca7ff23c632)
+
+running 8 tests
+test farey_closed_magnitude_and_order_limits ... ok
+test open_interval_accepts_endpoint_magnitude_limit ... ok
+test open_interval_selects_integer_nearest_zero ... ok
+test pell_residual_has_the_requested_nonzero_sign ... ok
+test kernel_shape_limit_and_output_square ... ok
+test pslq_norm_bound_equality_uses_iteration_limit ... ok
+test quadratic_discriminant_limit_is_already_a_square ... ok
+test rational_equal_distance_prefers_smaller_numerator ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_contfrac_identify.rs (target/debug/build/ricemath-expmath/a11772ce1579c728/out/mutants_4_contfrac_identify-a11772ce1579c728)
+
+running 2 tests
+test signed_zero_has_the_same_complete_continued_fraction ... ok
+test zero_root_has_a_positive_last_nonzero_coefficient ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_identify.rs (target/debug/build/ricemath-expmath/487f294e2ddecb94/out/mutants_6_identify-487f294e2ddecb94)
+
+running 3 tests
+test half_gives_positive_leading_coefficient ... ok
+test minus_half_gives_positive_leading_coefficient ... ok
+test zero_root_last_nonzero_coefficient_is_positive ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_7_float_contfrac.rs (target/debug/build/ricemath-expmath/c824ebb69b155ea1/out/mutants_7_float_contfrac-c824ebb69b155ea1)
+
+running 7 tests
+test dyadic_at_mantissa_limit_is_exact ... ok
+test infinities_narrow_to_infinities ... ok
+test nan_payload_high_bits_are_kept ... ok
+test signalling_nan_is_quieted ... ok
+test quiet_nan_narrows_to_quiet_nan ... ok
+test wide_dyadic_f32_uses_rounded_terms ... ok
+test wide_dyadic_f64_uses_rounded_terms ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_8_rational_float.rs (target/debug/build/ricemath-expmath/8ad9384a3e0c6fd3/out/mutants_8_rational_float-8ad9384a3e0c6fd3)
+
+running 2 tests
+test best_rational_breaks_exact_ties_toward_the_smaller_denominator ... ok
+test farey_neighbors_satisfy_the_determinant_identity ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/mutants_9_lll.rs (target/debug/build/ricemath-expmath/579682f8d0d08e2c/out/mutants_9_lll-579682f8d0d08e2c)
+
+running 4 tests
+test hnf_negative_pivot_becomes_positive ... ok
+test hnf_single_entry_sign_boundary ... ok
+test hnf_zero_column_has_no_pivot ... ok
+test snf_negative_single_entry ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/normal_forms.rs (target/debug/build/ricemath-expmath/c94c1e528e75b088/out/normal_forms-c94c1e528e75b088)
+
+running 3 tests
+test hermite_is_idempotent_and_row_permutation_invariant ... ok
+test square_nonsingular_pivots_and_diagonal_give_det ... ok
+test replay_every_row ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/pade.rs (target/debug/build/ricemath-expmath/432bef768e2fed20/out/pade-432bef768e2fed20)
+
+running 8 tests
+test evaluation_checks_poles_and_overflow ... ok
+test exp_product_residual_and_value ... ok
+test input_checks_precede_writes ... ok
+test log1p_types_agree ... ok
+test pivot_swap_and_unused_tails ... ok
+test polynomial_and_geometric_cases ... ok
+test singular_and_short_work ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/pell_general.rs (target/debug/build/ricemath-expmath/8d7f86b919d42f95/out/pell_general-8d7f86b919d42f95)
+
+running 3 tests
+test replay_exact_rows_and_errors ... ok
+test complete_small_solution_sets ... ok
+test primitive_solutions_and_class_successors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/pslq.rs (target/debug/build/ricemath-expmath/5c50c2d8816042a1/out/pslq-5c50c2d8816042a1)
+
+running 9 tests
+test exact_dependent_pairs_both_precisions ... ok
+test exact_relation_respects_coefficient_bound ... ok
+test route_p_invalid_coeff_and_no_relation ... ok
+test exact_repeated_entries_both_precisions ... ok
+test near_dependent_pair_and_zero_iteration_limit ... ok
+test route_p_zero_entry ... ok
+test route_p_logs_permutation_and_scale ... ok
+test route_p_small_integers ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/python_version_gate.rs (target/debug/build/ricemath-expmath/09491bb6fe900f93/out/python_version_gate-09491bb6fe900f93)
+
+running 2 tests
+test gate_accepts_equal_versions ... ok
+test gate_rejects_a_python_version_that_differs_from_the_crate ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/quadratic.rs (target/debug/build/ricemath-expmath/6a72392ae4e25c04/out/quadratic-6a72392ae4e25c04)
+
+running 8 tests
+test one_term_period_family ... ok
+test pell_overflow_and_largest_input ... ok
+test short_and_empty_slices_preserve_period ... ok
+test squares_write_nothing_and_pell_rejects_them ... ok
+test periods_are_palindromes_before_the_last_term ... ok
+test pell_residuals ... ok
+test replay_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/quadratic_cf.rs (target/debug/build/ricemath-expmath/cdd1e79fccfa620c/out/quadratic_cf-cdd1e79fccfa620c)
+
+running 5 tests
+test pell_power_recurrence ... ok
+test pell_properties ... ok
+test replay_exact_rows_and_errors ... ok
+test signed_prefixes_and_unused_slots ... ok
+test square_root_expansions_match ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/rational.rs (target/debug/build/ricemath-expmath/1e2ae413183f3e11/out/rational-1e2ae413183f3e11)
+
+running 6 tests
+test best_known_values_and_symmetry ... ok
+test exact_ties_endpoints_and_signed_zero ... ok
+test input_checks_follow_declared_order ... ok
+test tolerance_and_smallest_denominator ... ok
+test bounded_best_against_brute_force ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-expmath/2225633de8f4cdac/out/readme_for_users-2225633de8f4cdac)
+
+running 4 tests
+test readme_sections_are_in_order ... ok
+test readme_has_no_repository_work_text ... ok
+test readme_starts_with_crate_name_and_description ... ok
+test readme_lists_each_language_with_status_and_link ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-expmath/deb3da074dbf0db9/out/replay_guard-deb3da074dbf0db9)
+
+running 5 tests
+test a_term_off_by_one_fails ... ok
+test a_relative_error_of_1e_12_fails ... ok
+test a_value_for_an_error_row_fails ... ok
+test a_wrong_input_name_fails ... ok
+test a_float_for_an_integer_row_fails ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/series.rs (target/debug/build/ricemath-expmath/8f9600e32b9c8ae6/out/series-8f9600e32b9c8ae6)
+
+running 3 tests
+test unused_tail_and_validation_before_output ... ok
+test route_p_exact ... ok
+test replay_f64_and_f32 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-expmath/e9952aec25133b58/out/sverif-e9952aec25133b58)
+
+running 12 tests
+test f32_overflow_pairs_resolve_in_f64 ... ok
+test find_poly_identify_linear_agree_with_mpmath_pslq ... ok
+test fresh_points_record_the_pinned_oracle ... ok
+test parameter_bounds_and_poles_both_precisions ... ok
+test signed_zero_cf_contract ... ok
+test range_end_matrix_both_precisions ... ok
+test float_position_matrix_both_precisions ... ok
+test constants_hi_lo_agree_with_60_digit_reference ... ok
+test dyadic_round_trips ... ok
+test fresh_f64 ... ok
+test fresh_f32 ... ok
+test all_functions_have_independent_routes ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+   Doc-tests ricemath_expmath
+
+running 33 tests
+test src/contfrac.rs - contfrac::cf_terms (line 81) ... ok
+test src/constants.rs - constants::constant_dd (line 236) ... ok
+test src/contfrac.rs - contfrac::cf_value (line 206) ... ok
+test src/constants.rs - constants::constant (line 198) ... ok
+test src/identify.rs - identify::find_poly (line 122) ... ok
+test src/contfrac.rs - contfrac::convergents (line 148) ... ok
+test src/float.rs - float::Float (line 25) ... ok
+test src/error.rs - error::Error (line 17) ... ok
+test src/lib.rs - (line 26) ... ok
+test src/identify.rs - identify::identify_linear (line 183) ... ok
+test src/lll.rs - lll::integer_kernel (line 550) ... ok
+test src/lib.rs - (line 40) ... ok
+test src/lll.rs - lll::smith_normal_form (line 468) ... ok
+test src/lll.rs - lll::hermite_normal_form (line 346) ... ok
+test src/lll.rs - lll::lll_reduce (line 169) ... ok
+test src/pade.rs - pade::pade (line 66) ... ok
+test src/pade.rs - pade::series_exp (line 285) ... ok
+test src/pade.rs - pade::pade_eval (line 210) ... ok
+test src/pade.rs - pade::series_log (line 309) ... ok
+test src/pade.rs - pade::series_reciprocal (line 262) ... ok
+test src/pslq.rs - pslq::pslq (line 270) ... ok
+test src/quadratic.rs - quadratic::pell (line 51) ... ok
+test src/lll.rs - lll::solve_integer (line 584) ... ok
+test src/quadratic.rs - quadratic::pell_general (line 244) ... ok
+test src/quadratic.rs - quadratic::pell_general_next (line 299) ... ok
+test src/quadratic.rs - quadratic::pell_nth (line 201) ... ok
+test src/quadratic.rs - quadratic::pell_negative (line 176) ... ok
+test src/quadratic.rs - quadratic::quadratic_cf (line 104) ... ok
+test src/quadratic.rs - quadratic::sqrt_cf (line 13) ... ok
+test src/rational.rs - rational::best_rational (line 192) ... ok
+test src/rational.rs - rational::farey_neighbors (line 65) ... ok
+test src/rational.rs - rational::simplest_between (line 107) ... ok
+test src/rational.rs - rational::rational_within (line 258) ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 1.04s; merged doctests compilation took 1.02s
+
+== cargo doc, warnings are errors
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-120216-4b48c04764d54681a005e615b9536174/demand-783309f4853448d39b5865586555ba01-20261209-220452/work/target/doc/ricemath_expmath/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.18s
+
+== Go: build, vet, standard library only (go/)
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-expmath-rust/go	1.782s
+ok  	github.com/ricemath/ricemath-expmath-rust/go/cgo	1.297s
+?   	github.com/ricemath/ricemath-expmath-rust/go/internal/fixture	[no test files]
