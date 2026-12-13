@@ -48,3 +48,4 @@ The rerun passed MATLAB and Excel static checks, but Excel Node tests failed bec
 The final gate rerun is continuing with the original tool PATH and a native-find function. No implementation work remains; waiting for validation, with retained sites documented above.
 The final gate rerun is continuing with the original tool PATH and a native-find function. No implementation work remains; waiting for validation, with retained sites documented above.
 The final gate rerun is continuing with the original tool PATH and a native-find function. No implementation work remains; waiting for validation, with retained sites documented above.
+Final review found a regex edge case: an empty Go fence followed by a nonempty fence must stay two blocks. Added a focused regression test before correcting the optional capture; arithmetic and public API remain unchanged.

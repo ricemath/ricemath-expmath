@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-const docsGoFencePattern = "(?ms)^```go\\n((?:.*?\\n)?)```"
+const docsGoFencePattern = "(?ms)^```go\\n((?:.*?\\n)??)```"
 
 func docsRead(t *testing.T, path string) string {
 	t.Helper()
