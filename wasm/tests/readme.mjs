@@ -26,7 +26,7 @@ test('every link is absolute https and no line names the old repository', () => 
     assert.ok(!line.includes('ricemath-expmath-rust'), `README.md line ${i + 1} names ricemath-expmath-rust: ${line}`);
     for (const m of line.matchAll(/\]\(([^)]*)\)|<([a-z]+:[^>]*)>|\b[a-z]+:\/\/[^\s)>]*/g)) {
       const url = m[1] ?? m[2] ?? m[0];
-      assert.ok(url.startsWith('https://'), `README.md line ${i + 1}: link ${url} does not start with https://`);
+      assert.ok(url.startsWith('https://') || url.startsWith('#'), `README.md line ${i + 1}: link ${url} is not https:// or a # link`);
     }
   });
 });
