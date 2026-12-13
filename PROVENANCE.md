@@ -33,3 +33,16 @@ Statement: the authors did not read, translate or run the source or tests of any
 Numerical Recipes or of mpmath while writing this repository. Nothing was downloaded.
 
 Microsoft Excel C API reference (public documentation on Microsoft Learn): used for interoperability facts only (XLOPER12 type layout, xltype* and xlf*/xlc* constants, Excel12/Excel12v and xlAutoOpen/xlAutoClose/xlAutoFree12 signatures, calling convention). No documentation text, SDK header (xlcall.h) or sample code is copied; the Excel XLL SDK files are not used. Owner-approved 2026-12-04.
+
+## Method citations
+
+The specs in `spec/` record these citations with `read: none` and `locator: missing`. They name the mathematics. They do not claim that the source text was read.
+
+| Source | Used for | Read |
+|---|---|---|
+| Ferguson, H. R. P., Bailey, D. H. and Arno, S., Analysis of PSLQ, an integer relation finding algorithm (1999) | PSLQ | none |
+| Lenstra, A. K., Lenstra, H. W. and Lovasz, L. (1982), the LLL paper | LLL | none |
+| Bailey, D. H. and Borwein, J. M., papers on experimental mathematics named by the plan | constant recognition; no specific locator recorded | none |
+| Baker, G. A. and Graves-Morris, P., Pade Approximants | Pade approximants | none |
+| Number theory textbooks for continued fractions and the Pell equation, and textbook definitions of the constants | continued fractions, Pell, constants; no specific titles or locators recorded | none |
+| mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1, Python fractions | reference values only; the source was not read | none |
