@@ -40,14 +40,14 @@ fn example_qs_ok() -> bool {
 fn example_qs_err() -> bool {
     use ricemath_expmath::pell;
 
-    fn main() -> Result<(), ricemath_expmath::Error> {
+    fn main() {
         match pell(4) {
             Ok(solution) => println!("solution: {solution:?}"),
             Err(error) => println!("error: {error}"),
         }
-        Ok(())
     }
-    main().is_ok()
+    main();
+    true
 }
 
 fn example_cf_terms() -> bool {
@@ -112,16 +112,16 @@ fn example_rational_within() -> bool {
 fn example_sqrt_cf() -> bool {
     use ricemath_expmath::sqrt_cf;
 
-    fn main() -> Result<(), ricemath_expmath::Error> {
+    fn main() {
         let mut terms = [0_u64; 8];
         let (first, period) = sqrt_cf(23, &mut terms);
         println!(
             "first term {first}, period {period}, terms {:?}",
             &terms[..period]
         );
-        Ok(())
     }
-    main().is_ok()
+    main();
+    true
 }
 
 fn example_pell() -> bool {

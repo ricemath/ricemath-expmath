@@ -81,12 +81,11 @@ This program shows an error. The number 4 is a perfect square, so `pell` gives a
 ```rust
 use ricemath_expmath::pell;
 
-fn main() -> Result<(), ricemath_expmath::Error> {
+fn main() {
     match pell(4) {
         Ok(solution) => println!("solution: {solution:?}"),
         Err(error) => println!("error: {error}"),
     }
-    Ok(())
 }
 ```
 
@@ -349,14 +348,13 @@ pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize)
 ```rust
 use ricemath_expmath::sqrt_cf;
 
-fn main() -> Result<(), ricemath_expmath::Error> {
+fn main() {
     let mut terms = [0_u64; 8];
     let (first, period) = sqrt_cf(23, &mut terms);
     println!(
         "first term {first}, period {period}, terms {:?}",
         &terms[..period]
     );
-    Ok(())
 }
 ```
 
