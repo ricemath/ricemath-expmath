@@ -1,156 +1,188 @@
-#!/usr/bin/env python3
-"""Check the user pages (standard library only). Run: tools/check_pages.py [--self-test]."""
+"""Check the user pages (standard library only). Run: check_pages.py [--self-test]."""
+
 import re
 import sys
 import tempfile
 from pathlib import Path
 
 B = "https://github.com/ricemath/ricemath-expmath/blob/main/"
-U = B + "docs/pages/under-construction.md#"
-LANGS = (
-    "**Languages:** [Rust](" + B + "README.md) | [Go](" + B + "go/README.md) | [Python](" + B
-    + "python/README.md) | [JavaScript and TypeScript](" + B + "wasm/js/README.md) | [C](" + B
-    + "docs/c-api.md) | [R (under construction)](" + U + "r) | [Perl](" + B
-    + "docs/perl.md) | [Java (under construction)](" + U + "java) | [Ada (under construction)](" + U
-    + "ada) | [Kotlin (under construction)](" + U + "kotlin) | [Fortran (under construction)](" + U
-    + "fortran) | [MATLAB and Octave](" + B + "docs/matlab.md) | [C# and .NET (under construction)]("
-    + U + "csharp) | [Excel](" + B + "docs/excel.md) | [PHP (under construction)](" + U
-    + "php) | [Swift (under construction)](" + U + "swift) | [Visual Basic (under construction)](" + U
-    + "vb)"
-)
+U = "docs/pages/under-construction.md#"
+_LINKS = [
+    ("Rust", "README.md"),
+    ("Go", "go/README.md"),
+    ("Python", "python/README.md"),
+    ("JavaScript and TypeScript", "wasm/js/README.md"),
+    ("C", "docs/c-api.md"),
+    ("R (under construction)", U + "r"),
+    ("Perl", "docs/perl.md"),
+    ("Java (under construction)", U + "java"),
+    ("Ada (under construction)", U + "ada"),
+    ("Kotlin (under construction)", U + "kotlin"),
+    ("Fortran (under construction)", U + "fortran"),
+    ("MATLAB and Octave", "docs/matlab.md"),
+    ("C# and .NET (under construction)", U + "csharp"),
+    ("Excel", "docs/excel.md"),
+    ("PHP (under construction)", U + "php"),
+    ("Swift (under construction)", U + "swift"),
+    ("Visual Basic (under construction)", U + "vb"),
+]
+LANGS = "**Languages:** " + " | ".join(f"[{n}]({B}{p})" for n, p in _LINKS)
 FOOTER = (
-    "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.\n\n"
-    "Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](" + B + "LICENSE-MIT) or the "
-    "[Apache Licence 2.0](" + B + "LICENSE-APACHE), at your option."
+    "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
+    "who makes this library.\n\nCopyright (c) 2026 Kevin J. Rice. Licensed under the "
+    f"[MIT licence]({B}LICENSE-MIT) or the [Apache Licence 2.0]({B}LICENSE-APACHE), "
+    "at your option."
 )
 MARK = "<!-- user-page -->"
-BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture", "route O",
-          "route X", "not yet published", "names no overlap"]
+BANNED = [
+    "factory-progress",
+    "dev-0",
+    "PLAN.md",
+    "mutants",
+    "lint standard",
+    "fixture",
+    "route O",
+    "route X",
+    "not yet published",
+    "names no overlap",
+]
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
-NO_COVER = {"under-construction.md"}
-NO_RELEASE = {"functions.md", "under-construction.md"}
+FN = "docs/pages/functions.md"
 
 
-def norm(s):
-    s = s.strip().strip("`").split(".")[-1]
-    return re.sub(r"[^a-z0-9]", "", s.lower())
+def norm(s: str) -> str:
+    """Compare names without case, without underscores and without a module prefix."""
+    return re.sub(r"[^a-z0-9]", "", s.strip().strip("`").split(".")[-1].lower())
 
 
-def root_functions(root):
+def root_functions(root: Path) -> list[str]:
+    """Return the public functions that the crate root re-exports."""
     text = (root / "src/lib.rs").read_text()
-    names = []
-    for m in re.finditer(r"^pub use \w+::(\{[^}]*\}|\w+);", text, re.M):
+    names: list[str] = []
+    for m in re.finditer(r"^pub use \w+::(\{[^}]*\}|\w+);", text, re.MULTILINE):
         names += [n.strip() for n in m.group(1).strip("{}").split(",")]
     return [n for n in names if re.fullmatch(r"[a-z][a-z0-9_]*", n)]
 
 
-def plain(section):
-    m = re.search(r"\*\*In plain words:\*\*[ \t]*\n?(.+?)(\n\s*\n|\Z)", section, re.S)
+def plain(section: str) -> str | None:
+    """Return the In plain words paragraph of one section, or None."""
+    m = re.search(r"\*\*In plain words:\*\*[ \t]*\n?(.+?)(\n\s*\n|\Z)", section, re.DOTALL)
     return m.group(1).strip() if m else None
 
 
-def reference(root, names):
-    """Return ({name: plain-words paragraph}, errors) from docs/pages/functions.md."""
-    path = root / "docs/pages/functions.md"
+def reference(root: Path, names: list[str]) -> tuple[dict[str, str], list[str]]:
+    """Return the plain-words paragraph of each function, and the faults."""
+    path = root / FN
     if not path.exists():
-        return {}, ["docs/pages/functions.md: missing"]
-    parts = re.split(r"^### ", path.read_text(), flags=re.M)[1:]
+        return {}, [FN + ": missing"]
+    parts = re.split(r"^### ", path.read_text(), flags=re.MULTILINE)[1:]
     found = {norm(p.split("\n")[0]): p for p in parts}
-    out, errs = {}, []
+    out: dict[str, str] = {}
+    errs: list[str] = []
     for n in names:
-        sec = found.get(norm(n))
-        if sec is None:
-            errs.append("docs/pages/functions.md: no ### header for " + n)
-        elif plain(sec) is None:
-            errs.append("docs/pages/functions.md: no In plain words paragraph for " + n)
+        para = plain(found.get(norm(n), ""))
+        if norm(n) not in found:
+            errs.append(f"{FN}: no ### header for {n}")
+        elif para is None:
+            errs.append(f"{FN}: no In plain words paragraph for {n}")
         else:
-            out[n] = plain(sec)
+            out[n] = para
     return out, errs
 
 
-def user_pages(root):
-    files = [root / p for p in PAGES] + sorted(root.glob("docs/*.md")) + sorted(root.glob("docs/pages/*.md"))
+def user_pages(root: Path) -> list[Path]:
+    """Return the pages that carry the user-page line."""
+    files = [root / p for p in PAGES]
+    files += sorted(root.glob("docs/*.md")) + sorted(root.glob("docs/pages/*.md"))
     return [f for f in files if f.exists() and MARK in f.read_text().splitlines()]
 
 
-def check_page(root, f, words):
-    text, rel, errs = f.read_text(), str(f.relative_to(root)), []
-    if LANGS not in text:
-        errs.append(rel + ": Languages line missing or changed")
-    if FOOTER not in text:
-        errs.append(rel + ": footer missing or changed")
-    if f.name not in NO_RELEASE and "\n## Release notes" not in text:
-        errs.append(rel + ": ## Release notes missing")
-    body = text.split(TECH)[0]
-    errs += [rel + ": banned text '" + b + "'" for b in BANNED if b in body]
-    if f.name in NO_COVER:
-        return errs
-    skip = set()
-    for m in re.finditer(r"^Not in this language:(.*)$", text, re.M):
+def coverage(rel: str, text: str, words: dict[str, str]) -> list[str]:
+    """Faults in the function sections of one page."""
+    skip: set[str] = set()
+    for m in re.finditer(r"^Not in this language:(.*)$", text, re.MULTILINE):
         skip |= {norm(x) for x in re.split(r"[,\s]+", m.group(1)) if x}
-    heads = set()
-    for m in re.finditer(r"^#{2,6}\s+`?([A-Za-z0-9_.]+)", text, re.M):
+    heads: set[str] = set()
+    for m in re.finditer(r"^#{2,6}\s+`?([A-Za-z0-9_.]+)", text, re.MULTILINE):
         h = norm(m.group(1))
-        heads |= {h, h[3:] if h.startswith("new") else h}
+        heads |= {h, h.removeprefix("new")}
+    errs = []
     for n, para in words.items():
         if norm(n) in skip:
             continue
         if norm(n) not in heads:
-            errs.append(rel + ": no section for function " + n)
+            errs.append(f"{rel}: no section for function {n}")
         elif para not in text:
-            errs.append(rel + ": In plain words of " + n + " differs from functions.md")
+            errs.append(f"{rel}: In plain words of {n} differs from functions.md")
     return errs
 
 
-def run(root):
+def check_page(root: Path, f: Path, words: dict[str, str]) -> list[str]:
+    """Faults of one user page."""
+    text, rel = f.read_text(), str(f.relative_to(root))
+    errs = []
+    if LANGS not in text:
+        errs.append(f"{rel}: Languages line missing or changed")
+    if FOOTER not in text:
+        errs.append(f"{rel}: footer missing or changed")
+    if f.name not in {"functions.md", "under-construction.md"} and "\n## Release notes" not in text:
+        errs.append(f"{rel}: ## Release notes missing")
+    errs += [f"{rel}: banned text '{b}'" for b in BANNED if b in text.split(TECH)[0]]
+    if f.name != "under-construction.md":
+        errs += coverage(rel, text, words)
+    return errs
+
+
+def run(root: Path) -> list[str]:
+    """All faults under root."""
     words, errs = reference(root, root_functions(root))
     for f in user_pages(root):
         errs += check_page(root, f, words)
     return errs
 
 
-def build(d, page):
+def build(d: Path, page: str) -> None:
+    """Build a small tree for the self-test."""
     (d / "src").mkdir()
     (d / "docs/pages").mkdir(parents=True)
     (d / "src/lib.rs").write_text("pub use a::{rafter_length, other_fn};\npub use a::Thing;\n")
-    fn = "".join("### %s\n**In plain words:** Word %s.\n\n**Result:** x\n\n" % (n, n)
-                 for n in ("rafter_length", "other_fn"))
-    (d / "docs/pages/functions.md").write_text(LANGS + "\n\n" + fn + FOOTER + "\n\n" + MARK + "\n")
+    fn = "".join(
+        f"### {n}\n**In plain words:** Word {n}.\n\n" for n in ("rafter_length", "other_fn")
+    )
+    (d / FN).write_text(f"{LANGS}\n\n{fn}{FOOTER}\n\n{MARK}\n")
     (d / "README.md").write_text(page)
 
 
-def self_test():
-    good = (LANGS + "\n### RafterLength\n**In plain words:** Word rafter_length.\n\n"
-            "### otherFn\n**In plain words:** Word other_fn.\n\n## Release notes\n" + FOOTER + "\n\n" + MARK
-            + "\n## Technical notes\nPLAN.md\n")
-    cases = {
-        "good": (good, None),
-        "missing function": (good.replace("### otherFn", "### zzz"), "no section for function other_fn"),
-        "not in language": (good.replace("### otherFn", "Not in this language: other_fn\n###"), None),
-        "changed words": (good.replace("Word other_fn.", "Changed."), "differs from functions.md"),
-        "no footer": (good.replace("justanyone.com", "x.com"), "footer"),
-        "no languages": (good.replace("**Languages:**", "Languages:"), "Languages line"),
-        "no release notes": (good.replace("## Release notes", "## Notes"), "Release notes"),
-        "banned": (good.replace("### RafterLength", "fixture\n### RafterLength"), "banned text 'fixture'"),
-    }
+def self_test() -> int:
+    """Run each fault case; return the count of cases that fail."""
+    good = (
+        f"{LANGS}\n### RafterLength\n**In plain words:** Word rafter_length.\n\n"
+        f"### otherFn\n**In plain words:** Word other_fn.\n\n## Release notes\n{FOOTER}\n\n"
+        f"{MARK}\n## Technical notes\nPLAN.md\n"
+    )
+    cases = [
+        ("good", good, ""),
+        ("missing function", good.replace("### otherFn", "### zzz"), "no section for function"),
+        ("not in language", good.replace("### otherFn", "Not in this language: other_fn\n"), ""),
+        ("changed words", good.replace("Word other_fn.", "Changed."), "differs from"),
+        ("no footer", good.replace("justanyone.com", "x.com"), "footer"),
+        ("no languages", good.replace("**Languages:**", "Languages:"), "Languages line"),
+        ("no release notes", good.replace("## Release notes", "## Notes"), "Release notes"),
+        ("banned", good.replace("### otherFn", "fixture\n### otherFn"), "banned text 'fixture'"),
+        ("no functions.md header", good, "no ### header"),
+    ]
     bad = 0
-    for name, (page, want) in cases.items():
+    for name, page, want in cases:
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
             build(d, page)
+            if name.startswith("no functions"):
+                (d / FN).write_text("### rafter_length\nno words\n")
             errs = run(d)
-            ok = (not errs) if want is None else any(want in e for e in errs)
-            print(("ok   " if ok else "FAIL ") + name, "" if ok else errs)
+            ok = any(want in e for e in errs) if want else not errs
+            print(("ok    " if ok else "FAIL  ") + name, "" if ok else errs)
             bad += not ok
-    with tempfile.TemporaryDirectory() as t:
-        d = Path(t)
-        build(d, good)
-        (d / "docs/pages/functions.md").write_text("### rafter_length\nno words\n")
-        errs = run(d)
-        ok = any("no In plain words" in e for e in errs) and any("no ### header" in e for e in errs)
-        print(("ok   " if ok else "FAIL ") + "functions.md faults")
-        bad += not ok
     return bad
 
 
