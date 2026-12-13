@@ -4,47 +4,38 @@
 
 <a id="r"></a>
 ## R
-
 Under construction. A package for R will let you call the same functions as the other pages: continued fractions, fractions that fit a number, Pell equations, Pade approximants, integer relations and constants. Until it is ready, use the page for [Python](../../python/README.md).
 
 <a id="java"></a>
 ## Java
-
 Under construction. A package for Java will let you call the same functions as the other pages: continued fractions, fractions that fit a number, Pell equations, Pade approximants, integer relations and constants. Until it is ready, use the page for [C](../c-api.md).
 
 <a id="ada"></a>
 ## Ada
-
 Under construction. A package for Ada will let you call the same functions as the other pages: continued fractions, fractions that fit a number, Pell equations, Pade approximants, integer relations and constants. Until it is ready, use the page for [C](../c-api.md).
 
 <a id="kotlin"></a>
 ## Kotlin
-
 Under construction. A package for Kotlin will let you call the same functions as the other pages: continued fractions, fractions that fit a number, Pell equations, Pade approximants, integer relations and constants. Until it is ready, use the page for [C](../c-api.md).
 
 <a id="fortran"></a>
 ## Fortran
-
 Under construction. A package for Fortran will let you call the same functions as the other pages: continued fractions, fractions that fit a number, Pell equations, Pade approximants, integer relations and constants. Until it is ready, use the page for [C](../c-api.md).
 
 <a id="csharp"></a>
 ## C# and .NET
-
 Under construction. A package for C# and .NET will let you call the same functions as the other pages: continued fractions, fractions that fit a number, Pell equations, Pade approximants, integer relations and constants. Until it is ready, use the page for [C](../c-api.md).
 
 <a id="php"></a>
 ## PHP
-
 Under construction. A package for PHP will let you call the same functions as the other pages: continued fractions, fractions that fit a number, Pell equations, Pade approximants, integer relations and constants. Until it is ready, use the page for [C](../c-api.md).
 
 <a id="swift"></a>
 ## Swift
-
 Under construction. A package for Swift will let you call the same functions as the other pages: continued fractions, fractions that fit a number, Pell equations, Pade approximants, integer relations and constants. Until it is ready, use the page for [C](../c-api.md).
 
 <a id="vb"></a>
 ## Visual Basic
-
 Under construction. A package for Visual Basic will let you call the same functions as the other pages: continued fractions, fractions that fit a number, Pell equations, Pade approximants, integer relations and constants. Until it is ready, use the page for [Excel](../excel.md).
 
 ---

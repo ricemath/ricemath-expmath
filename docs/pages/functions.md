@@ -3,11 +3,9 @@
 **Languages:** [Rust](https://github.com/ricemath/ricemath-expmath/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-expmath/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-expmath/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-expmath/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-expmath/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-expmath/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-expmath/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-expmath/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#vb)
 
 ## In plain words
-
 `ricemath-expmath` is a library of tools for number puzzles. You give it a number, and it helps you find a simple pattern in it. For example, it can turn 3.14159 into the fraction 355/113. It can also find a formula for a number that you measured or computed. A student, an engineer or a hobby mathematician can use it. A program calls the functions. Each function gives an exact whole-number answer when it can. It never needs anything else to run. Example: you have the number 1.41421356. You call `find_poly`, and it answers "x times x minus 2 is zero". That tells you the number is the square root of 2.
 
 ## Words to know
-
 - **Float:** a number with a decimal point, stored in the computer. `f64` keeps about 15 digits. `f32` keeps about 7 digits.
 - **Fraction:** one whole number over another, such as 355/113. The top is the numerator. The bottom is the denominator.
 - **Continued fraction:** a way to write a number as a list of whole numbers. Each whole number is a term. Example: 3, 7, 15, 1 stands for pi (3.14159...).
@@ -23,9 +21,7 @@
 - **Error:** the answer of a function that has no result. It says which input is wrong, or why no result exists.
 
 ## Continued fractions
-
 ### cf_terms
-
 **In plain words:** Writes a number as a continued fraction, a list of whole numbers. Use it when you want to see the best simple fractions hidden in a number. It reads the exact value that the computer stores, not the decimal that you typed.
 
 **Inputs:**
@@ -39,7 +35,6 @@
 **Method:** It takes the exact binary fraction of `x` and applies the Euclid division steps with 128-bit whole numbers.
 
 ### convergents
-
 **In plain words:** Turns a list of continued-fraction terms into the simple fractions that they give. Use it when you want the numerators and denominators as exact whole numbers.
 
 **Inputs:**
@@ -54,7 +49,6 @@
 **Method:** It uses the rule that each new numerator and denominator is the term times the last one, plus the one before.
 
 ### cf_value
-
 **In plain words:** Gives the number that a list of continued-fraction terms stands for. Use it to go back from the terms to a normal number.
 
 **Inputs:**
@@ -67,9 +61,7 @@
 **Method:** It works from the last term back to the first, with one division for each term.
 
 ## Rational approximations
-
 ### best_rational
-
 **In plain words:** Finds the fraction that is closest to a number when the bottom of the fraction may not be too big. Use it when you want a simple fraction, such as 22/7 for pi, and you know the largest bottom number that you accept.
 
 **Inputs:**
@@ -83,7 +75,6 @@
 **Method:** It uses the convergents and the half-way fractions of the continued fraction of `x`, and it picks the closest one.
 
 ### rational_within
-
 **In plain words:** Finds the fraction with the smallest bottom number that is still close enough to a number. Use it when you know how much error you accept, and you want the simplest fraction.
 
 **Inputs:**
@@ -97,9 +88,7 @@
 **Method:** It looks for the simplest fraction in the range from `x - tol` to `x + tol` with the continued-fraction steps.
 
 ## Square roots and the Pell equation
-
 ### sqrt_cf
-
 **In plain words:** Gives the continued fraction of the square root of a whole number. The terms repeat after a while. Use it to see the pattern of a square root, or as the first step to solve a Pell equation.
 
 **Inputs:**
@@ -113,7 +102,6 @@
 **Method:** It uses the exact integer steps of the continued fraction of a square root.
 
 ### pell
-
 **In plain words:** Solves the Pell equation: it finds the smallest whole numbers x and y with x times x minus n times y times y equal to 1. Use it when you need whole-number solutions of this equation.
 
 **Inputs:**
@@ -126,9 +114,7 @@
 **Method:** It runs the continued fraction of the square root of `n` and checks the convergents until one solves the equation.
 
 ## Pade approximants
-
 ### pade
-
 **In plain words:** Turns the first terms of a power series into a fraction of two short polynomials. Use it when a long sum of powers is slow or poor, and you want a short formula that matches it.
 
 **Inputs:**
@@ -144,7 +130,6 @@
 **Method:** It solves a small set of linear equations by Gaussian elimination.
 
 ### pade_eval
-
 **In plain words:** Gives the value of a fraction of two polynomials at one point. Use it to check or use the result of `pade`.
 
 **Inputs:**
@@ -159,9 +144,7 @@
 **Method:** It computes both polynomials with Horner's rule and divides.
 
 ## Integer relations and lattices
-
 ### pslq
-
 **In plain words:** Looks for whole numbers that combine a list of numbers into zero. Use it when you think that numbers such as ln 2, ln 3 and ln 6 are tied by a simple rule. A result is a strong hint, not a proof.
 
 **Inputs:**
@@ -177,7 +160,6 @@
 **Method:** It runs the PSLQ search, which reduces the numbers step by step until a relation shows.
 
 ### lll_reduce
-
 **In plain words:** Makes the vectors of a lattice short and nearly at right angles, and it keeps the same lattice. Use it when you have a list of whole-number vectors and you want a simpler list that gives the same points.
 
 **Inputs:**
@@ -191,9 +173,7 @@
 **Method:** It runs the LLL method with exact whole numbers.
 
 ## Mathematical constants
-
 ### constant
-
 **In plain words:** Gives a well-known constant, such as pi or e, as an `f32` or `f64` number. Use it when you need the nearest stored value of the constant, and the same bits on every computer.
 
 **Inputs:**
@@ -206,7 +186,6 @@
 **Method:** It reads a table of values that were set once, and rounds to the type that you choose.
 
 ### constant_dd
-
 **In plain words:** Gives a well-known constant with about twice the digits of an `f64`. Use it when one `f64` does not hold enough digits.
 
 **Inputs:**
@@ -219,9 +198,7 @@
 **Method:** It reads a table of values that were set once. `hi` is the nearest `f64` and `lo` is the rest.
 
 ## Recognizing constants
-
 ### find_poly
-
 **In plain words:** Looks for a polynomial with whole-number factors that has your number as a root. Use it when you suspect that a number is an algebraic number, such as the square root of 2. A result is a candidate, not a proof.
 
 **Inputs:**
@@ -237,7 +214,6 @@
 **Method:** It runs PSLQ on the powers of `x`.
 
 ### identify_linear
-
 **In plain words:** Looks for a simple rule that ties your number to known numbers, such as pi. Use it when you think that your number is a fraction-sized mix of constants. A result is a candidate, not a proof.
 
 **Inputs:**

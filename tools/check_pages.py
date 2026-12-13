@@ -7,26 +7,17 @@ from pathlib import Path
 
 B = "https://github.com/ricemath/ricemath-expmath/blob/main/"
 U = "docs/pages/under-construction.md#"
-_LINKS = [
-    ("Rust", "README.md"),
-    ("Go", "go/README.md"),
-    ("Python", "python/README.md"),
-    ("JavaScript and TypeScript", "wasm/js/README.md"),
-    ("C", "docs/c-api.md"),
-    ("R (under construction)", U + "r"),
-    ("Perl", "docs/perl.md"),
-    ("Java (under construction)", U + "java"),
-    ("Ada (under construction)", U + "ada"),
-    ("Kotlin (under construction)", U + "kotlin"),
-    ("Fortran (under construction)", U + "fortran"),
-    ("MATLAB and Octave", "docs/matlab.md"),
-    ("C# and .NET (under construction)", U + "csharp"),
-    ("Excel", "docs/excel.md"),
-    ("PHP (under construction)", U + "php"),
-    ("Swift (under construction)", U + "swift"),
-    ("Visual Basic (under construction)", U + "vb"),
-]
-LANGS = "**Languages:** " + " | ".join(f"[{n}]({B}{p})" for n, p in _LINKS)
+_LINKS = (
+    "Rust|README.md;Go|go/README.md;Python|python/README.md;"
+    "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R (under construction)|!r;"
+    "Perl|docs/perl.md;Java (under construction)|!java;Ada (under construction)|!ada;"
+    "Kotlin (under construction)|!kotlin;Fortran (under construction)|!fortran;"
+    "MATLAB and Octave|docs/matlab.md;C# and .NET (under construction)|!csharp;"
+    "Excel|docs/excel.md;PHP (under construction)|!php;Swift (under construction)|!swift;"
+    "Visual Basic (under construction)|!vb"
+)
+_PAIRS = [x.split("|") for x in _LINKS.split(";")]
+LANGS = "**Languages:** " + " | ".join(f"[{n}]({B}{U + p[1:] if p[0] == '!' else p})" for n, p in _PAIRS)
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
     "who makes this library.\n\nCopyright (c) 2026 Kevin J. Rice. Licensed under the "
@@ -34,18 +25,10 @@ FOOTER = (
     "at your option."
 )
 MARK = "<!-- user-page -->"
-BANNED = [
-    "factory-progress",
-    "dev-0",
-    "PLAN.md",
-    "mutants",
-    "lint standard",
-    "fixture",
-    "route O",
-    "route X",
-    "not yet published",
-    "names no overlap",
-]
+BANNED = (
+    "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X|"
+    "not yet published|names no overlap"
+).split("|")
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
 FN = "docs/pages/functions.md"
