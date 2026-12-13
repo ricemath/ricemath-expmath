@@ -16,3 +16,4 @@ The full gate remains in progress; focused checks are green and no new code chan
 The full gate remains in progress; focused checks are green and no new code change is needed. Waiting for the remaining platform and binding checks before handoff.
 The full gate remains in progress; focused checks are green and no new code change is needed. Waiting for the remaining platform and binding checks before handoff.
 The full gate remains in progress; focused checks are green and no new code change is needed. Waiting for the remaining platform and binding checks before handoff.
+The gate passed Go cross builds, C smoke checks, symbol checks, and C no_std builds, then stopped at the Perl syntax step because its module path could not be opened. Investigating the reported path without modifying unrelated code.
