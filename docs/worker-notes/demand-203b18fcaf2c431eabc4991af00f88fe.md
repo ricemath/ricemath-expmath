@@ -7,3 +7,4 @@ The first regex revision omitted the captured trailing newline; the focused test
 Retained sites for the launcher commit message: go/docs_test.go TestDocsReadmeSectionsInOrder uses the existing literal "## Licence"; go/quadratic.go PellNth and PellGeneralNext retain unnamed public results under the no-public-signature-change instruction.
 Rust clippy and the lint-standard check passed with zero baseline exceptions; focused Go checks and the full gate are running. Arithmetic expressions, fixtures, and public signatures remain unchanged.
 Focused Go tests passed, including the documentation example comparison and fixture tests. The full gate passed C and JavaScript lint and is continuing through Rust tests and binding checks.
+Go test, vet, gofmt, and configured golangci-lint passed (0 issues). The first lint run warned about a read-only default cache; a rerun uses the gate cache directory. Full gate validation continues.
