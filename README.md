@@ -44,8 +44,8 @@ For `no_std`, use `ricemath-expmath = { version = "0.1", default-features = fals
 
 Import the functions that you need from the crate root:
 
-```rust
-use ricemath_expmath::{Error, cf_terms, convergents};
+```rust,ignore
+use ricemath_expmath::{cf_terms, convergents, Error};
 ```
 
 ## Quick start

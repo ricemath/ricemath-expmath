@@ -1,18 +1,239 @@
 //! Executable README and guide examples, with checks that published blocks match their tests.
 
-#[test]
-fn readme_quick_start_block_1() -> Result<(), ricemath_expmath::Error> {
-    use ricemath_expmath::{Error, cf_terms, convergents};
-
-    let x = core::f64::consts::PI;
-    let mut terms = [0_i64; 4];
-    assert_eq!(cf_terms(x, &mut terms)?, (4, false));
-    let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
-    convergents(&terms, &mut p, &mut q)?;
-    assert_eq!(p, [3, 22, 333, 355]);
-    assert_eq!(q, [1, 7, 106, 113]);
-    Ok::<(), Error>(())
+thread_local! {
+    static OUT: core::cell::RefCell<String> = const { core::cell::RefCell::new(String::new()) };
 }
+
+/// Replaces `println!` in the README programs: the text goes to `OUT` and the test reads it.
+macro_rules! println {
+    ($($arg:tt)*) => {
+        OUT.with(|out| {
+            use core::fmt::Write as _;
+            assert!(writeln!(out.borrow_mut(), $($arg)*).is_ok());
+        })
+    };
+}
+
+fn run_example(program: fn() -> bool) -> String {
+    OUT.with(|out| out.borrow_mut().clear());
+    assert!(program(), "the example returned an error");
+    OUT.with(|out| out.borrow().trim_end().to_string())
+}
+
+fn example_qs_ok() -> bool {
+    use ricemath_expmath::{cf_terms, convergents};
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let x = core::f64::consts::PI;
+        let mut terms = [0_i64; 4];
+        let (count, complete) = cf_terms(x, &mut terms)?;
+        let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
+        convergents(&terms, &mut p, &mut q)?;
+        println!("terms: {count} {complete} {terms:?}");
+        println!("numerators: {p:?}");
+        println!("denominators: {q:?}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_qs_err() -> bool {
+    use ricemath_expmath::pell;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        match pell(4) {
+            Ok(solution) => println!("solution: {solution:?}"),
+            Err(error) => println!("error: {error}"),
+        }
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_cf_terms() -> bool {
+    use ricemath_expmath::cf_terms;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let mut terms = [0_i64; 8];
+        let (count, complete) = cf_terms(-2.75_f64, &mut terms)?;
+        println!("{count} {complete} {:?}", &terms[..count]);
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_convergents() -> bool {
+    use ricemath_expmath::convergents;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let terms = [3_i64, 7, 15, 1];
+        let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
+        convergents(&terms, &mut p, &mut q)?;
+        println!("p = {p:?}");
+        println!("q = {q:?}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_cf_value() -> bool {
+    use ricemath_expmath::cf_value;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let value = cf_value::<f64>(&[3, 7, 15, 1])?;
+        println!("{value}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_best_rational() -> bool {
+    use ricemath_expmath::best_rational;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let (p, q) = best_rational(core::f64::consts::PI, 1000)?;
+        println!("{p}/{q}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_rational_within() -> bool {
+    use ricemath_expmath::rational_within;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let (p, q) = rational_within(core::f64::consts::PI, 0.001_f64)?;
+        println!("{p}/{q}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_sqrt_cf() -> bool {
+    use ricemath_expmath::sqrt_cf;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let mut terms = [0_u64; 8];
+        let (first, period) = sqrt_cf(23, &mut terms);
+        println!("first term {first}, period {period}, terms {:?}", &terms[..period]);
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_pell() -> bool {
+    use ricemath_expmath::pell;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let (x, y) = pell(61)?;
+        println!("x = {x}, y = {y}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_pade() -> bool {
+    use ricemath_expmath::pade;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let c = [1.0_f64, 1.0, 0.5, 1.0 / 6.0, 1.0 / 24.0];
+        let (mut num, mut den, mut work) = ([0.0_f64; 3], [0.0_f64; 3], [0.0_f64; 6]);
+        pade(&c, &mut num, &mut den, &mut work)?;
+        println!("num = {num:?}");
+        println!("den = {den:?}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_pade_eval() -> bool {
+    use ricemath_expmath::pade_eval;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let num = [1.0_f64, 0.5, 1.0 / 12.0];
+        let den = [1.0_f64, -0.5, 1.0 / 12.0];
+        let value = pade_eval(&num, &den, 1.0)?;
+        println!("{value}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_pslq() -> bool {
+    use ricemath_expmath::pslq;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let x = [2.0_f64.ln(), 3.0_f64.ln(), 6.0_f64.ln()];
+        let mut rel = [0_i64; 3];
+        let steps = pslq(&x, 100, 1000, &mut rel)?;
+        println!("relation {rel:?} after {steps} steps");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_lll_reduce() -> bool {
+    use ricemath_expmath::lll_reduce;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let mut basis = [1_i64, 1, 1, -1, 0, 2, 3, 5, 6];
+        let swaps = lll_reduce(&mut basis, 3)?;
+        println!("{swaps} swaps, basis {basis:?}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_constant() -> bool {
+    use ricemath_expmath::{Constant, constant};
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let a: f64 = constant(Constant::Pi);
+        let b = constant::<f32>(Constant::Pi);
+        println!("{a} {b}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_constant_dd() -> bool {
+    use ricemath_expmath::{Constant, constant_dd};
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let (hi, lo) = constant_dd(Constant::Pi);
+        println!("hi = {hi:e}, lo = {lo:e}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_find_poly() -> bool {
+    use ricemath_expmath::find_poly;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let mut coeffs = [0_i64; 3];
+        find_poly(2.0_f64.sqrt(), 100, 1000, &mut coeffs)?;
+        println!("{coeffs:?}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+fn example_identify_linear() -> bool {
+    use ricemath_expmath::identify_linear;
+
+    fn main() -> Result<(), ricemath_expmath::Error> {
+        let pi = core::f64::consts::PI;
+        let mut coeffs = [0_i64; 3];
+        identify_linear(0.5 + 2.0 * pi, &[1.0, pi], 100, 1000, &mut coeffs)?;
+        println!("{coeffs:?}");
+        Ok(())
+    }
+    main().is_ok()
+}
+
+/// The README examples, in the order of the page.
+const EXAMPLES: [fn() -> bool; 17] = [example_qs_ok, example_qs_err, example_cf_terms, example_convergents, example_cf_value, example_best_rational, example_rational_within, example_sqrt_cf, example_pell, example_pade, example_pade_eval, example_pslq, example_lll_reduce, example_constant, example_constant_dd, example_find_poly, example_identify_linear];
 
 fn indented_rust_body(body: &str) -> String {
     body.lines()
@@ -29,18 +250,44 @@ fn indented_rust_body(body: &str) -> String {
 
 #[test]
 fn readme_rust_blocks_match_executable_examples() {
-    // Given the README, when Rust blocks are extracted, then each matches a tested body.
+    // Given the README, when Rust blocks are extracted, then each matches a tested program.
     let readme = include_str!("../README.md");
     let source = include_str!("doc_examples.rs");
-    let bodies: Vec<_> = readme
-        .split("```rust\n")
-        .skip(1)
-        .filter_map(|block| block.split_once("\n```").map(|(body, _)| body))
-        .collect();
-    assert_eq!(bodies.len(), 1);
+    let bodies = readme_programs(readme);
+    assert_eq!(bodies.len(), EXAMPLES.len());
     for body in bodies {
         assert!(source.contains(&indented_rust_body(body)));
     }
+}
+
+#[test]
+fn readme_examples_print_the_shown_results() {
+    // Given each README program, when it runs, then it prints the block that follows it.
+    let readme = include_str!("../README.md");
+    let mut faults = Vec::new();
+    for (index, program) in EXAMPLES.iter().enumerate() {
+        let shown = readme
+            .split("```rust\n")
+            .skip(1)
+            .filter_map(|block| block.split_once("\n```\n"))
+            .nth(index)
+            .and_then(|(_, rest)| rest.split_once("```text\n"))
+            .and_then(|(_, text)| text.split_once("\n```"))
+            .map(|(text, _)| text.trim_end());
+        let printed = run_example(*program);
+        if shown != Some(printed.as_str()) {
+            faults.push(format!("example {index}: shown {shown:?}, printed {printed:?}"));
+        }
+    }
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
+fn readme_programs(readme: &str) -> Vec<&str> {
+    readme
+        .split("```rust\n")
+        .skip(1)
+        .filter_map(|block| block.split_once("\n```").map(|(body, _)| body))
+        .collect()
 }
 
 #[test]
