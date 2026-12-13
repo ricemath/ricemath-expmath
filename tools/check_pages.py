@@ -27,20 +27,14 @@ FOOTER = (
     "at your option."
 )
 MARK = "<!-- user-page -->"
-BANNED = [
-    "factory-progress",
-    "dev-0",
-    "PLAN.md",
-    "mutants",
-    "lint standard",
-    "fixture",
-    "route O",
-    "route X",
-    "not yet published",
-    "names no overlap",
-]
+_BAN = (
+    "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X|"
+    "not yet published|names no overlap"
+)
+BANNED = re.split(r"\|", _BAN)
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
+NAMES = ("rafter_length", "other_fn")
 FN = "docs/pages/functions.md"
 
 
@@ -143,13 +137,8 @@ def build(d: Path, page: str) -> None:
     """Build a small tree for the self-test."""
     (d / "src").mkdir()
     (d / "docs/pages").mkdir(parents=True)
-    (d / "src/lib.rs").write_text(
-        "pub use a::{rafter_length, other_fn};\npub use a::Thing;\n"
-    )
-    fn = "".join(
-        f"### {n}\n**In plain words:** Word {n}.\n\n"
-        for n in ("rafter_length", "other_fn")
-    )
+    (d / "src/lib.rs").write_text("pub use a::{rafter_length, other_fn};\n")
+    fn = "".join(f"### {n}\n**In plain words:** Word {n}.\n\n" for n in NAMES)
     (d / FN).write_text(f"{LANGS}\n\n{fn}{FOOTER}\n\n{MARK}\n")
     (d / "README.md").write_text(page)
 
@@ -161,35 +150,16 @@ def self_test() -> int:
         f"### otherFn\n**In plain words:** Word other_fn.\n\n## Release notes\n{FOOTER}\n\n"
         f"{MARK}\n## Technical notes\nPLAN.md\n"
     )
+    r, o = good.replace, "### otherFn"
     cases = [
         ("good", good, ""),
-        (
-            "missing function",
-            good.replace("### otherFn", "### zzz"),
-            "no section for function",
-        ),
-        (
-            "not in language",
-            good.replace("### otherFn", "Not in this language: other_fn\n"),
-            "",
-        ),
-        ("changed words", good.replace("Word other_fn.", "Changed."), "differs from"),
-        ("no footer", good.replace("justanyone.com", "x.com"), "footer"),
-        (
-            "no languages",
-            good.replace("**Languages:**", "Languages:"),
-            "Languages line",
-        ),
-        (
-            "no release notes",
-            good.replace("## Release notes", "## Notes"),
-            "Release notes",
-        ),
-        (
-            "banned",
-            good.replace("### otherFn", "fixture\n### otherFn"),
-            "banned text 'fixture'",
-        ),
+        ("missing function", r(o, "### zzz"), "no section for function"),
+        ("not in language", r(o, "Not in this language: other_fn\n"), ""),
+        ("changed words", r("Word other_fn.", "Changed."), "differs from"),
+        ("no footer", r("justanyone.com", "x.com"), "footer"),
+        ("no languages", r("**Languages:**", "Languages:"), "Languages line"),
+        ("no release notes", r("## Release notes", "## Notes"), "Release notes"),
+        ("banned", r(o, "fixture\n" + o), "banned text 'fixture'"),
         ("no functions.md header", good, "no ### header"),
     ]
     bad = 0
