@@ -50,3 +50,4 @@ The final gate rerun is continuing with the original tool PATH and a native-find
 The final gate rerun is continuing with the original tool PATH and a native-find function. No implementation work remains; waiting for validation, with retained sites documented above.
 Final review found a regex edge case: an empty Go fence followed by a nonempty fence must stay two blocks. Added a focused regression test before correcting the optional capture; arithmetic and public API remain unchanged.
 The new empty-fence regression failed as expected (one block instead of two); the capture is now non-greedy, and full Go checks are rerunning. About five minutes remain; the full gate is still progressing through Perl checks.
+- 2026-12-13T20:24:37Z launcher: no commit for 63 s; 2167 s elapsed. Files changed so far: docs/worker-notes/demand-203b18fcaf2c431eabc4991af00f88fe.md, go/docs_test.go, go/expmath_test.go, go/licence_test.go, go/lll.go, go/quadratic.go, go/rational.go.
