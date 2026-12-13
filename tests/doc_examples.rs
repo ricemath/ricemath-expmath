@@ -14,6 +14,23 @@ macro_rules! println {
     };
 }
 
+/// Lets a README `main` return `()` or a `Result`.
+trait IntoStatus {
+    fn into_status(self) -> bool;
+}
+
+impl IntoStatus for () {
+    fn into_status(self) -> bool {
+        true
+    }
+}
+
+impl<E> IntoStatus for Result<(), E> {
+    fn into_status(self) -> bool {
+        self.is_ok()
+    }
+}
+
 fn run_example(program: fn() -> bool) -> String {
     OUT.with(|out| out.borrow_mut().clear());
     assert!(program(), "the example returned an error");
@@ -34,7 +51,7 @@ fn example_qs_ok() -> bool {
         println!("denominators: {q:?}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_qs_err() -> bool {
@@ -47,7 +64,7 @@ fn example_qs_err() -> bool {
         }
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_cf_terms() -> bool {
@@ -59,7 +76,7 @@ fn example_cf_terms() -> bool {
         println!("{count} {complete} {:?}", &terms[..count]);
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_convergents() -> bool {
@@ -73,7 +90,7 @@ fn example_convergents() -> bool {
         println!("q = {q:?}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_cf_value() -> bool {
@@ -84,7 +101,7 @@ fn example_cf_value() -> bool {
         println!("{value}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_best_rational() -> bool {
@@ -95,7 +112,7 @@ fn example_best_rational() -> bool {
         println!("{p}/{q}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_rational_within() -> bool {
@@ -106,7 +123,7 @@ fn example_rational_within() -> bool {
         println!("{p}/{q}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_sqrt_cf() -> bool {
@@ -121,7 +138,7 @@ fn example_sqrt_cf() -> bool {
         );
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_pell() -> bool {
@@ -132,7 +149,7 @@ fn example_pell() -> bool {
         println!("x = {x}, y = {y}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_pade() -> bool {
@@ -146,7 +163,7 @@ fn example_pade() -> bool {
         println!("den = {den:?}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_pade_eval() -> bool {
@@ -159,7 +176,7 @@ fn example_pade_eval() -> bool {
         println!("{value}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_pslq() -> bool {
@@ -172,7 +189,7 @@ fn example_pslq() -> bool {
         println!("relation {rel:?} after {steps} steps");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_lll_reduce() -> bool {
@@ -184,30 +201,28 @@ fn example_lll_reduce() -> bool {
         println!("{swaps} swaps, basis {basis:?}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_constant() -> bool {
     use ricemath_expmath::{Constant, constant};
 
-    fn main() -> Result<(), ricemath_expmath::Error> {
+    fn main() {
         let a: f64 = constant(Constant::Pi);
         let b = constant::<f32>(Constant::Pi);
         println!("{a} {b}");
-        Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_constant_dd() -> bool {
     use ricemath_expmath::{Constant, constant_dd};
 
-    fn main() -> Result<(), ricemath_expmath::Error> {
+    fn main() {
         let (hi, lo) = constant_dd(Constant::Pi);
         println!("hi = {hi:e}, lo = {lo:e}");
-        Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_find_poly() -> bool {
@@ -219,7 +234,7 @@ fn example_find_poly() -> bool {
         println!("{coeffs:?}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 fn example_identify_linear() -> bool {
@@ -232,7 +247,7 @@ fn example_identify_linear() -> bool {
         println!("{coeffs:?}");
         Ok(())
     }
-    main().is_ok()
+    main().into_status()
 }
 
 /// The README examples, in the order of the page.
@@ -255,19 +270,6 @@ const EXAMPLES: [fn() -> bool; 17] = [
     example_find_poly,
     example_identify_linear,
 ];
-
-fn indented_rust_body(body: &str) -> String {
-    body.lines()
-        .map(|line| {
-            if line.is_empty() {
-                String::new()
-            } else {
-                format!("    {line}")
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-}
 
 #[test]
 fn readme_rust_blocks_match_executable_examples() {

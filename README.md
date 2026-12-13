@@ -352,7 +352,10 @@ use ricemath_expmath::sqrt_cf;
 fn main() -> Result<(), ricemath_expmath::Error> {
     let mut terms = [0_u64; 8];
     let (first, period) = sqrt_cf(23, &mut terms);
-    println!("first term {first}, period {period}, terms {:?}", &terms[..period]);
+    println!(
+        "first term {first}, period {period}, terms {:?}",
+        &terms[..period]
+    );
     Ok(())
 }
 ```
@@ -590,11 +593,10 @@ pub fn constant<T: Float>(c: Constant) -> T
 ```rust
 use ricemath_expmath::{Constant, constant};
 
-fn main() -> Result<(), ricemath_expmath::Error> {
+fn main() {
     let a: f64 = constant(Constant::Pi);
     let b = constant::<f32>(Constant::Pi);
     println!("{a} {b}");
-    Ok(())
 }
 ```
 
@@ -628,10 +630,9 @@ pub fn constant_dd(c: Constant) -> (f64, f64)
 ```rust
 use ricemath_expmath::{Constant, constant_dd};
 
-fn main() -> Result<(), ricemath_expmath::Error> {
+fn main() {
     let (hi, lo) = constant_dd(Constant::Pi);
     println!("hi = {hi:e}, lo = {lo:e}");
-    Ok(())
 }
 ```
 
