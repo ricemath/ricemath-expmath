@@ -29,7 +29,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	blocks := regexp.MustCompile("(?m)(?s)^```go\\n(.*?)^```").FindAllStringSubmatch(doc, -1)
+	blocks := regexp.MustCompile("(?ms)^```go\\n(.*?)\n```").FindAllStringSubmatch(doc, -1)
 	var output []string
 	marked := 0
 	for _, decl := range file.Decls {
@@ -179,7 +179,7 @@ func docsFirstExample(t *testing.T) (code string, output []string) {
 	return code, output
 }
 
-func docsFence(t *testing.T, readme, lang string) (string, int) {
+func docsFence(t *testing.T, readme, lang string) (blockText string, firstLine int) {
 	t.Helper()
 	marker := "\n```" + lang + "\n"
 	prefix, rest, found := strings.Cut(readme, marker)

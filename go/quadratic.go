@@ -176,7 +176,7 @@ func PellNegative(n uint64) (x, y uint64, err error) {
 	return pellConvergent(n, period)
 }
 
-func pellMultiply(n, x, y, x1, y1 uint64, overflow string) (uint64, uint64, error) {
+func pellMultiply(n, x, y, x1, y1 uint64, overflow string) (outX, outY uint64, failure error) {
 	nx := quadraticProduct(n, y1)
 	nx.Mul(nx, new(big.Int).SetUint64(y)).Add(nx, quadraticProduct(x1, x))
 	ny := quadraticProduct(x1, y)

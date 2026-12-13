@@ -184,7 +184,7 @@ func (m *latticeMatrix) finish(row, col int) {
 	}
 }
 
-func latticeSystem(a []int64, cols int, b, out []int64, solve bool) ([]int64, int, error) {
+func latticeSystem(a []int64, cols int, b, out []int64, solve bool) (matrix []int64, matrixRank int, failure error) {
 	rows, err := latticeShape(a, cols, true, false)
 	if err != nil {
 		return nil, 0, err
