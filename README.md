@@ -71,7 +71,9 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+terms: 4 false [3, 7, 15, 1]
+numerators: [3, 22, 333, 355]
+denominators: [1, 7, 106, 113]
 ```
 
 This program shows an error. The number 4 is a perfect square, so `pell` gives an error:
@@ -91,7 +93,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+error: invalid input n: must not be a perfect square
 ```
 
 ## Functions
@@ -134,7 +136,7 @@ The [guide index](https://github.com/ricemath/ricemath-expmath/blob/main/docs/gu
 - **In plain words:** Writes a number as a continued fraction, a list of whole numbers. Use it when you want to see the best simple fractions hidden in a number. It reads the exact value that the computer stores, not the decimal that you typed.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Error>
 ```
 
@@ -163,7 +165,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+2 true [-3, 4]
 ```
 
 - **Method:** The Euclid division steps on the exact binary fraction of `x`, with 128-bit integers.
@@ -173,7 +175,7 @@ TBD
 - **In plain words:** Turns a list of continued-fraction terms into the simple fractions that they give. Use it when you want the numerators and denominators as exact whole numbers.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Error>
 ```
 
@@ -205,7 +207,8 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+p = [3, 22, 333, 355]
+q = [1, 7, 106, 113]
 ```
 
 - **Method:** The recurrence: each new numerator (and denominator) is the term times the last one, plus the one before.
@@ -215,7 +218,7 @@ TBD
 - **In plain words:** Gives the number that a list of continued-fraction terms stands for. Use it to go back from the terms to a normal number.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn cf_value<T: Float>(terms: &[i64]) -> Result<T, Error>
 ```
 
@@ -242,7 +245,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+3.1415929203539825
 ```
 
 - **Method:** Backward evaluation: one division for each term, from the last term to the first.
@@ -252,7 +255,7 @@ TBD
 - **In plain words:** Finds the fraction that is closest to a number when the bottom of the fraction may not be too big. Use it when you want a simple fraction, such as 22/7 for pi, and you know the largest bottom number that you accept.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error>
 ```
 
@@ -280,7 +283,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+355/113
 ```
 
 - **Method:** The convergents and the semiconvergents (half-way fractions) of the continued fraction of `x`.
@@ -290,7 +293,7 @@ TBD
 - **In plain words:** Finds the fraction with the smallest bottom number that is still close enough to a number. Use it when you know how much error you accept, and you want the simplest fraction.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn rational_within<T: Float>(x: T, tol: T) -> Result<(i64, u32), Error>
 ```
 
@@ -318,7 +321,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+201/64
 ```
 
 - **Method:** The simplest fraction in an interval, found with the continued-fraction steps.
@@ -328,7 +331,7 @@ TBD
 - **In plain words:** Gives the continued fraction of the square root of a whole number. The terms repeat after a while. Use it to see the pattern of a square root, or as the first step to solve a Pell equation.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize)
 ```
 
@@ -357,7 +360,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+first term 4, period 4, terms [1, 3, 1, 8]
 ```
 
 - **Method:** The exact integer steps of the continued fraction of a square root.
@@ -367,7 +370,7 @@ TBD
 - **In plain words:** Solves the Pell equation: it finds the smallest whole numbers x and y with x times x minus n times y times y equal to 1. Use it when you need whole-number solutions of this equation.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn pell(n: u64) -> Result<(u64, u64), Error>
 ```
 
@@ -394,7 +397,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+x = 1766319049, y = 226153980
 ```
 
 - **Method:** The continued fraction of the square root of `n`: check the convergents until one solves the equation.
@@ -404,7 +407,7 @@ TBD
 - **In plain words:** Turns the first terms of a power series into a fraction of two short polynomials. Use it when a long sum of powers is slow or poor, and you want a short formula that matches it.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn pade<T: Float>(c: &[T], num: &mut [T], den: &mut [T], work: &mut [T]) -> Result<(), Error>
 ```
 
@@ -437,7 +440,8 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+num = [1.0, 0.5, 0.08333333333333337]
+den = [1.0, -0.49999999999999994, 0.08333333333333331]
 ```
 
 - **Method:** Gaussian elimination on the linear system of the Padé conditions.
@@ -447,7 +451,7 @@ TBD
 - **In plain words:** Gives the value of a fraction of two polynomials at one point. Use it to check or use the result of `pade`.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn pade_eval<T: Float>(num: &[T], den: &[T], x: T) -> Result<T, Error>
 ```
 
@@ -478,7 +482,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+2.714285714285715
 ```
 
 - **Method:** Horner's rule for both polynomials, then one division.
@@ -488,7 +492,7 @@ TBD
 - **In plain words:** Looks for whole numbers that combine a list of numbers into zero. Use it when you think that numbers such as ln 2, ln 3 and ln 6 are tied by a simple rule. A result is a strong hint, not a proof.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn pslq<T: Float>(x: &[T], max_coeff: i64, max_iter: u32, rel: &mut [i64]) -> Result<u32, Error>
 ```
 
@@ -520,7 +524,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+relation [1, 1, -1] after 1 steps
 ```
 
 - **Method:** The PSLQ algorithm of Ferguson, Bailey and Arno.
@@ -530,7 +534,7 @@ TBD
 - **In plain words:** Makes the vectors of a lattice short and nearly at right angles, and it keeps the same lattice. Use it when you have a list of whole-number vectors and you want a simpler list that gives the same points.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn lll_reduce(basis: &mut [i64], dim: usize) -> Result<u32, Error>
 ```
 
@@ -559,7 +563,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+2 swaps, basis [0, 1, 0, 1, 0, 1, -2, 0, 1]
 ```
 
 - **Method:** The LLL method with δ = 3/4 and Gram–Schmidt in `f64`.
@@ -569,7 +573,7 @@ TBD
 - **In plain words:** Gives a well-known constant, such as pi or e, as an `f32` or `f64` number. Use it when you need the nearest stored value of the constant, and the same bits on every computer.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn constant<T: Float>(c: Constant) -> T
 ```
 
@@ -597,7 +601,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+3.141592653589793 3.1415927
 ```
 
 - **Method:** A table of values set once, rounded to the type that you choose.
@@ -607,7 +611,7 @@ TBD
 - **In plain words:** Gives a well-known constant with about twice the digits of an `f64`. Use it when one `f64` does not hold enough digits.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn constant_dd(c: Constant) -> (f64, f64)
 ```
 
@@ -634,7 +638,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+hi = 3.141592653589793e0, lo = 1.2246467991473532e-16
 ```
 
 - **Method:** A table of values set once. `hi` is the nearest `f64` and `lo` is the rounded residual.
@@ -644,7 +648,7 @@ TBD
 - **In plain words:** Looks for a polynomial with whole-number factors that has your number as a root. Use it when you suspect that a number is an algebraic number, such as the square root of 2. A result is a candidate, not a proof.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn find_poly<T: Float>(x: T, max_coeff: i64, max_iter: u32, coeffs: &mut [i64]) -> Result<(), Error>
 ```
 
@@ -675,7 +679,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+[-2, 0, 1]
 ```
 
 - **Method:** PSLQ on the powers of `x`.
@@ -685,7 +689,7 @@ TBD
 - **In plain words:** Looks for a simple rule that ties your number to known numbers, such as pi. Use it when you think that your number is a fraction-sized mix of constants. A result is a candidate, not a proof.
 - **Call:**
 
-```rust
+```rust,ignore
 pub fn identify_linear<T: Float>(x: T, basis: &[T], max_coeff: i64, max_iter: u32, coeffs: &mut [i64]) -> Result<(), Error>
 ```
 
@@ -718,7 +722,7 @@ fn main() -> Result<(), ricemath_expmath::Error> {
 Printed result:
 
 ```text
-TBD
+[2, -1, -4]
 ```
 
 - **Method:** PSLQ on the vector made of `x` and the basis values.

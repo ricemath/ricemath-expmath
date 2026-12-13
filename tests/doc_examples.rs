@@ -415,6 +415,15 @@ fn pade_approximants_from_series_block_1() -> Result<(), Box<dyn core::error::Er
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
+/// The start of every repository link of the README.
+const BLOB: &str = "https://github.com/ricemath/ricemath-expmath/blob/main/";
+
+/// The links of the README that leave the repository.
+const ALLOWED_EXTERNAL: [&str; 2] = [
+    "https://justanyone.com",
+    "https://github.com/ricemath/ricemath-expmath/issues",
+];
+
 #[test]
 fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
     // Given README and guides, when local links are followed, then every target exists in the repo.
@@ -431,6 +440,15 @@ fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
         let parent = page.parent().ok_or("page has no parent")?;
         for suffix in text.split("](").skip(1) {
             let (link, _) = suffix.split_once(')').ok_or("unclosed Markdown link")?;
+            let is_readme = page == root.join("README.md");
+            let link = if is_readme {
+                link.strip_prefix(BLOB).unwrap_or(link)
+            } else {
+                link
+            };
+            if is_readme && ALLOWED_EXTERNAL.contains(&link) {
+                continue;
+            }
             assert!(
                 !link.contains("://"),
                 "external link in {}: {link}",
@@ -458,7 +476,7 @@ fn guide_index_covers_readme_task_groups() -> Result<(), Box<dyn core::error::Er
         .split_once("## Which function do I need?")
         .ok_or("missing question map")?;
     let readme = include_str!("../README.md");
-    for suffix in readme.split("](docs/guide/").skip(1) {
+    for suffix in readme.split(concat!("](https://github.com/ricemath/ricemath-expmath/blob/main/", "docs/guide/")).skip(1) {
         let (link, _) = suffix.split_once(')').ok_or("unclosed guide link")?;
         assert!(root.join("docs/guide").join(link).is_file());
         if link != "index.md" {
