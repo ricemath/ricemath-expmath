@@ -54,3 +54,4 @@ The new empty-fence regression failed as expected (one block instead of two); th
 Final validation continues. The regression test guards empty and adjacent Go fences; no arithmetic or public signature changed. The full gate remains in progress after resolving the two tool-selection issues.
 Final validation continues. The regression test guards empty and adjacent Go fences; no arithmetic or public signature changed. The full gate remains in progress after resolving the two tool-selection issues.
 The final full gate is still running. To cover the stages missed by earlier tool failures before the time limit, executing the unchanged gate tail (Excel Node tests, add-in build, XLL build/lint/harness) with the intended Node. A tail success alone will not be reported as a complete full-gate run.
+The Go regression and all Go checks passed. Full-gate and remaining-tail verification are still running; no additional code changes are being made.
