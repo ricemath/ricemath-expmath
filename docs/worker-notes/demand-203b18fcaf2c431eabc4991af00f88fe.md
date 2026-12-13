@@ -5,3 +5,4 @@ No task plan, fixtures, lint configuration, or public API will be changed.
 Inspected all ten sites; the baseline is already empty. Seven sites are being corrected; the exact README heading and two public result declarations are retained to preserve the named heading and public signatures.
 The first regex revision omitted the captured trailing newline; the focused test checks this contract, so the expression now retains that newline while replacing the closing anchor.
 Retained sites for the launcher commit message: go/docs_test.go TestDocsReadmeSectionsInOrder uses the existing literal "## Licence"; go/quadratic.go PellNth and PellGeneralNext retain unnamed public results under the no-public-signature-change instruction.
+Rust clippy and the lint-standard check passed with zero baseline exceptions; focused Go checks and the full gate are running. Arithmetic expressions, fixtures, and public signatures remain unchanged.
