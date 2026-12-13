@@ -43,3 +43,4 @@ The native-utility gate rerun continues through the remaining integrations with 
 The native-utility gate rerun continues through the remaining integrations with no new failure reported. No code change is needed; waiting for final validation.
 The native-utility gate rerun continues through the remaining integrations with no new failure reported. No code change is needed; waiting for final validation.
 The native-utility gate rerun continues through the remaining integrations with no new failure reported. No code change is needed; waiting for final validation.
+The rerun passed MATLAB and Excel static checks, but Excel Node tests failed because /usr/bin/node lacks TypeScript support (ERR_NO_TYPESCRIPT). Checking the intended Node executable; this is an environment issue and no task code failed.
