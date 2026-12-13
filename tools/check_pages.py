@@ -27,10 +27,11 @@ FOOTER = (
     "at your option."
 )
 MARK = "<!-- user-page -->"
-BANNED = (
+_BAN = (
     "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X|"
     "not yet published|names no overlap"
-).split("|")
+)
+BANNED = _BAN.split("|")
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
 NAMES = ("rafter_length", "other_fn")
@@ -54,7 +55,7 @@ def root_functions(root: Path) -> list[str]:
 def plain(section: str) -> str | None:
     """Return the In plain words paragraph of one section, or None."""
     m = re.search(
-        r"\*\*In plain words:\*\*[ \t]*\n?(.+?)(\n\s*\n|\Z)", section, re.DOTALL
+        r"\*\*In plain words:\*\*[ \t]*\n?(.+?)(\n\s*\n|\n- |\Z)", section, re.DOTALL
     )
     return m.group(1).strip() if m else None
 
@@ -94,7 +95,7 @@ def coverage(rel: str, text: str, words: dict[str, str]) -> list[str]:
         norm(h) for h in re.findall(r"^#{2,6}\s+`?([A-Za-z0-9_.]+)", text, re.MULTILINE)
     ]
     heads = set(hs) | {h.removeprefix("new") for h in hs}
-    errs = []
+    errs: list[str] = []
     for n, para in words.items():
         if norm(n) in skip:
             continue
@@ -113,10 +114,7 @@ def check_page(root: Path, f: Path, words: dict[str, str]) -> list[str]:
         for w, t in (("Languages line", LANGS), ("footer", FOOTER))
         if t not in text
     ]
-    if (
-        f.name not in {"functions.md", "under-construction.md"}
-        and "\n## Release notes" not in text
-    ):
+    if f.name not in {"functions.md", "under-construction.md"} and "\n## Release notes" not in text:
         errs.append(f"{rel}: ## Release notes missing")
     errs += [f"{rel}: banned text '{b}'" for b in BANNED if b in text.split(TECH)[0]]
     if f.name != "under-construction.md":
