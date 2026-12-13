@@ -29,7 +29,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	blocks := regexp.MustCompile("(?ms)^```go\\n(.*?)\n```").FindAllStringSubmatch(doc, -1)
+	blocks := regexp.MustCompile("(?ms)^```go\\n((?:.*?\\n)?)```").FindAllStringSubmatch(doc, -1)
 	var output []string
 	marked := 0
 	for _, decl := range file.Decls {
