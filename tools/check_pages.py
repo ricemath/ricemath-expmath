@@ -17,7 +17,9 @@ _LINKS = (
     "Visual Basic (under construction)|!vb"
 )
 _PAIRS = [x.split("|") for x in _LINKS.split(";")]
-LANGS = "**Languages:** " + " | ".join(f"[{n}]({B}{U + p[1:] if p[0] == '!' else p})" for n, p in _PAIRS)
+LANGS = "**Languages:** " + " | ".join(
+    f"[{n}]({B}{U + p[1:] if p[0] == '!' else p})" for n, p in _PAIRS
+)
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
     "who makes this library.\n\nCopyright (c) 2026 Kevin J. Rice. Licensed under the "
@@ -25,10 +27,18 @@ FOOTER = (
     "at your option."
 )
 MARK = "<!-- user-page -->"
-BANNED = (
-    "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X|"
-    "not yet published|names no overlap"
-).split("|")
+BANNED = [
+    "factory-progress",
+    "dev-0",
+    "PLAN.md",
+    "mutants",
+    "lint standard",
+    "fixture",
+    "route O",
+    "route X",
+    "not yet published",
+    "names no overlap",
+]
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
 FN = "docs/pages/functions.md"
@@ -50,7 +60,9 @@ def root_functions(root: Path) -> list[str]:
 
 def plain(section: str) -> str | None:
     """Return the In plain words paragraph of one section, or None."""
-    m = re.search(r"\*\*In plain words:\*\*[ \t]*\n?(.+?)(\n\s*\n|\Z)", section, re.DOTALL)
+    m = re.search(
+        r"\*\*In plain words:\*\*[ \t]*\n?(.+?)(\n\s*\n|\Z)", section, re.DOTALL
+    )
     return m.group(1).strip() if m else None
 
 
@@ -83,13 +95,12 @@ def user_pages(root: Path) -> list[Path]:
 
 def coverage(rel: str, text: str, words: dict[str, str]) -> list[str]:
     """Faults in the function sections of one page."""
-    skip: set[str] = set()
-    for m in re.finditer(r"^Not in this language:(.*)$", text, re.MULTILINE):
-        skip |= {norm(x) for x in re.split(r"[,\s]+", m.group(1)) if x}
-    heads: set[str] = set()
-    for m in re.finditer(r"^#{2,6}\s+`?([A-Za-z0-9_.]+)", text, re.MULTILINE):
-        h = norm(m.group(1))
-        heads |= {h, h.removeprefix("new")}
+    nots = re.findall(r"^Not in this language:(.*)$", text, re.MULTILINE)
+    skip = {norm(x) for m in nots for x in re.split(r"[,\s]+", m) if x}
+    hs = [
+        norm(h) for h in re.findall(r"^#{2,6}\s+`?([A-Za-z0-9_.]+)", text, re.MULTILINE)
+    ]
+    heads = set(hs) | {h.removeprefix("new") for h in hs}
     errs = []
     for n, para in words.items():
         if norm(n) in skip:
@@ -104,12 +115,15 @@ def coverage(rel: str, text: str, words: dict[str, str]) -> list[str]:
 def check_page(root: Path, f: Path, words: dict[str, str]) -> list[str]:
     """Faults of one user page."""
     text, rel = f.read_text(), str(f.relative_to(root))
-    errs = []
-    if LANGS not in text:
-        errs.append(f"{rel}: Languages line missing or changed")
-    if FOOTER not in text:
-        errs.append(f"{rel}: footer missing or changed")
-    if f.name not in {"functions.md", "under-construction.md"} and "\n## Release notes" not in text:
+    errs = [
+        f"{rel}: {w} missing or changed"
+        for w, t in (("Languages line", LANGS), ("footer", FOOTER))
+        if t not in text
+    ]
+    if (
+        f.name not in {"functions.md", "under-construction.md"}
+        and "\n## Release notes" not in text
+    ):
         errs.append(f"{rel}: ## Release notes missing")
     errs += [f"{rel}: banned text '{b}'" for b in BANNED if b in text.split(TECH)[0]]
     if f.name != "under-construction.md":
@@ -129,9 +143,12 @@ def build(d: Path, page: str) -> None:
     """Build a small tree for the self-test."""
     (d / "src").mkdir()
     (d / "docs/pages").mkdir(parents=True)
-    (d / "src/lib.rs").write_text("pub use a::{rafter_length, other_fn};\npub use a::Thing;\n")
+    (d / "src/lib.rs").write_text(
+        "pub use a::{rafter_length, other_fn};\npub use a::Thing;\n"
+    )
     fn = "".join(
-        f"### {n}\n**In plain words:** Word {n}.\n\n" for n in ("rafter_length", "other_fn")
+        f"### {n}\n**In plain words:** Word {n}.\n\n"
+        for n in ("rafter_length", "other_fn")
     )
     (d / FN).write_text(f"{LANGS}\n\n{fn}{FOOTER}\n\n{MARK}\n")
     (d / "README.md").write_text(page)
@@ -146,13 +163,33 @@ def self_test() -> int:
     )
     cases = [
         ("good", good, ""),
-        ("missing function", good.replace("### otherFn", "### zzz"), "no section for function"),
-        ("not in language", good.replace("### otherFn", "Not in this language: other_fn\n"), ""),
+        (
+            "missing function",
+            good.replace("### otherFn", "### zzz"),
+            "no section for function",
+        ),
+        (
+            "not in language",
+            good.replace("### otherFn", "Not in this language: other_fn\n"),
+            "",
+        ),
         ("changed words", good.replace("Word other_fn.", "Changed."), "differs from"),
         ("no footer", good.replace("justanyone.com", "x.com"), "footer"),
-        ("no languages", good.replace("**Languages:**", "Languages:"), "Languages line"),
-        ("no release notes", good.replace("## Release notes", "## Notes"), "Release notes"),
-        ("banned", good.replace("### otherFn", "fixture\n### otherFn"), "banned text 'fixture'"),
+        (
+            "no languages",
+            good.replace("**Languages:**", "Languages:"),
+            "Languages line",
+        ),
+        (
+            "no release notes",
+            good.replace("## Release notes", "## Notes"),
+            "Release notes",
+        ),
+        (
+            "banned",
+            good.replace("### otherFn", "fixture\n### otherFn"),
+            "banned text 'fixture'",
+        ),
         ("no functions.md header", good, "no ### header"),
     ]
     bad = 0
