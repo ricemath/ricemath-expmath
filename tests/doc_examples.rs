@@ -115,7 +115,10 @@ fn example_sqrt_cf() -> bool {
     fn main() -> Result<(), ricemath_expmath::Error> {
         let mut terms = [0_u64; 8];
         let (first, period) = sqrt_cf(23, &mut terms);
-        println!("first term {first}, period {period}, terms {:?}", &terms[..period]);
+        println!(
+            "first term {first}, period {period}, terms {:?}",
+            &terms[..period]
+        );
         Ok(())
     }
     main().is_ok()
@@ -233,7 +236,25 @@ fn example_identify_linear() -> bool {
 }
 
 /// The README examples, in the order of the page.
-const EXAMPLES: [fn() -> bool; 17] = [example_qs_ok, example_qs_err, example_cf_terms, example_convergents, example_cf_value, example_best_rational, example_rational_within, example_sqrt_cf, example_pell, example_pade, example_pade_eval, example_pslq, example_lll_reduce, example_constant, example_constant_dd, example_find_poly, example_identify_linear];
+const EXAMPLES: [fn() -> bool; 17] = [
+    example_qs_ok,
+    example_qs_err,
+    example_cf_terms,
+    example_convergents,
+    example_cf_value,
+    example_best_rational,
+    example_rational_within,
+    example_sqrt_cf,
+    example_pell,
+    example_pade,
+    example_pade_eval,
+    example_pslq,
+    example_lll_reduce,
+    example_constant,
+    example_constant_dd,
+    example_find_poly,
+    example_identify_linear,
+];
 
 fn indented_rust_body(body: &str) -> String {
     body.lines()
@@ -276,7 +297,9 @@ fn readme_examples_print_the_shown_results() {
             .map(|(text, _)| text.trim_end());
         let printed = run_example(*program);
         if shown != Some(printed.as_str()) {
-            faults.push(format!("example {index}: shown {shown:?}, printed {printed:?}"));
+            faults.push(format!(
+                "example {index}: shown {shown:?}, printed {printed:?}"
+            ));
         }
     }
     assert!(faults.is_empty(), "{}", faults.join("\n"));
@@ -476,7 +499,13 @@ fn guide_index_covers_readme_task_groups() -> Result<(), Box<dyn core::error::Er
         .split_once("## Which function do I need?")
         .ok_or("missing question map")?;
     let readme = include_str!("../README.md");
-    for suffix in readme.split(concat!("](https://github.com/ricemath/ricemath-expmath/blob/main/", "docs/guide/")).skip(1) {
+    for suffix in readme
+        .split(concat!(
+            "](https://github.com/ricemath/ricemath-expmath/blob/main/",
+            "docs/guide/"
+        ))
+        .skip(1)
+    {
         let (link, _) = suffix.split_once(')').ok_or("unclosed guide link")?;
         assert!(root.join("docs/guide").join(link).is_file());
         if link != "index.md" {

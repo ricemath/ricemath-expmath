@@ -13,7 +13,10 @@ fn readme_starts_with_crate_name_languages_and_description() {
     assert_eq!(lines.next(), Some("# ricemath-expmath"));
     assert_eq!(lines.next(), Some(""));
     let languages = lines.next().unwrap_or_default();
-    assert!(languages.starts_with("**Languages:** [Rust]("), "{languages}");
+    assert!(
+        languages.starts_with("**Languages:** [Rust]("),
+        "{languages}"
+    );
     let install = heading_line("## Install").expect("## Install");
     let description = README
         .lines()
@@ -106,7 +109,9 @@ fn readme_has_a_section_for_each_function_in_the_fixed_form() {
     ];
     for name in functions {
         let heading = format!("### `{name}`");
-        let start = README.find(&format!("\n{heading}\n")).expect("function section");
+        let start = README
+            .find(&format!("\n{heading}\n"))
+            .expect("function section");
         let rest = &README[start + heading.len() + 2..];
         let section = rest.split("\n### ").next().unwrap_or(rest);
         for part in [
