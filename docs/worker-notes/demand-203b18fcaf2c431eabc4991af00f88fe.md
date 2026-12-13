@@ -19,3 +19,4 @@ The full gate remains in progress; focused checks are green and no new code chan
 The gate passed Go cross builds, C smoke checks, symbol checks, and C no_std builds, then stopped at the Perl syntax step because its module path could not be opened. Investigating the reported path without modifying unrelated code.
 The Perl module exists and passes perl -c directly. The session find shim truncates even NUL-delimited output, corrupting the gate filename list; rerunning the unchanged gate with /usr/bin first on PATH selects the real find utility.
 The gate rerun with native system utilities remains in progress. No repository changes were needed for the session find-wrapper failure; waiting for the remaining checks.
+The gate rerun with native system utilities remains in progress. No repository changes were needed for the session find-wrapper failure; waiting for the remaining checks.
