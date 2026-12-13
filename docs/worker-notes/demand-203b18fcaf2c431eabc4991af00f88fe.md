@@ -17,3 +17,4 @@ The full gate remains in progress; focused checks are green and no new code chan
 The full gate remains in progress; focused checks are green and no new code change is needed. Waiting for the remaining platform and binding checks before handoff.
 The full gate remains in progress; focused checks are green and no new code change is needed. Waiting for the remaining platform and binding checks before handoff.
 The gate passed Go cross builds, C smoke checks, symbol checks, and C no_std builds, then stopped at the Perl syntax step because its module path could not be opened. Investigating the reported path without modifying unrelated code.
+The Perl module exists and passes perl -c directly. The session find shim truncates even NUL-delimited output, corrupting the gate filename list; rerunning the unchanged gate with /usr/bin first on PATH selects the real find utility.
