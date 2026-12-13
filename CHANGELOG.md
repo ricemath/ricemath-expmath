@@ -21,13 +21,9 @@ The Rust crate `ricemath-expmath` 0.1.1 is on crates.io since 2026-12-08. The Py
 
 The first release of the Rust crate `ricemath-expmath` on crates.io. Version 0.1.1 of the crate followed on the same day.
 
-- Continued fractions: `cf_terms`, `convergents`, `cf_value`.
-- Rational approximations: `best_rational`, `rational_within`.
-- Quadratic irrationals and Pell: `sqrt_cf`, `pell`.
-- Pade approximants: `pade`, `pade_eval`.
-- Integer relations and lattice reduction: `pslq`, `lll_reduce`.
-- Mathematical constants: `constant`, `constant_dd`, and the `Constant` enum.
-- Constant recognition: `find_poly`, `identify_linear`.
+- Continued fractions: `cf_terms`, `convergents`, `cf_value`. Rational approximations: `best_rational`, `rational_within`. Quadratic irrationals and Pell: `sqrt_cf`, `pell`.
+- Pade approximants: `pade`, `pade_eval`. Integer relations and lattice reduction: `pslq`, `lll_reduce`.
+- Mathematical constants: `constant`, `constant_dd`, and the `Constant` enum. Constant recognition: `find_poly`, `identify_linear`.
 - All 15 functions are available at the crate root, with the sealed `Float` trait and `Error`.
 - `no_std`, no allocation and no unsafe code. `libm` is the only dependency.
 - Tests check the results against exact integer values and high-precision values, in `f64` and `f32`.

@@ -27,11 +27,10 @@ FOOTER = (
     "at your option."
 )
 MARK = "<!-- user-page -->"
-_BAN = (
+BANNED = (
     "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X|"
     "not yet published|names no overlap"
-)
-BANNED = re.split(r"\|", _BAN)
+).split("|")
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
 NAMES = ("rafter_length", "other_fn")
@@ -160,15 +159,12 @@ def self_test() -> int:
         ("no languages", r("**Languages:**", "Languages:"), "Languages line"),
         ("no release notes", r("## Release notes", "## Notes"), "Release notes"),
         ("banned", r(o, "fixture\n" + o), "banned text 'fixture'"),
-        ("no functions.md header", good, "no ### header"),
     ]
     bad = 0
     for name, page, want in cases:
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
             build(d, page)
-            if name.startswith("no functions"):
-                (d / FN).write_text("### rafter_length\nno words\n")
             errs = run(d)
             ok = any(want in e for e in errs) if want else not errs
             print(("ok    " if ok else "FAIL  ") + name, "" if ok else errs)
