@@ -52,7 +52,7 @@ try {
 } catch (error) {
   if (error instanceof ExpmathError) {
     console.log(error.status, error.code); // -> 257 invalid_input
-    console.log(error.input, error.reason); // -> n: must not be a perfect square
+    console.log(error.input, error.reason); // -> n must not be a perfect square
   }
 }
 ```

@@ -99,35 +99,35 @@ error: 257 1 invalid_input 0 n: must not be a perfect square
 
 | Function | C arguments | Successful outputs |
 | --- | --- | --- |
-| [`cf_terms`](#cf_terms) | `double x, int64_t *terms, size_t terms_len, size_t *out_n, int32_t *out_complete` | First `*out_n` terms; complete is 1 if expansion ended, otherwise 0 |
-| [`convergents`](#convergents) | `const int64_t *terms, size_t terms_len, int64_t *p, size_t p_len, int64_t *q, size_t q_len` | Numerators p and denominators q, one per term |
-| [`cf_value`](#cf_value) | `const int64_t *terms, size_t terms_len, double *out` | `*out`: continued-fraction value |
-| [`best_rational`](#best_rational) | `double x, uint32_t max_den, int64_t *out_p, uint32_t *out_q` | Nearest bounded-denominator fraction p/q |
-| [`rational_within`](#rational_within) | `double x, double tol, int64_t *out_p, uint32_t *out_q` | Smallest-denominator fraction within tolerance |
-| [`sqrt_cf`](#sqrt_cf) | `uint64_t n, uint64_t *terms, size_t terms_len, uint64_t *out_a0, size_t *out_period` | Integer part a0, full period length; terms holds at most one period, truncated to buffer length |
-| [`pell`](#pell) | `uint64_t n, uint64_t *out_x, uint64_t *out_y` | Fundamental positive solution x, y of x² − n y² = 1 |
-| [`pade`](#pade) | `const double *c, size_t c_len, double *num, size_t num_len, double *den, size_t den_len, double *work, size_t work_len` | Numerator and denominator coefficients in increasing powers, den[0] = 1; work is scratch |
-| [`pade_eval`](#pade_eval) | `const double *num, size_t num_len, const double *den, size_t den_len, double x, double *out` | `*out`: rational function at x |
-| [`pslq`](#pslq) | `const double *x, size_t x_len, int64_t max_coeff, uint32_t max_iter, int64_t *rel, size_t rel_len, uint32_t *out` | Integer relation in rel; `*out`: iteration count |
-| [`lll_reduce`](#lll_reduce) | `int64_t *basis, size_t basis_len, size_t dim, uint32_t *out` | Row-major basis reduced in place; `*out`: swap count |
-| [`constant`](#constant) | `int32_t c, double *out` | `*out`: constant rounded to T |
-| [`constant_dd`](#constant_dd) | `int32_t c, double *out_hi, double *out_lo` | Double-double pair, hi and lo |
-| [`find_poly`](#find_poly) | `double x, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len` | Polynomial coefficients in increasing powers, last nonzero positive |
-| [`identify_linear`](#identify_linear) | `double x, const double *basis, size_t basis_len, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len` | Relation on [x, basis...], coeffs[0] positive |
-| [`hermite_normal_form`](#hermite_normal_form) | `int64_t *a, size_t a_len, size_t cols, size_t *out` | Rank in out; a overwritten |
-| [`smith_normal_form`](#smith_normal_form) | `int64_t *a, size_t a_len, size_t cols, int64_t *diag, size_t diag_len, size_t *out` | Rank and invariant factors; a is scratch |
-| [`integer_kernel`](#integer_kernel) | `const int64_t *a, size_t a_len, size_t cols, int64_t *kernel, size_t kernel_len, size_t *out` | Kernel dimension and row basis |
-| [`solve_integer`](#solve_integer) | `const int64_t *a, size_t a_len, size_t cols, const int64_t *b, size_t b_len, int64_t *x, size_t x_len` | Integer solution in x |
-| [`series_reciprocal`](#series_reciprocal) | `const double *f, size_t f_len, double *out, size_t out_len` | First out_len coefficients of 1/f |
-| [`series_exp`](#series_exp) | `const double *f, size_t f_len, double *out, size_t out_len` | First out_len coefficients of exp(f) |
-| [`series_log`](#series_log) | `const double *f, size_t f_len, double *out, size_t out_len` | First out_len coefficients of log(f) |
-| [`quadratic_cf`](#quadratic_cf) | `int64_t p, int64_t q, uint64_t d, int64_t *terms, size_t terms_len, size_t *out_k, size_t *out_period` | Prefix and period lengths; terms truncated to buffer |
-| [`pell_negative`](#pell_negative) | `uint64_t n, uint64_t *out_x, uint64_t *out_y` | Fundamental negative Pell solution |
-| [`pell_nth`](#pell_nth) | `uint64_t n, uint32_t k, uint64_t *out_x, uint64_t *out_y` | kth positive Pell solution |
-| [`pell_general`](#pell_general) | `uint64_t n, int64_t c, uint64_t *out, size_t out_len, size_t *out_count` | Primitive pairs and full count |
-| [`pell_general_next`](#pell_general_next) | `uint64_t n, uint64_t x, uint64_t y, uint64_t *out_x, uint64_t *out_y` | Next solution in the class |
-| [`farey_neighbors`](#farey_neighbors) | `int64_t p, uint32_t q, uint32_t n, int64_t *left_num, uint32_t *left_den, int64_t *right_num, uint32_t *right_den` | Left and right neighboring fractions |
-| [`simplest_between`](#simplest_between) | `int64_t p1, uint32_t q1, int64_t p2, uint32_t q2, int64_t *out_p, uint32_t *out_q` | Simplest strictly interior fraction |
+| [`cf_terms`](#cf_terms) | `double x, int64_t *terms, size_t terms_len, size_t *out_n, int32_t *out_complete` | the count of terms written, and `true` if the list holds the whole expansion. `false` means the list was too short. |
+| [`convergents`](#convergents) | `const int64_t *terms, size_t terms_len, int64_t *p, size_t p_len, int64_t *q, size_t q_len` | nothing on success. The lists `p` and `q` hold the fractions p/q, one for each term. |
+| [`cf_value`](#cf_value) | `const int64_t *terms, size_t terms_len, double *out` | the value as `f32` or `f64`, as you choose. |
+| [`best_rational`](#best_rational) | `double x, uint32_t max_den, int64_t *out_p, uint32_t *out_q` | the numerator and the denominator, as a pair of whole numbers. |
+| [`rational_within`](#rational_within) | `double x, double tol, int64_t *out_p, uint32_t *out_q` | the numerator and the denominator, as a pair of whole numbers. |
+| [`sqrt_cf`](#sqrt_cf) | `uint64_t n, uint64_t *terms, size_t terms_len, uint64_t *out_a0, size_t *out_period` | the first term and the length of the repeating part. A perfect square gives length 0 and leaves `terms` as it was. The function writes at most one full period. |
+| [`pell`](#pell) | `uint64_t n, uint64_t *out_x, uint64_t *out_y` | the pair (x, y), the smallest solution with y above 0. |
+| [`pade`](#pade) | `const double *c, size_t c_len, double *num, size_t num_len, double *den, size_t den_len, double *work, size_t work_len` | nothing on success. `num` and `den` hold the factors from the lowest power up. The first entry of `den` is 1. |
+| [`pade_eval`](#pade_eval) | `const double *num, size_t num_len, const double *den, size_t den_len, double x, double *out` | the value of the top divided by the bottom at `x`. |
+| [`pslq`](#pslq) | `const double *x, size_t x_len, int64_t max_coeff, uint32_t max_iter, int64_t *rel, size_t rel_len, uint32_t *out` | the count of steps that the search took. `rel` holds the whole-number factors. |
+| [`lll_reduce`](#lll_reduce) | `int64_t *basis, size_t basis_len, size_t dim, uint32_t *out` | the count of swaps made. `basis` holds the reduced vectors. |
+| [`constant`](#constant) | `int32_t c, double *out` | the constant as `f32` or `f64`, as you choose. |
+| [`constant_dd`](#constant_dd) | `int32_t c, double *out_hi, double *out_lo` | two `f64` numbers, `hi` and `lo`. Add them to get the value. `lo` is very small next to `hi`. |
+| [`find_poly`](#find_poly) | `double x, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len` | nothing on success. `coeffs` holds the factors. For the square root of 2 you get -2, 0, 1, which means x times x minus 2. |
+| [`identify_linear`](#identify_linear) | `double x, const double *basis, size_t basis_len, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len` | nothing on success. `coeffs` holds the factor of `x` first, then the factor of each known number, and a mix of them with `x` gives zero. Example: 2, -1, -4 for x equal to 0.5 plus 2 times pi means 2x minus 1 minus 4 pi equal to zero. |
+| [`hermite_normal_form`](#hermite_normal_form) | `int64_t *a, size_t a_len, size_t cols, size_t *out` | the rank. The matrix `a` holds the staircase form. |
+| [`smith_normal_form`](#smith_normal_form) | `int64_t *a, size_t a_len, size_t cols, int64_t *diag, size_t diag_len, size_t *out` | the rank and the invariant factors. |
+| [`integer_kernel`](#integer_kernel) | `const int64_t *a, size_t a_len, size_t cols, int64_t *kernel, size_t kernel_len, size_t *out` | the dimension of the kernel, and the rows of its basis. |
+| [`solve_integer`](#solve_integer) | `const int64_t *a, size_t a_len, size_t cols, const int64_t *b, size_t b_len, int64_t *x, size_t x_len` | the whole-number solution. |
+| [`series_reciprocal`](#series_reciprocal) | `const double *f, size_t f_len, double *out, size_t out_len` | the first factors of 1/f, from the lowest power up. |
+| [`series_exp`](#series_exp) | `const double *f, size_t f_len, double *out, size_t out_len` | the first factors of exp(f), from the lowest power up. |
+| [`series_log`](#series_log) | `const double *f, size_t f_len, double *out, size_t out_len` | the first factors of log(f), from the lowest power up. |
+| [`quadratic_cf`](#quadratic_cf) | `int64_t p, int64_t q, uint64_t d, int64_t *terms, size_t terms_len, size_t *out_k, size_t *out_period` | the length of the non-repeating part, the length of the repeating part, and the terms (cut to the list length). |
+| [`pell_negative`](#pell_negative) | `uint64_t n, uint64_t *out_x, uint64_t *out_y` | the pair (x, y), the smallest solution. |
+| [`pell_nth`](#pell_nth) | `uint64_t n, uint32_t k, uint64_t *out_x, uint64_t *out_y` | the pair (x, y) of the k-th solution. |
+| [`pell_general`](#pell_general) | `uint64_t n, int64_t c, uint64_t *out, size_t out_len, size_t *out_count` | the count of pairs, and the pairs (x, y). The count is the full count, even when the list is short. |
+| [`pell_general_next`](#pell_general_next) | `uint64_t n, uint64_t x, uint64_t y, uint64_t *out_x, uint64_t *out_y` | the next pair (x, y). |
+| [`farey_neighbors`](#farey_neighbors) | `int64_t p, uint32_t q, uint32_t n, int64_t *left_num, uint32_t *left_den, int64_t *right_num, uint32_t *right_den` | the left fraction and the right fraction. |
+| [`simplest_between`](#simplest_between) | `int64_t p1, uint32_t q1, int64_t p2, uint32_t q2, int64_t *out_p, uint32_t *out_q` | the numerator and the denominator of the simplest fraction. |
 
 Each example below is the body of `main`. The program starts with `#include <stdio.h>`, `#include <inttypes.h>` and `#include "ricemath_expmath.h"`. It declares `rm_expmath_error_detail detail;` and `int32_t rc;` first. An example prints the text that follows it.
 
@@ -153,7 +153,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_complete` | `int32_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: First `*out_n` terms; complete is 1 if expansion ended, otherwise 0. In words: the count of terms written, and `true` if the list holds the whole expansion. `false` means the list was too short.
+- **Result:** `int32_t` result code. 0 is success. On success: the count of terms written, and `true` if the list holds the whole expansion. `false` means the list was too short.. In words: the count of terms written, and `true` if the list holds the whole expansion. `false` means the list was too short.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `x` is not finite (`NaN` or infinite); `terms` is empty; `x` is not 0 and is outside the allowed size; or a term does not fit in a 64-bit whole number. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -194,7 +194,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `q_len` | `size_t` | count | The number of entries of `q`. | whole number, 0 or more |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Numerators p and denominators q, one per term. In words: nothing on success. The lists `p` and `q` hold the fractions p/q, one for each term.
+- **Result:** `int32_t` result code. 0 is success. On success: nothing on success. The lists `p` and `q` hold the fractions p/q, one for each term.. In words: nothing on success. The lists `p` and `q` hold the fractions p/q, one for each term.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `terms` is empty or has a term below 1 after the first; `p` or `q` has the wrong length; or a number does not fit in a 64-bit whole number. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -233,7 +233,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out` | `double *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: `*out`: continued-fraction value. In words: the value as `f32` or `f64`, as you choose.
+- **Result:** `int32_t` result code. 0 is success. On success: the value as `f32` or `f64`, as you choose.. In words: the value as `f32` or `f64`, as you choose.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `terms` is empty or has a term below 1 after the first; or the value is not finite. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -271,7 +271,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_q` | `uint32_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Nearest bounded-denominator fraction p/q. In words: the numerator and the denominator, as a pair of whole numbers.
+- **Result:** `int32_t` result code. 0 is success. On success: the numerator and the denominator, as a pair of whole numbers.. In words: the numerator and the denominator, as a pair of whole numbers.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `x` is not finite; `max_den` is outside 1 to 2^31; or `x` is not 0 and its size is outside 2^-30 up to (not including) 2^30. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -309,7 +309,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_q` | `uint32_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Smallest-denominator fraction within tolerance. In words: the numerator and the denominator, as a pair of whole numbers.
+- **Result:** `int32_t` result code. 0 is success. On success: the numerator and the denominator, as a pair of whole numbers.. In words: the numerator and the denominator, as a pair of whole numbers.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `x` or `tol` is not finite; `tol` is outside 2^-30 to 2^30; or `x` is not 0 and its size is outside 2^-30 up to (not including) 2^30. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -346,7 +346,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_period` | `size_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Integer part a0, full period length; terms holds at most one period, truncated to buffer length. In words: the first term and the length of the repeating part. A perfect square gives length 0 and leaves `terms` as it was. The function writes at most one full period.
+- **Result:** `int32_t` result code. 0 is success. On success: the first term and the length of the repeating part. A perfect square gives length 0 and leaves `terms` as it was. The function writes at most one full period.. In words: the first term and the length of the repeating part. A perfect square gives length 0 and leaves `terms` as it was. The function writes at most one full period.
 - **Errors:** No core error. A null pointer gives kind 3 (`null_pointer`). Pass a non-null pointer.
 - **Example:**
 
@@ -383,7 +383,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_y` | `uint64_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Fundamental positive solution x, y of x² − n y² = 1. In words: the pair (x, y), the smallest solution with y above 0.
+- **Result:** `int32_t` result code. 0 is success. On success: the pair (x, y), the smallest solution with y above 0.. In words: the pair (x, y), the smallest solution with y above 0.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `n` is a perfect square (this includes 0 and 1); or x or y does not fit in a 64-bit whole number. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -424,7 +424,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `work_len` | `size_t` | count | The number of entries of `work`. | whole number, 0 or more |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Numerator and denominator coefficients in increasing powers, den[0] = 1; work is scratch. In words: nothing on success. `num` and `den` hold the factors from the lowest power up. The first entry of `den` is 1.
+- **Result:** `int32_t` result code. 0 is success. On success: nothing on success. `num` and `den` hold the factors from the lowest power up. The first entry of `den` is 1.. In words: nothing on success. `num` and `den` hold the factors from the lowest power up. The first entry of `den` is 1.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `num` or `den` is empty; `c` is too short or has a value that is not finite; `work` is too short; the equations have no single answer; or an answer is not finite. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -463,7 +463,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out` | `double *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: `*out`: rational function at x. In words: the value of the top divided by the bottom at `x`.
+- **Result:** `int32_t` result code. 0 is success. On success: the value of the top divided by the bottom at `x`.. In words: the value of the top divided by the bottom at `x`.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `num`, `den` or `x` is empty or not finite; the bottom is zero at `x`; or the result is not finite. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -503,7 +503,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out` | `uint32_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Integer relation in rel; `*out`: iteration count. In words: the count of steps that the search took. `rel` holds the whole-number factors.
+- **Result:** `int32_t` result code. 0 is success. On success: the count of steps that the search took. `rel` holds the whole-number factors.. In words: the count of steps that the search took. `rel` holds the whole-number factors.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `x` has fewer than 2 or more than 8 entries, or a value is not finite; `rel` has the wrong length; `max_coeff` is below 1; or no relation is found within `max_coeff`, the norm bound or `max_iter` steps. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -543,7 +543,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out` | `uint32_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Row-major basis reduced in place; `*out`: swap count. In words: the count of swaps made. `basis` holds the reduced vectors.
+- **Result:** `int32_t` result code. 0 is success. On success: the count of swaps made. `basis` holds the reduced vectors.. In words: the count of swaps made. `basis` holds the reduced vectors.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `dim` is outside 1 to 8; the length of `basis` is not `dim` times 1 to 8; an entry is above 2^20; the vectors depend on each other (this includes a zero vector); or a number overflows. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -582,7 +582,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out` | `double *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: `*out`: constant rounded to T. In words: the constant as `f32` or `f64`, as you choose.
+- **Result:** `int32_t` result code. 0 is success. On success: the constant as `f32` or `f64`, as you choose.. In words: the constant as `f32` or `f64`, as you choose.
 - **Errors:** No core error. A null pointer gives kind 3 (`null_pointer`). Pass a non-null pointer.
 - **Example:**
 
@@ -616,7 +616,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_lo` | `double *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Double-double pair, hi and lo. In words: two `f64` numbers, `hi` and `lo`. Add them to get the value. `lo` is very small next to `hi`.
+- **Result:** `int32_t` result code. 0 is success. On success: two `f64` numbers, `hi` and `lo`. Add them to get the value. `lo` is very small next to `hi`.. In words: two `f64` numbers, `hi` and `lo`. Add them to get the value. `lo` is very small next to `hi`.
 - **Errors:** No core error. A null pointer gives kind 3 (`null_pointer`). Pass a non-null pointer.
 - **Example:**
 
@@ -654,7 +654,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `coeffs_len` | `size_t` | count | The number of entries of `coeffs`. | whole number, 0 or more |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Polynomial coefficients in increasing powers, last nonzero positive. In words: nothing on success. `coeffs` holds the factors. For the square root of 2 you get -2, 0, 1, which means x times x minus 2.
+- **Result:** `int32_t` result code. 0 is success. On success: nothing on success. `coeffs` holds the factors. For the square root of 2 you get -2, 0, 1, which means x times x minus 2.. In words: nothing on success. `coeffs` holds the factors. For the square root of 2 you get -2, 0, 1, which means x times x minus 2.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `x` is not finite; `coeffs` has fewer than 2 or more than 8 entries; `max_coeff` is below 1; or no relation is found within the limits. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -697,7 +697,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `coeffs_len` | `size_t` | count | The number of entries of `coeffs`. | whole number, 0 or more |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Relation on [x, basis...], coeffs[0] positive. In words: nothing on success. `coeffs` holds the factor of `x` first, then the factor of each known number, and a mix of them with `x` gives zero. Example: 2, -1, -4 for x equal to 0.5 plus 2 times pi means 2x minus 1 minus 4 pi equal to zero.
+- **Result:** `int32_t` result code. 0 is success. On success: nothing on success. `coeffs` holds the factor of `x` first, then the factor of each known number, and a mix of them with `x` gives zero. Example: 2, -1, -4 for x equal to 0.5 plus 2 times pi means 2x minus 1 minus 4 pi equal to zero.. In words: nothing on success. `coeffs` holds the factor of `x` first, then the factor of each known number, and a mix of them with `x` gives zero. Example: 2, -1, -4 for x equal to 0.5 plus 2 times pi means 2x minus 1 minus 4 pi equal to zero.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `x` or a known number is not finite; `basis` has fewer than 1 or more than 7 entries; `coeffs` has the wrong length; `max_coeff` is below 1; no relation is found within the limits; or the relation does not use `x`. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -712,7 +712,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   ```
 
   ```text
-  2 140722967225280 0
+  2 140728027118624 0
   ```
 
 - **Method:** It runs PSLQ on `x`, the number 1 and the known numbers.
@@ -738,7 +738,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out` | `size_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Rank in out; a overwritten. In words: the rank. The matrix `a` holds the staircase form.
+- **Result:** `int32_t` result code. 0 is success. On success: the rank. The matrix `a` holds the staircase form.. In words: the rank. The matrix `a` holds the staircase form.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -780,7 +780,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out` | `size_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Rank and invariant factors; a is scratch. In words: the rank and the invariant factors.
+- **Result:** `int32_t` result code. 0 is success. On success: the rank and the invariant factors.. In words: the rank and the invariant factors.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -822,7 +822,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out` | `size_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Kernel dimension and row basis. In words: the dimension of the kernel, and the rows of its basis.
+- **Result:** `int32_t` result code. 0 is success. On success: the dimension of the kernel, and the rows of its basis.. In words: the dimension of the kernel, and the rows of its basis.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -865,7 +865,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `x_len` | `size_t` | count | the length of the answer (count). | none |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Integer solution in x. In words: the whole-number solution.
+- **Result:** `int32_t` result code. 0 is success. On success: the whole-number solution.. In words: the whole-number solution.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -905,7 +905,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_len` | `size_t` | count | The number of entries of `out`. | whole number, 0 or more |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: First out_len coefficients of 1/f. In words: the first factors of 1/f, from the lowest power up.
+- **Result:** `int32_t` result code. 0 is success. On success: the first factors of 1/f, from the lowest power up.. In words: the first factors of 1/f, from the lowest power up.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: the output length is outside 1 to 32, `f` is too short or not finite, `f[0]` is 0, or a result is not finite. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -942,7 +942,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_len` | `size_t` | count | The number of entries of `out`. | whole number, 0 or more |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: First out_len coefficients of exp(f). In words: the first factors of exp(f), from the lowest power up.
+- **Result:** `int32_t` result code. 0 is success. On success: the first factors of exp(f), from the lowest power up.. In words: the first factors of exp(f), from the lowest power up.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: the output length is outside 1 to 32, `f` is too short or not finite, or a result is not finite. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -979,7 +979,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_len` | `size_t` | count | The number of entries of `out`. | whole number, 0 or more |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: First out_len coefficients of log(f). In words: the first factors of log(f), from the lowest power up.
+- **Result:** `int32_t` result code. 0 is success. On success: the first factors of log(f), from the lowest power up.. In words: the first factors of log(f), from the lowest power up.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: the output length is outside 1 to 32, `f` is too short or not finite, `f[0]` is not above 0, or a result is not finite. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -1019,7 +1019,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_period` | `size_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Prefix and period lengths; terms truncated to buffer. In words: the length of the non-repeating part, the length of the repeating part, and the terms (cut to the list length).
+- **Result:** `int32_t` result code. 0 is success. On success: the length of the non-repeating part, the length of the repeating part, and the terms (cut to the list length).. In words: the length of the non-repeating part, the length of the repeating part, and the terms (cut to the list length).
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -1058,7 +1058,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_y` | `uint64_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Fundamental negative Pell solution. In words: the pair (x, y), the smallest solution.
+- **Result:** `int32_t` result code. 0 is success. On success: the pair (x, y), the smallest solution.. In words: the pair (x, y), the smallest solution.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: `n` is a perfect square, or the equation has no solution for `n`. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -1095,7 +1095,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_y` | `uint64_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: kth positive Pell solution. In words: the pair (x, y) of the k-th solution.
+- **Result:** `int32_t` result code. 0 is success. On success: the pair (x, y) of the k-th solution.. In words: the pair (x, y) of the k-th solution.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -1133,7 +1133,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_count` | `size_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Primitive pairs and full count. In words: the count of pairs, and the pairs (x, y). The count is the full count, even when the list is short.
+- **Result:** `int32_t` result code. 0 is success. On success: the count of pairs, and the pairs (x, y). The count is the full count, even when the list is short.. In words: the count of pairs, and the pairs (x, y). The count is the full count, even when the list is short.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -1145,7 +1145,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   ```
 
   ```text
-  0 1 3,1 140723425610208,0
+  0 1 3,1 140735301992224,0
   ```
 
 - **Method:** It searches the classes of solutions with exact whole-number steps.
@@ -1172,7 +1172,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_y` | `uint64_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Next solution in the class. In words: the next pair (x, y).
+- **Result:** `int32_t` result code. 0 is success. On success: the next pair (x, y).. In words: the next pair (x, y).
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -1212,7 +1212,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `right_den` | `uint32_t *` | none | See the plain words above. Output; you own the storage. | Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Left and right neighboring fractions. In words: the left fraction and the right fraction.
+- **Result:** `int32_t` result code. 0 is success. On success: the left fraction and the right fraction.. In words: the left fraction and the right fraction.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
@@ -1252,7 +1252,7 @@ Each example below is the body of `main`. The program starts with `#include <std
   | `out_q` | `uint32_t *` | none | Where the function writes a result. Output; you own the storage. | Not null. Not null |
   | `detail` | `rm_expmath_error_detail *` | none | Where the library writes the error detail. | May be null. If it is not null, the library writes it. |
 
-- **Result:** `int32_t` result code. 0 is success. On success: Simplest strictly interior fraction. In words: the numerator and the denominator of the simplest fraction.
+- **Result:** `int32_t` result code. 0 is success. On success: the numerator and the denominator of the simplest fraction.. In words: the numerator and the denominator of the simplest fraction.
 - **Errors:** Kind 1 (`invalid_input`) or 2 (`no_value`). Cause: an argument is outside its domain. The `reason` text says which one. The code also holds the position of the argument. A null pointer gives kind 3. `detail->field` and `detail->reason` name the argument and the cause. Correct that argument.
 - **Example:**
 
