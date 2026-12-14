@@ -19,7 +19,18 @@ procedure Check_API is
    use AUnit.Assertions;
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
 
-   --  Given Cargo.toml, when Version is read, then both instances match it.
+   procedure Version (Test : in out Fixture);
+   procedure Errors (Test : in out Fixture);
+   procedure Constants (Test : in out Fixture);
+   function Suite return AUnit.Test_Suites.Access_Test_Suite;
+   procedure Equal (Actual, Expected : Long_Float; Message : String);
+
+   procedure Equal (Actual, Expected : Long_Float; Message : String) is
+   begin
+      Assert (Actual = Expected, Message);
+   end Equal;
+
+   --  Given Cargo.toml, when Version is read, then it matches the crate.
    procedure Version (Test : in out Fixture) is
       pragma Unreferenced (Test);
       File  : Ada.Text_IO.File_Type;
@@ -33,7 +44,6 @@ procedure Check_API is
             if Ada.Strings.Fixed.Index (Line, "version = ") = 1 then
                Assert
                  (Line = "version = """ & R.Version & """", "Float version");
-               Assert (R.Version = R.Version, "Long_Float version");
                Found := True;
                exit;
             end if;
@@ -43,7 +53,7 @@ procedure Check_API is
       Assert (Found, "Cargo version is present");
    end Version;
 
-   --  Given every error variant, when Display runs, then Rust text is returned.
+   --  Given every error kind, when Display runs, then Rust text is returned.
    procedure Errors (Test : in out Fixture) is
       pragma Unreferenced (Test);
    begin
@@ -69,13 +79,25 @@ procedure Check_API is
    procedure Constants (Test : in out Fixture) is
       pragma Unreferenced (Test);
    begin
-      Assert (F.Zero = 0.0 and F.One = 1.0 and F.Two = 2.0, "Float integers");
-      Assert
-        (D.Zero = 0.0 and D.One = 1.0 and D.Two = 2.0, "Long_Float integers");
-      Assert (F.Half = 0.5 and D.Half = 0.5, "halves");
-      Assert (F.Epsilon = 2.0**(-23), "f32 epsilon");
-      Assert (D.Epsilon = 2.0**(-52), "f64 epsilon");
-      Assert (F.Mantissa_Digits = 24 and D.Mantissa_Digits = 53, "mantissas");
+      Equal (Long_Float (F.Zero), 0.0, "Float zero");
+      Equal (Long_Float (F.One), 1.0, "Float one");
+      Equal (Long_Float (F.Two), 2.0, "Float two");
+      Equal (D.Zero, 0.0, "Long_Float zero");
+      Equal (D.One, 1.0, "Long_Float one");
+      Equal (D.Two, 2.0, "Long_Float two");
+      Equal (Long_Float (F.Half), 0.5, "Float half");
+      Equal (D.Half, 0.5, "Long_Float half");
+      Equal (Long_Float (F.Epsilon), 2.0**(-23), "f32 epsilon");
+      Equal (D.Epsilon, 2.0**(-52), "f64 epsilon");
+      Equal (Long_Float (F.Mantissa_Digits), 24.0, "f32 mantissa");
+      Equal (Long_Float (D.Mantissa_Digits), 53.0, "f64 mantissa");
+      Equal (Long_Float (F.Min_Positive), 2.0**(-126), "f32 normal");
+      Equal (D.Min_Positive, 2.0**(-1022), "f64 normal");
+      Equal
+        (Long_Float (F.Max_Value),
+         (2.0 - 2.0**(-23)) * 2.0**127,
+         "f32 maximum");
+      Equal (D.Max_Value, (2.0 - 2.0**(-52)) * 2.0**1023, "f64 maximum");
       Assert (R.All_Constants'Length = 12, "Float constant count");
       Assert (R.All_Constants'Length = 12, "Long_Float constant count");
       for C in R.Constant_Kind loop
