@@ -44,8 +44,18 @@ fn readme_rust_blocks_match_executable_examples() {
     // Import line, two quick start programs and one example for each of the 15 functions.
     assert_eq!(checked.len(), 3 + 15);
     for body in checked {
+        // The tested copy keeps the `use` line at the top of the function (lint rule).
+        let (uses, code): (Vec<_>, Vec<_>) = body.lines().partition(|l| l.starts_with("use "));
+        for line in &uses {
+            assert!(
+                source.contains(&format!("    {line}")),
+                "no use line {line}"
+            );
+        }
+        let code = code.join("\n");
+        let code = code.trim_start_matches('\n');
         assert!(
-            source.contains(&indented_rust_body(body)),
+            source.contains(&indented_rust_body(code)),
             "no tested copy of {body}"
         );
     }
@@ -381,7 +391,7 @@ fn readme_example_quick_start_error() -> Result<(), Box<dyn core::error::Error>>
         Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
         Err(error) => println!("{error}"),
     }
-    assert_eq!(out, readme_output("## Quick start"));
+    assert_eq!(out.trim_end(), readme_output("## Quick start"));
     Ok(())
 }
 
@@ -399,7 +409,7 @@ fn readme_example_cf_terms() -> Result<(), Box<dyn core::error::Error>> {
     let mut terms = [0_i64; 4];
     let (count, complete) = cf_terms(core::f64::consts::PI, &mut terms)?;
     println!("{count} {complete} {terms:?}");
-    assert_eq!(out, readme_output("### `cf_terms`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `cf_terms`\n"));
     Ok(())
 }
 
@@ -418,7 +428,7 @@ fn readme_example_convergents() -> Result<(), Box<dyn core::error::Error>> {
     let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
     convergents(&terms, &mut p, &mut q)?;
     println!("{p:?} {q:?}");
-    assert_eq!(out, readme_output("### `convergents`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `convergents`\n"));
     Ok(())
 }
 
@@ -435,7 +445,7 @@ fn readme_example_cf_value() -> Result<(), Box<dyn core::error::Error>> {
 
     let value: f64 = cf_value(&[3, 7, 15, 1])?;
     println!("{value}");
-    assert_eq!(out, readme_output("### `cf_value`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `cf_value`\n"));
     Ok(())
 }
 
@@ -452,7 +462,7 @@ fn readme_example_best_rational() -> Result<(), Box<dyn core::error::Error>> {
 
     let (num, den) = best_rational(core::f64::consts::PI, 100)?;
     println!("{num}/{den}");
-    assert_eq!(out, readme_output("### `best_rational`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `best_rational`\n"));
     Ok(())
 }
 
@@ -469,7 +479,7 @@ fn readme_example_rational_within() -> Result<(), Box<dyn core::error::Error>> {
 
     let (num, den) = rational_within(0.3333_f64, 0.001)?;
     println!("{num}/{den}");
-    assert_eq!(out, readme_output("### `rational_within`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `rational_within`\n"));
     Ok(())
 }
 
@@ -487,7 +497,7 @@ fn readme_example_sqrt_cf() -> Result<(), Box<dyn core::error::Error>> {
     let mut terms = [0_u64; 8];
     let (first, period) = sqrt_cf(23, &mut terms);
     println!("{first} {period} {:?}", &terms[..period]);
-    assert_eq!(out, readme_output("### `sqrt_cf`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `sqrt_cf`\n"));
     Ok(())
 }
 
@@ -504,7 +514,7 @@ fn readme_example_pell() -> Result<(), Box<dyn core::error::Error>> {
 
     let (x, y) = pell(61)?;
     println!("{x} {y}");
-    assert_eq!(out, readme_output("### `pell`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `pell`\n"));
     Ok(())
 }
 
@@ -524,7 +534,7 @@ fn readme_example_pade() -> Result<(), Box<dyn core::error::Error>> {
     let (mut num, mut den, mut work) = ([0.0_f64; 3], [0.0_f64; 3], [0.0_f64; 6]);
     pade(&c, &mut num, &mut den, &mut work)?;
     println!("{num:?} {den:?}");
-    assert_eq!(out, readme_output("### `pade`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `pade`\n"));
     Ok(())
 }
 
@@ -542,7 +552,7 @@ fn readme_example_pade_eval() -> Result<(), Box<dyn core::error::Error>> {
     // (1 + 2x) / (1 + x) at x = 3.
     let value = pade_eval(&[1.0_f64, 2.0], &[1.0, 1.0], 3.0)?;
     println!("{value}");
-    assert_eq!(out, readme_output("### `pade_eval`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `pade_eval`\n"));
     Ok(())
 }
 
@@ -562,7 +572,7 @@ fn readme_example_pslq() -> Result<(), Box<dyn core::error::Error>> {
     let mut rel = [0_i64; 3];
     let steps = pslq(&x, 100, 1000, &mut rel)?;
     println!("{rel:?} after {steps} steps");
-    assert_eq!(out, readme_output("### `pslq`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `pslq`\n"));
     Ok(())
 }
 
@@ -580,7 +590,7 @@ fn readme_example_lll_reduce() -> Result<(), Box<dyn core::error::Error>> {
     let mut basis = [1_i64, 1, 1, -1, 0, 2, 3, 5, 6];
     let swaps = lll_reduce(&mut basis, 3)?;
     println!("{swaps} swaps, {basis:?}");
-    assert_eq!(out, readme_output("### `lll_reduce`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `lll_reduce`\n"));
     Ok(())
 }
 
@@ -598,7 +608,7 @@ fn readme_example_constant() -> Result<(), Box<dyn core::error::Error>> {
     let a: f64 = constant(Constant::Pi);
     let b = constant::<f32>(Constant::Pi);
     println!("{a} {b}");
-    assert_eq!(out, readme_output("### `constant`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `constant`\n"));
     Ok(())
 }
 
@@ -615,7 +625,7 @@ fn readme_example_constant_dd() -> Result<(), Box<dyn core::error::Error>> {
 
     let (hi, lo) = constant_dd(Constant::Pi);
     println!("{hi} {lo:e}");
-    assert_eq!(out, readme_output("### `constant_dd`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `constant_dd`\n"));
     Ok(())
 }
 
@@ -633,7 +643,7 @@ fn readme_example_find_poly() -> Result<(), Box<dyn core::error::Error>> {
     let mut coeffs = [0_i64; 3];
     find_poly(2.0_f64.sqrt(), 100, 1000, &mut coeffs)?;
     println!("{coeffs:?}");
-    assert_eq!(out, readme_output("### `find_poly`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `find_poly`\n"));
     Ok(())
 }
 
@@ -653,7 +663,7 @@ fn readme_example_identify_linear() -> Result<(), Box<dyn core::error::Error>> {
     // Is x = 0.5 + 2 pi a mix of 1 and pi?
     identify_linear(0.5 + 2.0 * pi, &[1.0, pi], 100, 1000, &mut coeffs)?;
     println!("{coeffs:?}");
-    assert_eq!(out, readme_output("### `identify_linear`\n"));
+    assert_eq!(out.trim_end(), readme_output("### `identify_linear`\n"));
     Ok(())
 }
 // END README EXAMPLES
