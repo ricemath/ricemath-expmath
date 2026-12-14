@@ -162,21 +162,21 @@
 
 ### series_reciprocal
 **In plain words:** Finds the first power-series factors of one divided by a series. Use it to divide series without choosing a value of x.
-- **Inputs:** `f`: Finite coefficients in increasing powers; at least out_len entries. First entry must be nonzero. `out`: 1 through 32 entries. `out_len`: 1 through 32.
+- **Inputs:** `f`: At least out_len entries in increasing powers; used entries must be finite. Extra inputs are ignored. First entry must be nonzero. `out`: 1 through 32 entries. `out_len`: 1 through 32.
 - **Result:** The requested count of series coefficients in increasing powers. All entries have no unit.
 - **It fails when:** invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients. no_value: a computed coefficient is not finite; reduce the input magnitudes.
 - **Method:** It uses the coefficient recurrence for a product equal to one.
 
 ### series_exp
 **In plain words:** Finds the first power-series factors of the exponential of a series. Use it to build a series for exp(f(x)).
-- **Inputs:** `f`: Finite coefficients in increasing powers; at least out_len entries. `out`: 1 through 32 entries. `out_len`: 1 through 32.
+- **Inputs:** `f`: At least out_len entries in increasing powers; used entries must be finite. Extra inputs are ignored. `out`: 1 through 32 entries. `out_len`: 1 through 32.
 - **Result:** The requested count of series coefficients in increasing powers. All entries have no unit.
 - **It fails when:** invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients. no_value: a computed coefficient is not finite; reduce the input magnitudes.
 - **Method:** It uses the coefficient recurrence from the derivative of exp(f).
 
 ### series_log
 **In plain words:** Finds the first power-series factors of the natural logarithm of a series. Use it to build a series for ln(f(x)).
-- **Inputs:** `f`: Finite coefficients in increasing powers; at least out_len entries. First entry must be positive. `out`: 1 through 32 entries. `out_len`: 1 through 32.
+- **Inputs:** `f`: At least out_len entries in increasing powers; used entries must be finite. Extra inputs are ignored. First entry must be positive. `out`: 1 through 32 entries. `out_len`: 1 through 32.
 - **Result:** The requested count of series coefficients in increasing powers. All entries have no unit.
 - **It fails when:** invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients. no_value: a computed coefficient is not finite; reduce the input magnitudes.
 - **Method:** It uses the coefficient recurrence from f times the derivative of log(f).

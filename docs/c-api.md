@@ -923,7 +923,7 @@ int32_t rm_expmath_series_reciprocal_f32(const float *f, size_t f_len, float *ou
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `f` | `const double *` | None | Series coefficients, increasing powers | Finite coefficients in increasing powers; at least out_len entries. First entry must be nonzero. Caller owns the storage; must be non-null. |
+| `f` | `const double *` | None | Series coefficients, increasing powers | At least out_len entries in increasing powers; used entries must be finite. Extra inputs are ignored. First entry must be nonzero. Caller owns the storage; must be non-null. |
 | `f_len` | `size_t` | None | F len | Element count for f, not bytes; must match valid storage. |
 | `out` | `double *` | None | Output storage | 1 through 32 entries. Caller owns the storage; must be non-null. |
 | `out_len` | `size_t` | None | Out len | 1 through 32. |
@@ -968,7 +968,7 @@ int32_t rm_expmath_series_exp_f32(const float *f, size_t f_len, float *out, size
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `f` | `const double *` | None | Series coefficients, increasing powers | Finite coefficients in increasing powers; at least out_len entries. Caller owns the storage; must be non-null. |
+| `f` | `const double *` | None | Series coefficients, increasing powers | At least out_len entries in increasing powers; used entries must be finite. Extra inputs are ignored. Caller owns the storage; must be non-null. |
 | `f_len` | `size_t` | None | F len | Element count for f, not bytes; must match valid storage. |
 | `out` | `double *` | None | Output storage | 1 through 32 entries. Caller owns the storage; must be non-null. |
 | `out_len` | `size_t` | None | Out len | 1 through 32. |
@@ -1013,7 +1013,7 @@ int32_t rm_expmath_series_log_f32(const float *f, size_t f_len, float *out, size
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `f` | `const double *` | None | Series coefficients, increasing powers | Finite coefficients in increasing powers; at least out_len entries. First entry must be positive. Caller owns the storage; must be non-null. |
+| `f` | `const double *` | None | Series coefficients, increasing powers | At least out_len entries in increasing powers; used entries must be finite. Extra inputs are ignored. First entry must be positive. Caller owns the storage; must be non-null. |
 | `f_len` | `size_t` | None | F len | Element count for f, not bytes; must match valid storage. |
 | `out` | `double *` | None | Output storage | 1 through 32 entries. Caller owns the storage; must be non-null. |
 | `out_len` | `size_t` | None | Out len | 1 through 32. |
