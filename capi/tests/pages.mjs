@@ -22,10 +22,12 @@ test('Given C examples, When compiled and run, Then every printed result matches
     return code.includes(`int example_${i}(void)`) ? code : `int example_${i}(void) {\n${code}\nreturn 0;\n}\n`;
   });
   const source = '#include "ricemath_expmath.h"\n#include <stdio.h>\n#include <inttypes.h>\n' + functions.join('\n') +
-    `\nint main(void) {\n${blocks.map((_, i) => `if (example_${i}() != 0) return 1;`).join('\n')}\nreturn 0;\n}\n`;
+    `\nint main(void) {\n${blocks.map((_, i) => `if (example_${i}() != 0) return 1;\nputs("EXPMATH_PAGE_END");`).join('\n')}\nreturn 0;\n}\n`;
   writeFileSync(join(dir, 'examples.c'), source);
   execFileSync('cc', ['-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', '-I', join(root, 'capi/include'),
     join(dir, 'examples.c'), join(root, 'target/release/libricemath_expmath_capi.a'), '-ldl', '-lpthread', '-lm', '-o', join(dir, 'examples')], { timeout: 10000 });
   const output = execFileSync(join(dir, 'examples'), { encoding: 'utf8', timeout: 5000 });
-  assert.equal(output, blocks.map(block => block[2]).join(''));
+  const actual = output.split('EXPMATH_PAGE_END\n');
+  assert.equal(actual.pop(), '');
+  assert.deepEqual(actual, blocks.map(block => block[2]));
 });
