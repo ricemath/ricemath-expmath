@@ -1,4 +1,6 @@
 with Ada.Containers.Indefinite_Vectors;
+with Ada.Containers.Vectors;
+with Ada.Strings.Unbounded;
 with AUnit.Test_Fixtures;
 
 package API_Cases is
@@ -9,6 +11,7 @@ package API_Cases is
    procedure Results (Test : in out Fixture);
    procedure Reader (Test : in out Fixture);
    procedure Replay_Rules (Test : in out Fixture);
+   procedure Replay (Test : in out Fixture);
 
    --  Shared test support for the Ada fixture replay tests.
    package Tables
@@ -26,6 +29,27 @@ package API_Cases is
          Columns : Strings.Vector;
          Data    : Rows.Vector;
       end record;
+      type Output (Is_Integer : Boolean := False) is record
+         case Is_Integer is
+            when True =>
+               Integer_Value : Long_Long_Long_Integer;
+
+            when False =>
+               Float_Value : Long_Float;
+         end case;
+      end record;
+      package Outputs is new Ada.Containers.Vectors (Natural, Output);
+      type Report is record
+         Count, Error_Count, X_Count, Failures : Natural := 0;
+      end record;
+      generic
+         with
+           procedure Evaluate
+             (Item   : Row;
+              Values : out Outputs.Vector;
+              Fault  : out Ada.Strings.Unbounded.Unbounded_String);
+      function Run
+        (Item : Table; Name : String; Epsilon : Long_Float) return Report;
       Bad_Fixture : exception;
       function Parse (Text : String) return Table;
       function Read (Path : String) return Table;
@@ -316,6 +340,127 @@ package body API_Cases is
       end;
    end Replay_Rules;
 
+   --  Given fixture rows, when replayed, then type and error checks apply.
+   procedure Replay (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+      use Ada.Strings.Unbounded;
+      Good   : Boolean := True;
+      Calls  : Natural := 0;
+      procedure Evaluate
+        (Item   : Tables.Row;
+         Values : out Tables.Outputs.Vector;
+         Fault  : out Unbounded_String);
+      procedure Evaluate
+        (Item   : Tables.Row;
+         Values : out Tables.Outputs.Vector;
+         Fault  : out Unbounded_String) is
+      begin
+         Calls := Calls + 1;
+         Fault :=
+           To_Unbounded_String
+             ((if Good and then Item.Fields (5) /= "-"
+               then Item.Fields (5)
+               else ""));
+         Values.Clear;
+         if Good then
+            Values.Append (Tables.Output'(True, 1));
+         else
+            Values.Append (Tables.Output'(False, 1.0));
+         end if;
+      end Evaluate;
+      function Run is new Tables.Run (Evaluate);
+      --  This synthetic table tests structure, not oracle values.
+      Header : constant String :=
+        "function"
+        & ASCII.HT
+        & "case"
+        & ASCII.HT
+        & "args"
+        & ASCII.HT
+        & "index"
+        & ASCII.HT
+        & "error"
+        & ASCII.HT
+        & "o"
+        & ASCII.HT
+        & "scale"
+        & ASCII.HT
+        & "k"
+        & ASCII.HT
+        & "x"
+        & ASCII.LF;
+      Data   : constant Tables.Table :=
+        Tables.Parse
+          (Header
+           & "f"
+           & ASCII.HT
+           & "one"
+           & ASCII.HT
+           & "-"
+           & ASCII.HT
+           & "0"
+           & ASCII.HT
+           & "-"
+           & ASCII.HT
+           & "1"
+           & ASCII.HT
+           & "0"
+           & ASCII.HT
+           & "0"
+           & ASCII.HT
+           & "-"
+           & ASCII.LF
+           & "f"
+           & ASCII.HT
+           & "one"
+           & ASCII.HT
+           & "-"
+           & ASCII.HT
+           & "0"
+           & ASCII.HT
+           & "-"
+           & ASCII.HT
+           & "1"
+           & ASCII.HT
+           & "0"
+           & ASCII.HT
+           & "0"
+           & ASCII.HT
+           & "-"
+           & ASCII.LF
+           & "f"
+           & ASCII.HT
+           & "error"
+           & ASCII.HT
+           & "-"
+           & ASCII.HT
+           & "0"
+           & ASCII.HT
+           & "InvalidInput:x"
+           & ASCII.HT
+           & "-"
+           & ASCII.HT
+           & "0"
+           & ASCII.HT
+           & "0"
+           & ASCII.HT
+           & "-");
+      Result : Tables.Report := Run (Data, "f", D.Epsilon);
+   begin
+      Assert (Result.Count = 3 and Result.Error_Count = 1, "row counts");
+      Assert (Result.Failures = 0 and Calls = 2, "cached evaluation");
+      Good := False;
+      Result := Run (Data, "f", Long_Float (F.Epsilon));
+      Assert (Result.Failures = 3, "wrong integer type and missing error");
+      begin
+         Result := Run (Data, "absent", D.Epsilon);
+         Assert (False, "empty replay passed");
+      exception
+         when Tables.Bad_Fixture =>
+            null;
+      end;
+   end Replay;
+
    --  Given Cargo.toml, when Version is read, then it matches the crate.
    procedure Version (Test : in out Fixture) is
       pragma Unreferenced (Test);
@@ -420,6 +565,7 @@ procedure Check_API is
       Result.Add_Test (Caller.Create ("reader", API_Cases.Reader'Access));
       Result.Add_Test
         (Caller.Create ("replay rules", API_Cases.Replay_Rules'Access));
+      Result.Add_Test (Caller.Create ("replay", API_Cases.Replay'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
