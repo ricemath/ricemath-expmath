@@ -184,7 +184,7 @@
 ### quadratic_cf
 **In plain words:** Writes a number of the form (p plus the square root of d) divided by q as a continued fraction. It gives the first terms and the part that repeats.
 - **Inputs:** `p`: abs(p) <= 2^20. `q`: Nonzero; abs(q) <= 2^20; divides d - p*p. `d`: Nonsquare; at most 2^40. `terms`: May be empty or short. `terms_len`: May be zero; writes one prefix and period at most.
-- **Result:** n: whole number, prefix length; period: whole number, repeating length; terms: list of whole numbers, prefix then period, including the integer part, truncated to capacity and padded with zeros. All entries have no unit.
+- **Result:** n: whole number, prefix length; period: whole number, repeating length; terms: list of whole numbers, prefix then period, including the integer part, truncated to capacity. Unused entries remain unchanged. All entries have no unit.
 - **It fails when:** invalid_input: square or large d, invalid p or q, or q does not divide d - p*p; correct those values.
 - **Method:** It uses exact complete quotients and cycle detection.
 
@@ -205,7 +205,7 @@
 ### pell_general
 **In plain words:** Finds primitive representatives for x times x minus n times y times y equal to c. Primitive means that x and y have no common factor above 1.
 - **Inputs:** `n`: Nonsquare; 2 through 2^64 - 1. `c`: 0 < c*c < n. `out`: Storage for 2 * out_len uint64_t entries. `out_len`: Pair count; may be zero or short.
-- **Result:** count: whole number, full float of primitive pairs; out: list of coordinate pairs, up to out_len pairs, each with x and y: whole numbers; unused pairs are zero. All entries have no unit.
+- **Result:** count: whole number, full float of primitive pairs; out: list of coordinate pairs, up to the output capacity; each pair has whole-number x and y coordinates. Unused pairs remain unchanged. All entries have no unit.
 - **It fails when:** invalid_input: square n or c fails 0 < c*c < n; correct n or c. no_value: the fundamental solution or an intermediate value overflows; choose smaller inputs.
 - **Method:** It checks convergents below the fundamental positive Pell solution.
 

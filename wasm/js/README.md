@@ -135,6 +135,8 @@ console.log(loaded.version);
 
 **Call:** `m.f64.call(name: string, args: readonly Argument[]): Result`
 
+Use `m.f32.call` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -166,6 +168,8 @@ console.log(m.f64.call('best_rational', [0.5, 10]));
 **In plain words:** Writes a number as a continued fraction, a list of whole numbers. Use it when you want to see the best simple fractions hidden in a number. It reads the exact value that the computer stores, not the decimal that you typed.
 
 **Call:** `m.f64.cfTerms(x: number, terms_len: number): CfTerms`
+
+Use `m.f32.cfTerms` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -201,6 +205,8 @@ console.log(m.f64.cfTerms(3.14159, 4));
 
 **Call:** `m.f64.convergents(terms: readonly bigint[]): Convergents`
 
+Use `m.f32.convergents` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -234,6 +240,8 @@ console.log(m.f64.convergents([3n, 7n, 15n, 1n]));
 
 **Call:** `m.f64.cfValue(terms: readonly bigint[]): number`
 
+Use `m.f32.cfValue` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -266,6 +274,8 @@ console.log(m.f64.cfValue([3n, 7n, 15n, 1n]));
 **In plain words:** Makes the vectors of a lattice short and nearly at right angles, and it keeps the same lattice. Use it when you have a list of whole-number vectors and you want a simpler list that gives the same points.
 
 **Call:** `m.f64.lllReduce(dim: number, basis: readonly bigint[]): LllReduction`
+
+Use `m.f32.lllReduce` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -301,6 +311,8 @@ console.log(m.f64.lllReduce(2, [1n, 1n, 1n, 0n]));
 
 **Call:** `m.f64.hermiteNormalForm(cols: number, a: readonly bigint[]): HermiteForm`
 
+Use `m.f32.hermiteNormalForm` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -334,6 +346,8 @@ console.log(m.f64.hermiteNormalForm(2, [2n, 4n, 0n, 6n]));
 **In plain words:** Finds the whole-number factors that describe a matrix in diagonal form. Each nonzero factor divides the next one.
 
 **Call:** `m.f64.smithNormalForm(cols: number, diag_len: number, a: readonly bigint[]): SmithForm`
+
+Use `m.f32.smithNormalForm` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -370,6 +384,8 @@ console.log(m.f64.smithNormalForm(2, 2, [2n, 4n, 0n, 6n]));
 
 **Call:** `m.f64.integerKernel(cols: number, kernel_len: number, a: readonly bigint[]): IntegerKernel`
 
+Use `m.f32.integerKernel` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -404,6 +420,8 @@ console.log(m.f64.integerKernel(2, 4, [2n, 3n]));
 **In plain words:** Finds one whole-number vector that solves a matrix equation. Use it when each unknown must be a whole number.
 
 **Call:** `m.f64.solveInteger(cols: number, b_len: number, x_len: number, a: readonly bigint[], b: readonly bigint[]): readonly bigint[]`
+
+Use `m.f32.solveInteger` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -442,6 +460,8 @@ console.log(m.f64.solveInteger(2, 1, 2, [2n, 3n], [1n]));
 
 **Call:** `m.f64.pade(num_len: number, den_len: number, work_len: number, c: readonly number[]): Pade`
 
+Use `m.f32.pade` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -477,6 +497,8 @@ console.log(m.f64.pade(2, 2, 2, [1, 1, 0.5]));
 **In plain words:** Gives the value of a fraction of two polynomials at one point. Use it to check or use the result of `pade`.
 
 **Call:** `m.f64.padeEval(x: number, num_len: number, num: readonly number[], den: readonly number[]): number`
+
+Use `m.f32.padeEval` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -514,6 +536,8 @@ console.log(m.f64.padeEval(0.5, 2, [1, 0.5], [1, -0.5]));
 
 **Call:** `m.f64.seriesReciprocal(f: readonly number[]): readonly number[]`
 
+Use `m.f32.seriesReciprocal` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -546,6 +570,8 @@ console.log(m.f64.seriesReciprocal([1, -1, 0]));
 **In plain words:** Finds the first power-series factors of the exponential of a series. Use it to build a series for exp(f(x)).
 
 **Call:** `m.f64.seriesExp(f: readonly number[]): readonly number[]`
+
+Use `m.f32.seriesExp` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -580,6 +606,8 @@ console.log(m.f64.seriesExp([0, 1, 0]));
 
 **Call:** `m.f64.seriesLog(f: readonly number[]): readonly number[]`
 
+Use `m.f32.seriesLog` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -612,6 +640,8 @@ console.log(m.f64.seriesLog([1, 1, 0]));
 **In plain words:** Looks for whole numbers that combine a list of numbers into zero. Use it when you think that numbers such as ln 2, ln 3 and ln 6 are tied by a simple rule. A result is a strong hint, not a proof.
 
 **Call:** `m.f64.pslq(max_coeff: bigint, max_iter: number, x: readonly number[]): Pslq`
+
+Use `m.f32.pslq` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -647,6 +677,8 @@ console.log(m.f64.pslq(100n, 100, [1, Math.sqrt(2), 2]));
 **In plain words:** Looks for a polynomial with whole-number factors that has your number as a root. Use it when you suspect that a number is an algebraic number, such as the square root of 2. A result is a candidate, not a proof.
 
 **Call:** `m.f64.findPoly(x: number, max_coeff: bigint, max_iter: number, coeffs_len: number): readonly bigint[]`
+
+Use `m.f32.findPoly` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -684,6 +716,8 @@ console.log(m.f64.findPoly(Math.sqrt(2), 100n, 100, 3));
 
 **Call:** `m.f64.identifyLinear(x: number, max_coeff: bigint, max_iter: number, basis: readonly number[]): readonly bigint[]`
 
+Use `m.f32.identifyLinear` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -720,6 +754,8 @@ console.log(m.f64.identifyLinear(0.5 + 2 * Math.PI, 100n, 100, [1, Math.PI]));
 
 **Call:** `m.f64.sqrtCf(n: bigint, terms_len: number): SqrtCf`
 
+Use `m.f32.sqrtCf` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -731,7 +767,7 @@ console.log(m.f64.identifyLinear(0.5 + 2 * Math.PI, 100n, 100, [1, Math.PI]));
 
 **Errors:**
 
-- Throws `ExpmathError`. No numerical error for any valid uint64 value or short buffer.
+- Throws `ExpmathError`. No numerical error for any unsigned 64-bit integer or short buffer.
 - Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
@@ -751,6 +787,8 @@ console.log(m.f64.sqrtCf(7n, 4));
 **In plain words:** Solves the Pell equation: it finds the smallest whole numbers x and y with x times x minus n times y times y equal to 1. Use it when you need whole-number solutions of this equation.
 
 **Call:** `m.f64.pell(n: bigint): PellPair`
+
+Use `m.f32.pell` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -784,6 +822,8 @@ console.log(m.f64.pell(2n));
 **In plain words:** Writes a number of the form (p plus the square root of d) divided by q as a continued fraction. It gives the first terms and the part that repeats.
 
 **Call:** `m.f64.quadraticCf(p: bigint, q: bigint, d: bigint, terms_len: number): QuadraticCf`
+
+Use `m.f32.quadraticCf` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -820,6 +860,8 @@ console.log(m.f64.quadraticCf(0n, 1n, 2n, 2));
 
 **Call:** `m.f64.pellNegative(n: bigint): PellPair`
 
+Use `m.f32.pellNegative` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -852,6 +894,8 @@ console.log(m.f64.pellNegative(2n));
 **In plain words:** Finds a later positive Pell solution. Use k to choose which power of the smallest solution you need.
 
 **Call:** `m.f64.pellNth(n: bigint, k: number): PellPair`
+
+Use `m.f32.pellNth` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -886,6 +930,8 @@ console.log(m.f64.pellNth(2n, 3));
 **In plain words:** Finds primitive representatives for x times x minus n times y times y equal to c. Primitive means that x and y have no common factor above 1.
 
 **Call:** `m.f64.pellGeneral(n: bigint, c: bigint, out_len: number): PellGeneral`
+
+Use `m.f32.pellGeneral` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -922,6 +968,8 @@ console.log(m.f64.pellGeneral(13n, -3n, 2));
 
 **Call:** `m.f64.pellGeneralNext(n: bigint, x: bigint, y: bigint): PellPair`
 
+Use `m.f32.pellGeneralNext` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -957,6 +1005,8 @@ console.log(m.f64.pellGeneralNext(2n, 1n, 1n));
 
 **Call:** `m.f64.fareyNeighbors(p: bigint, q: number, n: number): FareyNeighbors`
 
+Use `m.f32.fareyNeighbors` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -990,6 +1040,8 @@ console.log(m.f64.fareyNeighbors(1n, 2, 5));
 **In plain words:** Finds a fraction strictly between two fractions with the smallest possible bottom number. Use it to choose a simple value inside an open interval.
 
 **Call:** `m.f64.simplestBetween(p1: bigint, q1: number, p2: bigint, q2: number): Fraction`
+
+Use `m.f32.simplestBetween` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
@@ -1026,6 +1078,8 @@ console.log(m.f64.simplestBetween(1n, 3, 1n, 2));
 
 **Call:** `m.f64.bestRational(x: number, max_den: number): Fraction`
 
+Use `m.f32.bestRational` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
+
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -1059,6 +1113,8 @@ console.log(m.f64.bestRational(3.14159, 1000));
 **In plain words:** Finds the fraction with the smallest bottom number that is still close enough to a number. Use it when you know how much error you accept, and you want the simplest fraction.
 
 **Call:** `m.f64.rationalWithin(x: number, tol: number): Fraction`
+
+Use `m.f32.rationalWithin` for single precision. Float inputs round to 32 bits; float results return as numbers. Integer values stay exact.
 
 **Inputs:**
 
