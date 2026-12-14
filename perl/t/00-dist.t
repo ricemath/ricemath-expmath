@@ -33,8 +33,11 @@ find(
             my $rel = File::Spec->abs2rel( $File::Find::name, $dist );
             $rel =~ s{\\}{/}xmsg;
             return if $rel =~ m{\A(?:blib|_build)/}xms;
-            return if $rel =~ m{\A(?:META[.](?:yml|json)|MYMETA[.].*|Makefile|Makefile[.]old)\z}xms;
-            return if $rel =~ m{\A(?:pm_to_blib|MANIFEST[.]bak|.*[.]tar[.]gz)\z}xms;
+            return if $rel =~ m{\AMETA[.](?:yml|json)\z}xms;
+            return if $rel =~ m{\AMYMETA[.]}xms;
+            return if $rel =~ m{\AMakefile(?:[.]old)?\z}xms;
+            return if $rel =~ m{\A(?:pm_to_blib|MANIFEST[.]bak)\z}xms;
+            return if $rel =~ m{[.]tar[.]gz\z}xms;
             push @files, $rel;
             return;
         },
