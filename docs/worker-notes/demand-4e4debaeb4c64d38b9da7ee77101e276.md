@@ -12,3 +12,4 @@ The Perl failure came from the environment find shim truncating a piped filename
 - 2026-12-14T23:03:10Z launcher: no commit for 60 s; 425 s elapsed. Files changed so far: ada/tests/check_api.adb, docs/worker-notes/demand-4e4debaeb4c64d38b9da7ee77101e276.md.
 The system-find rerun passed the Perl syntax stage that failed before. It is continuing through the remaining gate steps; the code and notes together remain below 400 added lines.
 - 2026-12-14T23:04:42Z launcher: no commit for 60 s; 517 s elapsed. Files changed so far: ada/tests/check_api.adb, docs/worker-notes/demand-4e4debaeb4c64d38b9da7ee77101e276.md.
+- 2026-12-14T23:05:43Z launcher: no commit for 60 s; 578 s elapsed. Files changed so far: ada/tests/check_api.adb, docs/worker-notes/demand-4e4debaeb4c64d38b9da7ee77101e276.md.
