@@ -91,10 +91,8 @@ package body API_Cases is
       use type Interfaces.Unsigned_64;
       use type Ada.Containers.Count_Type;
 
-      function Same_Bits (Left, Right : Long_Float) return Boolean is
-      begin
-         return Bits (Left) = Bits (Right);
-      end Same_Bits;
+      function Same_Bits (Left, Right : Long_Float) return Boolean
+      is (Bits (Left) = Bits (Right));
 
       function Number (Text : String) return Long_Float is
          Lower : constant String := Ada.Characters.Handling.To_Lower (Text);
@@ -112,19 +110,18 @@ package body API_Cases is
             raise Bad_Fixture with "bad number: " & Text;
       end Number;
 
-      function Split (Text : String) return Strings.Vector;
-      procedure Add_Line
-        (Item   : in out Table;
-         Text   : String;
-         Line   : Positive;
-         Header : in out Boolean);
-
-      function Split (Text : String) return Strings.Vector is
+      function Split
+        (Text : String; Separator : Character := ASCII.HT)
+         return Strings.Vector;
+      function Split
+        (Text : String; Separator : Character := ASCII.HT)
+         return Strings.Vector
+      is
          Result : Strings.Vector;
          First  : Positive := Text'First;
       begin
          for I in Text'Range loop
-            if Text (I) = ASCII.HT then
+            if Text (I) = Separator then
                Result.Append (Text (First .. I - 1));
                First := I + 1;
             end if;
@@ -133,54 +130,35 @@ package body API_Cases is
          return Result;
       end Split;
 
-      procedure Add_Line
-        (Item   : in out Table;
-         Text   : String;
-         Line   : Positive;
-         Header : in out Boolean)
-      is
-         Fields : Strings.Vector;
-      begin
-         if Text'Length > 0 and then Text (Text'First) = '#' then
-            return;
-         end if;
-         Fields := Split (Text);
-         if not Header then
-            Item.Columns := Fields;
-            Header := True;
-         elsif Fields.Length /= Item.Columns.Length then
-            raise Bad_Fixture
-              with "fixture line" & Line'Image & ": wrong field count";
-         else
-            Item.Data.Append (Row'(Fields, Line));
-         end if;
-      end Add_Line;
-
       function Parse (Text : String) return Table is
          Result : Table;
+         Lines  : constant Strings.Vector := Split (Text, ASCII.LF);
          Header : Boolean := False;
-         First  : Positive := Text'First;
-         Line   : Positive := 1;
-         Last   : Natural;
       begin
-         for I in Text'Range loop
-            if Text (I) = ASCII.LF then
-               Last := I - 1;
-               if Last >= First and then Text (Last) = ASCII.CR then
-                  Last := Last - 1;
+         for Line in Lines.First_Index .. Lines.Last_Index loop
+            declare
+               Raw    : constant String := Lines (Line);
+               Last   : constant Natural :=
+                 Raw'Last
+                 - Boolean'Pos
+                     (Raw'Length > 0 and then Raw (Raw'Last) = ASCII.CR);
+               Fields : constant Strings.Vector := Split (Raw (1 .. Last));
+            begin
+               exit when Line = Lines.Last_Index and then Raw = "";
+               if Raw'Length = 0 or else Raw (1) /= '#' then
+                  if not Header then
+                     Result.Columns := Fields;
+                     Header := True;
+                  elsif Fields.Length /= Result.Columns.Length then
+                     raise Bad_Fixture
+                       with
+                         "fixture line" & Line'Image & ": wrong field count";
+                  else
+                     Result.Data.Append (Row'(Fields, Line));
+                  end if;
                end if;
-               Add_Line (Result, Text (First .. Last), Line, Header);
-               First := I + 1;
-               Line := Line + 1;
-            end if;
+            end;
          end loop;
-         if First <= Text'Last then
-            Last := Text'Last;
-            if Text (Last) = ASCII.CR then
-               Last := Last - 1;
-            end if;
-            Add_Line (Result, Text (First .. Last), Line, Header);
-         end if;
          if not Header then
             raise Bad_Fixture with "fixture has no header";
          end if;
@@ -188,21 +166,16 @@ package body API_Cases is
       end Parse;
 
       function Read (Path : String) return Table is
-         File   : Ada.Text_IO.File_Type;
-         Result : Table;
-         Header : Boolean := False;
-         Line   : Positive := 1;
+         use Ada.Strings.Unbounded;
+         File : Ada.Text_IO.File_Type;
+         Text : Unbounded_String;
       begin
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
          while not Ada.Text_IO.End_Of_File (File) loop
-            Add_Line (Result, Ada.Text_IO.Get_Line (File), Line, Header);
-            Line := Line + 1;
+            Append (Text, Ada.Text_IO.Get_Line (File) & ASCII.LF);
          end loop;
          Ada.Text_IO.Close (File);
-         if not Header then
-            raise Bad_Fixture with Path & ": no header";
-         end if;
-         return Result;
+         return Parse (To_String (Text));
       exception
          when others =>
             if Ada.Text_IO.Is_Open (File) then
@@ -285,24 +258,15 @@ package body API_Cases is
          Fault  : Unbounded_String;
          Last   : Unbounded_String;
          Header : constant Strings.Vector :=
-           Split
-             ("function"
-              & ASCII.HT
-              & "case"
-              & ASCII.HT
-              & "args"
-              & ASCII.HT
-              & "index"
-              & ASCII.HT
-              & "error"
-              & ASCII.HT
-              & "o"
-              & ASCII.HT
-              & "scale"
-              & ASCII.HT
-              & "k"
-              & ASCII.HT
-              & "x");
+           ["function",
+            "case",
+            "args",
+            "index",
+            "error",
+            "o",
+            "scale",
+            "k",
+            "x"];
          use type Strings.Vector;
       begin
          if Item.Columns /= Header then
@@ -362,6 +326,8 @@ package body API_Cases is
    --  Given the fixture files, when read, then counts match the Go tests.
    procedure Reader (Test : in out Fixture) is
       pragma Unreferenced (Test);
+      T : constant Character := ASCII.HT;
+      N : constant Character := ASCII.LF;
       D : constant Tables.Table := Tables.Read ("tests/fixtures/cases.tsv");
       F : constant Tables.Table :=
         Tables.Read ("tests/fixtures/cases_f32.tsv");
@@ -375,17 +341,17 @@ package body API_Cases is
          T : constant Tables.Table :=
            Tables.Parse
              ("# comment"
-              & ASCII.LF
+              & N
               & "a"
-              & ASCII.HT
+              & T
               & "b"
               & ASCII.CR
-              & ASCII.LF
+              & N
               & "# comment"
-              & ASCII.LF
+              & N
               & "1"
-              & ASCII.HT
-              & ASCII.LF);
+              & T
+              & N);
       begin
          Assert (Natural (T.Data.Length) = 1, "comments and CRLF");
          Assert (T.Data (1).Fields (2) = "", "trailing empty field");
@@ -394,14 +360,7 @@ package body API_Cases is
       begin
          declare
             T : constant Tables.Table :=
-              Tables.Parse
-                ("# comment"
-                 & ASCII.LF
-                 & "a"
-                 & ASCII.HT
-                 & "b"
-                 & ASCII.LF
-                 & "1");
+              Tables.Parse ("# comment" & N & "a" & T & "b" & N & "1");
          begin
             Assert (T.Data.Is_Empty, "bad width accepted");
          end;
@@ -487,12 +446,9 @@ package body API_Cases is
       end Evaluate;
       function Run is new Tables.Run (Evaluate);
       function Make_Row (Label, Fault : String) return Tables.Row;
-      function Make_Row (Label, Fault : String) return Tables.Row is
-      begin
-         return
-           (Fields => ["f", Label, "-", "0", Fault, "1", "0", "0", "-"],
-            Line   => 1);
-      end Make_Row;
+      function Make_Row (Label, Fault : String) return Tables.Row
+      is (Fields => ["f", Label, "-", "0", Fault, "1", "0", "0", "-"],
+          Line   => 1);
       --  This synthetic table tests structure, not oracle values.
       Data   : Tables.Table;
       Result : Tables.Report;
