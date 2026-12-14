@@ -32,7 +32,8 @@ console.log(`${p.x} ${p.y}`);
 ```
 
 ```text
-OUTPUT_PENDING
+1/2
+3 2
 ```
 
 This complete program shows an input error:
@@ -49,7 +50,7 @@ try {
 ```
 
 ```text
-OUTPUT_PENDING
+257 invalid_input n must not be a perfect square
 ```
 
 For a browser, use a bundler that resolves the package import.
@@ -63,7 +64,7 @@ console.log(m.f64.cfValue([3n, 7n]));
 ```
 
 ```text
-OUTPUT_PENDING
+3.142857142857143
 ```
 
 With no argument, `load()` fetches `expmath.wasm` next to `expmath.js` in a browser.
@@ -121,7 +122,7 @@ console.log(loaded.version);
 ```
 
 ```text
-OUTPUT_PENDING
+0.1.1
 ```
 
 **Method:** It compiles and instantiates a WebAssembly module without host imports.
@@ -151,7 +152,7 @@ console.log(m.f64.call('best_rational', [0.5, 10]));
 ```
 
 ```text
-OUTPUT_PENDING
+{ p: 1n, q: 2 }
 ```
 
 **Method:** It looks up the name and calls the matching WebAssembly function.
@@ -180,7 +181,7 @@ console.log(m.f64.cfTerms(3.14159, 4));
 ```
 
 ```text
-OUTPUT_PENDING
+{ n: 4, complete: false, terms: [ 3n, 7n, 15n, 1n ] }
 ```
 
 **Method:** It takes the exact binary fraction of `x` and applies the Euclid division steps with 128-bit whole numbers.
@@ -208,7 +209,7 @@ console.log(m.f64.convergents([3n, 7n, 15n, 1n]));
 ```
 
 ```text
-OUTPUT_PENDING
+{ p: [ 3n, 22n, 333n, 355n ], q: [ 1n, 7n, 106n, 113n ] }
 ```
 
 **Method:** It uses the rule that each new numerator and denominator is the term times the last one, plus the one before.
@@ -236,7 +237,7 @@ console.log(m.f64.cfValue([3n, 7n, 15n, 1n]));
 ```
 
 ```text
-OUTPUT_PENDING
+3.1415929203539825
 ```
 
 **Method:** It works from the last term back to the first, with one division for each term.
@@ -265,7 +266,7 @@ console.log(m.f64.lllReduce(2, [1n, 1n, 1n, 0n]));
 ```
 
 ```text
-OUTPUT_PENDING
+{ swaps: 1, basis: [ 0n, -1n, 1n, 0n ] }
 ```
 
 **Method:** It runs the LLL method with exact whole numbers.
@@ -294,7 +295,7 @@ console.log(m.f64.hermiteNormalForm(2, [2n, 4n, 0n, 6n]));
 ```
 
 ```text
-OUTPUT_PENDING
+{ rank: 2, a: [ 2n, 4n, 0n, 6n ] }
 ```
 
 **Method:** It uses Euclid division on rows and makes each pivot positive.
@@ -324,7 +325,7 @@ console.log(m.f64.smithNormalForm(2, 2, [2n, 4n, 0n, 6n]));
 ```
 
 ```text
-OUTPUT_PENDING
+{ rank: 2, diag: [ 2n, 6n ], a: [ 2n, 0n, 0n, 6n ] }
 ```
 
 **Method:** It uses checked Euclid row and column steps.
@@ -354,7 +355,7 @@ console.log(m.f64.integerKernel(2, 4, [2n, 3n]));
 ```
 
 ```text
-OUTPUT_PENDING
+{ rank: 1, kernel: [ 3n, -2n, 0n, 0n ] }
 ```
 
 **Method:** It uses Hermite form of the transposed matrix with an identity matrix.
@@ -386,7 +387,7 @@ console.log(m.f64.solveInteger(2, 1, 2, [2n, 3n], [1n]));
 ```
 
 ```text
-OUTPUT_PENDING
+[ 2n, -1n ]
 ```
 
 **Method:** It uses Hermite form and checked substitution.
@@ -417,7 +418,7 @@ console.log(m.f64.pade(2, 2, 2, [1, 1, 0.5]));
 ```
 
 ```text
-OUTPUT_PENDING
+{ num: [ 1, 0.5 ], den: [ 1, -0.5 ] }
 ```
 
 **Method:** It solves a small set of linear equations by Gaussian elimination.
@@ -448,7 +449,7 @@ console.log(m.f64.padeEval(0.5, 2, [1, 0.5], [1, -0.5]));
 ```
 
 ```text
-OUTPUT_PENDING
+1.6666666666666667
 ```
 
 **Method:** It computes both polynomials with Horner's rule and divides.
@@ -476,7 +477,7 @@ console.log(m.f64.seriesReciprocal([1, -1, 0]));
 ```
 
 ```text
-OUTPUT_PENDING
+[ 1, 1, 1 ]
 ```
 
 **Method:** It uses the coefficient recurrence for a product equal to one.
@@ -504,7 +505,7 @@ console.log(m.f64.seriesExp([0, 1, 0]));
 ```
 
 ```text
-OUTPUT_PENDING
+[ 1, 1, 0.5 ]
 ```
 
 **Method:** It uses the coefficient recurrence from the derivative of exp(f).
@@ -532,7 +533,7 @@ console.log(m.f64.seriesLog([1, 1, 0]));
 ```
 
 ```text
-OUTPUT_PENDING
+[ 0, 1, -0.5 ]
 ```
 
 **Method:** It uses the coefficient recurrence from f times the derivative of log(f).
@@ -562,7 +563,7 @@ console.log(m.f64.pslq(100n, 100, [1, Math.sqrt(2), 2]));
 ```
 
 ```text
-OUTPUT_PENDING
+{ iterations: 2, rel: [ 2n, 0n, -1n ] }
 ```
 
 **Method:** It runs the PSLQ search, which reduces the numbers step by step until a relation shows.
@@ -593,7 +594,7 @@ console.log(m.f64.findPoly(Math.sqrt(2), 100n, 100, 3));
 ```
 
 ```text
-OUTPUT_PENDING
+[ -2n, 0n, 1n ]
 ```
 
 **Method:** It runs PSLQ on the powers of `x`.
@@ -624,7 +625,7 @@ console.log(m.f64.identifyLinear(0.5 + 2 * Math.PI, 100n, 100, [1, Math.PI]));
 ```
 
 ```text
-OUTPUT_PENDING
+[ 2n, -1n, -4n ]
 ```
 
 **Method:** It runs PSLQ on `x`, the number 1 and the known numbers.
@@ -653,7 +654,7 @@ console.log(m.f64.sqrtCf(7n, 4));
 ```
 
 ```text
-OUTPUT_PENDING
+{ a0: 2n, period: 4, terms: [ 1n, 1n, 1n, 4n ] }
 ```
 
 **Method:** It uses the exact integer steps of the continued fraction of a square root.
@@ -681,7 +682,7 @@ console.log(m.f64.pell(2n));
 ```
 
 ```text
-OUTPUT_PENDING
+{ x: 3n, y: 2n }
 ```
 
 **Method:** It runs the continued fraction of the square root of `n` and checks the convergents until one solves the equation.
@@ -712,7 +713,7 @@ console.log(m.f64.quadraticCf(0n, 1n, 2n, 2));
 ```
 
 ```text
-OUTPUT_PENDING
+{ n: 1, period: 1, terms: [ 1n, 2n ] }
 ```
 
 **Method:** It uses exact complete quotients and cycle detection.
@@ -740,7 +741,7 @@ console.log(m.f64.pellNegative(2n));
 ```
 
 ```text
-OUTPUT_PENDING
+{ x: 1n, y: 1n }
 ```
 
 **Method:** It uses the odd square-root period and its convergents.
@@ -769,7 +770,7 @@ console.log(m.f64.pellNth(2n, 3));
 ```
 
 ```text
-OUTPUT_PENDING
+{ x: 99n, y: 70n }
 ```
 
 **Method:** It raises the fundamental Pell unit to power k by repeated squaring.
@@ -799,7 +800,7 @@ console.log(m.f64.pellGeneral(13n, -3n, 2));
 ```
 
 ```text
-OUTPUT_PENDING
+{ count: 2, out: [ { x: 7n, y: 2n }, { x: 137n, y: 38n } ] }
 ```
 
 **Method:** It checks convergents below the fundamental positive Pell solution.
@@ -829,7 +830,7 @@ console.log(m.f64.pellGeneralNext(2n, 1n, 1n));
 ```
 
 ```text
-OUTPUT_PENDING
+{ x: 7n, y: 5n }
 ```
 
 **Method:** It multiplies the pair by the fundamental positive Pell unit.
@@ -859,7 +860,7 @@ console.log(m.f64.fareyNeighbors(1n, 2, 5));
 ```
 
 ```text
-OUTPUT_PENDING
+{ p1: 2n, q1: 5, p2: 3n, q2: 5 }
 ```
 
 **Method:** It uses a modular inverse and determinant-one neighboring fractions.
@@ -890,7 +891,7 @@ console.log(m.f64.simplestBetween(1n, 3, 1n, 2));
 ```
 
 ```text
-OUTPUT_PENDING
+{ p: 2n, q: 5 }
 ```
 
 **Method:** It uses exact continued-fraction interval steps.
@@ -919,7 +920,7 @@ console.log(m.f64.bestRational(3.14159, 1000));
 ```
 
 ```text
-OUTPUT_PENDING
+{ p: 355n, q: 113 }
 ```
 
 **Method:** It uses the convergents and the half-way fractions of the continued fraction of `x`, and it picks the closest one.
@@ -948,7 +949,7 @@ console.log(m.f64.rationalWithin(3.14159, 0.001));
 ```
 
 ```text
-OUTPUT_PENDING
+{ p: 201n, q: 64 }
 ```
 
 **Method:** It looks for the simplest fraction in the range from `x - tol` to `x + tol` with the continued-fraction steps.

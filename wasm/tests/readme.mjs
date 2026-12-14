@@ -57,7 +57,7 @@ test('Given JavaScript examples, When run through the package, Then every printe
   mkdirSync(pkgDir, { recursive: true });
   for (const f of ['expmath.js', 'expmath.d.ts', 'package.json']) copyFileSync(join(js, f), join(pkgDir, f));
   copyFileSync(wasm, join(pkgDir, 'expmath.wasm'));
-  const blocks = [...readme.matchAll(/```js\n([\s\S]*?)```\n\n```text\n([\s\S]*?)```/g)];
+  const blocks = [...readme.matchAll(/```js\n((?:(?!```)[\s\S])*)```\n\n```text\n((?:(?!```)[\s\S])*)```/g)];
   assert.ok(blocks.length >= 32, 'all examples have output blocks');
   for (const [i, block] of blocks.entries()) {
     const browser = block[1].includes("fetch('/assets/expmath.wasm')");

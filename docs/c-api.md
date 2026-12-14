@@ -56,7 +56,7 @@ int main(void) {
 ```
 
 ```text
-OUTPUT_PENDING
+355/113
 ```
 
 This complete program shows an input error:
@@ -76,7 +76,7 @@ int main(void) {
 ```
 
 ```text
-OUTPUT_PENDING
+257 invalid_input n: must not be a perfect square
 ```
 
 - **Float:** a number with a decimal point, stored in the computer. `f64` keeps about 15 digits. `f32` keeps about 7 digits.
@@ -133,7 +133,7 @@ printf("%" PRId32 "\n", rm_expmath_error_kind(257));
 ```
 
 ```text
-OUTPUT_PENDING
+1
 ```
 
 **Method:** It takes the low byte of the status code.
@@ -165,7 +165,7 @@ printf("%s\n", rm_expmath_error_kind_name(257));
 ```
 
 ```text
-OUTPUT_PENDING
+invalid_input
 ```
 
 **Method:** It maps the low byte to a fixed name.
@@ -197,7 +197,7 @@ printf("%s\n", rm_expmath_version());
 ```
 
 ```text
-OUTPUT_PENDING
+0.1.1
 ```
 
 **Method:** It returns the core version string.
@@ -234,7 +234,7 @@ printf("%.17g\n", value);
 ```
 
 ```text
-OUTPUT_PENDING
+3.1415926535897931
 ```
 
 **Method:** It reads a table of values that were set once, and rounds to the type that you choose.
@@ -271,7 +271,7 @@ printf("%.17g %.17g\n", hi, lo);
 ```
 
 ```text
-OUTPUT_PENDING
+3.1415926535897931 1.2246467991473532e-16
 ```
 
 **Method:** It reads a table of values that were set once. `hi` is the nearest `f64` and `lo` is the rest.
@@ -311,7 +311,7 @@ printf("%zu %" PRId32 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 "\n", n, c
 ```
 
 ```text
-OUTPUT_PENDING
+4 0 3 7 15 1
 ```
 
 **Method:** It takes the exact binary fraction of `x` and applies the Euclid division steps with 128-bit whole numbers.
@@ -351,7 +351,10 @@ for (size_t i = 0; i < 4; ++i) printf("%" PRId64 "/%" PRId64 "\n", p[i], q[i]);
 ```
 
 ```text
-OUTPUT_PENDING
+3/1
+22/7
+333/106
+355/113
 ```
 
 **Method:** It uses the rule that each new numerator and denominator is the term times the last one, plus the one before.
@@ -389,7 +392,7 @@ printf("%.17g\n", value);
 ```
 
 ```text
-OUTPUT_PENDING
+3.1415929203539825
 ```
 
 **Method:** It works from the last term back to the first, with one division for each term.
@@ -428,7 +431,7 @@ printf("%" PRId64 "/%" PRIu32 "\n", p, q);
 ```
 
 ```text
-OUTPUT_PENDING
+355/113
 ```
 
 **Method:** It uses the convergents and the half-way fractions of the continued fraction of `x`, and it picks the closest one.
@@ -467,7 +470,7 @@ printf("%" PRId64 "/%" PRIu32 "\n", p, q);
 ```
 
 ```text
-OUTPUT_PENDING
+201/64
 ```
 
 **Method:** It looks for the simplest fraction in the range from `x - tol` to `x + tol` with the continued-fraction steps.
@@ -507,7 +510,11 @@ for (size_t i = 0; i < 4; ++i) printf("%" PRIu64 "\n", terms[i]);
 ```
 
 ```text
-OUTPUT_PENDING
+2 4
+1
+1
+1
+4
 ```
 
 **Method:** It uses the exact integer steps of the continued fraction of a square root.
@@ -544,7 +551,7 @@ printf("%" PRIu64 " %" PRIu64 "\n", x, y);
 ```
 
 ```text
-OUTPUT_PENDING
+3 2
 ```
 
 **Method:** It runs the continued fraction of the square root of `n` and checks the convergents until one solves the equation.
@@ -587,7 +594,7 @@ printf("%.17g %.17g / %.17g %.17g\n", num[0], num[1], den[0], den[1]);
 ```
 
 ```text
-OUTPUT_PENDING
+1 0.5 / 1 -0.5
 ```
 
 **Method:** It solves a small set of linear equations by Gaussian elimination.
@@ -628,7 +635,7 @@ printf("%.17g\n", value);
 ```
 
 ```text
-OUTPUT_PENDING
+1.6666666666666667
 ```
 
 **Method:** It computes both polynomials with Horner's rule and divides.
@@ -670,7 +677,7 @@ printf("%" PRId64 " %" PRId64 " %" PRId64 "\n", rel[0], rel[1], rel[2]);
 ```
 
 ```text
-OUTPUT_PENDING
+2 0 -1
 ```
 
 **Method:** It runs the PSLQ search, which reduces the numbers step by step until a relation shows.
@@ -709,7 +716,11 @@ for (size_t i = 0; i < 4; ++i) printf("%" PRId64 "\n", basis[i]);
 ```
 
 ```text
-OUTPUT_PENDING
+1
+0
+-1
+1
+0
 ```
 
 **Method:** It runs the LLL method with exact whole numbers.
@@ -749,7 +760,7 @@ printf("%" PRId64 " %" PRId64 " %" PRId64 "\n", coeffs[0], coeffs[1], coeffs[2])
 ```
 
 ```text
-OUTPUT_PENDING
+-2 0 1
 ```
 
 **Method:** It runs PSLQ on the powers of `x`.
@@ -791,7 +802,7 @@ printf("%" PRId64 " %" PRId64 " %" PRId64 "\n", coeffs[0], coeffs[1], coeffs[2])
 ```
 
 ```text
-OUTPUT_PENDING
+2 -1 -4
 ```
 
 **Method:** It runs PSLQ on `x`, the number 1 and the known numbers.
@@ -830,7 +841,7 @@ printf("%.17g %.17g %.17g\n", out[0], out[1], out[2]);
 ```
 
 ```text
-OUTPUT_PENDING
+1 1 1
 ```
 
 **Method:** It uses the coefficient recurrence for a product equal to one.
@@ -869,7 +880,7 @@ printf("%.17g %.17g %.17g\n", out[0], out[1], out[2]);
 ```
 
 ```text
-OUTPUT_PENDING
+1 1 0.5
 ```
 
 **Method:** It uses the coefficient recurrence from the derivative of exp(f).
@@ -908,7 +919,7 @@ printf("%.17g %.17g %.17g\n", out[0], out[1], out[2]);
 ```
 
 ```text
-OUTPUT_PENDING
+0 1 -0.5
 ```
 
 **Method:** It uses the coefficient recurrence from f times the derivative of log(f).
@@ -948,7 +959,11 @@ for (size_t i = 0; i < 4; ++i) printf("%" PRId64 "\n", a[i]);
 ```
 
 ```text
-OUTPUT_PENDING
+2
+2
+4
+0
+6
 ```
 
 **Method:** It uses Euclid division on rows and makes each pivot positive.
@@ -989,7 +1004,7 @@ printf("%zu %" PRId64 " %" PRId64 "\n", rank, diag[0], diag[1]);
 ```
 
 ```text
-OUTPUT_PENDING
+2 2 6
 ```
 
 **Method:** It uses checked Euclid row and column steps.
@@ -1030,7 +1045,7 @@ printf("%zu %" PRId64 " %" PRId64 "\n", dimension, kernel[0], kernel[1]);
 ```
 
 ```text
-OUTPUT_PENDING
+1 3 -2
 ```
 
 **Method:** It uses Hermite form of the transposed matrix with an identity matrix.
@@ -1072,7 +1087,7 @@ printf("%" PRId64 " %" PRId64 "\n", x[0], x[1]);
 ```
 
 ```text
-OUTPUT_PENDING
+2 -1
 ```
 
 **Method:** It uses Hermite form and checked substitution.
@@ -1110,7 +1125,7 @@ printf("%" PRIu64 " %" PRIu64 "\n", x, y);
 ```
 
 ```text
-OUTPUT_PENDING
+1 1
 ```
 
 **Method:** It uses the odd square-root period and its convergents.
@@ -1149,7 +1164,7 @@ printf("%" PRIu64 " %" PRIu64 "\n", x, y);
 ```
 
 ```text
-OUTPUT_PENDING
+99 70
 ```
 
 **Method:** It raises the fundamental Pell unit to power k by repeated squaring.
@@ -1189,7 +1204,7 @@ printf("%" PRIu64 " %" PRIu64 "\n", x, y);
 ```
 
 ```text
-OUTPUT_PENDING
+7 5
 ```
 
 **Method:** It multiplies the pair by the fundamental positive Pell unit.
@@ -1230,7 +1245,7 @@ printf("%" PRId64 "/%" PRIu32 "\n", p, q);
 ```
 
 ```text
-OUTPUT_PENDING
+2/5
 ```
 
 **Method:** It uses exact continued-fraction interval steps.
@@ -1272,7 +1287,7 @@ printf("%" PRId64 "/%" PRIu32 " %" PRId64 "/%" PRIu32 "\n", p1, q1, p2, q2);
 ```
 
 ```text
-OUTPUT_PENDING
+2/5 3/5
 ```
 
 **Method:** It uses a modular inverse and determinant-one neighboring fractions.
@@ -1314,7 +1329,7 @@ printf("%zu %zu %" PRId64 " %" PRId64 "\n", prefix, period, terms[0], terms[1]);
 ```
 
 ```text
-OUTPUT_PENDING
+1 1 1 2
 ```
 
 **Method:** It uses exact complete quotients and cycle detection.
@@ -1355,7 +1370,11 @@ for (size_t i = 0; i < 4; ++i) printf("%" PRIu64 "\n", out[i]);
 ```
 
 ```text
-OUTPUT_PENDING
+2
+7
+2
+137
+38
 ```
 
 **Method:** It checks convergents below the fundamental positive Pell solution.
