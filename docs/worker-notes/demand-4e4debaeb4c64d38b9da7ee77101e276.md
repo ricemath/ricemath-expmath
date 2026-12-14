@@ -33,3 +33,5 @@ The full-gate retry is still pending. Focused validation is complete; no protect
 - 2026-12-14T22:54:55Z launcher: no commit for 60 s; 821 s elapsed. Files changed so far: ada/tests/check_api.adb, docs/worker-notes/demand-4e4debaeb4c64d38b9da7ee77101e276.md.
 
 No further implementation changes. Waiting for the full gate; the final handoff will distinguish passing Ada checks from the unfinished libm criterion.
+
+HANDOFF: Reader and replay support are implemented in ada/tests/check_api.adb; seven AUnit tests pass in 0.02 seconds, formatting is clean, and all 16 SPARK checks passed. Float/libm helpers and parity tests remain blocked on the PROVENANCE.md approval requested in NEEDS_OWNER.json. The full-gate retry with system find has not returned (session 77350); no GATE GREEN is claimed. Stop with partial work saved for owner review.
