@@ -370,11 +370,11 @@ for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
 done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 
-step "Ada: gate regression tests"
-node --test ada/tests/gate.mjs
-
 step "Ada: strict build, format, lint, SPARK silver, AUnit"
 bash ada/gate.sh
+
+step "Ada: gate regression tests"
+node --test ada/tests/gate.mjs
 
 step "C library: the header is generated and valid C99"
 python3 -I tools/gen_capi.py --check

@@ -28,7 +28,7 @@ if command -v gnatprove >/dev/null 2>&1; then
 else
   printf 'SKIPPED: gnatprove\n'
 fi
-if command -v gprls >/dev/null 2>&1 && gprls -Paunit >/dev/null 2>&1; then
+if command -v gprls >/dev/null 2>&1 && gprls -P ada/tests.gpr -s >/dev/null 2>&1; then
   nice -n 10 gprbuild -p -P ada/tests.gpr -j2
   "$RICEMATH_ADA_BUILD/bin/check_api"
 else

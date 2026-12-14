@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -35,10 +35,9 @@ test('Given crate metadata, when versions and license are read, then Ada matches
   assert.match(alire, /^licenses = "MIT OR Apache-2.0"$/m);
 });
 
-test('Given a gate run, when tracked Ada paths are inspected, then no build files exist', () => {
-  const result = spawnSync('git', ['ls-files', '--others', '--exclude-standard', 'ada'], {
-    cwd: root, encoding: 'utf8', timeout: 5000,
-  });
-  assert.equal(result.status, 0, result.stderr);
-  assert.doesNotMatch(result.stdout, /\.(?:o|ali|a|bexch|lexch|cgpr|spark|stdout|stderr)$/m);
+test('Given a gate run, when Ada paths are inspected, then no build files exist', () => {
+  const files = readdirSync(join(root, 'ada'), { recursive: true });
+  for (const file of files) {
+    assert.doesNotMatch(file, /\.(?:o|ali|a|bexch|lexch|cgpr|spark|stdout|stderr)$/);
+  }
 });
