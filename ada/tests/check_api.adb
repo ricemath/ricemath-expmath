@@ -47,7 +47,11 @@ package API_Cases is
            procedure Evaluate
              (Item   : Row;
               Values : out Outputs.Vector;
-              Fault  : out Ada.Strings.Unbounded.Unbounded_String);
+              Fault  : out Unbounded_String);
+      procedure Evaluate
+        (Item   : Row;
+         Values : out Outputs.Vector;
+         Fault  : out Ada.Strings.Unbounded.Unbounded_String);
       function Run
         (Item : Table; Name : String; Epsilon : Long_Float) return Report;
       Bad_Fixture : exception;
@@ -62,7 +66,6 @@ package API_Cases is
    end Tables;
    use Tables;
 end API_Cases;
-
 with Ada.Text_IO;
 with Ada.Characters.Handling;
 with Ada.Exceptions;
@@ -78,12 +81,10 @@ package body API_Cases is
    use type R.Constant_Kind;
    use AUnit.Assertions;
    procedure Equal (Actual, Expected : Long_Float; Message : String);
-
    procedure Equal (Actual, Expected : Long_Float; Message : String) is
    begin
       Assert (Actual = Expected, Message);
    end Equal;
-
    package body Tables is
       function Bits is new
         Ada.Unchecked_Conversion (Long_Float, Interfaces.Unsigned_64);
@@ -91,10 +92,8 @@ package body API_Cases is
         Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
       use type Interfaces.Unsigned_64;
       use type Ada.Containers.Count_Type;
-
       function Same_Bits (Left, Right : Long_Float) return Boolean
       is (Bits (Left) = Bits (Right));
-
       function Number (Text : String) return Long_Float is
          Lower : constant String := Ada.Characters.Handling.To_Lower (Text);
       begin
@@ -110,7 +109,9 @@ package body API_Cases is
          when Constraint_Error =>
             raise Bad_Fixture with "bad number: " & Text;
       end Number;
-
+      function Split
+        (Text : String; Separator : Character := ASCII.HT)
+         return Strings.Vector;
       function Split
         (Text : String; Separator : Character := ASCII.HT)
          return Strings.Vector
@@ -127,7 +128,6 @@ package body API_Cases is
          Result.Append (Text (First .. Text'Last));
          return Result;
       end Split;
-
       function Parse (Text : String) return Table is
          Result : Table;
          Lines  : constant Strings.Vector := Split (Text, ASCII.LF);
@@ -162,7 +162,6 @@ package body API_Cases is
          end if;
          return Result;
       end Parse;
-
       function Read (Path : String) return Table is
          use Ada.Strings.Unbounded;
          File : Ada.Text_IO.File_Type;
@@ -181,7 +180,6 @@ package body API_Cases is
             end if;
             raise;
       end Read;
-
       function Column (Item : Table; Name : String) return Natural is
       begin
          for I in Item.Columns.First_Index .. Item.Columns.Last_Index loop
@@ -191,14 +189,15 @@ package body API_Cases is
          end loop;
          return 0;
       end Column;
-
       function Integer_Text (Text : String) return Boolean
       is (Text'Length > 0
           and then Text /= "-"
           and then (for all I in Text'Range =>
                       Text (I) in '0' .. '9'
                       or else (I = Text'First and then Text (I) = '-')));
-
+      function Check
+        (Item : Row; Values : Outputs.Vector; Epsilon : Long_Float)
+         return Boolean;
       function Check
         (Item : Row; Values : Outputs.Vector; Epsilon : Long_Float)
          return Boolean
@@ -233,7 +232,6 @@ package body API_Cases is
             raise Bad_Fixture
               with "fixture line" & Item.Line'Image & ": invalid value";
       end Check;
-
       function Run
         (Item : Table; Name : String; Epsilon : Long_Float) return Report
       is
@@ -257,19 +255,19 @@ package body API_Cases is
                   Evaluate (R, Values, Fault);
                   Last := To_Unbounded_String (R.Fields (2));
                end if;
-               if R.Fields (5) /= "-" then
-                  Result.Error_Count := Result.Error_Count + 1;
-                  if R.Fields (5) /= To_String (Fault) then
-                     Result.Failures := Result.Failures + 1;
-                  end if;
-               else
-                  if R.Fields (9) /= "-" then
-                     Result.X_Count := Result.X_Count + 1;
-                  end if;
-                  if Length (Fault) /= 0 or else not Check (R, Values, Epsilon)
-                  then
-                     Result.Failures := Result.Failures + 1;
-                  end if;
+               Result.Error_Count :=
+                 Result.Error_Count + Boolean'Pos (R.Fields (5) /= "-");
+               Result.X_Count :=
+                 Result.X_Count
+                 + Boolean'Pos
+                     (R.Fields (5) = "-" and then R.Fields (9) /= "-");
+               if (if R.Fields (5) /= "-"
+                   then R.Fields (5) /= To_String (Fault)
+                   else
+                     Length (Fault) /= 0
+                     or else not Check (R, Values, Epsilon))
+               then
+                  Result.Failures := Result.Failures + 1;
                end if;
             end if;
          end loop;
@@ -278,7 +276,6 @@ package body API_Cases is
          end if;
          return Result;
       end Run;
-
       function Matches
         (Value, Oracle, Scale, K, Epsilon : Long_Float; X : String := "-")
          return Boolean
@@ -297,11 +294,10 @@ package body API_Cases is
                              <= Bound + abs (Number (X) - Oracle));
       end Matches;
    end Tables;
-
    --  Given the fixture files, when read, then counts match the Go tests.
    procedure Reader (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      T       : constant Character := ASCII.HT;
+      Tab     : constant Character := ASCII.HT;
       N       : constant Character := ASCII.LF;
       Comment : constant String := "# comment" & N;
       Header  : constant String := "a" & Tab & "b" & ASCII.CR & N;
@@ -337,7 +333,6 @@ package body API_Cases is
                "bad row line");
       end;
    end Reader;
-
    --  Given exact and bounded rows, when checked, then wrong values fail.
    procedure Replay_Rules (Test : in out Fixture) is
       pragma Unreferenced (Test);
@@ -375,7 +370,6 @@ package body API_Cases is
             null;
       end;
    end Replay_Rules;
-
    --  Given fixture rows, when replayed, then type and error checks apply.
    procedure Replay (Test : in out Fixture) is
       pragma Unreferenced (Test);
@@ -399,7 +393,7 @@ package body API_Cases is
             Values.Append (Output'(False, 1.0));
          end if;
       end Evaluate;
-      function Run is new Run (Evaluate);
+      function Run is new Tables.Run (Evaluate);
       function Make_Row (Label, Fault : String) return Row
       is (Fields => ["f", Label, "-", "0", Fault, "1", "0", "0", "-"],
           Line   => 1);
