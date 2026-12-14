@@ -11,7 +11,10 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 
 test('Given C examples, When compiled and run, Then every printed result matches', () => {
   const page = readFileSync(join(root, 'docs/c-api.md'), 'utf8');
+  const examples = [...page.matchAll(/```c\n((?:(?!```)[\s\S])*)```/g)]
+    .filter(block => !block[1].trim().split('\n').every(line => /^(?:int32_t |const char \*)rm_expmath_\w+\([^;]*;$/.test(line)));
   const blocks = [...page.matchAll(/```c\n((?:(?!```)[\s\S])*)```\n\n```text\n((?:(?!```)[\s\S])*)```/g)];
+  assert.equal(blocks.length, examples.length, 'each C example has a paired output');
   assert.ok(blocks.length >= 34, 'all C examples have output blocks');
   const dir = mkdtempSync(join(tmpdir(), 'expmath-c-page-'));
   const functions = blocks.map((block, i) => {
