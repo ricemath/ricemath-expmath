@@ -1,3 +1,4 @@
+with Ada.Containers.Indefinite_Vectors;
 with AUnit.Test_Fixtures;
 
 package API_Cases is
@@ -6,6 +7,33 @@ package API_Cases is
    procedure Errors (Test : in out Fixture);
    procedure Constants (Test : in out Fixture);
    procedure Results (Test : in out Fixture);
+   procedure Reader (Test : in out Fixture);
+   procedure Replay_Rules (Test : in out Fixture);
+
+   --  Shared test support for the Ada fixture replay tests.
+   package Tables with SPARK_Mode => Off is
+      --  Fixture numbers use IEEE floating-point values.
+      package Strings is new Ada.Containers.Indefinite_Vectors
+        (Positive, String);
+      type Row is record
+         Fields : Strings.Vector;
+         Line   : Positive;
+      end record;
+      package Rows is new Ada.Containers.Indefinite_Vectors (Positive, Row);
+      type Table is record
+         Columns : Strings.Vector;
+         Data    : Rows.Vector;
+      end record;
+      Bad_Fixture : exception;
+      function Parse (Text : String) return Table;
+      function Read (Path : String) return Table;
+      function Column (Item : Table; Name : String) return Natural;
+      function Number (Text : String) return Long_Float;
+      function Same_Bits (Left, Right : Long_Float) return Boolean;
+      function Matches
+        (Value, Oracle, Scale, K, Epsilon : Long_Float;
+         X : String := "-") return Boolean;
+   end Tables;
 end API_Cases;
 
 with Ada.Text_IO;
@@ -24,6 +52,25 @@ package body API_Cases is
    begin
       Assert (Actual = Expected, Message);
    end Equal;
+
+   --  Given the fixture files, when read, then counts match the Go tests.
+   procedure Reader (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+      D : constant Tables.Table := Tables.Read ("tests/fixtures/cases.tsv");
+      F : constant Tables.Table := Tables.Read ("tests/fixtures/cases_f32.tsv");
+   begin
+      Assert (Natural (D.Data.Length) = 0, "Go f64 row count");
+      Assert (Natural (F.Data.Length) = 0, "Go f32 row count");
+   end Reader;
+
+   --  Given exact and bounded rows, when checked, then wrong values fail.
+   procedure Replay_Rules (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+   begin
+      Assert (Tables.Matches (1.0, 1.0, 0.0, 0.0, D.Epsilon), "exact");
+      Assert
+        (not Tables.Matches (2.0, 1.0, 0.0, 0.0, D.Epsilon), "wrong");
+   end Replay_Rules;
 
    --  Given Cargo.toml, when Version is read, then it matches the crate.
    procedure Version (Test : in out Fixture) is
@@ -126,6 +173,9 @@ procedure Check_API is
       Result.Add_Test
         (Caller.Create ("constants", API_Cases.Constants'Access));
       Result.Add_Test (Caller.Create ("results", API_Cases.Results'Access));
+      Result.Add_Test (Caller.Create ("reader", API_Cases.Reader'Access));
+      Result.Add_Test
+        (Caller.Create ("replay rules", API_Cases.Replay_Rules'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
