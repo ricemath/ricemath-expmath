@@ -8,3 +8,4 @@ The formatted Ada addition is now 386 lines. The strict AUnit build passed after
 The reader test caught an Ada string-bound error in the shared parser. I corrected slices to use Raw First; rebuilding and rerunning the focused suite.
 All seven AUnit tests now pass; format and whitespace checks pass. Full gate has passed Rust and Go checks so far; libm authorization remains the existing owner question.
 Gate passed Ada build, format, all 16 SPARK checks, seven AUnit tests, and three Ada gate tests; gnatcheck is unavailable. Gate then stopped on a missing Perl script outside task scope.
+The Perl failure came from the environment find shim truncating a piped filename list. I reran the unchanged gate with an exported find function that calls /usr/bin/find.
