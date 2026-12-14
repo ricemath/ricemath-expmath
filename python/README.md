@@ -1129,7 +1129,7 @@ A failed calculation raises a subclass of `ExpmathError` (`Exception`).
 | `UnknownError` | `Exception` | An unrecognized failure occurred. Report the call on the issues page. |
 | `OverflowError` | `ArithmeticError` | A Python integer does not fit its parameter type. Use an integer within range. |
 | `TypeError` | `Exception` | A Python type or call argument is wrong. Follow the signature. |
-| `LibraryNotFoundError` | `ImportError` | The package cannot load. Reinstall a wheel for your platform or use the Python guide. |
+| `LibraryNotFoundError` | `OSError` | The package cannot load. Reinstall a wheel for your platform or use the Python guide. |
 
 Only `ExpmathError` and its subclasses have the calculation error attributes below.
 An output list can hold partial results after a failed call. Use it only after success.
