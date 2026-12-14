@@ -7,3 +7,4 @@ The new page contract tests fail on the old headings, absent function sections, 
 - 2026-12-14T00:28:34Z launcher: no commit for 60 s; 217 s elapsed. Files changed so far: docs/worker-notes/demand-7e18c18cc3ee49e780014ca18c3a4eda.md, python/tests/test_readme.py.
 - 2026-12-14T00:29:37Z launcher: no commit for 60 s; 280 s elapsed. Files changed so far: docs/worker-notes/demand-7e18c18cc3ee49e780014ca18c3a4eda.md, python/tests/test_readme.py.
 Expanded all 27 function families, copied available shared descriptions exactly, and generated every printed example result by executing its code. All 36 page tests and the shared page checker pass.
+Checked the exception bases against package code and corrected LibraryNotFoundError to OSError. Strengthened checks for signatures, argument tables, anchor links, metadata, exact footer, and banned text; 53 page and linked-document tests pass.
