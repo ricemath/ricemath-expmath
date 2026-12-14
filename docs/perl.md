@@ -8,7 +8,15 @@ In Perl, the module is `Math::RiceMath::Expmath`. It is pure Perl: it needs no c
 
 ## Install
 
-The module is in the `perl/` folder of this repository. It is not on CPAN. Build it from a checkout:
+Install the module from CPAN with `cpanm`:
+
+```sh
+cpanm Math::RiceMath::Expmath
+```
+
+The CPAN page is at https://metacpan.org/pod/Math::RiceMath::Expmath.
+
+To build it from source, use the `perl/` folder of this repository. Build it from a checkout:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-expmath.git
