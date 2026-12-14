@@ -21,3 +21,5 @@ Diagnosed the Perl gate failure: the environment find shim rewrites NUL-separate
 
 The gate retry hit a transient disappearing .codegraph/codegraph.lock during the lint self-test repository copy. Retrying without file changes. AUnit passes in 0.02 seconds; all Ada subprogram bodies are within 80 lines.
 - 2026-12-14T22:49:52Z launcher: no commit for 60 s; 518 s elapsed. Files changed so far: ada/tests/check_api.adb, docs/worker-notes/demand-4e4debaeb4c64d38b9da7ee77101e276.md.
+
+The final full-gate retry is still running with the unmodified project gate and the system find binary. Reader and replay code and all seven focused AUnit tests are saved; waiting for the gate result before handoff.
