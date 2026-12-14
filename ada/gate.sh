@@ -11,7 +11,7 @@ mkdir -p "$RICEMATH_ADA_BUILD"
 nice -n 10 gprbuild -p -P ada/ricemath_expmath.gpr -j2
 
 if command -v gnatformat >/dev/null 2>&1; then
-  gnatformat --check ada/src/*.ads ada/src/*.adb ada/tests/*.adb
+  gnatformat --check ada/src/*.ads ada/src/*.adb ada/tests/*.ads ada/tests/*.adb
 else
   printf 'SKIPPED: gnatformat\n'
 fi
