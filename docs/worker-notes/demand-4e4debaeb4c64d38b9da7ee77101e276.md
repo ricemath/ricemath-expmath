@@ -1,5 +1,4 @@
-I will correct the author post-check line budget for the Ada helper row.
-I will read the repository plan and inspect the current Ada implementation.
+I will correct the author post-check line budget for the Ada helper row. I will read the repository plan and inspect the current Ada implementation.
 I will retain the fixture reader, replay checks, and float helper behavior.
 I will run focused Ada tests and tools/gate.sh after reducing the change.
 The baseline has 496 added Ada lines. I unified file/text parsing and replaced the replay header construction; formatted size is now 452. Next I will simplify repeated test setup.
@@ -14,3 +13,4 @@ The system-find rerun passed the Perl syntax stage that failed before. It is con
 - 2026-12-14T23:04:42Z launcher: no commit for 60 s; 517 s elapsed. Files changed so far: ada/tests/check_api.adb, docs/worker-notes/demand-4e4debaeb4c64d38b9da7ee77101e276.md.
 - 2026-12-14T23:05:43Z launcher: no commit for 60 s; 578 s elapsed. Files changed so far: ada/tests/check_api.adb, docs/worker-notes/demand-4e4debaeb4c64d38b9da7ee77101e276.md.
 All 4,109 Perl tests passed. The gate is now testing the standalone Perl distribution before its remaining language checks.
+The standalone Perl, wasm replay, and Python tests passed; wheel and binding checks continue.
