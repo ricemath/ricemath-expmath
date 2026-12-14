@@ -86,7 +86,8 @@ await test("Given the guide, when read, then every function and required owner s
   assert.doesNotMatch(document, /TODO/u);
   const readme = await readFile(new URL("../../README.md", import.meta.url), "utf8");
   assert.equal(
-    readme.split("[Excel](https://github.com/ricemath/ricemath-expmath/blob/main/docs/excel.md)").length - 1,
+    readme.split("[Excel](https://github.com/ricemath/ricemath-expmath/blob/main/docs/excel.md)")
+      .length - 1,
     1,
   );
 });
