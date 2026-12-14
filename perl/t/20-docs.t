@@ -32,6 +32,9 @@ sub run_script {
     return $text;
 }
 
+plan( skip_all => 'repository checkout required' )
+    if !-f $doc || !-f File::Spec->catfile( $dist, 'Makefile.PL' );
+
 my $text = read_text($doc);
 
 # Given the example, when it runs, then each output line equals the line of the document.
