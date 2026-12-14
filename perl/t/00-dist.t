@@ -24,7 +24,9 @@ sub read_text {
 }
 
 # Given the dist, when its manifest is read, then it lists exactly the dist files.
-my @manifest = split /\n/xms, read_text( File::Spec->catfile( $dist, 'MANIFEST' ) );
+my @manifest = map { ( split /\s+/xms, $_ )[0] } grep {m{\S}xms}
+    split /\n/xms, read_text( File::Spec->catfile( $dist, 'MANIFEST' ) );
+@manifest = grep { !m{\A(?:META[.](?:yml|json)|MYMETA[.].*)\z}xms } @manifest;
 my @files;
 find(
     {   no_chdir => 1,
