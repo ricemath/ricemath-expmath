@@ -23,10 +23,24 @@ function test_docs(document)
     end
     assert(numel(expected_lines) == numel(actual_lines), ...
            'example output line %d differs: line count changed', common + 1);
+    check_function_examples(document);
     names = ricemath_expmath_mex('functions');
     for k = 1:numel(names)
         assert(~isempty(strfind(document, ['ricemath.expmath.' names{k} '('])), ...
                'document missing function %s', names{k});
+    end
+end
+
+function check_function_examples(document)
+    % Run each marked example of the page and compare its printed output with the text block.
+    pattern = '<!-- example (\w+) -->\n```matlab\n([\s\S]*?)```\n```text\n([\s\S]*?)```';
+    found = regexp(document, pattern, 'tokens');
+    assert(numel(found) >= 30, 'the page has too few marked examples');
+    for k = 1:numel(found)
+        actual = evalc(found{k}{2});
+        assert(strcmp(actual, found{k}{3}), ...
+               'example %s differs: expected "%s", got "%s"', ...
+               found{k}{1}, found{k}{3}, actual);
     end
 end
 
