@@ -22,7 +22,7 @@ go mod edit -require=ricemath.com/expmath@v0.0.0 -replace=ricemath.com/expmath=.
 - Platforms: any platform that Go supports. The package builds for Linux, macOS, Windows, WebAssembly and big-endian s390x.
 - Import line:
 
-```go
+```
 import expmath "ricemath.com/expmath"
 ```
 
@@ -199,7 +199,7 @@ fmt.Println(p, q, err)
   |---|---|---|---|---|
   | `terms` | `[]int64` | none | The continued-fraction terms. | At least 1 entry. After the first, each term is 1 or more. |
 
-- **Result:** `T` (float32 or float64, as you choose: `CfValue[float32](terms)`) and `error`.
+- **Result:** `T` (float32 or float64, as you choose: `CfValue[float32]` with a `terms` slice) and `error`.
 - **Errors:** Each error is `*InvalidInputError` or `*NoValueError` (see [Errors](#errors)). The function gives an error when:
   - `terms` is empty, or a term after the first is below 1.
   - The value is not finite.
@@ -996,7 +996,7 @@ Test the kind with `errors.Is(err, expmath.ErrInvalidInput)` or `errors.Is(err, 
 
 ## Number types
 
-- `T` in a signature is `float32` or `float64`, or a type with one of them as its underlying type. The type set is `expmath.Float`. The compiler picks `T` from the arguments. For `CfValue`, write `expmath.CfValue[float32](terms)`.
+- `T` in a signature is `float32` or `float64`, or a type with one of them as its underlying type. The type set is `expmath.Float`. The compiler picks `T` from the arguments. For `CfValue`, write `expmath.CfValue[float32]` and pass the terms slice.
 - Whole numbers have fixed width: `int64`, `uint32` and `uint64`. Lengths and counts are `int`.
 - All values are plain numbers with no unit. Lengths, ranks and steps are counts.
 - You supply the output slices and the work slices. Coefficients go from the lowest power up. Matrices go row by row in one slice.
