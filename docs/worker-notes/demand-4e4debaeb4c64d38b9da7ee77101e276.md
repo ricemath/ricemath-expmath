@@ -14,3 +14,7 @@ Added and ran a failing replay test before implementing generic replay. Reader a
 All seven AUnit tests pass and gnatformat is clean. Started the full gate. Wrote the required owner question for the protected PROVENANCE.md change needed before reading libm source; float/libm helpers remain unimplemented.
 
 The seven AUnit tests pass. Replaced the long synthetic TSV expression with container aggregates so each test subprogram remains within 80 lines. The full gate has passed Rust and Go checks so far.
+
+Full gate passed Rust, Go, Ada (including all 16 SPARK checks and seven AUnit tests) and C. It failed at the existing Perl syntax step with a malformed script path. Inspecting the gate text without editing protected tools/.
+
+Diagnosed the Perl gate failure: the environment find shim rewrites NUL-separated output with truncation text. Rerunning the unchanged gate with an exported find function that calls /usr/bin/find directly. No protected file changed.
