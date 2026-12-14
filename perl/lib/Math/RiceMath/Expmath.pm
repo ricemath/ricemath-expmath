@@ -78,7 +78,14 @@ Nothing is exported by default. Request names from C<@EXPORT_OK>:
 
     use Math::RiceMath::Expmath qw(best_rational pell);
 
-The FUNCTIONS sections below list every name in C<@EXPORT_OK>.
+C<@EXPORT_OK> contains these names:
+
+    cf_terms convergents cf_value
+    best_rational rational_within farey_neighbors simplest_between
+    sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next
+    pade pade_eval series_reciprocal series_exp series_log
+    pslq find_poly identify_linear
+    lll_reduce hermite_normal_form smith_normal_form integer_kernel solve_integer
 
 =head1 FUNCTIONS
 
