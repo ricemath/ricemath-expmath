@@ -10,3 +10,5 @@ Added the reader tests first and observed the missing-body failure. Implemented 
 Reader tests pass. A proposed route-X rejection assertion was invalid by the triangle inequality; remove it and retain direct checks of the Rust tolerance formula. AUnit and GNAT are available.
 
 Added and ran a failing replay test before implementing generic replay. Reader and replay now compile; checking typed integer output, case caching, errors and missing functions.
+
+All seven AUnit tests pass and gnatformat is clean. Started the full gate. Wrote the required owner question for the protected PROVENANCE.md change needed before reading libm source; float/libm helpers remain unimplemented.
