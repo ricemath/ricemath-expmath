@@ -2,3 +2,4 @@ I will correct the author post-check line budget for the Ada helper row.
 I will read the repository plan and inspect the current Ada implementation.
 I will retain the fixture reader, replay checks, and float helper behavior.
 I will run focused Ada tests and tools/gate.sh after reducing the change.
+The baseline has 496 added Ada lines. I unified file/text parsing and replaced the replay header construction; formatted size is now 452. Next I will simplify repeated test setup.
