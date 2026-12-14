@@ -22,6 +22,7 @@ procedure Check_API is
       procedure Version (Test : in out Fixture);
       procedure Errors (Test : in out Fixture);
       procedure Constants (Test : in out Fixture);
+      procedure Results (Test : in out Fixture);
    end Cases;
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    package body Cases is
@@ -46,7 +47,7 @@ procedure Check_API is
                if Ada.Strings.Fixed.Index (Line, "version = ") = 1 then
                   Assert
                     (Line = "version = """ & R.Version & """",
-                     "Float version");
+                     "crate version");
                   Found := True;
                   exit;
                end if;
@@ -65,14 +66,15 @@ procedure Check_API is
             = "invalid input x: must be finite",
             "Float invalid input");
          Assert
-           (R.Display (R.Invalid ("x", "must be finite"))
-            = "invalid input x: must be finite",
-            "Long_Float invalid input");
+           (R.Display (R.Invalid ("terms", "must be positive"))
+            = "invalid input terms: must be positive",
+            "argument name");
          Assert
            (R.Display (R.Unavailable ("r")) = "no value: r", "Float no value");
          Assert
-           (R.Display (R.Unavailable ("r")) = "no value: r",
-            "Long_Float no value");
+           (R.Display (R.Unavailable ("singular system"))
+            = "no value: singular system",
+            "full reason");
          Assert
            (R.Display (R.Invalid ("", "")) = "invalid input : ",
             "empty input");
@@ -103,16 +105,46 @@ procedure Check_API is
             (2.0 - 2.0**(-23)) * 2.0**127,
             "f32 maximum");
          Equal (D.Max_Value, (2.0 - 2.0**(-52)) * 2.0**1023, "f64 maximum");
-         Assert (R.All_Constants'Length = 12, "Float constant count");
-         Assert (R.All_Constants'Length = 12, "Long_Float constant count");
+         Assert (R.All_Constants'Length = 12, "constant count");
          for C in R.Constant_Kind loop
             Assert (R.All_Constants (C) = C, "Float constant order");
          end loop;
-         for C in R.Constant_Kind loop
-            Assert (R.All_Constants (C) = C, "Long_Float constant order");
-         end loop;
+
       end Constants;
 
+      --  Given result variants, when read, then only their payload is used.
+      procedure Results (Test : in out Fixture) is
+         pragma Unreferenced (Test);
+         Single  : constant F.Scalar_Result :=
+           (Status        => R.Success,
+            Kind          => R.No_Value,
+            Name_Length   => 0,
+            Reason_Length => 0,
+            Value         => F.Half);
+         Double  : constant D.Scalar_Result :=
+           (Status        => R.Success,
+            Kind          => R.No_Value,
+            Name_Length   => 0,
+            Reason_Length => 0,
+            Value         => D.Half);
+         Bad     : constant F.Scalar_Result :=
+           (Status        => R.Failure,
+            Kind          => R.Invalid_Input,
+            Name_Length   => 1,
+            Reason_Length => 1,
+            Fault         => R.Invalid ("x", "r"));
+         Missing : constant D.Scalar_Result :=
+           (Status        => R.Failure,
+            Kind          => R.No_Value,
+            Name_Length   => 0,
+            Reason_Length => 1,
+            Fault         => R.Unavailable ("r"));
+      begin
+         Equal (Long_Float (Single.Value), 0.5, "Float result");
+         Equal (Double.Value, 0.5, "Long_Float result");
+         Assert (R.Display (Bad.Fault) = "invalid input x: r", "error result");
+         Assert (R.Display (Missing.Fault) = "no value: r", "no value result");
+      end Results;
    end Cases;
 
    package Caller is new AUnit.Test_Caller (Cases.Fixture);
@@ -123,6 +155,7 @@ procedure Check_API is
       Result.Add_Test (Caller.Create ("version", Cases.Version'Access));
       Result.Add_Test (Caller.Create ("errors", Cases.Errors'Access));
       Result.Add_Test (Caller.Create ("constants", Cases.Constants'Access));
+      Result.Add_Test (Caller.Create ("results", Cases.Results'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
