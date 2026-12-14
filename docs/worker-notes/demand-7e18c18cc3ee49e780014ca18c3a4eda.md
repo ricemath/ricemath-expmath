@@ -9,3 +9,4 @@ The new page contract tests fail on the old headings, absent function sections, 
 Expanded all 27 function families, copied available shared descriptions exactly, and generated every printed example result by executing its code. All 36 page tests and the shared page checker pass.
 Checked the exception bases against package code and corrected LibraryNotFoundError to OSError. Strengthened checks for signatures, argument tables, anchor links, metadata, exact footer, and banned text; 53 page and linked-document tests pass.
 The gate has passed page checks, Rust clippy, and lint checks so far. The page now uses plain text signature blocks and explains the PSLQ precision limits; example imports follow normal Python ordering.
+Added an executed f32 comparison beside cf_value so users can see the precision difference. No package code, versions, build settings or reference values changed.

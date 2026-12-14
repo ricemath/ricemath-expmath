@@ -196,10 +196,12 @@ cf_value_f32(terms: list[int]) -> float
 import pyrmathexpmath as rm
 
 print(rm.cf_value([3, 7, 15, 1]))
+print(rm.cf_value_f32([3, 7, 15, 1]))
 ```
 
 ```text
 3.1415929203539825
+3.1415929794311523
 ```
 
 - **Method:** It works from the last term back to the first, with one division for each term.
