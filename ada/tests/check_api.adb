@@ -47,11 +47,7 @@ package API_Cases is
            procedure Evaluate
              (Item   : Row;
               Values : out Outputs.Vector;
-              Fault  : out Unbounded_String);
-      procedure Evaluate
-        (Item   : Row;
-         Values : out Outputs.Vector;
-         Fault  : out Ada.Strings.Unbounded.Unbounded_String);
+              Fault  : out Ada.Strings.Unbounded.Unbounded_String);
       function Run
         (Item : Table; Name : String; Epsilon : Long_Float) return Report;
       Bad_Fixture : exception;
@@ -318,12 +314,9 @@ package body API_Cases is
          Assert (T.Data (1).Line = 4, "physical line number");
       end;
       begin
-         declare
-            T : constant Table :=
-              Parse ("# comment" & N & "a" & Tab & "b" & N & "1");
-         begin
-            Assert (T.Data.Is_Empty, "bad width accepted");
-         end;
+         Assert
+           (Parse ("# comment" & N & "a" & Tab & "b" & N & "1").Data.Is_Empty,
+            "bad width accepted");
          Assert (False, "bad row accepted");
       exception
          when E : Bad_Fixture =>
@@ -359,11 +352,7 @@ package body API_Cases is
         (Matches (1.0 + D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon, "0.5"),
          "X includes the oracle difference");
       begin
-         declare
-            Value : constant Long_Float := Number ("bad");
-         begin
-            Assert (Same_Bits (Value, 0.0), "invalid number");
-         end;
+         Assert (Same_Bits (Number ("bad"), 0.0), "invalid number");
          Assert (False, "bad number accepted");
       exception
          when Bad_Fixture =>
@@ -376,6 +365,10 @@ package body API_Cases is
       use Ada.Strings.Unbounded;
       Good   : Boolean := True;
       Calls  : Natural := 0;
+      procedure Evaluate
+        (Item   : Row;
+         Values : out Outputs.Vector;
+         Fault  : out Unbounded_String);
       procedure Evaluate
         (Item : Row; Values : out Outputs.Vector; Fault : out Unbounded_String)
       is
