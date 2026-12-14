@@ -109,6 +109,14 @@ or the lint tables.
 
 12. The XLL `excel-xll/` is C over the static library of `capi/` with its own Excel C API declarations (`excel-xll/src/xll_abi.h`); never add, read or copy a Microsoft SDK file; XLL rows edit only `excel-xll/` (the document row also `docs/excel-xll.md` and `README.md`), add at most 6 new files, keep the XLL steps of `tools/gate.sh` green, and write a lint exception only as `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`.
 
+13. Ada rows edit only `ada/` (the document row also `docs/ada.md` and `README.md`).
+    Use Ada 2022 with no library dependency and AUnit for tests only.
+    Keep build products in `target/ada` through `RICEMATH_ADA_BUILD`. Keep the Ada gate green.
+    Units with float arithmetic use `SPARK_Mode => Off` with a one-line reason; others use `On`.
+    A lint exception uses `pragma Annotate (GNATcheck, Exempt_On, "rule", "reason");`
+    followed by `Exempt_Off` for the same rule. Give a specific reason for recursion.
+    Each subprogram has at most 80 lines.
+
 ## 7. Where things are
 
 | Path | Content |

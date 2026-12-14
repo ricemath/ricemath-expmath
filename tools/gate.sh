@@ -370,6 +370,89 @@ for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
 done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 
+step "Ada: strict build, format, lint, SPARK silver, AUnit"
+ada_checks() {
+  export RICEMATH_ADA_BUILD="$PWD/target/ada"
+
+  if ! command -v gprbuild >/dev/null 2>&1; then
+    printf 'SKIPPED: %s\n' gprbuild gnatformat gnatcheck gnatprove AUnit
+    return 0
+  fi
+  mkdir -p "$RICEMATH_ADA_BUILD"
+  nice -n 10 gprbuild -p -P ada/ricemath_expmath.gpr -j2
+
+  if command -v gnatformat >/dev/null 2>&1; then
+    gnatformat --check ada/src/*.ads ada/src/*.adb ada/tests/*.adb
+  else
+    printf 'SKIPPED: gnatformat\n'
+  fi
+  if command -v gnatcheck >/dev/null 2>&1; then
+    (cd "$RICEMATH_ADA_BUILD" && nice -n 10 gnatcheck \
+      -P "$OLDPWD/ada/ricemath_expmath.gpr" -U \
+      -rules -from="$OLDPWD/ada/gnatcheck.rules")
+  else
+    printf 'SKIPPED: gnatcheck\n'
+  fi
+  if command -v gnatprove >/dev/null 2>&1; then
+    nice -n 10 gnatprove -P ada/ricemath_expmath.gpr -U -j2 \
+      --no-subprojects --level=2 --mode=silver --warnings=error \
+      --checks-as-errors=on
+  else
+    printf 'SKIPPED: gnatprove\n'
+  fi
+  if command -v gprls >/dev/null 2>&1 && gprls -P ada/tests.gpr -s >/dev/null 2>&1; then
+    nice -n 10 gprbuild -p -P ada/tests.gpr -j2 check_api.adb -eI3
+    "$RICEMATH_ADA_BUILD/bin/check_api"
+  else
+    printf 'SKIPPED: AUnit\n'
+  fi
+}
+ada_checks
+
+step "Ada: gate regression tests"
+node --input-type=module <<'ADA_TESTS'
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import test from 'node:test';
+
+const read = path => readFileSync(path, 'utf8');
+const gate = read('tools/gate.sh');
+const checks = gate.match(/^ada_checks\(\) \{[\s\S]*?^\}/m)[0];
+
+test('Given no gprbuild, when the Ada gate runs, then all five steps skip successfully', () => {
+  const result = spawnSync('/bin/bash', ['-c', `${checks}\nada_checks`], {
+    cwd: process.cwd(), env: { PATH: '/nonexistent' }, encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.trim().split('\n'), [
+    'gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit',
+  ].map(tool => 'SKIPPED: ' + tool));
+  assert.equal(result.stderr, '');
+});
+
+test('Given crate metadata, when versions and license are read, then Ada matches Rust', () => {
+  const cargo = read('Cargo.toml');
+  const alire = read('ada/alire.toml');
+  const version = cargo.match(/^version = "([^"]+)"/m)[1];
+  assert.equal(alire.match(/^version = "([^"]+)"/m)[1], version);
+  const spec = read('ada/src/ricemath_expmath.ads');
+  assert.equal(spec.match(/Version\s*: constant String := "([^"]+)"/)[1], version);
+  assert.match(alire, /^licenses = "MIT OR Apache-2.0"$/m);
+});
+
+test('Given a gate run, when Ada paths are inspected, then no build files exist', () => {
+  const files = readdirSync('ada', { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => entry.parentPath + '/' + entry.name);
+  const units = new Set(files.map(file => file.replace(/\.ad[bs]$/, '.ada')));
+  assert.equal(units.size, 6, 'six logical Ada files; spec/body pairs count once');
+  for (const file of files) {
+    assert.doesNotMatch(file, /\.(?:o|ali|a|bexch|lexch|cgpr|spark|stdout|stderr)$/);
+  }
+});
+ADA_TESTS
+
 step "C library: the header is generated and valid C99"
 python3 -I tools/gen_capi.py --check
 printf '#include "ricemath_expmath.h"\n' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
