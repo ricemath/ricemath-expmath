@@ -47,9 +47,7 @@ Version v0.1.1.
 
 =head1 DESCRIPTION
 
-This library finds simple patterns in numbers. It calculates continued fractions, rational approximations and Pell solutions. It searches for integer relations and polynomial roots. It also reduces small integer lattices and calculates normal forms, integer solutions and power series.
-
-The module is pure Perl. It has no runtime dependencies outside the Perl core. Integer work uses Math::BigInt. It has no mathematical constants.
+This library finds simple patterns in numbers. It calculates continued fractions, rational approximations and Pell solutions. It searches for integer relations and polynomial roots. It also reduces small integer lattices and calculates normal forms, integer solutions and power series. The module is pure Perl. It has no runtime dependencies outside the Perl core. Integer work uses Math::BigInt. It has no mathematical constants.
 
 =head1 INSTALLATION
 
@@ -65,12 +63,7 @@ Nothing is exported by default. Request names from C<@EXPORT_OK>:
 
 C<@EXPORT_OK> contains these names:
 
-    cf_terms convergents cf_value
-    best_rational rational_within farey_neighbors simplest_between
-    sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next
-    pade pade_eval series_reciprocal series_exp series_log
-    pslq find_poly identify_linear
-    lll_reduce hermite_normal_form smith_normal_form integer_kernel solve_integer
+    cf_terms convergents cf_value best_rational rational_within farey_neighbors simplest_between sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next pade pade_eval series_reciprocal series_exp series_log pslq find_poly identify_linear lll_reduce hermite_normal_form smith_normal_form integer_kernel solve_integer
 
 =head1 FUNCTIONS
 
@@ -340,10 +333,6 @@ Kevin J. Rice E<lt>info@ricemath.comE<gt>
 
 =head1 COPYRIGHT AND LICENSE
 
-Copyright (c) 2026 Kevin J. Rice.
-
-Licensed under MIT OR Apache-2.0, at your option. See the LICENSE file in the distribution.
-
-L<https://justanyone.com> is the author's home page.
+Copyright (c) 2026 Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option. See the LICENSE file in the distribution. L<https://justanyone.com> is the author's home page.
 
 =cut
