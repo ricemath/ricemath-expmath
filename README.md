@@ -30,7 +30,7 @@ This crate is the Rust version. It is for Rust users who do engineering and scie
 
 ## Install
 
-**Perl:** install with `cpanm Math::RiceMath::Expmath`. See [docs/perl.md](docs/perl.md).
+**Perl:** install with `cpanm Math::RiceMath::Expmath`. See [docs/perl.md](https://github.com/ricemath/ricemath-expmath/blob/main/docs/perl.md).
 
 Use Rust 1.85 or later (edition 2024). The crate has no code for one platform only, so it builds for each target that Rust supports, with or without `std`.
 
