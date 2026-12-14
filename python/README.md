@@ -354,7 +354,7 @@ print(rm.pell(61))
 
 ### `quadratic_cf`
 
-- **In plain words:** Writes (p + square root of d) / q as a continued fraction. It tells you where the terms start to repeat.
+- **In plain words:** Writes a number of the form (p plus the square root of d) divided by q as a continued fraction. It gives the first terms and the part that repeats.
 
 - **Call:**
 
@@ -393,7 +393,7 @@ print(rm.quadratic_cf(0, 1, 2, terms), terms)
 
 ### `pell_negative`
 
-- **In plain words:** Finds the smallest positive whole-number solution of x times x minus n times y times y equal to -1.
+- **In plain words:** Finds the smallest positive whole-number solution of x times x minus n times y times y equal to minus 1. Some values of n have no solution.
 
 - **Call:**
 
@@ -428,7 +428,7 @@ print(rm.pell_negative(2))
 
 ### `pell_nth`
 
-- **In plain words:** Finds a later positive solution of the Pell equation. The number k selects which solution you want.
+- **In plain words:** Finds a later positive Pell solution. Use k to choose which power of the smallest solution you need.
 
 - **Call:**
 
@@ -464,7 +464,7 @@ print(rm.pell_nth(2, 2))
 
 ### `pell_general`
 
-- **In plain words:** Finds starting whole-number solutions of x times x minus n times y times y equal to c. Use these pairs to start searches for more solutions.
+- **In plain words:** Finds primitive representatives for x times x minus n times y times y equal to c. Primitive means that x and y have no common factor above 1.
 
 - **Call:**
 
@@ -502,7 +502,7 @@ print(rm.pell_general(13, -3, pairs), pairs)
 
 ### `pell_general_next`
 
-- **In plain words:** Gets the next pair in a family of whole-number solutions of a generalized Pell equation.
+- **In plain words:** Advances one solution of a generalized Pell equation to the next solution in its class. The new solution has the same value of x times x minus n times y times y.
 
 - **Call:**
 
@@ -539,7 +539,7 @@ print(rm.pell_general_next(2, 1, 1))
 
 ### `farey_neighbors`
 
-- **In plain words:** Finds the fractions just below and above your fraction when you set the largest allowed denominator.
+- **In plain words:** Finds the fractions on each side of a reduced fraction in a Farey sequence. This sequence contains all reduced fractions with a bottom number at most n.
 
 - **Call:**
 
@@ -576,7 +576,7 @@ print(rm.farey_neighbors(2, 5, 10))
 
 ### `simplest_between`
 
-- **In plain words:** Finds the fraction with the smallest denominator strictly between two fractions.
+- **In plain words:** Finds a fraction strictly between two fractions with the smallest possible bottom number. Use it to choose a simple value inside an open interval.
 
 - **Call:**
 
@@ -691,7 +691,7 @@ print(rm.pade_eval([1.0, 0.5], [1.0, -0.5], 0.5))
 
 ### `series_reciprocal`
 
-- **In plain words:** Finds the first factors of the power series for 1 divided by your series.
+- **In plain words:** Finds the first power-series factors of one divided by a series. Use it to divide series without choosing a value of x.
 
 - **Call:**
 
@@ -729,7 +729,7 @@ print(out)
 
 ### `series_exp`
 
-- **In plain words:** Finds the first factors of the power series for the exponential of your series.
+- **In plain words:** Finds the first power-series factors of the exponential of a series. Use it to build a series for exp(f(x)).
 
 - **Call:**
 
@@ -767,7 +767,7 @@ print(out)
 
 ### `series_log`
 
-- **In plain words:** Finds the first factors of the power series for the natural logarithm of your series.
+- **In plain words:** Finds the first power-series factors of the natural logarithm of a series. Use it to build a series for ln(f(x)).
 
 - **Call:**
 
@@ -967,7 +967,7 @@ print(rm.lll_reduce(basis, 2), basis)
 
 ### `hermite_normal_form`
 
-- **In plain words:** Changes a small whole-number matrix into a standard row form. It keeps the same whole-number combinations of rows.
+- **In plain words:** Puts a whole-number matrix in a standard row form. Use it to compare the sets of points made by its rows.
 
 - **Call:**
 
@@ -1004,7 +1004,7 @@ print(rm.hermite_normal_form(a, 2), a)
 
 ### `smith_normal_form`
 
-- **In plain words:** Finds the standard diagonal factors of a small whole-number matrix. Each factor divides the next one.
+- **In plain words:** Finds the whole-number factors that describe a matrix in diagonal form. Each nonzero factor divides the next one.
 
 - **Call:**
 
@@ -1042,7 +1042,7 @@ print(rm.smith_normal_form(a, 2, diag), diag)
 
 ### `integer_kernel`
 
-- **In plain words:** Finds whole-number vectors that a matrix sends to zero. These vectors describe all whole-number solutions of the equation A times v equals zero.
+- **In plain words:** Finds whole-number vectors that a matrix sends to zero. Use these vectors to describe all whole-number solutions of the zero equation.
 
 - **Call:**
 
@@ -1080,7 +1080,7 @@ print(rm.integer_kernel([2, 3], 2, kernel), kernel)
 
 ### `solve_integer`
 
-- **In plain words:** Finds one whole-number solution of a small set of linear equations. It reports an error if no whole-number solution exists.
+- **In plain words:** Finds one whole-number vector that solves a matrix equation. Use it when each unknown must be a whole number.
 
 - **Call:**
 
