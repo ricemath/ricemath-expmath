@@ -33,7 +33,10 @@ fn readme_starts_with_name_languages_line_and_description() {
     assert_eq!(lines.next(), Some("# ricemath-expmath"));
     assert_eq!(lines.next(), Some(""));
     let languages = lines.next().unwrap_or_default();
-    assert!(languages.starts_with("**Languages:** [Rust]("), "{languages}");
+    assert!(
+        languages.starts_with("**Languages:** [Rust]("),
+        "{languages}"
+    );
     let install = heading_line("## Install").expect("## Install");
     let description = README.find("is a library of tools for number puzzles");
     assert!(description.is_some_and(|at| at < README.find("## Install").unwrap_or(0)));
@@ -125,9 +128,15 @@ fn readme_has_a_complete_section_for_each_function() {
                 .unwrap_or_else(|| panic!("{name}: no {label}"));
             at += found + label.len();
         }
-        assert!(section.contains("| Name | Type | Unit | Meaning | Limits |"), "{name}");
+        assert!(
+            section.contains("| Name | Type | Unit | Meaning | Limits |"),
+            "{name}"
+        );
         assert!(section.contains(&format!("pub fn {name}")), "{name}");
-        assert!(README.contains(&format!("](#{name})")), "no index link for {name}");
+        assert!(
+            README.contains(&format!("](#{name})")),
+            "no index link for {name}"
+        );
     }
 }
 

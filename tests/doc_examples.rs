@@ -256,7 +256,10 @@ fn guide_index_covers_readme_task_groups() -> Result<(), Box<dyn core::error::Er
         .split_once("## Which function do I need?")
         .ok_or("missing question map")?;
     let readme = include_str!("../README.md");
-    for suffix in readme.split("](https://github.com/ricemath/ricemath-expmath/blob/main/docs/guide/").skip(1) {
+    for suffix in readme
+        .split("](https://github.com/ricemath/ricemath-expmath/blob/main/docs/guide/")
+        .skip(1)
+    {
         let (link, _) = suffix.split_once(')').ok_or("unclosed guide link")?;
         assert!(root.join("docs/guide").join(link).is_file());
         if link != "index.md" {
