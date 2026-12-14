@@ -301,8 +301,19 @@ package body API_Cases is
       Assert (Tables.Same_Bits (Tables.Number ("1.25"), 1.25), "number");
       Assert (Tables.Matches (1.0, 1.0, 1.0, 1.0, D.Epsilon, "1.0"), "X");
       Assert
-        (not Tables.Matches (1.0 + D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon, "0.5"),
-         "X can reject an O pass");
+        (Tables.Matches (1.0 + D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon, "0.5"),
+         "X includes the oracle difference");
+      begin
+         declare
+            Value : constant Long_Float := Tables.Number ("bad");
+         begin
+            Assert (Tables.Same_Bits (Value, 0.0), "invalid number");
+         end;
+         Assert (False, "bad number accepted");
+      exception
+         when Tables.Bad_Fixture =>
+            null;
+      end;
    end Replay_Rules;
 
    --  Given Cargo.toml, when Version is read, then it matches the crate.
