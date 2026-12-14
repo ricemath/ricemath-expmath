@@ -69,7 +69,7 @@ SKIP: {
     skip( 'tests/fixtures is not available outside the repository', 1 )
         if !-d File::Spec->catdir( $source, 'fixtures' );
     my $checked = 0;
-    for my $file ( grep { m{\At/fixtures/}xms } @manifest ) {
+    for my $file ( grep {m{\At/fixtures/}xms} @manifest ) {
         ( my $rel = $file ) =~ s{\At/fixtures/(?:data/)?}{}xms;
         my $dir  = $file =~ m{/data/}xms ? 'data' : 'fixtures';
         my $from = File::Spec->catfile( $source, $dir, $rel );
