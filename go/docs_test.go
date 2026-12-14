@@ -137,7 +137,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 
 func TestDocsReadmeSectionsInOrder(t *testing.T) {
 	readme := docsRead(t, "README.md")
-	want := []string{"# expmath", "## Install", "## Example", "## Functions", "## Errors", "## Accuracy", "## Versions", "## Documentation", "## Licence"}
+	want := []string{"# expmath, for Go", "## Install", "## Quick start", "## Functions", "## Errors", "## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes"}
 	badge := "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/expmath.svg)](https://pkg.go.dev/ricemath.com/expmath)"
 	if !strings.Contains(readme, badge) {
 		t.Error("README.md: missing Go Reference badge")
