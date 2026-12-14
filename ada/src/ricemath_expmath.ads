@@ -62,7 +62,7 @@ is
       Glaisher);
    type Constant_List is array (Constant_Kind) of Constant_Kind;
    All_Constants : constant Constant_List :=
-     (Pi,
+     [Pi,
       E,
       Ln2,
       Ln10,
@@ -73,5 +73,5 @@ is
       Catalan,
       Zeta3,
       Khinchin,
-      Glaisher);
+      Glaisher];
 end Ricemath_Expmath;
