@@ -3,6 +3,7 @@ use 5.020;
 use strict;
 use warnings;
 use Test2::V0;
+use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Fixture                 qw(rows parse_number check_value error_matches);
@@ -11,9 +12,9 @@ use Math::RiceMath::Expmath qw(farey_neighbors simplest_between best_rational ra
 my $total = 0;
 
 # Given generated rows, when replayed, then exact digits and Rust error classes match.
-for my $file ( 'fixtures/cases.tsv', 'fixtures/cases_f32.tsv' ) {
+for my $file ( 'cases.tsv', 'cases_f32.tsv' ) {
     my %cache;
-    for my $r ( @{ rows("$Bin/../../tests/$file") } ) {
+    for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file )) } ) {
         my $f = $r->{function};
         next if $f ne 'best_rational' && $f ne 'rational_within';
         my $key = join q{:}, $f, $r->{case}, $r->{args};
@@ -41,7 +42,7 @@ sub fractions {
     return map { split m{/}xms } split /\s+/xms, $text;
 }
 
-for my $r ( @{ rows("$Bin/../../tests/data/farey.tsv") } ) {
+for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', 'data', 'farey.tsv' )) } ) {
     my @a    = split /,/xms, $r->{args};
     my $code = $r->{function} eq 'farey_neighbors' ? \&farey_neighbors : \&simplest_between;
     my @got  = eval { $code->(@a) };

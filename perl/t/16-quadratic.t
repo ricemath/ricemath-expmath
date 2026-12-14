@@ -3,6 +3,7 @@ use 5.020;
 use strict;
 use warnings;
 use Test2::V0;
+use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Fixture qw(rows check_value error_matches);
@@ -51,12 +52,12 @@ my $total = 0;
 my %names = map { $_ => 1 }
     qw(sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next);
 for my $file (
-    'fixtures/cases.tsv',    'fixtures/cases_f32.tsv',
+    'cases.tsv',    'cases_f32.tsv',
     'data/quadratic_cf.tsv', 'data/pell_general.tsv'
     )
 {
     my %cache;
-    for my $r ( @{ rows("$Bin/../../tests/$file") } ) {
+    for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file )) } ) {
         next if !$names{ $r->{function} };
         my $key = join q{:}, @{$r}{qw(function case args)};
         $cache{$key} //= do {

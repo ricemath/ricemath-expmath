@@ -3,6 +3,7 @@ use 5.020;
 use strict;
 use warnings;
 use Test2::V0;
+use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Fixture qw(rows check_value error_matches);
@@ -34,11 +35,11 @@ sub execute {
 
 # Given generated rows, when replayed, then exact results and Rust errors match.
 my $count = 0;
-for my $file ( 'fixtures/cases.tsv', 'fixtures/cases_f32.tsv', 'data/normal_forms.tsv',
+for my $file ( 'cases.tsv', 'cases_f32.tsv', 'data/normal_forms.tsv',
     'data/kernel.tsv' )
 {
     my %cache;
-    for my $r ( @{ rows("$Bin/../../tests/$file") } ) {
+    for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file )) } ) {
         next if !Math::RiceMath::Expmath::Lll->can( $r->{function} );
         my $key = join q{:}, @{$r}{qw(function case args)};
         if ( !exists $cache{$key} ) {
