@@ -8,3 +8,5 @@ Read the scaffold and replay rules. The locked libm source is not approved in PR
 Added the reader tests first and observed the missing-body failure. Implemented table parsing, numeric special values and replay comparisons; compiling and testing their edge cases now.
 
 Reader tests pass. A proposed route-X rejection assertion was invalid by the triangle inequality; remove it and retain direct checks of the Rust tolerance formula. AUnit and GNAT are available.
+
+Added and ran a failing replay test before implementing generic replay. Reader and replay now compile; checking typed integer output, case caching, errors and missing functions.

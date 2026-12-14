@@ -221,6 +221,123 @@ package body API_Cases is
          return 0;
       end Column;
 
+      function Integer_Text (Text : String) return Boolean;
+      function Check
+        (Item : Row; Values : Outputs.Vector; Epsilon : Long_Float)
+         return Boolean;
+
+      function Integer_Text (Text : String) return Boolean is
+         First : Positive := Text'First;
+      begin
+         if Text'Length = 0 then
+            return False;
+         end if;
+         if Text (First) = '-' then
+            First := First + 1;
+         end if;
+         return
+           First <= Text'Last
+           and then (for all I in First .. Text'Last =>
+                       Text (I) in '0' .. '9');
+      end Integer_Text;
+
+      function Check
+        (Item : Row; Values : Outputs.Vector; Epsilon : Long_Float)
+         return Boolean
+      is
+         Index  : constant Natural := Natural'Value (Item.Fields (4));
+         Oracle : constant String := Item.Fields (6);
+      begin
+         if Index >= Natural (Values.Length) then
+            return False;
+         end if;
+         declare
+            Got : constant Output := Values (Index);
+         begin
+            if Integer_Text (Oracle) then
+               return
+                 Got.Is_Integer
+                 and then Got.Integer_Value
+                          = Long_Long_Long_Integer'Value (Oracle);
+            end if;
+            return
+              not Got.Is_Integer
+              and then Matches
+                         (Got.Float_Value,
+                          Number (Oracle),
+                          Number (Item.Fields (7)),
+                          Number (Item.Fields (8)),
+                          Epsilon,
+                          Item.Fields (9));
+         end;
+      exception
+         when Constraint_Error | Bad_Fixture =>
+            raise Bad_Fixture
+              with "fixture line" & Item.Line'Image & ": invalid value";
+      end Check;
+
+      function Run
+        (Item : Table; Name : String; Epsilon : Long_Float) return Report
+      is
+         use Ada.Strings.Unbounded;
+         Result : Report;
+         Values : Outputs.Vector;
+         Fault  : Unbounded_String;
+         Last   : Unbounded_String;
+         Header : constant Strings.Vector :=
+           Split
+             ("function"
+              & ASCII.HT
+              & "case"
+              & ASCII.HT
+              & "args"
+              & ASCII.HT
+              & "index"
+              & ASCII.HT
+              & "error"
+              & ASCII.HT
+              & "o"
+              & ASCII.HT
+              & "scale"
+              & ASCII.HT
+              & "k"
+              & ASCII.HT
+              & "x");
+         use type Strings.Vector;
+      begin
+         if Item.Columns /= Header then
+            raise Bad_Fixture with "invalid fixture columns";
+         end if;
+         for R of Item.Data loop
+            if R.Fields (1) = Name then
+               Result.Count := Result.Count + 1;
+               if Result.Count = 1 or else R.Fields (2) /= To_String (Last)
+               then
+                  Evaluate (R, Values, Fault);
+                  Last := To_Unbounded_String (R.Fields (2));
+               end if;
+               if R.Fields (5) /= "-" then
+                  Result.Error_Count := Result.Error_Count + 1;
+                  if R.Fields (5) /= To_String (Fault) then
+                     Result.Failures := Result.Failures + 1;
+                  end if;
+               else
+                  if R.Fields (9) /= "-" then
+                     Result.X_Count := Result.X_Count + 1;
+                  end if;
+                  if Length (Fault) /= 0 or else not Check (R, Values, Epsilon)
+                  then
+                     Result.Failures := Result.Failures + 1;
+                  end if;
+               end if;
+            end if;
+         end loop;
+         if Result.Count = 0 then
+            raise Bad_Fixture with "no rows of " & Name;
+         end if;
+         return Result;
+      end Run;
+
       function Matches
         (Value, Oracle, Scale, K, Epsilon : Long_Float; X : String := "-")
          return Boolean
