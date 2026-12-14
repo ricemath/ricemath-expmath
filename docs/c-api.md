@@ -4,6 +4,28 @@
 
 `ricemath-expmath` is a library of tools for number puzzles. You give it a number, and it helps you find a simple pattern in it. For example, it can turn 3.14159 into the fraction 355/113. It can also find a formula for a number that you measured or computed. A student, an engineer or a hobby mathematician can use it. A program calls the functions. Each function gives an exact whole-number answer when it can. It never needs anything else to run. Example: you have the number 1.41421356. You call `find_poly`, and it answers "x times x minus 2 is zero". That tells you the number is the square root of 2.
 
+## Prebuilt archives
+
+Prebuilt archives are on the releases page: https://github.com/ricemath/ricemath-expmath/releases
+Each archive holds the C header, the shared library, the static library and the licence files.
+The archive name is `ricemath-expmath-capi-<version>-<target>.tar.gz`.
+On Windows, the archive name ends in `.zip`.
+
+The supported targets are:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each release has a file named `SHA256SUMS.txt`.
+Download it with the archive. Then check the archive:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
 ## Install
 
 Build from a checkout. The C library is in this repository, with no package registry release.
