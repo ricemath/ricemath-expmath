@@ -413,18 +413,16 @@ step "Ada: gate regression tests"
 node --input-type=module <<'ADA_TESTS'
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
-const root = process.cwd();
-const read = path => readFileSync(join(root, path), 'utf8');
+const read = path => readFileSync(path, 'utf8');
 const gate = read('tools/gate.sh');
 const checks = gate.match(/^ada_checks\(\) \{[\s\S]*?^\}/m)[0];
 
 test('Given no gprbuild, when the Ada gate runs, then all five steps skip successfully', () => {
   const result = spawnSync('/bin/bash', ['-c', `${checks}\nada_checks`], {
-    cwd: root, env: { PATH: '/nonexistent' }, encoding: 'utf8', timeout: 5000,
+    cwd: process.cwd(), env: { PATH: '/nonexistent' }, encoding: 'utf8', timeout: 5000,
   });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.trim().split('\n'), [
@@ -445,9 +443,9 @@ test('Given crate metadata, when versions and license are read, then Ada matches
 });
 
 test('Given a gate run, when Ada paths are inspected, then no build files exist', () => {
-  const files = readdirSync(join(root, 'ada'), { recursive: true, withFileTypes: true })
+  const files = readdirSync('ada', { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
-    .map(entry => join(entry.parentPath, entry.name));
+    .map(entry => entry.parentPath + '/' + entry.name);
   const units = new Set(files.map(file => file.replace(/\.ad[bs]$/, '.ada')));
   assert.equal(units.size, 6, 'six logical Ada files; spec/body pairs count once');
   for (const file of files) {

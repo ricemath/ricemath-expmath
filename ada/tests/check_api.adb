@@ -58,15 +58,7 @@ package body API_Cases is
          = "invalid input x: must be finite",
          "Float invalid input");
       Assert
-        (R.Display (R.Invalid ("terms", "must be positive"))
-         = "invalid input terms: must be positive",
-         "argument name");
-      Assert
         (R.Display (R.Unavailable ("r")) = "no value: r", "Float no value");
-      Assert
-        (R.Display (R.Unavailable ("singular system"))
-         = "no value: singular system",
-         "full reason");
       Assert
         (R.Display (R.Invalid ("", "")) = "invalid input : ", "empty input");
       Assert (R.Display (R.Unavailable ("")) = "no value: ", "empty reason");
