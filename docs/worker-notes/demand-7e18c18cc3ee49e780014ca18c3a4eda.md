@@ -28,3 +28,4 @@ The wheel built successfully and all 19 fresh-install tests passed. MATLAB check
 Excel lint, formatting, adapter tests and replay passed. The gate is running the final Windows XLL build and lint checks; no repository changes are needed.
 The gate passed XLL compilation and lint, then Wine failed because XDG_RUNTIME_DIR points to read-only /run/user/1000. I will use a writable runtime directory under target for this test process and rerun the unchanged gate.
 - 2026-12-14T00:46:53Z launcher: no commit for 62 s; 1316 s elapsed. Files changed so far: docs/worker-notes/demand-7e18c18cc3ee49e780014ca18c3a4eda.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
+Restarted the gate with a writable runtime directory under target, preserving all checks and repository configuration. The final diff check is clean and only task files plus the required work record were changed.
