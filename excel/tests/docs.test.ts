@@ -3,6 +3,9 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { load } from "../../wasm/js/expmath.js";
+import { setEngine } from "../src/engine.ts";
+import { evaluate } from "./doc_eval.ts";
 
 const documentUrl = new URL("../../docs/excel.md", import.meta.url);
 const document = await readFile(documentUrl, "utf8");
@@ -64,19 +67,21 @@ await test("Given the guide, when read, then every function and required owner s
   for (const fn of metadata.functions) {
     const row = document
       .split("\n")
-      .find((line: string): boolean => line.startsWith(`| \`EXPMATH.${fn.id}\` |`));
+      .find((line: string): boolean => line.startsWith(`| [\`EXPMATH.${fn.id}\`](`));
     assert.ok(row, `missing function table row ${fn.id}`);
     for (const param of fn.parameters)
       assert.ok(row.includes(`\`${param.name}\``), `${fn.id}: ${param.name}`);
   }
   for (const heading of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(document.includes(`## ${heading}\n`), `missing ${heading}`);
   }
@@ -84,6 +89,24 @@ await test("Given the guide, when read, then every function and required owner s
   assert.match(document, /nothing (?:is )?published/iu);
   assert.match(document, /XLL/u);
   assert.doesNotMatch(document, /TODO/u);
+  for (const fn of metadata.functions)
+    assert.ok(document.includes(`### \`EXPMATH.${fn.id}\`\n`), `missing section ${fn.id}`);
   const readme = await readFile(new URL("../../README.md", import.meta.url), "utf8");
   assert.equal(readme.split("- [Excel add-in](docs/excel.md)").length - 1, 1);
+});
+
+await test("Given each marked example, when its formula runs through the adapters, then the page shows the same text", async (): Promise<void> => {
+  const modulePath = process.env.RICEMATH_EXPMATH_WASM;
+  assert.ok(modulePath, "RICEMATH_EXPMATH_WASM must name the wasm module");
+  setEngine(await load(await readFile(modulePath)));
+  const pattern = /<!-- example of EXPMATH[^>]*-->\n```text\n([\s\S]*?)```/gu;
+  let count = 0;
+  for (const match of document.matchAll(pattern)) {
+    for (const line of (match[1] ?? "").trimEnd().split("\n")) {
+      const formula = line.slice(0, line.indexOf(" | "));
+      assert.equal(evaluate(formula), line, `docs/excel.md example ${formula}`);
+      count += 1;
+    }
+  }
+  assert.ok(count >= 27, "the page has too few marked examples");
 });
