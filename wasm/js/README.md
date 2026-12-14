@@ -110,7 +110,9 @@ Not in this language: constant, constant_dd
 
 **Result:** `Promise<Expmath>`. See the fields above. Each call makes a separate instance.
 
-**Errors:** A failed packaged HTTP request throws `ExpmathError` with code `bad_call`.
+**Errors:**
+
+- A failed packaged HTTP request throws `ExpmathError` with code `bad_call`.
 File and network failures can give host errors. Invalid module bytes give WebAssembly errors.
 Correct the path, bytes or server response.
 
@@ -142,7 +144,9 @@ console.log(loaded.version);
 
 **Result:** The same typed result as the named member. Use `m.f32.call` for single precision.
 
-**Errors:** Unknown names, wrong input count or wrong types throw `ExpmathError` with code `bad_call`.
+**Errors:**
+
+- Unknown names, wrong input count or wrong types throw `ExpmathError` with code `bad_call`.
 Core errors are the errors of the selected function. Correct the name and inputs.
 
 **Example:**
@@ -172,7 +176,12 @@ console.log(m.f64.call('best_rational', [0.5, 10]));
 
 **Result:** `CfTerms`. n: number, count written; complete: boolean, true when the expansion ended; terms: readonly bigint[], requested capacity with the first n terms. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: x is nonfinite or terms is empty; provide a finite x and positive capacity. no_value: x is outside the exact range or a term overflows; use an x in range or another representation. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: x is nonfinite or terms is empty; provide a finite x and positive capacity.
+- no_value: x is outside the exact range or a term overflows; use an x in range or another representation.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -200,7 +209,12 @@ console.log(m.f64.cfTerms(3.14159, 4));
 
 **Result:** `Convergents`. p and q: readonly bigint[], numerator and denominator for each term. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: terms are empty or a later term is not positive, or output lengths differ; correct terms and lengths. no_value: a numerator or denominator overflows; shorten the expansion. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: terms are empty or a later term is not positive, or output lengths differ; correct terms and lengths.
+- no_value: a numerator or denominator overflows; shorten the expansion.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -228,7 +242,12 @@ console.log(m.f64.convergents([3n, 7n, 15n, 1n]));
 
 **Result:** `number`. The continued-fraction value. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: terms are empty or a later term is not positive; correct the terms. no_value: the result is not finite; use smaller terms. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: terms are empty or a later term is not positive; correct the terms.
+- no_value: the result is not finite; use smaller terms.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -257,7 +276,12 @@ console.log(m.f64.cfValue([3n, 7n, 15n, 1n]));
 
 **Result:** `LllReduction`. swaps: number, swap count; basis: readonly bigint[], reduced rows. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: invalid dimension, basis shape or entries above 2^20; correct them. no_value: dependent vectors or integer overflow; use independent, smaller vectors. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: invalid dimension, basis shape or entries above 2^20; correct them.
+- no_value: dependent vectors or integer overflow; use independent, smaller vectors.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -269,7 +293,7 @@ console.log(m.f64.lllReduce(2, [1n, 1n, 1n, 0n]));
 { swaps: 1, basis: [ 0n, -1n, 1n, 0n ] }
 ```
 
-**Method:** It runs the LLL method with exact whole numbers.
+**Method:** It runs LLL with checked integer updates and f64 Gram-Schmidt steps.
 
 ### hermiteNormalForm
 
@@ -286,7 +310,12 @@ console.log(m.f64.lllReduce(2, [1n, 1n, 1n, 0n]));
 
 **Result:** `HermiteForm`. rank: number, independent row count; a: readonly bigint[], standard row form. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: wrong shape or entry above 2^20; correct cols and a. no_value: integer overflow; use smaller entries. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: wrong shape or entry above 2^20; correct cols and a.
+- no_value: integer overflow; use smaller entries.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -316,7 +345,12 @@ console.log(m.f64.hermiteNormalForm(2, [2n, 4n, 0n, 6n]));
 
 **Result:** `SmithForm`. rank: number, nonzero factor count; diag: readonly bigint[], positive factors dividing the next, then zeros; a: readonly bigint[], overwritten work matrix. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: wrong shape, large entries or short diag; correct the matrix and provide min(rows, cols) output entries. no_value: integer overflow; use smaller entries. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: wrong shape, large entries or short diag; correct the matrix and provide min(rows, cols) output entries.
+- no_value: integer overflow; use smaller entries.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -346,7 +380,12 @@ console.log(m.f64.smithNormalForm(2, 2, [2n, 4n, 0n, 6n]));
 
 **Result:** `IntegerKernel`. rank: number, kernel dimension; kernel: readonly bigint[], first rank * cols entries form a row basis, remaining entries zero. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: wrong shape, large entries or short kernel; meet rows + cols <= 8 and provide cols squared entries. no_value: integer overflow; use smaller entries. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: wrong shape, large entries or short kernel; meet rows + cols <= 8 and provide cols squared entries.
+- no_value: integer overflow; use smaller entries.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -378,7 +417,12 @@ console.log(m.f64.integerKernel(2, 4, [2n, 3n]));
 
 **Result:** `readonly bigint[]`. One integer solution, one entry per column; extra entries are zero. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: wrong shape, large entries, wrong b length or short x; correct the listed limits. no_value: integer overflow or no integer solution; reduce entries or change the equation. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: wrong shape, large entries, wrong b length or short x; correct the listed limits.
+- no_value: integer overflow or no integer solution; reduce entries or change the equation.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -409,7 +453,12 @@ console.log(m.f64.solveInteger(2, 1, 2, [2n, 3n], [1n]));
 
 **Result:** `Pade`. num and den: readonly number[], coefficients in increasing powers; den[0] is 1. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: empty num or den, short c or work, or a used c entry is not finite; correct coefficients and lengths. no_value: a singular system or nonfinite coefficients; change the degrees or input series. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: empty num or den, short c or work, or a used c entry is not finite; correct coefficients and lengths.
+- no_value: a singular system or nonfinite coefficients; change the degrees or input series.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -440,7 +489,12 @@ console.log(m.f64.pade(2, 2, 2, [1, 1, 0.5]));
 
 **Result:** `number`. The numerator divided by the denominator at x. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: empty or nonfinite coefficients, or nonfinite x; correct them. no_value: denominator is zero or undefined, or the quotient is not finite; choose another x or coefficients. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: empty or nonfinite coefficients, or nonfinite x; correct them.
+- no_value: denominator is zero or undefined, or the quotient is not finite; choose another x or coefficients.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -468,7 +522,12 @@ console.log(m.f64.padeEval(0.5, 2, [1, 0.5], [1, -0.5]));
 
 **Result:** `readonly number[]`. Series coefficients in increasing powers, with the same length as f. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients. no_value: a computed coefficient is not finite; reduce the input magnitudes. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients.
+- no_value: a computed coefficient is not finite; reduce the input magnitudes.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -496,7 +555,12 @@ console.log(m.f64.seriesReciprocal([1, -1, 0]));
 
 **Result:** `readonly number[]`. Series coefficients in increasing powers, with the same length as f. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients. no_value: a computed coefficient is not finite; reduce the input magnitudes. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients.
+- no_value: a computed coefficient is not finite; reduce the input magnitudes.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -524,7 +588,12 @@ console.log(m.f64.seriesExp([0, 1, 0]));
 
 **Result:** `readonly number[]`. Series coefficients in increasing powers, with the same length as f. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients. no_value: a computed coefficient is not finite; reduce the input magnitudes. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients.
+- no_value: a computed coefficient is not finite; reduce the input magnitudes.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -554,7 +623,12 @@ console.log(m.f64.seriesLog([1, 1, 0]));
 
 **Result:** `Pslq`. iterations: number, step count; rel: readonly bigint[], relation factors, first nonzero positive. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: wrong x or rel length, nonfinite x, or max_coeff below 1; correct them. no_value: no relation within the coefficient, norm or step bound, or numerical failure; change the bounds or inputs. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: wrong x or rel length, nonfinite x, or max_coeff below 1; correct them.
+- no_value: no relation within the coefficient, norm or step bound, or numerical failure; change the bounds or inputs.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -585,7 +659,12 @@ console.log(m.f64.pslq(100n, 100, [1, Math.sqrt(2), 2]));
 
 **Result:** `readonly bigint[]`. Polynomial coefficients in increasing powers; last nonzero positive. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: nonfinite x, coefficient count outside 2 through 8 or max_coeff below 1; correct them. no_value: no relation within the search limits or nonfinite powers; change degree, bounds or x. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: nonfinite x, coefficient count outside 2 through 8 or max_coeff below 1; correct them.
+- no_value: no relation within the search limits or nonfinite powers; change degree, bounds or x.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -616,7 +695,12 @@ console.log(m.f64.findPoly(Math.sqrt(2), 100n, 100, 3));
 
 **Result:** `readonly bigint[]`. Relation factors for [x, ...basis]; first factor positive. Include 1 in basis to permit a constant term. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: nonfinite x or basis, basis length outside 1 through 7, wrong coefficient length or max_coeff below 1; correct them. no_value: no relation within bounds, or the relation omits x; use an independent basis or change the search bounds. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: nonfinite x or basis, basis length outside 1 through 7, wrong coefficient length or max_coeff below 1; correct them.
+- no_value: no relation within bounds, or the relation omits x; use an independent basis or change the search bounds.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -628,7 +712,7 @@ console.log(m.f64.identifyLinear(0.5 + 2 * Math.PI, 100n, 100, [1, Math.PI]));
 [ 2n, -1n, -4n ]
 ```
 
-**Method:** It runs PSLQ on `x`, the number 1 and the known numbers.
+**Method:** It runs PSLQ on `x` followed by the caller's known numbers.
 
 ### sqrtCf
 
@@ -645,7 +729,10 @@ console.log(m.f64.identifyLinear(0.5 + 2 * Math.PI, 100n, 100, [1, Math.PI]));
 
 **Result:** `SqrtCf`. a0: bigint, integer part; period: number, full period length; terms: readonly bigint[], at most one period without a0, padded with zeros. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. No numerical error for any valid uint64 value or short buffer. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`. No numerical error for any valid uint64 value or short buffer.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -673,7 +760,12 @@ console.log(m.f64.sqrtCf(7n, 4));
 
 **Result:** `PellPair`. x and y: bigint, solution coordinates. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: n is a perfect square; choose nonsquare n. no_value: a solution coordinate overflows; choose another n or an external larger integer method. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: n is a perfect square; choose nonsquare n.
+- no_value: a solution coordinate overflows; choose another n or an external larger integer method.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -704,7 +796,11 @@ console.log(m.f64.pell(2n));
 
 **Result:** `QuadraticCf`. n: number, prefix length; period: number, repeating length; terms: readonly bigint[], prefix then period, including the integer part, truncated to capacity and padded with zeros. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: square or large d, invalid p or q, or q does not divide d - p*p; correct those values. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: square or large d, invalid p or q, or q does not divide d - p*p; correct those values.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -732,7 +828,12 @@ console.log(m.f64.quadraticCf(0n, 1n, 2n, 2));
 
 **Result:** `PellPair`. x and y: bigint, solution coordinates. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: n is square; choose nonsquare n. no_value: the period is even or a coordinate overflows; choose another n or a wider external method. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: n is square; choose nonsquare n.
+- no_value: the period is even or a coordinate overflows; choose another n or a wider external method.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -761,7 +862,12 @@ console.log(m.f64.pellNegative(2n));
 
 **Result:** `PellPair`. x and y: bigint, solution coordinates. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: square n or k is zero; choose nonsquare n and positive k. no_value: a coordinate overflows; reduce k or choose another n. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: square n or k is zero; choose nonsquare n and positive k.
+- no_value: a coordinate overflows; reduce k or choose another n.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -791,7 +897,12 @@ console.log(m.f64.pellNth(2n, 3));
 
 **Result:** `PellGeneral`. count: number, full number of primitive pairs; out: readonly PellPair[], up to out_len pairs, each with x and y: bigint; unused pairs are zero. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: square n or c fails 0 < c*c < n; correct n or c. no_value: the fundamental solution or an intermediate value overflows; choose smaller inputs. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: square n or c fails 0 < c*c < n; correct n or c.
+- no_value: the fundamental solution or an intermediate value overflows; choose smaller inputs.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -821,7 +932,12 @@ console.log(m.f64.pellGeneral(13n, -3n, 2));
 
 **Result:** `PellPair`. x and y: bigint, solution coordinates. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: square n or y is zero; use nonsquare n and positive y. no_value: the fundamental solution or successor overflows; choose smaller inputs. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: square n or y is zero; use nonsquare n and positive y.
+- no_value: the fundamental solution or successor overflows; choose smaller inputs.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -851,7 +967,11 @@ console.log(m.f64.pellGeneralNext(2n, 1n, 1n));
 
 **Result:** `FareyNeighbors`. p1: bigint and q1: number, left numerator and denominator; p2: bigint and q2: number, right numerator and denominator. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: bounds fail or p and q are not coprime; reduce the fraction and correct the bounds. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: bounds fail or p and q are not coprime; reduce the fraction and correct the bounds.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -882,7 +1002,11 @@ console.log(m.f64.fareyNeighbors(1n, 2, 5));
 
 **Result:** `Fraction`. p: bigint, numerator; q: number, positive denominator. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: bounds fail, fractions are not reduced or endpoints are not ordered; reduce and order them. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: bounds fail, fractions are not reduced or endpoints are not ordered; reduce and order them.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -911,7 +1035,12 @@ console.log(m.f64.simplestBetween(1n, 3, 1n, 2));
 
 **Result:** `Fraction`. p: bigint, numerator; q: number, positive denominator. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: nonfinite x or max_den outside 1 through 2^31; correct them. no_value: nonzero x is outside the exact range; rescale x. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: nonfinite x or max_den outside 1 through 2^31; correct them.
+- no_value: nonzero x is outside the exact range; rescale x.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 
@@ -940,7 +1069,12 @@ console.log(m.f64.bestRational(3.14159, 1000));
 
 **Result:** `Fraction`. p: bigint, numerator; q: number, positive denominator. All values have no unit.
 
-**Errors:** Throws `ExpmathError`. invalid_input: nonfinite x or tol, or tol outside its range; correct them. no_value: nonzero x is outside the exact range; rescale x. Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
+**Errors:**
+
+- Throws `ExpmathError`.
+- invalid_input: nonfinite x or tol, or tol outside its range; correct them.
+- no_value: nonzero x is outside the exact range; rescale x.
+- Wrong wrapper types or 64-bit integer ranges give `bad_call`; correct the type or range.
 
 **Example:**
 

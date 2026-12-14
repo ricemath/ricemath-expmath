@@ -98,6 +98,8 @@ int main(void) {
 
 Function names below omit the common `rm_expmath_` prefix.
 Each Call block gives the exact declaration from the header.
+The input tables show the double form. In an `_f32` form, each double becomes float.
+`T` in a result means double, or float for the `_f32` form.
 Where an `_f32` declaration is shown, use it for single precision.
 Integer-only `_f32` aliases have identical integer types and behavior.
 All values have no physical unit. All storage belongs to the caller.
@@ -124,7 +126,9 @@ int32_t rm_expmath_error_kind(int32_t code);
 
 **Result:** int32_t, the low byte of code.
 
-**Errors:** None. No detail argument is used.
+**Errors:**
+
+- None. No detail argument is used.
 
 **Example:**
 
@@ -156,7 +160,9 @@ const char *rm_expmath_error_kind_name(int32_t code);
 
 **Result:** const char *, a static NUL-terminated name; unknown kinds give unknown. Do not free it.
 
-**Errors:** None. No detail argument is used.
+**Errors:**
+
+- None. No detail argument is used.
 
 **Example:**
 
@@ -188,7 +194,9 @@ const char *rm_expmath_version(void);
 
 **Result:** const char *, the static NUL-terminated core version string. Do not free it.
 
-**Errors:** None. No detail argument is used.
+**Errors:**
+
+- None. No detail argument is used.
 
 **Example:**
 
@@ -217,13 +225,18 @@ int32_t rm_expmath_constant_f32(int32_t c, float *out, rm_expmath_error_detail *
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `c` | `int32_t` | None | Constant code or equation right side | Constant code 0 through 11. |
+| `c` | `int32_t` | None | Constant code | Constant code 0 through 11. |
 | `out` | `double *` | None | Output storage | Non-null, aligned, valid storage; no overlap with other arguments. Caller owns the storage; must be non-null. |
 | `detail` | `rm_expmath_error_detail *` | None | Optional error record | May be NULL; otherwise aligned, writable and separate. |
 
 **Result:** `int32_t` status: 0 on success. `*out`: constant rounded to T. All outputs have no unit. Writable outputs: `out` (`double *`).
 
-**Errors:** invalid_input: c is not a constant code from 0 through 11; use a listed code. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: c is not a constant code from 0 through 11; use a listed code.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -253,14 +266,19 @@ int32_t rm_expmath_constant_dd(int32_t c, double *out_hi, double *out_lo, rm_exp
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `c` | `int32_t` | None | Constant code or equation right side | Constant code 0 through 11. |
+| `c` | `int32_t` | None | Constant code | Constant code 0 through 11. |
 | `out_hi` | `double *` | None | Leading constant output | Non-null, aligned, valid storage; no overlap with other arguments. Caller owns the storage; must be non-null. |
 | `out_lo` | `double *` | None | Constant remainder output | Non-null, aligned, valid storage; no overlap with other arguments. Caller owns the storage; must be non-null. |
 | `detail` | `rm_expmath_error_detail *` | None | Optional error record | May be NULL; otherwise aligned, writable and separate. |
 
 **Result:** `int32_t` status: 0 on success. Double-double pair, hi and lo. All outputs have no unit. Writable outputs: `out_hi` (`double *`), `out_lo` (`double *`). Keep hi and lo separate to preserve the extra precision.
 
-**Errors:** invalid_input: c is not a constant code from 0 through 11; use a listed code. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: c is not a constant code from 0 through 11; use a listed code.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -300,7 +318,13 @@ int32_t rm_expmath_cf_terms_f32(float x, int64_t *terms, size_t terms_len, size_
 
 **Result:** `int32_t` status: 0 on success. First `*out_n` terms; complete is 1 if expansion ended, otherwise 0. All outputs have no unit. Writable outputs: `terms` (`int64_t *`), `out_n` (`size_t *`), `out_complete` (`int32_t *`).
 
-**Errors:** invalid_input: x is nonfinite or terms is empty; provide a finite x and positive capacity. no_value: x is outside the exact range or a term overflows; use an x in range or another representation. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: x is nonfinite or terms is empty; provide a finite x and positive capacity.
+- no_value: x is outside the exact range or a term overflows; use an x in range or another representation.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -333,14 +357,20 @@ int32_t rm_expmath_convergents(const int64_t *terms, size_t terms_len, int64_t *
 | `terms` | `const int64_t *` | None | Continued-fraction terms | Nonempty; terms after the first are positive. Caller owns the storage; must be non-null. |
 | `terms_len` | `size_t` | None | Terms len | Element count for terms, not bytes; must match valid storage. |
 | `p` | `int64_t *` | None | Numerator or quadratic offset | Length equals terms length. Caller owns the storage; must be non-null. |
-| `p_len` | `size_t` | None | P len | Element count for p, not bytes; must match valid storage. |
+| `p_len` | `size_t` | None | Numerator count | Must equal terms_len. |
 | `q` | `int64_t *` | None | Denominator or quadratic divisor | Length equals terms length. Caller owns the storage; must be non-null. |
-| `q_len` | `size_t` | None | Q len | Element count for q, not bytes; must match valid storage. |
+| `q_len` | `size_t` | None | Denominator count | Must equal terms_len. |
 | `detail` | `rm_expmath_error_detail *` | None | Optional error record | May be NULL; otherwise aligned, writable and separate. |
 
 **Result:** `int32_t` status: 0 on success. Numerators p and denominators q, one per term. All outputs have no unit. Writable outputs: `p` (`int64_t *`), `q` (`int64_t *`).
 
-**Errors:** invalid_input: terms are empty or a later term is not positive, or output lengths differ; correct terms and lengths. no_value: a numerator or denominator overflows; shorten the expansion. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: terms are empty or a later term is not positive, or output lengths differ; correct terms and lengths.
+- no_value: a numerator or denominator overflows; shorten the expansion.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -381,7 +411,13 @@ int32_t rm_expmath_cf_value_f32(const int64_t *terms, size_t terms_len, float *o
 
 **Result:** `int32_t` status: 0 on success. `*out`: continued-fraction value. All outputs have no unit. Writable outputs: `out` (`double *`).
 
-**Errors:** invalid_input: terms are empty or a later term is not positive; correct the terms. no_value: the result is not finite; use smaller terms. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: terms are empty or a later term is not positive; correct the terms.
+- no_value: the result is not finite; use smaller terms.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -420,7 +456,13 @@ int32_t rm_expmath_best_rational_f32(float x, uint32_t max_den, int64_t *out_p, 
 
 **Result:** `int32_t` status: 0 on success. Nearest bounded-denominator fraction p/q. All outputs have no unit. Writable outputs: `out_p` (`int64_t *`), `out_q` (`uint32_t *`).
 
-**Errors:** invalid_input: nonfinite x or max_den outside 1 through 2^31; correct them. no_value: nonzero x is outside the exact range; rescale x. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: nonfinite x or max_den outside 1 through 2^31; correct them.
+- no_value: nonzero x is outside the exact range; rescale x.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -459,7 +501,13 @@ int32_t rm_expmath_rational_within_f32(float x, float tol, int64_t *out_p, uint3
 
 **Result:** `int32_t` status: 0 on success. Smallest-denominator fraction within tolerance. All outputs have no unit. Writable outputs: `out_p` (`int64_t *`), `out_q` (`uint32_t *`).
 
-**Errors:** invalid_input: nonfinite x or tol, or tol outside its range; correct them. no_value: nonzero x is outside the exact range; rescale x. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: nonfinite x or tol, or tol outside its range; correct them.
+- no_value: nonzero x is outside the exact range; rescale x.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -498,7 +546,12 @@ int32_t rm_expmath_sqrt_cf(uint64_t n, uint64_t *terms, size_t terms_len, uint64
 
 **Result:** `int32_t` status: 0 on success. Integer part a0, full period length; terms holds at most one period, truncated to buffer length. All outputs have no unit. Writable outputs: `terms` (`uint64_t *`), `out_a0` (`uint64_t *`), `out_period` (`size_t *`). Excludes the integer part. A square has period 0 and leaves terms unchanged. Short buffers still return the full period.
 
-**Errors:** No numerical error for any valid uint64 value or short buffer. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- No numerical error for any valid uint64 value or short buffer.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -540,7 +593,13 @@ int32_t rm_expmath_pell(uint64_t n, uint64_t *out_x, uint64_t *out_y, rm_expmath
 
 **Result:** `int32_t` status: 0 on success. Fundamental positive solution x, y of x² − n y² = 1. All outputs have no unit. Writable outputs: `out_x` (`uint64_t *`), `out_y` (`uint64_t *`).
 
-**Errors:** invalid_input: n is a perfect square; choose nonsquare n. no_value: a solution coordinate overflows; choose another n or an external larger integer method. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: n is a perfect square; choose nonsquare n.
+- no_value: a solution coordinate overflows; choose another n or an external larger integer method.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -583,7 +642,13 @@ int32_t rm_expmath_pade_f32(const float *c, size_t c_len, float *num, size_t num
 
 **Result:** `int32_t` status: 0 on success. Numerator and denominator coefficients in increasing powers, den[0] = 1; work is scratch. All outputs have no unit. Writable outputs: `num` (`double *`), `den` (`double *`), `work` (`double *`).
 
-**Errors:** invalid_input: empty num or den, short c or work, or a used c entry is not finite; correct coefficients and lengths. no_value: a singular system or nonfinite coefficients; change the degrees or input series. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: empty num or den, short c or work, or a used c entry is not finite; correct coefficients and lengths.
+- no_value: a singular system or nonfinite coefficients; change the degrees or input series.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -624,7 +689,13 @@ int32_t rm_expmath_pade_eval_f32(const float *num, size_t num_len, const float *
 
 **Result:** `int32_t` status: 0 on success. `*out`: rational function at x. All outputs have no unit. Writable outputs: `out` (`double *`).
 
-**Errors:** invalid_input: empty or nonfinite coefficients, or nonfinite x; correct them. no_value: denominator is zero or undefined, or the quotient is not finite; choose another x or coefficients. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: empty or nonfinite coefficients, or nonfinite x; correct them.
+- no_value: denominator is zero or undefined, or the quotient is not finite; choose another x or coefficients.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -660,13 +731,19 @@ int32_t rm_expmath_pslq_f32(const float *x, size_t x_len, int64_t max_coeff, uin
 | `max_coeff` | `int64_t` | None | Largest accepted relation factor | 1 through 2^63 - 1. |
 | `max_iter` | `uint32_t` | None | Search step limit | 0 through 2^32 - 1; zero allows only the initial relation check. |
 | `rel` | `int64_t *` | None | Integer relation factors | Length equals x length. Caller owns the storage; must be non-null. |
-| `rel_len` | `size_t` | None | Rel len | Element count for rel, not bytes; must match valid storage. |
+| `rel_len` | `size_t` | None | Output capacity | Must equal x_len. |
 | `out` | `uint32_t *` | None | Output storage | Non-null, aligned, valid storage; no overlap with other arguments. Caller owns the storage; must be non-null. |
 | `detail` | `rm_expmath_error_detail *` | None | Optional error record | May be NULL; otherwise aligned, writable and separate. |
 
 **Result:** `int32_t` status: 0 on success. Integer relation in rel; `*out`: iteration count. All outputs have no unit. Writable outputs: `rel` (`int64_t *`), `out` (`uint32_t *`).
 
-**Errors:** invalid_input: wrong x or rel length, nonfinite x, or max_coeff below 1; correct them. no_value: no relation within the coefficient, norm or step bound, or numerical failure; change the bounds or inputs. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: wrong x or rel length, nonfinite x, or max_coeff below 1; correct them.
+- no_value: no relation within the coefficient, norm or step bound, or numerical failure; change the bounds or inputs.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -704,7 +781,13 @@ int32_t rm_expmath_lll_reduce(int64_t *basis, size_t basis_len, size_t dim, uint
 
 **Result:** `int32_t` status: 0 on success. Row-major basis reduced in place; `*out`: swap count. All outputs have no unit. Writable outputs: `basis` (`int64_t *`), `out` (`uint32_t *`).
 
-**Errors:** invalid_input: invalid dimension, basis shape or entries above 2^20; correct them. no_value: dependent vectors or integer overflow; use independent, smaller vectors. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: invalid dimension, basis shape or entries above 2^20; correct them.
+- no_value: dependent vectors or integer overflow; use independent, smaller vectors.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -723,7 +806,7 @@ for (size_t i = 0; i < 4; ++i) printf("%" PRId64 "\n", basis[i]);
 0
 ```
 
-**Method:** It runs the LLL method with exact whole numbers.
+**Method:** It runs LLL with checked integer updates and f64 Gram-Schmidt steps.
 
 ### find_poly
 
@@ -749,7 +832,13 @@ int32_t rm_expmath_find_poly_f32(float x, int64_t max_coeff, uint32_t max_iter, 
 
 **Result:** `int32_t` status: 0 on success. Polynomial coefficients in increasing powers, last nonzero positive. All outputs have no unit. Writable outputs: `coeffs` (`int64_t *`).
 
-**Errors:** invalid_input: nonfinite x, coefficient count outside 2 through 8 or max_coeff below 1; correct them. no_value: no relation within the search limits or nonfinite powers; change degree, bounds or x. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: nonfinite x, coefficient count outside 2 through 8 or max_coeff below 1; correct them.
+- no_value: no relation within the search limits or nonfinite powers; change degree, bounds or x.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -786,12 +875,18 @@ int32_t rm_expmath_identify_linear_f32(float x, const float *basis, size_t basis
 | `max_coeff` | `int64_t` | None | Largest accepted relation factor | 1 through 2^63 - 1. |
 | `max_iter` | `uint32_t` | None | Search step limit | 0 through 2^32 - 1. |
 | `coeffs` | `int64_t *` | None | Integer polynomial or relation factors | Length equals basis length plus 1. Caller owns the storage; must be non-null. |
-| `coeffs_len` | `size_t` | None | Coeffs len | Element count for coeffs, not bytes; must match valid storage. |
+| `coeffs_len` | `size_t` | None | Output capacity | 2 through 8. |
 | `detail` | `rm_expmath_error_detail *` | None | Optional error record | May be NULL; otherwise aligned, writable and separate. |
 
 **Result:** `int32_t` status: 0 on success. Relation on [x, basis...], coeffs[0] positive. All outputs have no unit. Writable outputs: `coeffs` (`int64_t *`).
 
-**Errors:** invalid_input: nonfinite x or basis, basis length outside 1 through 7, wrong coefficient length or max_coeff below 1; correct them. no_value: no relation within bounds, or the relation omits x; use an independent basis or change the search bounds. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: nonfinite x or basis, basis length outside 1 through 7, wrong coefficient length or max_coeff below 1; correct them.
+- no_value: no relation within bounds, or the relation omits x; use an independent basis or change the search bounds.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -805,7 +900,7 @@ printf("%" PRId64 " %" PRId64 " %" PRId64 "\n", coeffs[0], coeffs[1], coeffs[2])
 2 -1 -4
 ```
 
-**Method:** It runs PSLQ on `x`, the number 1 and the known numbers.
+**Method:** It runs PSLQ on `x` followed by the caller's known numbers.
 
 ### series_reciprocal
 
@@ -830,7 +925,13 @@ int32_t rm_expmath_series_reciprocal_f32(const float *f, size_t f_len, float *ou
 
 **Result:** `int32_t` status: 0 on success. First out_len coefficients of 1/f. All outputs have no unit. Writable outputs: `out` (`double *`).
 
-**Errors:** invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients. no_value: a computed coefficient is not finite; reduce the input magnitudes. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients.
+- no_value: a computed coefficient is not finite; reduce the input magnitudes.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -869,7 +970,13 @@ int32_t rm_expmath_series_exp_f32(const float *f, size_t f_len, float *out, size
 
 **Result:** `int32_t` status: 0 on success. First out_len coefficients of exp(f). All outputs have no unit. Writable outputs: `out` (`double *`).
 
-**Errors:** invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients. no_value: a computed coefficient is not finite; reduce the input magnitudes. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients.
+- no_value: a computed coefficient is not finite; reduce the input magnitudes.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -908,7 +1015,13 @@ int32_t rm_expmath_series_log_f32(const float *f, size_t f_len, float *out, size
 
 **Result:** `int32_t` status: 0 on success. First out_len coefficients of log(f). All outputs have no unit. Writable outputs: `out` (`double *`).
 
-**Errors:** invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients. no_value: a computed coefficient is not finite; reduce the input magnitudes. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: output length or used input coefficients fail the listed limits; correct the length and coefficients.
+- no_value: a computed coefficient is not finite; reduce the input magnitudes.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -947,7 +1060,13 @@ int32_t rm_expmath_hermite_normal_form_f32(int64_t *a, size_t a_len, size_t cols
 
 **Result:** `int32_t` status: 0 on success. Rank in out; a overwritten. All outputs have no unit. Writable outputs: `a` (`int64_t *`), `out` (`size_t *`).
 
-**Errors:** invalid_input: wrong shape or entry above 2^20; correct cols and a. no_value: integer overflow; use smaller entries. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: wrong shape or entry above 2^20; correct cols and a.
+- no_value: integer overflow; use smaller entries.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -993,7 +1112,13 @@ int32_t rm_expmath_smith_normal_form_f32(int64_t *a, size_t a_len, size_t cols, 
 
 **Result:** `int32_t` status: 0 on success. Rank and invariant factors; a is scratch. All outputs have no unit. Writable outputs: `a` (`int64_t *`), `diag` (`int64_t *`), `out` (`size_t *`).
 
-**Errors:** invalid_input: wrong shape, large entries or short diag; correct the matrix and provide min(rows, cols) output entries. no_value: integer overflow; use smaller entries. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: wrong shape, large entries or short diag; correct the matrix and provide min(rows, cols) output entries.
+- no_value: integer overflow; use smaller entries.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -1034,7 +1159,13 @@ int32_t rm_expmath_integer_kernel_f32(const int64_t *a, size_t a_len, size_t col
 
 **Result:** `int32_t` status: 0 on success. Kernel dimension and row basis. All outputs have no unit. Writable outputs: `kernel` (`int64_t *`), `out` (`size_t *`). The rank output is the kernel dimension d; only the first d * cols kernel entries form the basis. The rest are zero.
 
-**Errors:** invalid_input: wrong shape, large entries or short kernel; meet rows + cols <= 8 and provide cols squared entries. no_value: integer overflow; use smaller entries. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: wrong shape, large entries or short kernel; meet rows + cols <= 8 and provide cols squared entries.
+- no_value: integer overflow; use smaller entries.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -1076,7 +1207,13 @@ int32_t rm_expmath_solve_integer_f32(const int64_t *a, size_t a_len, size_t cols
 
 **Result:** `int32_t` status: 0 on success. Integer solution in x. All outputs have no unit. Writable outputs: `x` (`int64_t *`).
 
-**Errors:** invalid_input: wrong shape, large entries, wrong b length or short x; correct the listed limits. no_value: integer overflow or no integer solution; reduce entries or change the equation. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: wrong shape, large entries, wrong b length or short x; correct the listed limits.
+- no_value: integer overflow or no integer solution; reduce entries or change the equation.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -1114,7 +1251,13 @@ int32_t rm_expmath_pell_negative_f32(uint64_t n, uint64_t *out_x, uint64_t *out_
 
 **Result:** `int32_t` status: 0 on success. Fundamental negative Pell solution. All outputs have no unit. Writable outputs: `out_x` (`uint64_t *`), `out_y` (`uint64_t *`).
 
-**Errors:** invalid_input: n is square; choose nonsquare n. no_value: the period is even or a coordinate overflows; choose another n or a wider external method. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: n is square; choose nonsquare n.
+- no_value: the period is even or a coordinate overflows; choose another n or a wider external method.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -1153,7 +1296,13 @@ int32_t rm_expmath_pell_nth_f32(uint64_t n, uint32_t k, uint64_t *out_x, uint64_
 
 **Result:** `int32_t` status: 0 on success. kth positive Pell solution. All outputs have no unit. Writable outputs: `out_x` (`uint64_t *`), `out_y` (`uint64_t *`).
 
-**Errors:** invalid_input: square n or k is zero; choose nonsquare n and positive k. no_value: a coordinate overflows; reduce k or choose another n. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: square n or k is zero; choose nonsquare n and positive k.
+- no_value: a coordinate overflows; reduce k or choose another n.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -1193,7 +1342,13 @@ int32_t rm_expmath_pell_general_next_f32(uint64_t n, uint64_t x, uint64_t y, uin
 
 **Result:** `int32_t` status: 0 on success. Next solution in the class. All outputs have no unit. Writable outputs: `out_x` (`uint64_t *`), `out_y` (`uint64_t *`).
 
-**Errors:** invalid_input: square n or y is zero; use nonsquare n and positive y. no_value: the fundamental solution or successor overflows; choose smaller inputs. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: square n or y is zero; use nonsquare n and positive y.
+- no_value: the fundamental solution or successor overflows; choose smaller inputs.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -1234,7 +1389,12 @@ int32_t rm_expmath_simplest_between_f32(int64_t p1, uint32_t q1, int64_t p2, uin
 
 **Result:** `int32_t` status: 0 on success. Simplest strictly interior fraction. All outputs have no unit. Writable outputs: `out_p` (`int64_t *`), `out_q` (`uint32_t *`).
 
-**Errors:** invalid_input: bounds fail, fractions are not reduced or endpoints are not ordered; reduce and order them. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: bounds fail, fractions are not reduced or endpoints are not ordered; reduce and order them.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -1276,7 +1436,12 @@ int32_t rm_expmath_farey_neighbors_f32(int64_t p, uint32_t q, uint32_t n, int64_
 
 **Result:** `int32_t` status: 0 on success. Left and right neighboring fractions. All outputs have no unit. Writable outputs: `left_num` (`int64_t *`), `left_den` (`uint32_t *`), `right_num` (`int64_t *`), `right_den` (`uint32_t *`).
 
-**Errors:** invalid_input: bounds fail or p and q are not coprime; reduce the fraction and correct the bounds. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: bounds fail or p and q are not coprime; reduce the fraction and correct the bounds.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -1318,7 +1483,12 @@ int32_t rm_expmath_quadratic_cf_f32(int64_t p, int64_t q, uint64_t d, int64_t *t
 
 **Result:** `int32_t` status: 0 on success. Prefix and period lengths; terms truncated to buffer. All outputs have no unit. Writable outputs: `terms` (`int64_t *`), `out_k` (`size_t *`), `out_period` (`size_t *`). Includes the integer part, then prefix and one period, truncated to terms_len. Unused entries remain unchanged.
 
-**Errors:** invalid_input: square or large d, invalid p or q, or q does not divide d - p*p; correct those values. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: square or large d, invalid p or q, or q does not divide d - p*p; correct those values.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
@@ -1358,7 +1528,13 @@ int32_t rm_expmath_pell_general_f32(uint64_t n, int64_t c, uint64_t *out, size_t
 
 **Result:** `int32_t` status: 0 on success. Primitive pairs and full count. All outputs have no unit. Writable outputs: `out` (`uint64_t *`), `out_count` (`size_t *`). out_len counts pairs; out needs 2 * out_len entries. The count is full even with a short buffer. Unused pairs remain unchanged.
 
-**Errors:** invalid_input: square n or c fails 0 < c*c < n; correct n or c. no_value: the fundamental solution or an intermediate value overflows; choose smaller inputs. All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero. A caught internal panic gives panic; report it. An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
+**Errors:**
+
+- invalid_input: square n or c fails 0 < c*c < n; correct n or c.
+- no_value: the fundamental solution or an intermediate value overflows; choose smaller inputs.
+- All pointer arguments except detail can give null_pointer; supply non-null pointers even at length zero.
+- A caught internal panic gives panic; report it.
+- An unrecognized internal error gives unknown_error; report it. See Errors for numeric kinds and detail fields.
 
 **Example:**
 
