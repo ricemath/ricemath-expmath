@@ -92,7 +92,11 @@ await test("Given the guide, when read, then every function and required owner s
   for (const fn of metadata.functions)
     assert.ok(document.includes(`### \`EXPMATH.${fn.id}\`\n`), `missing section ${fn.id}`);
   const readme = await readFile(new URL("../../README.md", import.meta.url), "utf8");
-  assert.equal(readme.split("- [Excel add-in](docs/excel.md)").length - 1, 1);
+  assert.equal(
+    readme.split("](https://github.com/ricemath/ricemath-expmath/blob/main/docs/excel.md)").length -
+      1,
+    1,
+  );
 });
 
 await test("Given each marked example, when its formula runs through the adapters, then the page shows the same text", async (): Promise<void> => {
