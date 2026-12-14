@@ -66,10 +66,23 @@ __END__
 
 Math::RiceMath::Expmath::Identify - Polynomial and linear recognition
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::Expmath::Identify qw(find_poly);
+    my @coeffs = (0) x 3;
+    find_poly( sqrt(2), 100, 1000, \@coeffs );
+    print "@coeffs\n";
+
 =head1 DESCRIPTION
 
-C<find_poly(x, max_coeff, max_iter, coeffs)> recognizes a polynomial root.
-C<identify_linear(x, basis, max_coeff, max_iter, coeffs)> recognizes a linear relation.
-See L<Math::RiceMath::Expmath> for output ordering, bounds and error classes.
+C<find_poly(x, max_coeff, max_iter, coeffs)> recognizes a polynomial root. C<identify_linear(x, basis, max_coeff, max_iter, coeffs)> recognizes a linear relation. See L<Math::RiceMath::Expmath> for output ordering, bounds and error classes.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option.
 
 =cut
