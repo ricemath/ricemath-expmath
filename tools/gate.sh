@@ -372,40 +372,40 @@ done
 
 step "Ada: strict build, format, lint, SPARK silver, AUnit"
 ada_checks() {
-export RICEMATH_ADA_BUILD="$PWD/target/ada"
+  export RICEMATH_ADA_BUILD="$PWD/target/ada"
 
-if ! command -v gprbuild >/dev/null 2>&1; then
-  printf 'SKIPPED: %s\n' gprbuild gnatformat gnatcheck gnatprove AUnit
-  return 0
-fi
-mkdir -p "$RICEMATH_ADA_BUILD"
-nice -n 10 gprbuild -p -P ada/ricemath_expmath.gpr -j2
+  if ! command -v gprbuild >/dev/null 2>&1; then
+    printf 'SKIPPED: %s\n' gprbuild gnatformat gnatcheck gnatprove AUnit
+    return 0
+  fi
+  mkdir -p "$RICEMATH_ADA_BUILD"
+  nice -n 10 gprbuild -p -P ada/ricemath_expmath.gpr -j2
 
-if command -v gnatformat >/dev/null 2>&1; then
-  gnatformat --check ada/src/*.ads ada/src/*.adb ada/tests/*.adb
-else
-  printf 'SKIPPED: gnatformat\n'
-fi
-if command -v gnatcheck >/dev/null 2>&1; then
-  (cd "$RICEMATH_ADA_BUILD" && nice -n 10 gnatcheck \
-    -P "$OLDPWD/ada/ricemath_expmath.gpr" -U \
-    -rules -from="$OLDPWD/ada/gnatcheck.rules")
-else
-  printf 'SKIPPED: gnatcheck\n'
-fi
-if command -v gnatprove >/dev/null 2>&1; then
-  nice -n 10 gnatprove -P ada/ricemath_expmath.gpr -U -j2 \
-    --no-subprojects --level=2 --mode=silver --warnings=error \
-    --checks-as-errors=on
-else
-  printf 'SKIPPED: gnatprove\n'
-fi
-if command -v gprls >/dev/null 2>&1 && gprls -P ada/tests.gpr -s >/dev/null 2>&1; then
-  nice -n 10 gprbuild -p -P ada/tests.gpr -j2
-  "$RICEMATH_ADA_BUILD/bin/check_api"
-else
-  printf 'SKIPPED: AUnit\n'
-fi
+  if command -v gnatformat >/dev/null 2>&1; then
+    gnatformat --check ada/src/*.ads ada/src/*.adb ada/tests/*.adb
+  else
+    printf 'SKIPPED: gnatformat\n'
+  fi
+  if command -v gnatcheck >/dev/null 2>&1; then
+    (cd "$RICEMATH_ADA_BUILD" && nice -n 10 gnatcheck \
+      -P "$OLDPWD/ada/ricemath_expmath.gpr" -U \
+      -rules -from="$OLDPWD/ada/gnatcheck.rules")
+  else
+    printf 'SKIPPED: gnatcheck\n'
+  fi
+  if command -v gnatprove >/dev/null 2>&1; then
+    nice -n 10 gnatprove -P ada/ricemath_expmath.gpr -U -j2 \
+      --no-subprojects --level=2 --mode=silver --warnings=error \
+      --checks-as-errors=on
+  else
+    printf 'SKIPPED: gnatprove\n'
+  fi
+  if command -v gprls >/dev/null 2>&1 && gprls -P ada/tests.gpr -s >/dev/null 2>&1; then
+    nice -n 10 gprbuild -p -P ada/tests.gpr -j2
+    "$RICEMATH_ADA_BUILD/bin/check_api"
+  else
+    printf 'SKIPPED: AUnit\n'
+  fi
 }
 ada_checks
 
@@ -444,7 +444,11 @@ test('Given crate metadata, when versions and license are read, then Ada matches
 });
 
 test('Given a gate run, when Ada paths are inspected, then no build files exist', () => {
-  const files = readdirSync(join(root, 'ada'), { recursive: true });
+  const files = readdirSync(join(root, 'ada'), { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => join(entry.parentPath, entry.name));
+  const units = new Set(files.map(file => file.replace(/\.ad[bs]$/, '.ada')));
+  assert.equal(units.size, 6, 'six logical Ada files; spec/body pairs count once');
   for (const file of files) {
     assert.doesNotMatch(file, /\.(?:o|ali|a|bexch|lexch|cgpr|spark|stdout|stderr)$/);
   }
