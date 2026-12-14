@@ -26,3 +26,5 @@ The final full-gate retry is still running with the unmodified project gate and 
 - 2026-12-14T22:51:22Z launcher: no commit for 60 s; 609 s elapsed. Files changed so far: ada/tests/check_api.adb, docs/worker-notes/demand-4e4debaeb4c64d38b9da7ee77101e276.md.
 
 Full-gate retry remains active; no further code changes. The blocker remains the owner approval for reading and translating libm after a PROVENANCE.md entry.
+
+Still waiting for the full-gate retry. No source file changes since the passing focused AUnit run; the owner question and handoff scope remain unchanged.
