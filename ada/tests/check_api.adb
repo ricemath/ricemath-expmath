@@ -60,6 +60,7 @@ package API_Cases is
         (Value, Oracle, Scale, K, Epsilon : Long_Float; X : String := "-")
          return Boolean;
    end Tables;
+   use Tables;
 end API_Cases;
 
 with Ada.Text_IO;
@@ -110,9 +111,6 @@ package body API_Cases is
             raise Bad_Fixture with "bad number: " & Text;
       end Number;
 
-      function Split
-        (Text : String; Separator : Character := ASCII.HT)
-         return Strings.Vector;
       function Split
         (Text : String; Separator : Character := ASCII.HT)
          return Strings.Vector
@@ -194,25 +192,12 @@ package body API_Cases is
          return 0;
       end Column;
 
-      function Integer_Text (Text : String) return Boolean;
-      function Check
-        (Item : Row; Values : Outputs.Vector; Epsilon : Long_Float)
-         return Boolean;
-
-      function Integer_Text (Text : String) return Boolean is
-         First : Positive := Text'First;
-      begin
-         if Text'Length = 0 then
-            return False;
-         end if;
-         if Text (First) = '-' then
-            First := First + 1;
-         end if;
-         return
-           First <= Text'Last
-           and then (for all I in First .. Text'Last =>
-                       Text (I) in '0' .. '9');
-      end Integer_Text;
+      function Integer_Text (Text : String) return Boolean
+      is (Text'Length > 0
+          and then Text /= "-"
+          and then (for all I in Text'Range =>
+                      Text (I) in '0' .. '9'
+                      or else (I = Text'First and then Text (I) = '-')));
 
       function Check
         (Item : Row; Values : Outputs.Vector; Epsilon : Long_Float)
@@ -258,15 +243,7 @@ package body API_Cases is
          Fault  : Unbounded_String;
          Last   : Unbounded_String;
          Header : constant Strings.Vector :=
-           ["function",
-            "case",
-            "args",
-            "index",
-            "error",
-            "o",
-            "scale",
-            "k",
-            "x"];
+           Split ("function|case|args|index|error|o|scale|k|x", '|');
          use type Strings.Vector;
       begin
          if Item.Columns /= Header then
@@ -313,45 +290,32 @@ package body API_Cases is
             then Same_Bits (Value, Oracle)
             else abs (Value - Oracle) <= Bound);
       begin
-         if X = "-" then
-            return Pass;
-         end if;
          return
            Pass
-           and then abs (Value - Number (X))
-                    <= Bound + abs (Number (X) - Oracle);
+           and then (X = "-"
+                     or else abs (Value - Number (X))
+                             <= Bound + abs (Number (X) - Oracle));
       end Matches;
    end Tables;
 
    --  Given the fixture files, when read, then counts match the Go tests.
    procedure Reader (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      T : constant Character := ASCII.HT;
-      N : constant Character := ASCII.LF;
-      D : constant Tables.Table := Tables.Read ("tests/fixtures/cases.tsv");
-      F : constant Tables.Table :=
-        Tables.Read ("tests/fixtures/cases_f32.tsv");
+      T       : constant Character := ASCII.HT;
+      N       : constant Character := ASCII.LF;
+      Comment : constant String := "# comment" & N;
+      Header  : constant String := "a" & Tab & "b" & ASCII.CR & N;
+      D       : constant Table := Read ("tests/fixtures/cases.tsv");
+      F       : constant Table := Read ("tests/fixtures/cases_f32.tsv");
    begin
       Assert (Natural (D.Data.Length) = 1235, "Go f64 row count");
       Assert (Natural (F.Data.Length) = 1103, "Go f32 row count");
-      Assert (Tables.Column (D, "function") = 1, "named column");
-      Assert (Tables.Column (D, "x") = 9, "last column");
-      Assert (Tables.Column (F, "absent") = 0, "missing column");
+      Assert (Column (D, "function") = 1, "named column");
+      Assert (Column (D, "x") = 9, "last column");
+      Assert (Column (F, "absent") = 0, "missing column");
       declare
-         T : constant Tables.Table :=
-           Tables.Parse
-             ("# comment"
-              & N
-              & "a"
-              & T
-              & "b"
-              & ASCII.CR
-              & N
-              & "# comment"
-              & N
-              & "1"
-              & T
-              & N);
+         T : constant Table :=
+           Parse (Comment & Header & Comment & "1" & Tab & N);
       begin
          Assert (Natural (T.Data.Length) = 1, "comments and CRLF");
          Assert (T.Data (1).Fields (2) = "", "trailing empty field");
@@ -359,14 +323,14 @@ package body API_Cases is
       end;
       begin
          declare
-            T : constant Tables.Table :=
-              Tables.Parse ("# comment" & N & "a" & T & "b" & N & "1");
+            T : constant Table :=
+              Parse ("# comment" & N & "a" & Tab & "b" & N & "1");
          begin
             Assert (T.Data.Is_Empty, "bad width accepted");
          end;
          Assert (False, "bad row accepted");
       exception
-         when E : Tables.Bad_Fixture =>
+         when E : Bad_Fixture =>
             Assert
               (Ada.Exceptions.Exception_Message (E)
                = "fixture line 3: wrong field count",
@@ -378,40 +342,36 @@ package body API_Cases is
    procedure Replay_Rules (Test : in out Fixture) is
       pragma Unreferenced (Test);
    begin
-      Assert (Tables.Matches (1.0, 1.0, 0.0, 0.0, D.Epsilon), "exact");
-      Assert (not Tables.Matches (2.0, 1.0, 0.0, 0.0, D.Epsilon), "wrong");
+      Assert (Matches (1.0, 1.0, 0.0, 0.0, D.Epsilon), "exact");
+      Assert (not Matches (2.0, 1.0, 0.0, 0.0, D.Epsilon), "wrong");
       Assert
-        (Tables.Matches (1.0 + D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon),
+        (Matches (1.0 + D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon),
          "bound includes equality");
       Assert
-        (not Tables.Matches (1.0 + 2.0 * D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon),
+        (not Matches (1.0 + 2.0 * D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon),
          "over bound");
       Assert
-        (not Tables.Matches (-0.0, 0.0, 0.0, 0.0, D.Epsilon),
+        (not Matches (-0.0, 0.0, 0.0, 0.0, D.Epsilon),
          "signed zero exact row");
+      Assert (not Matches (Number ("nan"), 1.0, 1.0, 1.0, D.Epsilon), "NaN");
       Assert
-        (not Tables.Matches (Tables.Number ("nan"), 1.0, 1.0, 1.0, D.Epsilon),
-         "NaN");
+        (Same_Bits (Number ("inf"), Number ("+inf")), "positive infinity");
       Assert
-        (Tables.Same_Bits (Tables.Number ("inf"), Tables.Number ("+inf")),
-         "positive infinity");
+        (not Same_Bits (Number ("inf"), Number ("-inf")), "negative infinity");
+      Assert (Same_Bits (Number ("1.25"), 1.25), "number");
+      Assert (Matches (1.0, 1.0, 1.0, 1.0, D.Epsilon, "1.0"), "X");
       Assert
-        (not Tables.Same_Bits (Tables.Number ("inf"), Tables.Number ("-inf")),
-         "negative infinity");
-      Assert (Tables.Same_Bits (Tables.Number ("1.25"), 1.25), "number");
-      Assert (Tables.Matches (1.0, 1.0, 1.0, 1.0, D.Epsilon, "1.0"), "X");
-      Assert
-        (Tables.Matches (1.0 + D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon, "0.5"),
+        (Matches (1.0 + D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon, "0.5"),
          "X includes the oracle difference");
       begin
          declare
-            Value : constant Long_Float := Tables.Number ("bad");
+            Value : constant Long_Float := Number ("bad");
          begin
-            Assert (Tables.Same_Bits (Value, 0.0), "invalid number");
+            Assert (Same_Bits (Value, 0.0), "invalid number");
          end;
          Assert (False, "bad number accepted");
       exception
-         when Tables.Bad_Fixture =>
+         when Bad_Fixture =>
             null;
       end;
    end Replay_Rules;
@@ -423,13 +383,8 @@ package body API_Cases is
       Good   : Boolean := True;
       Calls  : Natural := 0;
       procedure Evaluate
-        (Item   : Tables.Row;
-         Values : out Tables.Outputs.Vector;
-         Fault  : out Unbounded_String);
-      procedure Evaluate
-        (Item   : Tables.Row;
-         Values : out Tables.Outputs.Vector;
-         Fault  : out Unbounded_String) is
+        (Item : Row; Values : out Outputs.Vector; Fault : out Unbounded_String)
+      is
       begin
          Calls := Calls + 1;
          Fault :=
@@ -439,19 +394,18 @@ package body API_Cases is
                else ""));
          Values.Clear;
          if Good then
-            Values.Append (Tables.Output'(True, 1));
+            Values.Append (Output'(True, 1));
          else
-            Values.Append (Tables.Output'(False, 1.0));
+            Values.Append (Output'(False, 1.0));
          end if;
       end Evaluate;
-      function Run is new Tables.Run (Evaluate);
-      function Make_Row (Label, Fault : String) return Tables.Row;
-      function Make_Row (Label, Fault : String) return Tables.Row
+      function Run is new Run (Evaluate);
+      function Make_Row (Label, Fault : String) return Row
       is (Fields => ["f", Label, "-", "0", Fault, "1", "0", "0", "-"],
           Line   => 1);
       --  This synthetic table tests structure, not oracle values.
-      Data   : Tables.Table;
-      Result : Tables.Report;
+      Data   : Table;
+      Result : Report;
    begin
       Data.Columns :=
         ["function", "case", "args", "index", "error", "o", "scale", "k", "x"];
@@ -468,7 +422,7 @@ package body API_Cases is
          Result := Run (Data, "absent", D.Epsilon);
          Assert (False, "empty replay passed");
       exception
-         when Tables.Bad_Fixture =>
+         when Bad_Fixture =>
             null;
       end;
    end Replay;
