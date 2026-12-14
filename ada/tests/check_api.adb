@@ -29,8 +29,7 @@ package body API_Cases is
    --  Given Cargo.toml, when Version is read, then it matches the crate.
    procedure Version (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      File  : Ada.Text_IO.File_Type;
-      Found : Boolean := False;
+      File : Ada.Text_IO.File_Type;
    begin
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
       while not Ada.Text_IO.End_Of_File (File) loop
@@ -40,13 +39,13 @@ package body API_Cases is
             if Ada.Strings.Fixed.Index (Line, "version = ") = 1 then
                Assert
                  (Line = "version = """ & R.Version & """", "crate version");
-               Found := True;
-               exit;
+               Ada.Text_IO.Close (File);
+               return;
             end if;
          end;
       end loop;
       Ada.Text_IO.Close (File);
-      Assert (Found, "Cargo version is present");
+      Assert (False, "Cargo version is present");
    end Version;
 
    --  Given errors, when Display runs, then Rust text is returned.

@@ -426,9 +426,8 @@ test('Given no gprbuild, when the Ada gate runs, then all five steps skip succes
   });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.trim().split('\n'), [
-    'SKIPPED: gprbuild', 'SKIPPED: gnatformat', 'SKIPPED: gnatcheck',
-    'SKIPPED: gnatprove', 'SKIPPED: AUnit',
-  ]);
+    'gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit',
+  ].map(tool => 'SKIPPED: ' + tool));
   assert.equal(result.stderr, '');
 });
 
