@@ -38,9 +38,9 @@ Import the package with `import pyrmathexpmath as rm`.
 Get a fraction, solve a Pell equation and fill a list of terms:
 
 ```python
-import pyrmathexpmath as rm
-
 import math
+
+import pyrmathexpmath as rm
 
 print(rm.best_rational(math.pi, 113))
 print(rm.pell(61))
@@ -99,7 +99,7 @@ The [Errors](#errors) section describes common exception attributes and unexpect
 
 - **Call:**
 
-```python-signature
+```text
 cf_terms(x: float, terms: list[int]) -> tuple[int, bool]
 cf_terms_f32(x: float, terms: list[int]) -> tuple[int, bool]
 ```
@@ -136,7 +136,7 @@ print(rm.cf_terms(3.141592653589793, terms), terms)
 
 - **Call:**
 
-```python-signature
+```text
 convergents(terms: list[int], p: list[int], q: list[int]) -> None
 convergents_f32(terms: list[int], p: list[int], q: list[int]) -> None
 ```
@@ -175,7 +175,7 @@ print(p, q)
 
 - **Call:**
 
-```python-signature
+```text
 cf_value(terms: list[int]) -> float
 cf_value_f32(terms: list[int]) -> float
 ```
@@ -210,7 +210,7 @@ print(rm.cf_value([3, 7, 15, 1]))
 
 - **Call:**
 
-```python-signature
+```text
 best_rational(x: float, max_den: int) -> tuple[int, int]
 best_rational_f32(x: float, max_den: int) -> tuple[int, int]
 ```
@@ -229,9 +229,9 @@ best_rational_f32(x: float, max_den: int) -> tuple[int, int]
 - **Example:**
 
 ```python
-import pyrmathexpmath as rm
-
 import math
+
+import pyrmathexpmath as rm
 
 print(rm.best_rational(math.pi, 113))
 ```
@@ -248,7 +248,7 @@ print(rm.best_rational(math.pi, 113))
 
 - **Call:**
 
-```python-signature
+```text
 rational_within(x: float, tol: float) -> tuple[int, int]
 rational_within_f32(x: float, tol: float) -> tuple[int, int]
 ```
@@ -284,7 +284,7 @@ print(rm.rational_within(3.14159, 0.001))
 
 - **Call:**
 
-```python-signature
+```text
 sqrt_cf(n: int, terms: list[int]) -> tuple[int, int]
 sqrt_cf_f32(n: int, terms: list[int]) -> tuple[int, int]
 ```
@@ -321,7 +321,7 @@ print(rm.sqrt_cf(7, terms), terms)
 
 - **Call:**
 
-```python-signature
+```text
 pell(n: int) -> tuple[int, int]
 pell_f32(n: int) -> tuple[int, int]
 ```
@@ -356,7 +356,7 @@ print(rm.pell(61))
 
 - **Call:**
 
-```python-signature
+```text
 quadratic_cf(p: int, q: int, d: int, terms: list[int]) -> tuple[int, int]
 quadratic_cf_f32(p: int, q: int, d: int, terms: list[int]) -> tuple[int, int]
 ```
@@ -395,7 +395,7 @@ print(rm.quadratic_cf(0, 1, 2, terms), terms)
 
 - **Call:**
 
-```python-signature
+```text
 pell_negative(n: int) -> tuple[int, int]
 pell_negative_f32(n: int) -> tuple[int, int]
 ```
@@ -430,7 +430,7 @@ print(rm.pell_negative(2))
 
 - **Call:**
 
-```python-signature
+```text
 pell_nth(n: int, k: int) -> tuple[int, int]
 pell_nth_f32(n: int, k: int) -> tuple[int, int]
 ```
@@ -466,7 +466,7 @@ print(rm.pell_nth(2, 2))
 
 - **Call:**
 
-```python-signature
+```text
 pell_general(n: int, c: int, out: list[tuple[int, int]]) -> int
 pell_general_f32(n: int, c: int, out: list[tuple[int, int]]) -> int
 ```
@@ -504,7 +504,7 @@ print(rm.pell_general(13, -3, pairs), pairs)
 
 - **Call:**
 
-```python-signature
+```text
 pell_general_next(n: int, x: int, y: int) -> tuple[int, int]
 pell_general_next_f32(n: int, x: int, y: int) -> tuple[int, int]
 ```
@@ -541,7 +541,7 @@ print(rm.pell_general_next(2, 1, 1))
 
 - **Call:**
 
-```python-signature
+```text
 farey_neighbors(p: int, q: int, n: int) -> tuple[tuple[int, int], tuple[int, int]]
 farey_neighbors_f32(p: int, q: int, n: int) -> tuple[tuple[int, int], tuple[int, int]]
 ```
@@ -578,7 +578,7 @@ print(rm.farey_neighbors(2, 5, 10))
 
 - **Call:**
 
-```python-signature
+```text
 simplest_between(p1: int, q1: int, p2: int, q2: int) -> tuple[int, int]
 simplest_between_f32(p1: int, q1: int, p2: int, q2: int) -> tuple[int, int]
 ```
@@ -616,7 +616,7 @@ print(rm.simplest_between(1, 3, 1, 2))
 
 - **Call:**
 
-```python-signature
+```text
 pade(c: list[float], num: list[float], den: list[float], work: list[float]) -> None
 pade_f32(c: list[float], num: list[float], den: list[float], work: list[float]) -> None
 ```
@@ -656,7 +656,7 @@ print(num, den)
 
 - **Call:**
 
-```python-signature
+```text
 pade_eval(num: list[float], den: list[float], x: float) -> float
 pade_eval_f32(num: list[float], den: list[float], x: float) -> float
 ```
@@ -693,7 +693,7 @@ print(rm.pade_eval([1.0, 0.5], [1.0, -0.5], 0.5))
 
 - **Call:**
 
-```python-signature
+```text
 series_reciprocal(f: list[float], out: list[float]) -> None
 series_reciprocal_f32(f: list[float], out: list[float]) -> None
 ```
@@ -731,7 +731,7 @@ print(out)
 
 - **Call:**
 
-```python-signature
+```text
 series_exp(f: list[float], out: list[float]) -> None
 series_exp_f32(f: list[float], out: list[float]) -> None
 ```
@@ -769,7 +769,7 @@ print(out)
 
 - **Call:**
 
-```python-signature
+```text
 series_log(f: list[float], out: list[float]) -> None
 series_log_f32(f: list[float], out: list[float]) -> None
 ```
@@ -807,7 +807,7 @@ print(out)
 
 - **Call:**
 
-```python-signature
+```text
 pslq(x: Sequence[float], max_coeff: int, max_iter: int, rel: list[int]) -> int
 pslq_f32(x: Sequence[float], max_coeff: int, max_iter: int, rel: list[int]) -> int
 ```
@@ -821,7 +821,7 @@ pslq_f32(x: Sequence[float], max_coeff: int, max_iter: int, rel: list[int]) -> i
 | `max_iter` | `int` | None | Maximum search steps | 0 to 2^32 - 1 |
 | `rel` | `list[int]` | None | Output integer factors | Same length as x |
 
-- **Result:** `int`, no unit: the number of search steps. `rel` holds factors whose products with `x` sum to approximately zero. The first nonzero factor is positive.
+- **Result:** `int`, no unit: the number of search steps. `rel` holds factors whose products with `x` sum to approximately zero. The first nonzero factor is positive. The relative search tolerance is `2^-39` in f64 and `2^-17` in f32.
 
 - **Errors:** `InvalidInputError` (`ValueError`): the input count, finite values, factor limit or output length violates the table. Correct that input. `NoValueError` (`ArithmeticError`): no relation is found within the step, factor or norm bound, or arithmetic overflows. Increase search limits or use more accurate inputs. See [Errors](#errors) for `OverflowError`, `TypeError` and unexpected failures.
 
@@ -847,7 +847,7 @@ print(steps, rel)
 
 - **Call:**
 
-```python-signature
+```text
 find_poly(x: float, max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 find_poly_f32(x: float, max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 ```
@@ -868,9 +868,9 @@ find_poly_f32(x: float, max_coeff: int, max_iter: int, coeffs: list[int]) -> Non
 - **Example:**
 
 ```python
-import pyrmathexpmath as rm
-
 import math
+
+import pyrmathexpmath as rm
 
 coeffs = [0] * 3
 rm.find_poly(math.sqrt(2), 10, 100, coeffs)
@@ -889,7 +889,7 @@ print(coeffs)
 
 - **Call:**
 
-```python-signature
+```text
 identify_linear(x: float, basis: Sequence[float], max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 identify_linear_f32(x: float, basis: Sequence[float], max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 ```
@@ -911,9 +911,9 @@ identify_linear_f32(x: float, basis: Sequence[float], max_coeff: int, max_iter: 
 - **Example:**
 
 ```python
-import pyrmathexpmath as rm
-
 import math
+
+import pyrmathexpmath as rm
 
 coeffs = [0] * 3
 rm.identify_linear(0.5 + 2 * math.pi, [1.0, math.pi], 10, 100, coeffs)
@@ -932,7 +932,7 @@ print(coeffs)
 
 - **Call:**
 
-```python-signature
+```text
 lll_reduce(basis: list[int], dim: int) -> int
 lll_reduce_f32(basis: list[int], dim: int) -> int
 ```
@@ -969,7 +969,7 @@ print(rm.lll_reduce(basis, 2), basis)
 
 - **Call:**
 
-```python-signature
+```text
 hermite_normal_form(a: list[int], cols: int) -> int
 hermite_normal_form_f32(a: list[int], cols: int) -> int
 ```
@@ -1006,7 +1006,7 @@ print(rm.hermite_normal_form(a, 2), a)
 
 - **Call:**
 
-```python-signature
+```text
 smith_normal_form(a: list[int], cols: int, diag: list[int]) -> int
 smith_normal_form_f32(a: list[int], cols: int, diag: list[int]) -> int
 ```
@@ -1044,7 +1044,7 @@ print(rm.smith_normal_form(a, 2, diag), diag)
 
 - **Call:**
 
-```python-signature
+```text
 integer_kernel(a: list[int], cols: int, kernel: list[int]) -> int
 integer_kernel_f32(a: list[int], cols: int, kernel: list[int]) -> int
 ```
@@ -1082,7 +1082,7 @@ print(rm.integer_kernel([2, 3], 2, kernel), kernel)
 
 - **Call:**
 
-```python-signature
+```text
 solve_integer(a: list[int], cols: int, b: list[int], x: list[int]) -> None
 solve_integer_f32(a: list[int], cols: int, b: list[int], x: list[int]) -> None
 ```
