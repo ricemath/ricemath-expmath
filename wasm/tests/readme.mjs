@@ -14,6 +14,7 @@ const readme = readFileSync(join(js, 'README.md'), 'utf8');
 
 test('Given each user page, When read, Then sections, links and function contracts are complete', () => {
   const declarations = readFileSync(join(js, 'expmath.d.ts'), 'utf8');
+  const reference = readFileSync(join(root, 'docs/pages/functions.md'), 'utf8');
   const names = [...declarations.split('export interface Functions {')[1].split('export type Expmath')[0].matchAll(/^  (\w+)\([^\n]+;/gm)].map(m => m[1]);
   names.push('load');
   for (const [path, functions] of [
@@ -38,6 +39,9 @@ test('Given each user page, When read, Then sections, links and function contrac
       for (const label of ['In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method']) {
         assert.ok(section.includes(`**${label}:**`), `${path}: ${name}: ${label}`);
       }
+      const mathName = name.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+      const plain = reference.split(`### ${mathName}\n`)[1]?.match(/\*\*In plain words:\*\* (.*)/)?.[1];
+      if (plain) assert.ok(section.includes(plain), `${path}: shared words for ${name}`);
       assert.match(section, /\| Name \| Type \| Unit \| Meaning \| Limits \|/);
       assert.match(section, /```(?:js|c)\n[\s\S]+?```\n\n```text\n[\s\S]+?```/);
       assert.ok(text.includes(`](#${name.toLowerCase()})`), `${name}: index link`);
@@ -46,6 +50,12 @@ test('Given each user page, When read, Then sections, links and function contrac
       assert.ok(m[1].startsWith('https://') || m[1].startsWith('#'), `${path}: ${m[1]}`);
     }
     assert.ok(text.includes('https://github.com/ricemath/ricemath-expmath/issues'));
+    assert.ok(!text.includes('ricemath-expmath-rust'), `${path}: obsolete repository name`);
+  }
+  const cPage = readFileSync(join(root, 'docs/c-api.md'), 'utf8');
+  for (const declaration of readFileSync(join(root, 'capi/include/ricemath_expmath.h'), 'utf8')
+    .matchAll(/^(?:int32_t |const char \*)rm_expmath_\w+\([^;]*;/gm)) {
+    assert.ok(cPage.includes(declaration[0]), `missing declaration ${declaration[0]}`);
   }
 });
 
