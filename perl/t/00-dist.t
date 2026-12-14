@@ -87,12 +87,20 @@ SKIP: {
     my $workflow = File::Spec->catfile( $dist, '..', '.github', 'workflows', 'cpan.yml' );
     skip( 'the CPAN workflow is not available outside the repository', 6 ) if !-f $workflow;
     my $text = read_text($workflow);
-    like( $text, qr{^\s*tags:\s*\[\s*'v\*',\s*'perl-v\*'\s*\]}xms, 'workflow triggers on v* and perl-v* tags' );
+    like(
+        $text,
+        qr{^\s*tags:\s*\[\s*'v\*',\s*'perl-v\*'\s*\]}xms,
+        'workflow triggers on v* and perl-v* tags'
+    );
     like( $text, qr{^\s*workflow_dispatch:}xms, 'workflow has a manual trigger' );
-    like( $text, qr{environment:\s*cpan}xms, 'publish job uses environment cpan' );
-    like( $text, qr{cpan-upload}xms, 'workflow uses cpan-upload' );
-    like( $text, qr{refs/tags/perl-v}xms, 'publish job gates on the perl-v tag' );
-    like( $text, qr{fastapi\.metacpan\.org/v1/release/}xms, 'publish job checks MetaCPAN for a duplicate' );
+    like( $text, qr{environment:\s*cpan}xms,    'publish job uses environment cpan' );
+    like( $text, qr{cpan-upload}xms,            'workflow uses cpan-upload' );
+    like( $text, qr{refs/tags/perl-v}xms,       'publish job gates on the perl-v tag' );
+    like(
+        $text,
+        qr{fastapi\.metacpan\.org/v1/release/}xms,
+        'publish job checks MetaCPAN for a duplicate'
+    );
 }
 
 done_testing;
