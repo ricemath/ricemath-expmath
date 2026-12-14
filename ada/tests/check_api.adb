@@ -11,10 +11,12 @@ package API_Cases is
    procedure Replay_Rules (Test : in out Fixture);
 
    --  Shared test support for the Ada fixture replay tests.
-   package Tables with SPARK_Mode => Off is
+   package Tables
+     with SPARK_Mode => Off
+   is
       --  Fixture numbers use IEEE floating-point values.
-      package Strings is new Ada.Containers.Indefinite_Vectors
-        (Positive, String);
+      package Strings is new
+        Ada.Containers.Indefinite_Vectors (Positive, String);
       type Row is record
          Fields : Strings.Vector;
          Line   : Positive;
@@ -31,12 +33,17 @@ package API_Cases is
       function Number (Text : String) return Long_Float;
       function Same_Bits (Left, Right : Long_Float) return Boolean;
       function Matches
-        (Value, Oracle, Scale, K, Epsilon : Long_Float;
-         X : String := "-") return Boolean;
+        (Value, Oracle, Scale, K, Epsilon : Long_Float; X : String := "-")
+         return Boolean;
    end Tables;
 end API_Cases;
 
 with Ada.Text_IO;
+with Ada.Characters.Handling;
+with Ada.Exceptions;
+with Ada.Strings.Fixed;
+with Ada.Unchecked_Conversion;
+with Interfaces;
 with AUnit.Assertions;
 with Ricemath_Expmath;
 
@@ -53,14 +60,167 @@ package body API_Cases is
       Assert (Actual = Expected, Message);
    end Equal;
 
+   package body Tables is
+      function Bits is new
+        Ada.Unchecked_Conversion (Long_Float, Interfaces.Unsigned_64);
+      function From_Bits is new
+        Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
+      use type Interfaces.Unsigned_64;
+      use type Ada.Containers.Count_Type;
+
+      function Same_Bits (Left, Right : Long_Float) return Boolean is
+      begin
+         return Bits (Left) = Bits (Right);
+      end Same_Bits;
+
+      function Number (Text : String) return Long_Float is
+         Lower : constant String := Ada.Characters.Handling.To_Lower (Text);
+      begin
+         if Lower = "nan" or else Text = "-" then
+            return From_Bits (16#7ff8_0000_0000_0000#);
+         elsif Lower = "inf" or else Lower = "+inf" then
+            return From_Bits (16#7ff0_0000_0000_0000#);
+         elsif Lower = "-inf" then
+            return From_Bits (16#fff0_0000_0000_0000#);
+         end if;
+         return Long_Float'Value (Text);
+      exception
+         when Constraint_Error =>
+            raise Bad_Fixture with "bad number: " & Text;
+      end Number;
+
+      function Split (Text : String) return Strings.Vector is
+         Result : Strings.Vector;
+         First  : Positive := Text'First;
+      begin
+         for I in Text'Range loop
+            if Text (I) = ASCII.HT then
+               Result.Append (Text (First .. I - 1));
+               First := I + 1;
+            end if;
+         end loop;
+         Result.Append (Text (First .. Text'Last));
+         return Result;
+      end Split;
+
+      procedure Add_Line
+        (Item   : in out Table;
+         Text   : String;
+         Line   : Positive;
+         Header : in out Boolean)
+      is
+         Fields : Strings.Vector;
+      begin
+         if Text'Length > 0 and then Text (Text'First) = '#' then
+            return;
+         end if;
+         Fields := Split (Text);
+         if not Header then
+            Item.Columns := Fields;
+            Header := True;
+         elsif Fields.Length /= Item.Columns.Length then
+            raise Bad_Fixture
+              with "fixture line" & Line'Image & ": wrong field count";
+         else
+            Item.Data.Append (Row'(Fields, Line));
+         end if;
+      end Add_Line;
+
+      function Parse (Text : String) return Table is
+         Result : Table;
+         Header : Boolean := False;
+         First  : Positive := Text'First;
+         Line   : Positive := 1;
+         Last   : Natural;
+      begin
+         for I in Text'Range loop
+            if Text (I) = ASCII.LF then
+               Last := I - 1;
+               if Last >= First and then Text (Last) = ASCII.CR then
+                  Last := Last - 1;
+               end if;
+               Add_Line (Result, Text (First .. Last), Line, Header);
+               First := I + 1;
+               Line := Line + 1;
+            end if;
+         end loop;
+         if First <= Text'Last then
+            Last := Text'Last;
+            if Text (Last) = ASCII.CR then
+               Last := Last - 1;
+            end if;
+            Add_Line (Result, Text (First .. Last), Line, Header);
+         end if;
+         if not Header then
+            raise Bad_Fixture with "fixture has no header";
+         end if;
+         return Result;
+      end Parse;
+
+      function Read (Path : String) return Table is
+         File   : Ada.Text_IO.File_Type;
+         Result : Table;
+         Header : Boolean := False;
+         Line   : Positive := 1;
+      begin
+         Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
+         while not Ada.Text_IO.End_Of_File (File) loop
+            Add_Line (Result, Ada.Text_IO.Get_Line (File), Line, Header);
+            Line := Line + 1;
+         end loop;
+         Ada.Text_IO.Close (File);
+         if not Header then
+            raise Bad_Fixture with Path & ": no header";
+         end if;
+         return Result;
+      exception
+         when others =>
+            if Ada.Text_IO.Is_Open (File) then
+               Ada.Text_IO.Close (File);
+            end if;
+            raise;
+      end Read;
+
+      function Column (Item : Table; Name : String) return Natural is
+      begin
+         for I in Item.Columns.First_Index .. Item.Columns.Last_Index loop
+            if Item.Columns (I) = Name then
+               return I;
+            end if;
+         end loop;
+         return 0;
+      end Column;
+
+      function Matches
+        (Value, Oracle, Scale, K, Epsilon : Long_Float; X : String := "-")
+         return Boolean
+      is
+         Bound : constant Long_Float := K * (Epsilon * Scale);
+         Exact : constant Boolean := Bits (Scale) = 0;
+         Pass  : constant Boolean :=
+           (if Exact
+            then Same_Bits (Value, Oracle)
+            else abs (Value - Oracle) <= Bound);
+      begin
+         if X = "-" then
+            return Pass;
+         end if;
+         return
+           Pass
+           and then abs (Value - Number (X))
+                    <= Bound + abs (Number (X) - Oracle);
+      end Matches;
+   end Tables;
+
    --  Given the fixture files, when read, then counts match the Go tests.
    procedure Reader (Test : in out Fixture) is
       pragma Unreferenced (Test);
       D : constant Tables.Table := Tables.Read ("tests/fixtures/cases.tsv");
-      F : constant Tables.Table := Tables.Read ("tests/fixtures/cases_f32.tsv");
+      F : constant Tables.Table :=
+        Tables.Read ("tests/fixtures/cases_f32.tsv");
    begin
-      Assert (Natural (D.Data.Length) = 0, "Go f64 row count");
-      Assert (Natural (F.Data.Length) = 0, "Go f32 row count");
+      Assert (Natural (D.Data.Length) = 1235, "Go f64 row count");
+      Assert (Natural (F.Data.Length) = 1103, "Go f32 row count");
    end Reader;
 
    --  Given exact and bounded rows, when checked, then wrong values fail.
@@ -68,8 +228,7 @@ package body API_Cases is
       pragma Unreferenced (Test);
    begin
       Assert (Tables.Matches (1.0, 1.0, 0.0, 0.0, D.Epsilon), "exact");
-      Assert
-        (not Tables.Matches (2.0, 1.0, 0.0, 0.0, D.Epsilon), "wrong");
+      Assert (not Tables.Matches (2.0, 1.0, 0.0, 0.0, D.Epsilon), "wrong");
    end Replay_Rules;
 
    --  Given Cargo.toml, when Version is read, then it matches the crate.
