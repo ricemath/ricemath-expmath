@@ -115,7 +115,7 @@ Turns a list of continued-fraction terms into the simple fractions that they giv
     convergents(\@terms, \@p, \@q);
 
 Inputs: C<terms> (array ref): The continued-fraction terms. At least 1 entry. After the first,
-each term is 1 or more. C<p> (array ref): Output list for the numerators. Same length as
+each term is 1 or more. Terms are signed 64-bit integers. C<p> (array ref): Output list for the numerators. Same length as
 C<terms>. C<q> (array ref): Output list for the denominators. Same length as C<terms>.
 
 Returns: Nothing. The lists C<p> and C<q> hold the fractions p/q.
@@ -135,7 +135,7 @@ Gives the number that a list of continued-fraction terms stands for.
     my $value = cf_value(\@terms);
 
 Inputs: C<terms> (array ref): The continued-fraction terms. At least 1 entry. After the first,
-each term is 1 or more.
+each term is 1 or more. Terms are signed 64-bit integers.
 
 Returns: A double-precision number.
 
@@ -207,7 +207,7 @@ Finds the fraction with the smallest denominator that lies strictly between two 
 Inputs: C<p1> (integer): The numerator of the lower end. Size up to 2^31. C<q1> (integer): The
 denominator of the lower end. Positive integer, at most 2^32 minus 1. C<p2> (integer): The
 numerator of the upper end. Size up to 2^31. C<q2> (integer): The denominator of the upper end.
-Positive integer, at most 2^32 minus 1.
+Positive integer, at most 2^32 minus 1. The first endpoint must be below the second.
 
 Returns: A list C<(p, q)>. The integers are decimal strings.
 
@@ -500,8 +500,7 @@ Turns a whole-number matrix into its row Hermite form, a standard stair-step for
 
     my $rank = hermite_normal_form(\@a, $cols);
 
-Inputs: C<a> (array ref): The matrix, row by row. The function changes it. Rows plus columns is
-at most 8. C<cols> (integer): The count of columns. 1 or more. It divides the length of C<a>.
+Inputs: C<a> (array ref): The matrix, row by row. The function changes it. Each entry has magnitude at most 2^20. There are 1 to 8 rows. C<cols> (integer): The count of columns. From 1 to 8. It divides the length of C<a>.
 
 Returns: The rank. C<a> holds the Hermite form.
 
@@ -518,8 +517,7 @@ next.
 
     my $rank = smith_normal_form(\@a, $cols, \@diag);
 
-Inputs: C<a> (array ref): The matrix, row by row. The function uses it as work space. Rows plus
-columns is at most 8. C<cols> (integer): The count of columns. 1 or more. C<diag> (array ref):
+Inputs: C<a> (array ref): The matrix, row by row. The function uses it as work space. Each entry has magnitude at most 2^20. There are 1 to 8 rows. C<cols> (integer): The count of columns. From 1 to 8. C<diag> (array ref):
 Output list for the factors. At least the smaller of the row count and the column count.
 
 Returns: The rank. C<diag> holds the factors.
