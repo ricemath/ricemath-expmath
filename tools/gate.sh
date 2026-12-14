@@ -418,7 +418,8 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
 const root = process.cwd();
-const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+const read = path => readFileSync(join(root, path), 'utf8');
+const gate = read('tools/gate.sh');
 const checks = gate.match(/^ada_checks\(\) \{[\s\S]*?^\}/m)[0];
 
 test('Given no gprbuild, when the Ada gate runs, then all five steps skip successfully', () => {
@@ -434,11 +435,11 @@ test('Given no gprbuild, when the Ada gate runs, then all five steps skip succes
 });
 
 test('Given crate metadata, when versions and license are read, then Ada matches Rust', () => {
-  const cargo = readFileSync(join(root, 'Cargo.toml'), 'utf8');
-  const alire = readFileSync(join(root, 'ada/alire.toml'), 'utf8');
+  const cargo = read('Cargo.toml');
+  const alire = read('ada/alire.toml');
   const version = cargo.match(/^version = "([^"]+)"/m)[1];
   assert.equal(alire.match(/^version = "([^"]+)"/m)[1], version);
-  const spec = readFileSync(join(root, 'ada/src/ricemath_expmath.ads'), 'utf8');
+  const spec = read('ada/src/ricemath_expmath.ads');
   assert.equal(spec.match(/Version\s*: constant String := "([^"]+)"/)[1], version);
   assert.match(alire, /^licenses = "MIT OR Apache-2.0"$/m);
 });

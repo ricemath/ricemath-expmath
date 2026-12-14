@@ -106,29 +106,13 @@ package body API_Cases is
    procedure Results (Test : in out Fixture) is
       pragma Unreferenced (Test);
       Single  : constant F.Scalar_Result :=
-        (Status        => R.Success,
-         Kind          => R.No_Value,
-         Name_Length   => 0,
-         Reason_Length => 0,
-         Value         => F.Half);
+        (R.Success, R.No_Value, 0, 0, F.Half);
       Double  : constant D.Scalar_Result :=
-        (Status        => R.Success,
-         Kind          => R.No_Value,
-         Name_Length   => 0,
-         Reason_Length => 0,
-         Value         => D.Half);
+        (R.Success, R.No_Value, 0, 0, D.Half);
       Bad     : constant F.Scalar_Result :=
-        (Status        => R.Failure,
-         Kind          => R.Invalid_Input,
-         Name_Length   => 1,
-         Reason_Length => 1,
-         Fault         => R.Invalid ("x", "r"));
+        (R.Failure, R.Invalid_Input, 1, 1, R.Invalid ("x", "r"));
       Missing : constant D.Scalar_Result :=
-        (Status        => R.Failure,
-         Kind          => R.No_Value,
-         Name_Length   => 0,
-         Reason_Length => 1,
-         Fault         => R.Unavailable ("r"));
+        (R.Failure, R.No_Value, 0, 1, R.Unavailable ("r"));
    begin
       Equal (Long_Float (Single.Value), 0.5, "Float result");
       Equal (Double.Value, 0.5, "Long_Float result");

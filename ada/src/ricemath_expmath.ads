@@ -61,19 +61,7 @@ is
       Khinchin,
       Glaisher);
    type Constant_List is array (Constant_Kind) of Constant_Kind;
-   All_Constants : constant Constant_List :=
-     [Pi,
-      E,
-      Ln2,
-      Ln10,
-      Sqrt2,
-      Sqrt3,
-      Golden_Ratio,
-      Euler_Gamma,
-      Catalan,
-      Zeta3,
-      Khinchin,
-      Glaisher];
+   All_Constants : constant Constant_List := [for C in Constant_Kind => C];
    generic
       type Real is digits <>;
    package Reals with SPARK_Mode => Off is
