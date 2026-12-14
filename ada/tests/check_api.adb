@@ -41,7 +41,6 @@ end API_Cases;
 with Ada.Text_IO;
 with Ada.Characters.Handling;
 with Ada.Exceptions;
-with Ada.Strings.Fixed;
 with Ada.Unchecked_Conversion;
 with Interfaces;
 with AUnit.Assertions;
@@ -88,6 +87,13 @@ package body API_Cases is
          when Constraint_Error =>
             raise Bad_Fixture with "bad number: " & Text;
       end Number;
+
+      function Split (Text : String) return Strings.Vector;
+      procedure Add_Line
+        (Item   : in out Table;
+         Text   : String;
+         Line   : Positive;
+         Header : in out Boolean);
 
       function Split (Text : String) return Strings.Vector is
          Result : Strings.Vector;
@@ -221,6 +227,51 @@ package body API_Cases is
    begin
       Assert (Natural (D.Data.Length) = 1235, "Go f64 row count");
       Assert (Natural (F.Data.Length) = 1103, "Go f32 row count");
+      Assert (Tables.Column (D, "function") = 1, "named column");
+      Assert (Tables.Column (D, "x") = 9, "last column");
+      Assert (Tables.Column (F, "absent") = 0, "missing column");
+      declare
+         T : constant Tables.Table :=
+           Tables.Parse
+             ("# comment"
+              & ASCII.LF
+              & "a"
+              & ASCII.HT
+              & "b"
+              & ASCII.CR
+              & ASCII.LF
+              & "# comment"
+              & ASCII.LF
+              & "1"
+              & ASCII.HT
+              & ASCII.LF);
+      begin
+         Assert (Natural (T.Data.Length) = 1, "comments and CRLF");
+         Assert (T.Data (1).Fields (2) = "", "trailing empty field");
+         Assert (T.Data (1).Line = 4, "physical line number");
+      end;
+      begin
+         declare
+            T : constant Tables.Table :=
+              Tables.Parse
+                ("# comment"
+                 & ASCII.LF
+                 & "a"
+                 & ASCII.HT
+                 & "b"
+                 & ASCII.LF
+                 & "1");
+         begin
+            Assert (T.Data.Is_Empty, "bad width accepted");
+         end;
+         Assert (False, "bad row accepted");
+      exception
+         when E : Tables.Bad_Fixture =>
+            Assert
+              (Ada.Exceptions.Exception_Message (E)
+               = "fixture line 3: wrong field count",
+               "bad row line");
+      end;
    end Reader;
 
    --  Given exact and bounded rows, when checked, then wrong values fail.
@@ -229,6 +280,29 @@ package body API_Cases is
    begin
       Assert (Tables.Matches (1.0, 1.0, 0.0, 0.0, D.Epsilon), "exact");
       Assert (not Tables.Matches (2.0, 1.0, 0.0, 0.0, D.Epsilon), "wrong");
+      Assert
+        (Tables.Matches (1.0 + D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon),
+         "bound includes equality");
+      Assert
+        (not Tables.Matches (1.0 + 2.0 * D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon),
+         "over bound");
+      Assert
+        (not Tables.Matches (-0.0, 0.0, 0.0, 0.0, D.Epsilon),
+         "signed zero exact row");
+      Assert
+        (not Tables.Matches (Tables.Number ("nan"), 1.0, 1.0, 1.0, D.Epsilon),
+         "NaN");
+      Assert
+        (Tables.Same_Bits (Tables.Number ("inf"), Tables.Number ("+inf")),
+         "positive infinity");
+      Assert
+        (not Tables.Same_Bits (Tables.Number ("inf"), Tables.Number ("-inf")),
+         "negative infinity");
+      Assert (Tables.Same_Bits (Tables.Number ("1.25"), 1.25), "number");
+      Assert (Tables.Matches (1.0, 1.0, 1.0, 1.0, D.Epsilon, "1.0"), "X");
+      Assert
+        (not Tables.Matches (1.0 + D.Epsilon, 1.0, 1.0, 1.0, D.Epsilon, "0.5"),
+         "X can reject an O pass");
    end Replay_Rules;
 
    --  Given Cargo.toml, when Version is read, then it matches the crate.
