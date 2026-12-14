@@ -16,8 +16,9 @@ else
   printf 'SKIPPED: gnatformat\n'
 fi
 if command -v gnatcheck >/dev/null 2>&1; then
-  nice -n 10 gnatcheck -P ada/ricemath_expmath.gpr -U \
-    -rules -from=ada/gnatcheck.rules
+  (cd "$RICEMATH_ADA_BUILD" && nice -n 10 gnatcheck \
+    -P "$OLDPWD/ada/ricemath_expmath.gpr" -U \
+    -rules -from="$OLDPWD/ada/gnatcheck.rules")
 else
   printf 'SKIPPED: gnatcheck\n'
 fi
