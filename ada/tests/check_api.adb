@@ -486,84 +486,23 @@ package body API_Cases is
          end if;
       end Evaluate;
       function Run is new Tables.Run (Evaluate);
+      function Make_Row (Label, Fault : String) return Tables.Row;
+      function Make_Row (Label, Fault : String) return Tables.Row is
+      begin
+         return
+           (Fields => ["f", Label, "-", "0", Fault, "1", "0", "0", "-"],
+            Line   => 1);
+      end Make_Row;
       --  This synthetic table tests structure, not oracle values.
-      Header : constant String :=
-        "function"
-        & ASCII.HT
-        & "case"
-        & ASCII.HT
-        & "args"
-        & ASCII.HT
-        & "index"
-        & ASCII.HT
-        & "error"
-        & ASCII.HT
-        & "o"
-        & ASCII.HT
-        & "scale"
-        & ASCII.HT
-        & "k"
-        & ASCII.HT
-        & "x"
-        & ASCII.LF;
-      Data   : constant Tables.Table :=
-        Tables.Parse
-          (Header
-           & "f"
-           & ASCII.HT
-           & "one"
-           & ASCII.HT
-           & "-"
-           & ASCII.HT
-           & "0"
-           & ASCII.HT
-           & "-"
-           & ASCII.HT
-           & "1"
-           & ASCII.HT
-           & "0"
-           & ASCII.HT
-           & "0"
-           & ASCII.HT
-           & "-"
-           & ASCII.LF
-           & "f"
-           & ASCII.HT
-           & "one"
-           & ASCII.HT
-           & "-"
-           & ASCII.HT
-           & "0"
-           & ASCII.HT
-           & "-"
-           & ASCII.HT
-           & "1"
-           & ASCII.HT
-           & "0"
-           & ASCII.HT
-           & "0"
-           & ASCII.HT
-           & "-"
-           & ASCII.LF
-           & "f"
-           & ASCII.HT
-           & "error"
-           & ASCII.HT
-           & "-"
-           & ASCII.HT
-           & "0"
-           & ASCII.HT
-           & "InvalidInput:x"
-           & ASCII.HT
-           & "-"
-           & ASCII.HT
-           & "0"
-           & ASCII.HT
-           & "0"
-           & ASCII.HT
-           & "-");
-      Result : Tables.Report := Run (Data, "f", D.Epsilon);
+      Data   : Tables.Table;
+      Result : Tables.Report;
    begin
+      Data.Columns :=
+        ["function", "case", "args", "index", "error", "o", "scale", "k", "x"];
+      Data.Data.Append (Make_Row ("one", "-"));
+      Data.Data.Append (Make_Row ("one", "-"));
+      Data.Data.Append (Make_Row ("error", "InvalidInput:x"));
+      Result := Run (Data, "f", D.Epsilon);
       Assert (Result.Count = 3 and Result.Error_Count = 1, "row counts");
       Assert (Result.Failures = 0 and Calls = 2, "cached evaluation");
       Good := False;
