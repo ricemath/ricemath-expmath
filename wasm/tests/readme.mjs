@@ -14,13 +14,13 @@ const readme = readFileSync(join(js, 'README.md'), 'utf8');
 
 test('Given each user page, When read, Then sections, links and function contracts are complete', () => {
   const declarations = readFileSync(join(js, 'expmath.d.ts'), 'utf8');
-  const names = [...declarations.matchAll(/^  (\w+)\([^\n]+;/gm)].map(m => m[1]);
+  const names = [...declarations.split('export interface Functions {')[1].split('export type Expmath')[0].matchAll(/^  (\w+)\([^\n]+;/gm)].map(m => m[1]);
   names.push('load');
   for (const [path, functions] of [
     ['wasm/js/README.md', names],
     ['docs/c-api.md', [...readFileSync(join(root, 'capi/include/ricemath_expmath.h'), 'utf8')
       .matchAll(/^(?:int32_t |const char \*)(rm_expmath_\w+)\(/gm)]
-      .map(m => m[1]).filter(n => !n.endsWith('_f32'))],
+      .map(m => m[1]).filter(n => !n.endsWith('_f32')).map(n => n.replace('rm_expmath_', ''))],
   ]) {
     const text = readFileSync(join(root, path), 'utf8');
     const sections = ['Install', 'Quick start', 'Functions', 'Errors', 'Number types', 'Accuracy', 'Release notes', 'Help', 'Technical notes'];
