@@ -176,15 +176,8 @@ package body API_Cases is
             end if;
             raise;
       end Read;
-      function Column (Item : Table; Name : String) return Natural is
-      begin
-         for I in Item.Columns.First_Index .. Item.Columns.Last_Index loop
-            if Item.Columns (I) = Name then
-               return I;
-            end if;
-         end loop;
-         return 0;
-      end Column;
+      function Column (Item : Table; Name : String) return Natural
+      is (Natural (Item.Columns.Find_Index (Name)));
       function Integer_Text (Text : String) return Boolean
       is (Text'Length > 0
           and then Text /= "-"
@@ -200,29 +193,27 @@ package body API_Cases is
       is
          Index  : constant Natural := Natural'Value (Item.Fields (4));
          Oracle : constant String := Item.Fields (6);
+         Got    : Output;
       begin
          if Index >= Natural (Values.Length) then
             return False;
          end if;
-         declare
-            Got : constant Output := Values (Index);
-         begin
-            if Integer_Text (Oracle) then
-               return
-                 Got.Is_Integer
-                 and then Got.Integer_Value
-                          = Long_Long_Long_Integer'Value (Oracle);
-            end if;
+         Got := Values (Index);
+         if Integer_Text (Oracle) then
             return
-              not Got.Is_Integer
-              and then Matches
-                         (Got.Float_Value,
-                          Number (Oracle),
-                          Number (Item.Fields (7)),
-                          Number (Item.Fields (8)),
-                          Epsilon,
-                          Item.Fields (9));
-         end;
+              Got.Is_Integer
+              and then Got.Integer_Value
+                       = Long_Long_Long_Integer'Value (Oracle);
+         end if;
+         return
+           not Got.Is_Integer
+           and then Matches
+                      (Got.Float_Value,
+                       Number (Oracle),
+                       Number (Item.Fields (7)),
+                       Number (Item.Fields (8)),
+                       Epsilon,
+                       Item.Fields (9));
       exception
          when Constraint_Error | Bad_Fixture =>
             raise Bad_Fixture
