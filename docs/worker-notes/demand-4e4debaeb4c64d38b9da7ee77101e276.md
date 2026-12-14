@@ -18,3 +18,5 @@ The seven AUnit tests pass. Replaced the long synthetic TSV expression with cont
 Full gate passed Rust, Go, Ada (including all 16 SPARK checks and seven AUnit tests) and C. It failed at the existing Perl syntax step with a malformed script path. Inspecting the gate text without editing protected tools/.
 
 Diagnosed the Perl gate failure: the environment find shim rewrites NUL-separated output with truncation text. Rerunning the unchanged gate with an exported find function that calls /usr/bin/find directly. No protected file changed.
+
+The gate retry hit a transient disappearing .codegraph/codegraph.lock during the lint self-test repository copy. Retrying without file changes. AUnit passes in 0.02 seconds; all Ada subprogram bodies are within 80 lines.
