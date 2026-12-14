@@ -1,11 +1,151 @@
+with AUnit.Test_Fixtures;
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
+with AUnit.Assertions;
+with Ricemath_Expmath;
+
 with Ada.Command_Line;
-with API_Cases;
 with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Test_Caller;
 with AUnit.Test_Suites;
 
 procedure Check_API is
+   package API_Cases is
+      type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
+      procedure Version (Test : in out Fixture);
+      procedure Errors (Test : in out Fixture);
+      procedure Constants (Test : in out Fixture);
+      procedure Results (Test : in out Fixture);
+   end API_Cases;
+
+   package body API_Cases is
+      package R renames Ricemath_Expmath;
+      package F renames Ricemath_Expmath.Single;
+      package D renames Ricemath_Expmath.Double;
+      use type R.Constant_Kind;
+      use AUnit.Assertions;
+      procedure Equal (Actual, Expected : Long_Float; Message : String);
+
+      procedure Equal (Actual, Expected : Long_Float; Message : String) is
+      begin
+         Assert (Actual = Expected, Message);
+      end Equal;
+
+      --  Given Cargo.toml, when Version is read, then it matches the crate.
+      procedure Version (Test : in out Fixture) is
+         pragma Unreferenced (Test);
+         File  : Ada.Text_IO.File_Type;
+         Found : Boolean := False;
+      begin
+         Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
+         while not Ada.Text_IO.End_Of_File (File) loop
+            declare
+               Line : constant String := Ada.Text_IO.Get_Line (File);
+            begin
+               if Ada.Strings.Fixed.Index (Line, "version = ") = 1 then
+                  Assert
+                    (Line = "version = """ & R.Version & """",
+                     "crate version");
+                  Found := True;
+                  exit;
+               end if;
+            end;
+         end loop;
+         Ada.Text_IO.Close (File);
+         Assert (Found, "Cargo version is present");
+      end Version;
+
+      --  Given errors, when Display runs, then Rust text is returned.
+      procedure Errors (Test : in out Fixture) is
+         pragma Unreferenced (Test);
+      begin
+         Assert
+           (R.Display (R.Invalid ("x", "must be finite"))
+            = "invalid input x: must be finite",
+            "Float invalid input");
+         Assert
+           (R.Display (R.Invalid ("terms", "must be positive"))
+            = "invalid input terms: must be positive",
+            "argument name");
+         Assert
+           (R.Display (R.Unavailable ("r")) = "no value: r", "Float no value");
+         Assert
+           (R.Display (R.Unavailable ("singular system"))
+            = "no value: singular system",
+            "full reason");
+         Assert
+           (R.Display (R.Invalid ("", "")) = "invalid input : ",
+            "empty input");
+         Assert
+           (R.Display (R.Unavailable ("")) = "no value: ", "empty reason");
+      end Errors;
+
+      --  Given both real types, when constants are read, then values match.
+      procedure Constants (Test : in out Fixture) is
+         pragma Unreferenced (Test);
+      begin
+         Equal (Long_Float (F.Zero), 0.0, "Float zero");
+         Equal (Long_Float (F.One), 1.0, "Float one");
+         Equal (Long_Float (F.Two), 2.0, "Float two");
+         Equal (D.Zero, 0.0, "Long_Float zero");
+         Equal (D.One, 1.0, "Long_Float one");
+         Equal (D.Two, 2.0, "Long_Float two");
+         Equal (Long_Float (F.Half), 0.5, "Float half");
+         Equal (D.Half, 0.5, "Long_Float half");
+         Equal (Long_Float (F.Epsilon), 2.0**(-23), "f32 epsilon");
+         Equal (D.Epsilon, 2.0**(-52), "f64 epsilon");
+         Equal (Long_Float (F.Mantissa_Digits), 24.0, "f32 mantissa");
+         Equal (Long_Float (D.Mantissa_Digits), 53.0, "f64 mantissa");
+         Equal (Long_Float (F.Min_Positive), 2.0**(-126), "f32 normal");
+         Equal (D.Min_Positive, 2.0**(-1022), "f64 normal");
+         Equal
+           (Long_Float (F.Max_Value),
+            (2.0 - 2.0**(-23)) * 2.0**127,
+            "f32 maximum");
+         Equal (D.Max_Value, (2.0 - 2.0**(-52)) * 2.0**1023, "f64 maximum");
+         Assert (R.All_Constants'Length = 12, "constant count");
+         for C in R.Constant_Kind loop
+            Assert (R.All_Constants (C) = C, "Float constant order");
+         end loop;
+
+      end Constants;
+
+      --  Given result variants, when read, then only their payload is used.
+      procedure Results (Test : in out Fixture) is
+         pragma Unreferenced (Test);
+         Single  : constant F.Scalar_Result :=
+           (Status        => R.Success,
+            Kind          => R.No_Value,
+            Name_Length   => 0,
+            Reason_Length => 0,
+            Value         => F.Half);
+         Double  : constant D.Scalar_Result :=
+           (Status        => R.Success,
+            Kind          => R.No_Value,
+            Name_Length   => 0,
+            Reason_Length => 0,
+            Value         => D.Half);
+         Bad     : constant F.Scalar_Result :=
+           (Status        => R.Failure,
+            Kind          => R.Invalid_Input,
+            Name_Length   => 1,
+            Reason_Length => 1,
+            Fault         => R.Invalid ("x", "r"));
+         Missing : constant D.Scalar_Result :=
+           (Status        => R.Failure,
+            Kind          => R.No_Value,
+            Name_Length   => 0,
+            Reason_Length => 1,
+            Fault         => R.Unavailable ("r"));
+      begin
+         Equal (Long_Float (Single.Value), 0.5, "Float result");
+         Equal (Double.Value, 0.5, "Long_Float result");
+         Assert (R.Display (Bad.Fault) = "invalid input x: r", "error result");
+         Assert (R.Display (Missing.Fault) = "no value: r", "no value result");
+      end Results;
+   end API_Cases;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    package Caller is new AUnit.Test_Caller (API_Cases.Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
