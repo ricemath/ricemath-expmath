@@ -19,8 +19,9 @@ const readmeExamplePattern = "(?s)```go\\n(.*?)```\\n\\n```text\\n(.*?)```"
 
 func readmeExamples(t *testing.T) []readmeExample {
 	t.Helper()
-	var list []readmeExample
-	for _, m := range regexp.MustCompile(readmeExamplePattern).FindAllStringSubmatch(docsRead(t, "README.md"), -1) {
+	found := regexp.MustCompile(readmeExamplePattern).FindAllStringSubmatch(docsRead(t, "README.md"), -1)
+	list := make([]readmeExample, 0, len(found))
+	for _, m := range found {
 		list = append(list, readmeExample{code: m[1], want: strings.TrimRight(m[2], "\n")})
 	}
 	return list
