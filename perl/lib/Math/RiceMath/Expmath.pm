@@ -45,12 +45,6 @@ Version v0.1.1.
     print "pell: x=$x y=$y\n";
     print 'continued fraction=', cf_value( [ 1, 2, 2, 2 ] ), "\n";
 
-This prints a fraction, a Pell solution and a continued-fraction value:
-
-    fraction=3/4
-    pell: x=1766319049 y=226153980
-    continued fraction=1.41666666666667
-
 =head1 DESCRIPTION
 
 This library finds simple patterns in numbers. It calculates continued fractions, rational approximations and Pell
