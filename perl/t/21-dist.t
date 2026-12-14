@@ -17,8 +17,12 @@ use File::Temp qw(tempdir);
 my $dist = abs_path( File::Spec->catdir( dirname(__FILE__), '..' ) );
 my $make = $ENV{MAKE} // 'make';
 
+plan( skip_all => 'repository checkout required' )
+    if !-f File::Spec->catfile( $dist, '..', 'docs', 'perl.md' )
+    || !-f File::Spec->catfile( $dist, 'Makefile.PL' );
+
 my $have_make = system( $make, '--version' ) == 0;
-skip_all('make is not installed') if !$have_make;
+plan( skip_all => 'make is not installed' ) if !$have_make;
 
 # Given a temporary copy of perl/ outside the tree, when the dist steps run, then they work.
 my $tmp  = tempdir( CLEANUP => 1 );
@@ -45,7 +49,7 @@ my $quiet = q{>} . File::Spec->devnull() . ' 2>&1';
 is( system("$^X Makefile.PL $quiet"), 0, 'perl Makefile.PL works' );
 is( system("$make distcheck $quiet"), 0, 'make distcheck works' );
 is( system("$make dist $quiet"),      0, 'make dist works' );
-my @tarballs = glob 'Math-RiceMath-Expmath-*.tar.gz';
+my @tarballs = glob 'Math-RiceMath-Expmath-v0.1.1.tar.gz';
 is( scalar @tarballs, 1, 'make dist made one tarball' );
 chdir $start or croak "Cannot return to $start: $!";
 

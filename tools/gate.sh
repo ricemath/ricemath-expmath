@@ -452,6 +452,23 @@ done < <(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -na
 step "Perl: tests under prove"
 prove -I perl/lib -r perl/t
 
+step "Perl: standalone CPAN tarball builds and passes outside the repository"
+cpan_src=$(mktemp -d)
+cpan_out=$(mktemp -d)
+cp -R perl/. "$cpan_src/"
+(
+  cd "$cpan_src"
+  perl Makefile.PL >/dev/null
+  make distcheck
+  make dist >/dev/null
+  tar -xzf Math-RiceMath-Expmath-v0.1.1.tar.gz -C "$cpan_out"
+)
+(
+  cd "$cpan_out/Math-RiceMath-Expmath-v0.1.1"
+  perl Makefile.PL >/dev/null
+  make test
+)
+
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release -p ricemath-expmath-wasm --target wasm32-unknown-unknown
 mkdir -p target/wasm

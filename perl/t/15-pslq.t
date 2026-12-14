@@ -3,6 +3,7 @@ use 5.020;
 use strict;
 use warnings;
 use Test2::V0;
+use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Fixture                 qw(rows parse_number check_value error_matches);
@@ -25,10 +26,10 @@ sub execute {
 
 # Given generated rows, when replayed, then exact coefficients and Rust error classes match.
 my %count;
-for my $file ( "cases.tsv", "cases_f32.tsv" ) {
+for my $file ( 'cases.tsv', 'cases_f32.tsv' ) {
     local $Math::RiceMath::Expmath::Pslq::F32 = $file =~ /f32/xms ? 1 : 0;
     my %cache;
-    for my $r ( @{ rows("$Bin/../../tests/fixtures/$file") } ) {
+    for my $r ( @{ rows( File::Spec->catfile( $Bin, 'fixtures', $file ) ) } ) {
         next if $r->{function} !~ /\A(?:pslq|find_poly|identify_linear)\z/xms;
         my $key = join q{:}, @{$r}{qw(function case args)};
         if ( !exists $cache{$key} ) {
