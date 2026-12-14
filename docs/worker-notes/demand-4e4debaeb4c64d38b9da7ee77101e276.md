@@ -5,3 +5,4 @@ I will run focused Ada tests and tools/gate.sh after reducing the change.
 The baseline has 496 added Ada lines. I unified file/text parsing and replaced the replay header construction; formatted size is now 452. Next I will simplify repeated test setup.
 Formatting keeps long Ada aggregates vertical. I replaced the replay header with the existing splitter and shortened test setup. Focused build found required forward declarations and a test variable shadow; correcting both before rerunning.
 The formatted Ada addition is now 386 lines. The strict AUnit build passed after preserving required declarations; running all seven tests and the full gate next.
+The reader test caught an Ada string-bound error in the shared parser. I corrected slices to use Raw First; rebuilding and rerunning the focused suite.

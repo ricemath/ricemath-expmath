@@ -136,10 +136,11 @@ package body API_Cases is
                  Raw'Last
                  - Boolean'Pos
                      (Raw'Length > 0 and then Raw (Raw'Last) = ASCII.CR);
-               Fields : constant Strings.Vector := Split (Raw (1 .. Last));
+               Fields : constant Strings.Vector :=
+                 Split (Raw (Raw'First .. Last));
             begin
                exit when Line = Lines.Last_Index and then Raw = "";
-               if Raw'Length = 0 or else Raw (1) /= '#' then
+               if Raw'Length = 0 or else Raw (Raw'First) /= '#' then
                   if not Header then
                      Result.Columns := Fields;
                      Header := True;
