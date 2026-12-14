@@ -1,0 +1,97 @@
+with Ada.Command_Line;
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
+with AUnit.Assertions;
+with AUnit.Reporter.Text;
+with AUnit.Run;
+with AUnit.Test_Caller;
+with AUnit.Test_Fixtures;
+with AUnit.Test_Suites;
+with Ricemath_Expmath_Float;
+with Ricemath_Expmath_Long_Float;
+
+procedure Check_API is
+   package F renames Ricemath_Expmath_Float;
+   package D renames Ricemath_Expmath_Long_Float;
+   use AUnit.Assertions;
+   type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
+
+   --  Given Cargo.toml, when Version is read, then both instances match it.
+   procedure Version (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+      File : Ada.Text_IO.File_Type;
+      Found : Boolean := False;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            if Ada.Strings.Fixed.Index (Line, "version = ") = 1 then
+               Assert (Line = "version = """ & F.Version & """", "Float version");
+               Assert (F.Version = D.Version, "Long_Float version");
+               Found := True;
+               exit;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      Assert (Found, "Cargo version is present");
+   end Version;
+
+   --  Given every error variant, when Display runs, then Rust text is returned.
+   procedure Errors (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+   begin
+      Assert
+        (F.Display (F.Invalid ("x", "must be finite")) =
+         "invalid input x: must be finite", "Float invalid input");
+      Assert
+        (D.Display (D.Invalid ("x", "must be finite")) =
+         "invalid input x: must be finite", "Long_Float invalid input");
+      Assert
+        (F.Display (F.Unavailable ("r")) = "no value: r", "Float no value");
+      Assert
+        (D.Display (D.Unavailable ("r")) = "no value: r", "Long_Float no value");
+      Assert (F.Display (F.Invalid ("", "")) = "invalid input : ", "empty input");
+      Assert (D.Display (D.Unavailable ("")) = "no value: ", "empty reason");
+   end Errors;
+
+   --  Given both real types, when constants are read, then exact values match.
+   procedure Constants (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+   begin
+      Assert (F.Zero = 0.0 and F.One = 1.0 and F.Two = 2.0, "Float integers");
+      Assert (D.Zero = 0.0 and D.One = 1.0 and D.Two = 2.0, "Long_Float integers");
+      Assert (F.Half = 0.5 and D.Half = 0.5, "halves");
+      Assert (F.Epsilon = 2.0 ** (-23), "f32 epsilon");
+      Assert (D.Epsilon = 2.0 ** (-52), "f64 epsilon");
+      Assert (F.Mantissa_Digits = 24 and D.Mantissa_Digits = 53, "mantissas");
+      Assert (F.All_Constants'Length = 12, "Float constant count");
+      Assert (D.All_Constants'Length = 12, "Long_Float constant count");
+      for C in F.Constant loop
+         Assert (F.All_Constants (C) = C, "Float constant order");
+      end loop;
+      for C in D.Constant loop
+         Assert (D.All_Constants (C) = C, "Long_Float constant order");
+      end loop;
+   end Constants;
+
+   package Caller is new AUnit.Test_Caller (Fixture);
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (Caller.Create ("version", Version'Access));
+      Result.Add_Test (Caller.Create ("errors", Errors'Access));
+      Result.Add_Test (Caller.Create ("constants", Constants'Access));
+      return Result;
+   end Suite;
+   function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
+   Reporter : AUnit.Reporter.Text.Text_Reporter;
+   use type AUnit.Status;
+begin
+   if Run (Reporter) /= AUnit.Success then
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+   end if;
+end Check_API;
