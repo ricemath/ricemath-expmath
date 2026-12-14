@@ -84,6 +84,12 @@ Give it bytes if your bundler moves the file.
 - **Double-double:** a number stored as two `f64` values added together. It keeps about 32 digits.
 - **Error:** the answer of a function that has no result. It says which input is wrong, or why no result exists.
 
+- **Finite:** a number that is neither NaN nor positive or negative infinity.
+- **Matrix:** a grid of numbers in rows and columns. Row order stores one full row, then the next.
+- **Coefficient:** a factor of a power in a polynomial or series. Increasing powers start with the constant term, then x, then x squared.
+- **Coprime:** two whole numbers with no common factor above 1. A reduced fraction has a coprime numerator and denominator.
+- **Singular system:** a set of equations with no unique solution.
+
 ## Functions
 
 `load()` gives `version: string`, `exports: WebAssembly.Exports`,
@@ -1176,6 +1182,7 @@ A list or length is limited to 16,777,216 values. Core limits also apply.
 ## Accuracy
 
 The C and JavaScript results are checked against the Rust results, bit for bit.
+No bit differences are accepted in these binding comparisons.
 The core tests compare exact integers and high-precision mpmath values.
 They also compare float results with NumPy and SciPy values.
 Integer results are exact within their stated ranges.

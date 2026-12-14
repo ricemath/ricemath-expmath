@@ -93,6 +93,12 @@ int main(void) {
 - **Double-double:** a number stored as two `f64` values added together. It keeps about 32 digits.
 - **Error:** the answer of a function that has no result. It says which input is wrong, or why no result exists.
 
+- **Finite:** a number that is neither NaN nor positive or negative infinity.
+- **Matrix:** a grid of numbers in rows and columns. Row order stores one full row, then the next.
+- **Coefficient:** a factor of a power in a polynomial or series. Increasing powers start with the constant term, then x, then x squared.
+- **Coprime:** two whole numbers with no common factor above 1. A reduced fraction has a coprime numerator and denominator.
+- **Singular system:** a set of equations with no unique solution.
+
 ## Functions
 
 
@@ -1672,6 +1678,7 @@ The twelve constant codes are:
 ## Accuracy
 
 The C and JavaScript results are checked against the Rust results, bit for bit.
+No bit differences are accepted in these binding comparisons.
 The core tests compare exact integers and high-precision mpmath values.
 They also compare float results with NumPy and SciPy values.
 Integer results are exact within their stated ranges.
@@ -1714,8 +1721,7 @@ cargo rustc --release -p ricemath-expmath-capi --lib --crate-type staticlib --no
 The result is `target/thumbv7em-none-eabihf/release/libricemath_expmath_capi.a`.
 Use the same header and link from firmware without `-ldl -lpthread -lm`.
 The panic handler loops forever; firmware must link only one Rust static library.
-The gate builds this library when the target is installed and always compiles
-the no_std code on the host.
+The gate requires this target and also compiles the no_std code on the host.
 
 
 ### Extended example
