@@ -246,26 +246,19 @@ Results are lists of decimal digit strings, exact as in the Rust crate.
 
 =head2 farey_neighbors(p, q, n)
 
-Returns C<(lp, lq, rp, rq)>, the left and right neighbors of reduced p/q among
-fractions with denominator at most n. Throws InvalidInput for q, p or n, in that order.
+Returns C<(lp, lq, rp, rq)>, the left and right neighbors of reduced p/q among fractions with denominator at most n. Throws InvalidInput for q, p or n, in that order.
 
 =head2 simplest_between(p1, q1, p2, q2)
 
-Returns C<(p, q)>, the fraction with the smallest denominator strictly between
-p1/q1 and p2/q2; an interval holding integers gives the one nearest zero.
-Throws InvalidInput for denominators, numerator ranges or interval order.
+Returns C<(p, q)>, the fraction with the smallest denominator strictly between p1/q1 and p2/q2; an interval holding integers gives the one nearest zero. Throws InvalidInput for denominators, numerator ranges or interval order.
 
 =head2 best_rational(x, max_den)
 
-Returns C<(p, q)>, the fraction nearest to the exact binary value of finite x with
-C<1 E<lt>= q E<lt>= max_den>. x is zero or C<2^-30 E<lt>= |x| E<lt> 2^30>, max_den in C<1..2^31>.
-Throws InvalidInput for x or max_den, or NoValue for x out of range.
+Returns C<(p, q)>, the fraction nearest to the exact binary value of finite x with C<1 E<lt>= q E<lt>= max_den>. x is zero or C<2^-30 E<lt>= |x| E<lt> 2^30>, max_den in C<1..2^31>. Throws InvalidInput for x or max_den, or NoValue for x out of range.
 
 =head2 rational_within(x, tol)
 
-Returns C<(p, q)>, the fraction with the smallest denominator within the closed
-interval C<[x - tol, x + tol]>. tol is in C<[2^-30, 2^30]>. Throws InvalidInput for
-x or tol, or NoValue for x out of range.
+Returns C<(p, q)>, the fraction with the smallest denominator within the closed interval C<[x - tol, x + tol]>. tol is in C<[2^-30, 2^30]>. Throws InvalidInput for x or tol, or NoValue for x out of range.
 
 =head1 AUTHOR
 

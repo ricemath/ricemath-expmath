@@ -237,12 +237,7 @@ Math::RiceMath::Expmath::Quadratic - Quadratic irrationals and Pell equations
 
 =head1 DESCRIPTION
 
-C<sqrt_cf(n, terms)> returns C<(a0, period)> and fills the period into the array reference.
-C<pell(n)>, C<pell_negative(n)> and C<pell_nth(n, k)> return C<(x, y)> as decimal strings.
-C<quadratic_cf(p, q, d, terms)> returns C<(preperiod, period)> and fills the terms.
-C<pell_general(n, c, out)> returns the solution count and fills C<[x, y]> pairs.
-C<pell_general_next(n, x, y)> returns the next solution of the class.
-Integers are exact decimal strings; errors use L<Math::RiceMath::Expmath::Error>.
+C<sqrt_cf(n, terms)> returns C<(a0, period)> and fills the period into the array reference. C<pell(n)>, C<pell_negative(n)> and C<pell_nth(n, k)> return C<(x, y)> as decimal strings. C<quadratic_cf(p, q, d, terms)> returns C<(preperiod, period)> and fills the terms. C<pell_general(n, c, out)> returns the solution count and fills C<[x, y]> pairs. C<pell_general_next(n, x, y)> returns the next solution of the class. Integers are exact decimal strings; errors use L<Math::RiceMath::Expmath::Error>.
 
 =head1 AUTHOR
 

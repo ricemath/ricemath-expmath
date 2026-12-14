@@ -175,11 +175,7 @@ Math::RiceMath::Expmath::Pslq - Integer relation search
 
 =head1 DESCRIPTION
 
-C<pslq(x, max_coeff, max_iter, rel)> writes a primitive relation for 2..8 finite
-values into an equally sized array reference; returns iterations. The first nonzero
-coefficient is positive and bounded by max_coeff. A zero input returns its unit vector
-with no iterations. Throws InvalidInput or NoValue, checking i64 products and sums.
-Double tolerance is C<2^-39>; relations are candidates, not proofs.
+C<pslq(x, max_coeff, max_iter, rel)> writes a primitive relation for 2..8 finite values into an equally sized array reference; returns iterations. The first nonzero coefficient is positive and bounded by max_coeff. A zero input returns its unit vector with no iterations. Throws InvalidInput or NoValue, checking i64 products and sums. Double tolerance is C<2^-39>; relations are candidates, not proofs.
 
 =head1 AUTHOR
 

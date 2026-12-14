@@ -287,9 +287,7 @@ Math::RiceMath::Expmath::Lll - Small integer lattices and normal forms
 
 =head1 DESCRIPTION
 
-Reduces small integer lattices and calculates matrix normal forms, integer
-kernels and integer solutions. See L<Math::RiceMath::Expmath> for the
-function calls, input bounds and errors.
+Reduces small integer lattices and calculates matrix normal forms, integer kernels and integer solutions. See L<Math::RiceMath::Expmath> for the function calls, input bounds and errors.
 
 =head1 AUTHOR
 

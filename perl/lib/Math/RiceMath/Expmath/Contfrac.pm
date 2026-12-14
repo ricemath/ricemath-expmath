@@ -106,10 +106,7 @@ Math::RiceMath::Expmath::Contfrac - Exact binary continued fractions
 
 =head1 DESCRIPTION
 
-Implements Euclid on the exact binary fraction, checked i64 convergent
-recurrences, and backwards float evaluation. The public functions are documented
-and exported by Math::RiceMath::Expmath. Buffers are caller-owned array references.
-Only their written prefix changes. Errors preserve already written entries.
+Implements Euclid on the exact binary fraction, checked i64 convergent recurrences, and backwards float evaluation. The public functions are documented and exported by Math::RiceMath::Expmath. Buffers are caller-owned array references. Only their written prefix changes. Errors preserve already written entries.
 
 =head1 AUTHOR
 

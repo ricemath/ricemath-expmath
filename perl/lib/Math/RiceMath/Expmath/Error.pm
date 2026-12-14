@@ -51,9 +51,7 @@ Math::RiceMath::Expmath::Error - Structured Rust-compatible errors
 
 =head1 DESCRIPTION
 
-C<InvalidInput> and C<NoValue> subclasses expose C<kind>, C<message>,
-C<reason> and (for invalid inputs) C<name>. C<new> accepts named fields;
-C<throw> constructs and throws the object. Stringification gives Rust Display text.
+C<InvalidInput> and C<NoValue> subclasses expose C<kind>, C<message>, C<reason> and (for invalid inputs) C<name>. C<new> accepts named fields; C<throw> constructs and throws the object. Stringification gives Rust Display text.
 
 =head1 AUTHOR
 

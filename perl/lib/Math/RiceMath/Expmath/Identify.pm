@@ -75,9 +75,7 @@ Math::RiceMath::Expmath::Identify - Polynomial and linear recognition
 
 =head1 DESCRIPTION
 
-C<find_poly(x, max_coeff, max_iter, coeffs)> recognizes a polynomial root.
-C<identify_linear(x, basis, max_coeff, max_iter, coeffs)> recognizes a linear relation.
-See L<Math::RiceMath::Expmath> for output ordering, bounds and error classes.
+C<find_poly(x, max_coeff, max_iter, coeffs)> recognizes a polynomial root. C<identify_linear(x, basis, max_coeff, max_iter, coeffs)> recognizes a linear relation. See L<Math::RiceMath::Expmath> for output ordering, bounds and error classes.
 
 =head1 AUTHOR
 
