@@ -35,11 +35,9 @@ sub execute {
 
 # Given generated rows, when replayed, then exact results and Rust errors match.
 my $count = 0;
-for my $file ( 'cases.tsv', 'cases_f32.tsv', 'data/normal_forms.tsv',
-    'data/kernel.tsv' )
-{
+for my $file ( 'cases.tsv', 'cases_f32.tsv', 'data/normal_forms.tsv', 'data/kernel.tsv' ) {
     my %cache;
-    for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file )) } ) {
+    for my $r ( @{ rows( File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file ) ) } ) {
         next if !Math::RiceMath::Expmath::Lll->can( $r->{function} );
         my $key = join q{:}, @{$r}{qw(function case args)};
         if ( !exists $cache{$key} ) {

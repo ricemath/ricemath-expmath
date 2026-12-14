@@ -29,7 +29,7 @@ my %count;
 for my $file ( 'cases.tsv', 'cases_f32.tsv' ) {
     local $Math::RiceMath::Expmath::Pslq::F32 = $file =~ /f32/xms ? 1 : 0;
     my %cache;
-    for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', $file )) } ) {
+    for my $r ( @{ rows( File::Spec->catfile( $Bin, 'fixtures', $file ) ) } ) {
         next if $r->{function} !~ /\A(?:pslq|find_poly|identify_linear)\z/xms;
         my $key = join q{:}, @{$r}{qw(function case args)};
         if ( !exists $cache{$key} ) {

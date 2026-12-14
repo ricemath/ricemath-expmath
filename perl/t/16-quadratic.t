@@ -51,13 +51,9 @@ sub tsv_error {
 my $total = 0;
 my %names = map { $_ => 1 }
     qw(sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next);
-for my $file (
-    'cases.tsv',    'cases_f32.tsv',
-    'data/quadratic_cf.tsv', 'data/pell_general.tsv'
-    )
-{
+for my $file ( 'cases.tsv', 'cases_f32.tsv', 'data/quadratic_cf.tsv', 'data/pell_general.tsv' ) {
     my %cache;
-    for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file )) } ) {
+    for my $r ( @{ rows( File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file ) ) } ) {
         next if !$names{ $r->{function} };
         my $key = join q{:}, @{$r}{qw(function case args)};
         $cache{$key} //= do {

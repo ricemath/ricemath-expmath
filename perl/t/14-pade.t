@@ -37,11 +37,9 @@ sub execute {
 my %counts;
 my %functions     = map { $_ => 1 } qw(pade pade_eval series_reciprocal series_exp series_log);
 my $f32_overflows = 0;
-for my $file ( 'cases.tsv', 'cases_f32.tsv', 'data/series.tsv',
-    'data/series_f32.tsv' )
-{
+for my $file ( 'cases.tsv', 'cases_f32.tsv', 'data/series.tsv', 'data/series_f32.tsv' ) {
     my %cache;
-    for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file )) } ) {
+    for my $r ( @{ rows( File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file ) ) } ) {
         next if !$functions{ $r->{function} };
         my $key = join q{:}, @{$r}{qw(function case args)};
         if ( !exists $cache{$key} ) {

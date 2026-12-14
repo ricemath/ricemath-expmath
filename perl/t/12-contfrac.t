@@ -32,7 +32,7 @@ my $count = 0;
 for my $file ( 'cases.tsv', 'cases_f32.tsv' ) {
     my $eps = $file eq 'cases.tsv' ? 2**-52 : 2**-23;
     my %cache;
-    for my $row ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', $file )) } ) {
+    for my $row ( @{ rows( File::Spec->catfile( $Bin, 'fixtures', $file ) ) } ) {
         next if $row->{function} !~ /\A(?:cf_terms|convergents|cf_value)\z/xms;
         my $key = "$row->{function}:$row->{case}";
         if ( !exists $cache{$key} ) {
@@ -49,7 +49,8 @@ for my $file ( 'cases.tsv', 'cases_f32.tsv' ) {
     }
 }
 is( $count, 903, 'every contfrac fixture row replayed' );
-is( scalar @{ rows(File::Spec->catfile( $Bin, 'fixtures', 'data', 'farey.tsv' )) }, 173, 'alternate fixture columns' );
+is( scalar @{ rows( File::Spec->catfile( $Bin, 'fixtures', 'data', 'farey.tsv' ) ) },
+    173, 'alternate fixture columns' );
 for my $path ( glob "$Bin/../../tests/data/*.tsv" ) {
     my $rows = rows($path);
     ok( @{$rows} && defined $rows->[0]{function}, "reads alternate fixture $path" );
@@ -94,7 +95,7 @@ is( $error->reason, 'an integer result is outside i64', 'overflow reason' );
 # Given oracle bounds, when perturbed, then the reader rejects bad results.
 my ($float)
     = grep { $_->{function} eq 'cf_value' && defined $_->{x} }
-    @{ rows(File::Spec->catfile( $Bin, 'fixtures', 'cases.tsv' )) };
+    @{ rows( File::Spec->catfile( $Bin, 'fixtures', 'cases.tsv' ) ) };
 ok( !check_value( $float, parse_number( $float->{o} ) + 1e-12, 2**-52 ), 'bad float rejected' );
 ok( !check_value( { o => "$max" }, Math::BigInt->new($max)->bdec()->bstr(), 2**-52 ),
     'integer off by one rejected' );

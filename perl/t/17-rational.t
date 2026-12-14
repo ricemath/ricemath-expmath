@@ -14,7 +14,7 @@ my $total = 0;
 # Given generated rows, when replayed, then exact digits and Rust error classes match.
 for my $file ( 'cases.tsv', 'cases_f32.tsv' ) {
     my %cache;
-    for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file )) } ) {
+    for my $r ( @{ rows( File::Spec->catfile( $Bin, 'fixtures', split m{/}xms, $file ) ) } ) {
         my $f = $r->{function};
         next if $f ne 'best_rational' && $f ne 'rational_within';
         my $key = join q{:}, $f, $r->{case}, $r->{args};
@@ -42,7 +42,7 @@ sub fractions {
     return map { split m{/}xms } split /\s+/xms, $text;
 }
 
-for my $r ( @{ rows(File::Spec->catfile( $Bin, 'fixtures', 'data', 'farey.tsv' )) } ) {
+for my $r ( @{ rows( File::Spec->catfile( $Bin, 'fixtures', 'data', 'farey.tsv' ) ) } ) {
     my @a    = split /,/xms, $r->{args};
     my $code = $r->{function} eq 'farey_neighbors' ? \&farey_neighbors : \&simplest_between;
     my @got  = eval { $code->(@a) };
