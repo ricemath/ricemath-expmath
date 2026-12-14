@@ -46,7 +46,7 @@ for my $i ( 0 .. $#want ) {
 }
 
 # Given the document, when its perl block is read, then it equals the script.
-my ($code) = $text =~ /```perl\n(.*?)```/xms;
+my ($code) = $text =~ /```perl\n(package[ ]main;.*?)```/xms;
 is( $code, read_text($script), 'the perl block equals the script' );
 
 # Given the module, when the document is read, then it names every exported name.
