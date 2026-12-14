@@ -163,6 +163,11 @@ __END__
 
 Math::RiceMath::Expmath::Pade - Pade approximants and truncated series
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::Expmath::Pade qw(pade_eval);
+    print pade_eval( [ 1, 1 ], [ 1, -1 ], 0.5 ), "\n";
+
 =head1 DESCRIPTION
 
 The five functions documented in L<Math::RiceMath::Expmath> use increasing-power
@@ -171,6 +176,10 @@ operation order with double-precision arithmetic and throw structured errors.
 F32 fixture inputs are evaluated as doubles; f32-only overflow does not throw
 unless the double result is also nonfinite. No runtime dependencies outside
 the Perl core are needed.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
 
 =head1 LICENSE
 

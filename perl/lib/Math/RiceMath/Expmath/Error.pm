@@ -41,10 +41,26 @@ __END__
 
 Math::RiceMath::Expmath::Error - Structured Rust-compatible errors
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::Expmath::Error;
+    my $error = Math::RiceMath::Expmath::Error::InvalidInput->new(
+        name => 'x', reason => 'must be finite'
+    );
+    print $error->message, "\n";
+
 =head1 DESCRIPTION
 
 C<InvalidInput> and C<NoValue> subclasses expose C<kind>, C<message>,
 C<reason> and (for invalid inputs) C<name>. C<new> accepts named fields;
 C<throw> constructs and throws the object. Stringification gives Rust Display text.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option.
 
 =cut

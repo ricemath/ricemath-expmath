@@ -279,4 +279,24 @@ sub solve_integer {
 
 Math::RiceMath::Expmath::Lll - Small integer lattices and normal forms
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::Expmath::Lll qw(lll_reduce);
+    my @basis = ( 1, 0, 0, 1 );
+    print lll_reduce( \@basis, 2 ), "\n";
+
+=head1 DESCRIPTION
+
+Reduces small integer lattices and calculates matrix normal forms, integer
+kernels and integer solutions. See L<Math::RiceMath::Expmath> for the
+function calls, input bounds and errors.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option.
+
 =cut

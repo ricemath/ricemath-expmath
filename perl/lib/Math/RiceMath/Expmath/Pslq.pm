@@ -166,6 +166,13 @@ __END__
 
 Math::RiceMath::Expmath::Pslq - Integer relation search
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::Expmath::Pslq qw(pslq);
+    my @rel = (0) x 3;
+    pslq( [ log(2), log(3), log(6) ], 100, 1000, \@rel );
+    print "@rel\n";
+
 =head1 DESCRIPTION
 
 C<pslq(x, max_coeff, max_iter, rel)> writes a primitive relation for 2..8 finite
@@ -173,5 +180,13 @@ values into an equally sized array reference; returns iterations. The first nonz
 coefficient is positive and bounded by max_coeff. A zero input returns its unit vector
 with no iterations. Throws InvalidInput or NoValue, checking i64 products and sums.
 Double tolerance is C<2^-39>; relations are candidates, not proofs.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option.
 
 =cut
