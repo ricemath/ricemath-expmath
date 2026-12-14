@@ -85,7 +85,9 @@ argument=x reason=must be finite
 
 ## Functions
 
-Not in this language: constant, constant_dd. The Go package has no mathematical constants. Use the `math` package.
+Not in this language: constant, constant_dd
+
+The Go package has no mathematical constants. Use the `math` package.
 
 Each name links to its section. The list also has `Version`, the package version string, and `Float`, the type set of the number types (see [Number types](#number-types)).
 

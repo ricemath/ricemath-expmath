@@ -59,7 +59,9 @@ error: InvalidInput n - must not be a perfect square
 
 ## Functions
 
-Not in this language: constant, constant_dd. The Perl module has no mathematical constants. Use the Perl operators and `atan2` instead.
+Not in this language: constant, constant_dd
+
+The Perl module has no mathematical constants. Use the Perl operators and `atan2` instead.
 
 Output lists are array references. You make them with the size that the function needs, for example `my @terms = (0) x 4;`, and the function writes into them. A function that returns a list gives it in list context.
 Each name links to its section.
