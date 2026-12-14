@@ -16,3 +16,4 @@ The no_std test suite and doctests passed. The gate is generating API documentat
 - 2026-12-14T00:36:32Z launcher: no commit for 60 s; 694 s elapsed. Files changed so far: docs/worker-notes/demand-7e18c18cc3ee49e780014ca18c3a4eda.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
 API documentation, the microcontroller no_std build, and Go lint and race tests passed. The gate continues through other language bindings.
 The gate stopped in the unrelated Perl syntax step: its generated argument names a nonexistent script. Rust, Go, and C checks passed. I will identify this environment issue and run the Python gate steps directly without changing protected files.
+The launcher find shim truncates NUL-delimited filenames and inserts display text, which broke the Perl step. Restarted the unchanged gate with only that shim directory removed from PATH; real system find preserves filenames. Running all Python package tests directly too.
