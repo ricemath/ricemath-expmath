@@ -401,7 +401,7 @@ ada_checks() {
     printf 'SKIPPED: gnatprove\n'
   fi
   if command -v gprls >/dev/null 2>&1 && gprls -P ada/tests.gpr -s >/dev/null 2>&1; then
-    nice -n 10 gprbuild -p -P ada/tests.gpr -j2
+    nice -n 10 gprbuild -p -P ada/tests.gpr -j2 check_api.adb -eI3
     "$RICEMATH_ADA_BUILD/bin/check_api"
   else
     printf 'SKIPPED: AUnit\n'
