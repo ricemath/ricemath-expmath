@@ -286,3 +286,25 @@ test("Given the release workflow, when inspected, then it publishes only from a 
     assert.ok(check.includes(line.trim()), line);
   }
 });
+
+test("setup installs every tool the gate needs and pins Perl::Tidy", () => {
+  const setup = readFileSync(join(root, ".github/workflows/gate-setup.sh"), "utf8");
+  const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  const image = new Set(["c++", "cc", "g++", "gcc", "cargo", "rustup", "go", "node", "perl", "prove",
+    "python3", "nm", "podchecker", "perlcritic"]);
+  const provider = {
+    perltidy: "Perl::Tidy@", gofumpt: "mvdan.cc/gofumpt@", goimports: "cmd/goimports@",
+    staticcheck: "cmd/staticcheck@", "golangci-lint": "cmd/golangci-lint@",
+    ruff: "ruff==", mh_lint: "miss_hit==", mh_metric: "miss_hit==", mh_style: "miss_hit==",
+    tsc: "typescript@", "clang-tidy": "clang-tidy", cppcheck: "cppcheck", mkoctfile: "octave-dev",
+    octave: "octave", wine: "wine", "x86_64-w64-mingw32-gcc": "gcc-mingw-w64-x86-64",
+  };
+  for (const tool of tools) {
+    if (image.has(tool)) continue;
+    assert.ok(provider[tool], `no provider known for tool ${tool}`);
+    assert.ok(setup.includes(provider[tool]), `setup does not install tool ${tool}`);
+  }
+  const version = setup.match(/^PERLTIDY_VERSION=(\d+)$/m)?.[1];
+  assert.ok(version, "setup must pin PERLTIDY_VERSION");
+  assert.ok(ci.includes(`v${version}`), "gate step must name the Perl::Tidy version");
+});
