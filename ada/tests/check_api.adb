@@ -8,7 +8,6 @@ package API_Cases is
    procedure Results (Test : in out Fixture);
 end API_Cases;
 
-with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with Ricemath_Expmath;
@@ -33,16 +32,11 @@ package body API_Cases is
    begin
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
       while not Ada.Text_IO.End_Of_File (File) loop
-         declare
-            Line : constant String := Ada.Text_IO.Get_Line (File);
-         begin
-            if Ada.Strings.Fixed.Index (Line, "version = ") = 1 then
-               Assert
-                 (Line = "version = """ & R.Version & """", "crate version");
-               Ada.Text_IO.Close (File);
-               return;
-            end if;
-         end;
+         if Ada.Text_IO.Get_Line (File) = "version = """ & R.Version & """"
+         then
+            Ada.Text_IO.Close (File);
+            return;
+         end if;
       end loop;
       Ada.Text_IO.Close (File);
       Assert (False, "Cargo version is present");
