@@ -57,11 +57,6 @@ Use Perl 5.20 or later. Install from CPAN with:
 
     cpanm Math::RiceMath::Expmath
 
-To test a source distribution, run these commands in its folder:
-
-    perl Makefile.PL
-    make test
-
 =head1 EXPORTS
 
 Nothing is exported by default. Request names from C<@EXPORT_OK>:
