@@ -26,3 +26,4 @@ The full gate passed 204 Python package tests (3 skipped) and 91 compiled-module
 - 2026-12-14T00:43:44Z launcher: no commit for 61 s; 1126 s elapsed. Files changed so far: docs/worker-notes/demand-7e18c18cc3ee49e780014ca18c3a4eda.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
 The wheel built successfully and all 19 fresh-install tests passed. MATLAB checks and replay passed; the gate is now checking Excel bindings.
 Excel lint, formatting, adapter tests and replay passed. The gate is running the final Windows XLL build and lint checks; no repository changes are needed.
+The gate passed XLL compilation and lint, then Wine failed because XDG_RUNTIME_DIR points to read-only /run/user/1000. I will use a writable runtime directory under target for this test process and rerun the unchanged gate.
