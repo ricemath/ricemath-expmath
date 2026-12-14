@@ -60,8 +60,8 @@ package API_Cases is
         (Value, Oracle, Scale, K, Epsilon : Long_Float; X : String := "-")
          return Boolean;
    end Tables;
-   use Tables;
 end API_Cases;
+
 with Ada.Text_IO;
 with Ada.Characters.Handling;
 with Ada.Exceptions;
@@ -76,7 +76,9 @@ package body API_Cases is
    package D renames Ricemath_Expmath.Double;
    use type R.Constant_Kind;
    use AUnit.Assertions;
+   use Tables;
    procedure Equal (Actual, Expected : Long_Float; Message : String);
+
    procedure Equal (Actual, Expected : Long_Float; Message : String) is
    begin
       Assert (Actual = Expected, Message);
