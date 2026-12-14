@@ -7,3 +7,4 @@ Formatting keeps long Ada aggregates vertical. I replaced the replay header with
 The formatted Ada addition is now 386 lines. The strict AUnit build passed after preserving required declarations; running all seven tests and the full gate next.
 The reader test caught an Ada string-bound error in the shared parser. I corrected slices to use Raw First; rebuilding and rerunning the focused suite.
 All seven AUnit tests now pass; format and whitespace checks pass. Full gate has passed Rust and Go checks so far; libm authorization remains the existing owner question.
+Gate passed Ada build, format, all 16 SPARK checks, seven AUnit tests, and three Ada gate tests; gnatcheck is unavailable. Gate then stopped on a missing Perl script outside task scope.
