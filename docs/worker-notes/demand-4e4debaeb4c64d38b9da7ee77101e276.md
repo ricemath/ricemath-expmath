@@ -12,3 +12,5 @@ Reader tests pass. A proposed route-X rejection assertion was invalid by the tri
 Added and ran a failing replay test before implementing generic replay. Reader and replay now compile; checking typed integer output, case caching, errors and missing functions.
 
 All seven AUnit tests pass and gnatformat is clean. Started the full gate. Wrote the required owner question for the protected PROVENANCE.md change needed before reading libm source; float/libm helpers remain unimplemented.
+
+The seven AUnit tests pass. Replaced the long synthetic TSV expression with container aggregates so each test subprogram remains within 80 lines. The full gate has passed Rust and Go checks so far.
