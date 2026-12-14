@@ -11,3 +11,4 @@ Checked the exception bases against package code and corrected LibraryNotFoundEr
 The gate has passed page checks, Rust clippy, and lint checks so far. The page now uses plain text signature blocks and explains the PSLQ precision limits; example imports follow normal Python ordering.
 Added an executed f32 comparison beside cf_value so users can see the precision difference. No package code, versions, build settings or reference values changed.
 - 2026-12-14T00:33:56Z launcher: no commit for 60 s; 538 s elapsed. Files changed so far: docs/worker-notes/demand-7e18c18cc3ee49e780014ca18c3a4eda.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
+All Rust workspace tests and doctests passed, and the generated validation report matches. The gate is now building and testing no_std mode.
