@@ -6,3 +6,5 @@ Run focused Ada tests and the declared project gate, and record any blockers.
 Read the scaffold and replay rules. The locked libm source is not approved in PROVENANCE.md; only ada/ is writable for this row. Implement the independent reader and replay work before recording the source-approval blocker.
 
 Added the reader tests first and observed the missing-body failure. Implemented table parsing, numeric special values and replay comparisons; compiling and testing their edge cases now.
+
+Reader tests pass. A proposed route-X rejection assertion was invalid by the triangle inequality; remove it and retain direct checks of the Rust tolerance formula. AUnit and GNAT are available.
