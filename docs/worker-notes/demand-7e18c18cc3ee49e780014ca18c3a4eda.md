@@ -32,3 +32,4 @@ Restarted the gate with a writable runtime directory under target, preserving al
 The writable XDG_RUNTIME_DIR override did not affect Wine: it still tries to create its server under read-only /run/user/1000/wine. This is an environment limit at the final gate step; the task implementation and all Python checks are complete.
 Final review: all 27 function families have signatures, argument limits, results, exceptions, executed examples and methods. Metadata changes preserve the version and build settings. The only unresolved check is the sandbox-blocked Wine harness.
 - 2026-12-14T00:50:15Z launcher: no commit for 60 s; 1517 s elapsed. Files changed so far: docs/worker-notes/demand-7e18c18cc3ee49e780014ca18c3a4eda.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
+The repeat gate again passes Python lint and the 204-test package suite. It is finishing the unchanged downstream checks; Wine startup remains the known sandbox limitation.
