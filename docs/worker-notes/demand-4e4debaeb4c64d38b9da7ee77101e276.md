@@ -24,3 +24,5 @@ The gate retry hit a transient disappearing .codegraph/codegraph.lock during the
 
 The final full-gate retry is still running with the unmodified project gate and the system find binary. Reader and replay code and all seven focused AUnit tests are saved; waiting for the gate result before handoff.
 - 2026-12-14T22:51:22Z launcher: no commit for 60 s; 609 s elapsed. Files changed so far: ada/tests/check_api.adb, docs/worker-notes/demand-4e4debaeb4c64d38b9da7ee77101e276.md.
+
+Full-gate retry remains active; no further code changes. The blocker remains the owner approval for reading and translating libm after a PROVENANCE.md entry.
