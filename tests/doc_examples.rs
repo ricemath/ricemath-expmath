@@ -73,7 +73,7 @@ fn readme_outputs_come_from_tested_examples() {
     let readme = include_str!("../README.md");
     let source = include_str!("doc_examples.rs");
     assert_eq!(readme.matches("```text\n").count(), 16);
-    assert_eq!(source.matches("fn readme_example_").count(), 16);
+    assert_eq!(source.matches("#[test]\nfn readme_example_").count(), 16);
 }
 
 #[test]
