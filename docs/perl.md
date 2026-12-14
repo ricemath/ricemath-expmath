@@ -22,7 +22,7 @@ make test
 - To use the module without an install, put the library folder on the include path: `perl -Iricemath-expmath/perl/lib your_script.pl`.
 - Import line (a function is exported when you ask for it):
 
-```perl
+```
 use Math::RiceMath::Expmath qw(best_rational pell);
 ```
 
