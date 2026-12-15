@@ -1,6 +1,11 @@
 name = "ricemath_expmath"
-description = "Native Ada 2022 experimental mathematics"
+description = "Experimental mathematics: fractions, Pell, Pade, PSLQ, LLL"
+long-description = """Ricemath expmath finds simple patterns in numbers. Use it to write a number as a continued fraction, to find the best simple fraction for a number, to solve the Pell equation, to turn a power series into a Pade fraction, to find integer relations with PSLQ and to reduce a lattice basis with LLL. It works with Float and Long_Float. Every function returns a result or an error text that you can check. More at https://ricemath.com/expmath"""
 version = "0.1.1"
+website = "https://ricemath.com/expmath"
 licenses = "MIT OR Apache-2.0"
 authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
+maintainers-logins = ["justanyone"]
+tags = ["mathematics", "continued-fractions", "pell", "pade", "pslq", "lll"]
 project-files = ["ricemath_expmath.gpr"]
