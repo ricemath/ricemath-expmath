@@ -18,3 +18,4 @@ Perl lint and formatting passed; the test suite is running. No new failure or so
 All 4,209 Perl tests passed in 49 seconds. The gate is testing its standalone distribution and remaining bindings.
 Standalone Perl distribution passed; WebAssembly built and replayed 3,887 fixture rows with native-equal bits. Remaining binding checks continue.
 WebAssembly and example checks passed. Python ctypes tests passed (204 tests, three existing skips); PyO3 lint and unit test passed, and its extension build continues.
+All 91 PyO3 tests passed and the wheel built. The gate continues with fresh-install replay and the final bindings.
