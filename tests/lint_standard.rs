@@ -117,9 +117,13 @@ fn unsafe_policy_changes_fail() {
     tree.write("src/other.rs", "");
     tree.write("src/lib.rs", "#![deny(unsafe_code)]\n");
     tree.rejects("a bare unsafe_code crate attribute");
-    tree.write("src/lib.rs", &GOOD_LIB.replace("#[cfg(feature = \"simd\")]\n#[", "#["));
+    tree.write(
+        "src/lib.rs",
+        &GOOD_LIB.replace("#[cfg(feature = \"simd\")]\n#[", "#["),
+    );
     tree.rejects("needs the three lines of the simd module declaration");
-    let without_deny = GOOD_LIB.replace("#![cfg_attr(feature = \"simd\", deny(unsafe_code))]\n", "");
+    let without_deny =
+        GOOD_LIB.replace("#![cfg_attr(feature = \"simd\", deny(unsafe_code))]\n", "");
     tree.write("src/lib.rs", &without_deny);
     tree.rejects("needs exactly one #![cfg_attr(feature = \"simd\", deny(unsafe_code))]");
 }

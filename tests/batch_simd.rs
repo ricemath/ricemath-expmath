@@ -6,7 +6,10 @@ use ricemath_expmath::pade::series_reciprocal;
 use ricemath_expmath::{Float, batch_kernel, pade_eval, pade_eval_batch, series_reciprocal_batch};
 
 fn points<T: Float>(n: usize) -> Vec<T> {
-    let mut v: Vec<T> = (0..n).map(|i| T::from_f64(i as f64 * 0.37 - 5.1)).collect();
+    let mut v: Vec<T> = (0_u32..)
+        .take(n)
+        .map(|i| T::from_f64(f64::from(i) * 0.37 - 5.1))
+        .collect();
     // A pole, a non-finite point and a huge one go through the scalar fallback.
     for (i, special) in [(1, 1.0), (3, f64::NAN), (5, 1e300)] {
         if let Some(p) = v.get_mut(i) {
@@ -45,10 +48,11 @@ fn check_reciprocal<T: Float>() {
         (17, 1),
         (16, 33),
     ] {
-        let series: Vec<Vec<T>> = (0..count)
+        let series: Vec<Vec<T>> = (0_u32..)
+            .take(count)
             .map(|s| {
-                let mut f: Vec<T> = (0..40)
-                    .map(|k| T::from_f64(1.0 / (1.0 + (k + s) as f64)))
+                let mut f: Vec<T> = (0_u32..40)
+                    .map(|k| T::from_f64(1.0 / (1.0 + f64::from(k + s))))
                     .collect();
                 if s == 2 {
                     f[0] = T::ZERO; // scalar error
