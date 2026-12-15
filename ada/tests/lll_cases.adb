@@ -281,6 +281,8 @@ is
       Label_Text : constant String := Name & " " & Rd.Field (Item, 2);
       Args       : constant Ints := Parse_Ints (Rd.Field (Item, 3));
       Expected   : constant Ints := Parse_Ints (Rd.Field (Item, 5));
+      --  Ada counts use Natural. An oversized Rust usize is represented
+      --  by the largest Ada count, which follows the same shape error path.
       Cols       : constant Natural :=
         Natural (I64'Min (Args (1), I64 (Natural'Last)));
       System     : constant Boolean :=

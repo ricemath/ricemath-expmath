@@ -158,7 +158,7 @@ is
    function Round_Mu (M : Long_Float) return Integer_64;
    function Round_Mu (M : Long_Float) return Integer_64 is
    begin
-      if M /= M or else abs M >= 2.0**63 then
+      if M /= M or else M < -(2.0**63) or else M >= 2.0**63 then
          Fail ("overflow");
       end if;
       return Integer_64 (Long_Float'Rounding (M));
@@ -363,7 +363,14 @@ is
                Pv := abs Pv;
                for R in 0 .. Row - 1 loop
                   Q := Rd (A, Ix (Cols, R, Col));
-                  Q := (Q - Q mod Pv) / Pv;
+                  declare
+                     Negative_Remainder : constant Boolean := Q rem Pv < 0;
+                  begin
+                     Q := Q / Pv;
+                     if Negative_Remainder then
+                        Q := Q - 1;
+                     end if;
+                  end;
                   Row_Sub (A, Cols, R, Row, Q);
                end loop;
                Row := Row + 1;

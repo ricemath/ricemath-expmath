@@ -1,10 +1,11 @@
 --  Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 --  Lattice reduction and integer matrix forms for small integer matrices.
---  All data are row-major 64-bit integers. The input has no float type, so
+--  All values are dimensionless. Matrices are row-major 64-bit integers.
+--  The input has no float type, so
 --  the package is not generic. Gram-Schmidt uses Long_Float, as in Rust.
 
-package Ricemath_Expmath.Lll with
-    SPARK_Mode => Off  --  Float Gram-Schmidt and checked wide arithmetic.
+package Ricemath_Expmath.Lll
+  with SPARK_Mode => Off  --  Float Gram-Schmidt and checked wide arithmetic.
 is
    subtype Integer_64 is Long_Long_Integer;
    type Integer_Array is array (Natural range <>) of Integer_64;
@@ -34,7 +35,7 @@ is
    procedure Hermite_Normal_Form
      (A : in out Integer_Array; Cols : Natural; Result : out Outcome);
 
-   --  Smith diagonal d_1 | d_2 | ...; A is work space. Value = rank.
+   --  Smith form D = U A V, d_1 | d_2 | ...; A is work space. Value = rank.
    --  Invalid_Input: cols, a, then diag (length >= min (rows, cols)).
    --  No_Value: i64 overflow.
    procedure Smith_Normal_Form
@@ -43,7 +44,8 @@ is
       Diag   : in out Integer_Array;
       Result : out Outcome);
 
-   --  Canonical row basis of the integer kernel of A (rows + cols <= 8).
+   --  Canonical row basis K of the integer kernel: A K^T = 0.
+   --  The matrix has rows + cols <= 8.
    --  Value = kernel dimension; the first d*cols entries of Kernel hold the
    --  basis, the rest zero. Invalid_Input: cols, a, then kernel (length >=
    --  cols^2). No_Value: i64 overflow.
@@ -54,6 +56,7 @@ is
       Result : out Outcome);
 
    --  One canonical integer solution of A x = b; free coordinates are zero.
+   --  Form [H | U] = HNF ([A^T | I]), solve z H = b, then x = z U.
    --  Invalid_Input: cols, a, b (length rows, |x| <= 2^20), then x (length
    --  >= cols). No_Value: i64 overflow or no integer solution.
    procedure Solve_Integer
