@@ -5,3 +5,4 @@ Keep the feature policy, scalar operation order and required tool checks intact.
 Run focused tests and the project gate; record any concrete blocker.
 The merged changes already include NEON kernels, dispatch, edge tests, and mandatory ARM64 prerequisites; the benchmark no-op condition is absent. Started the full gate and focused ARM64 tests with the installed cross tools.
 ARM64 clippy passed for std and no_std. QEMU passed SIMD bit equality and release batch tests, including rounding, subnormal, exceptional-lane and partial-write checks; the full gate continues.
+- 2026-12-15T07:26:00Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: ada/src/ricemath_expmath-lll.adb, ada/src/ricemath_expmath-lll.ads, ada/tests/check_api.adb, ada/tests/lll_cases.adb, ada/tests/lll_cases.ads, docs/worker-notes/demand-b3b4b65215d74a8aab0adf8545bec581.md, tools/gate.sh.
