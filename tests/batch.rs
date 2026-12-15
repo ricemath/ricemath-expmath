@@ -37,7 +37,7 @@ fn reciprocal<T: Float>(f: &[T], n: usize) -> Result<Vec<T>, Error> {
         let mut status = vec![Ok(()); count];
         series_reciprocal_batch(&vec![f; count], &mut refs, &mut status).unwrap();
         let mut expected = vec![T::ZERO; n];
-        let result = series_reciprocal(&f, &mut expected);
+        let result = series_reciprocal(f, &mut expected);
         for (values, &got) in outputs.iter().zip(&status) {
             assert_eq!(got, result);
             for (&a, &b) in values.iter().zip(&expected) {
@@ -47,7 +47,7 @@ fn reciprocal<T: Float>(f: &[T], n: usize) -> Result<Vec<T>, Error> {
     }
     let mut values = vec![T::ZERO; n];
     let mut status = [Ok(())];
-    series_reciprocal_batch(&[&f], &mut [&mut values], &mut status).unwrap();
+    series_reciprocal_batch(&[f], &mut [&mut values], &mut status).unwrap();
     status[0]?;
     Ok(values)
 }
