@@ -193,20 +193,22 @@ SIMD_MODULE = (
 
 def check_unsafe_policy(root: Path, fault: list[str]) -> None:
     """Rule R1: the unsafe policy of src/."""
-    lines = [x.strip() for x in (root / "src" / "lib.rs").read_text(encoding="utf-8").splitlines()]
+    # rustfmt may wrap an attribute, so the texts are compared without white space.
+    def squash(text: str) -> str:
+        return re.sub(r"\s+", "", text)
+
+    lib = squash((root / "src" / "lib.rs").read_text(encoding="utf-8"))
     for want in UNSAFE_LINES:
-        if lines.count(want) != 1:
+        if lib.count(squash(want)) != 1:
             fault.append(f"check_lints: src/lib.rs: needs exactly one {want}")
-    if "#![deny(unsafe_code)]" in lines or "#![forbid(unsafe_code)]" in lines:
+    if "#![deny(unsafe_code)]" in lib or "#![forbid(unsafe_code)]" in lib:
         fault.append("check_lints: src/lib.rs: a bare unsafe_code crate attribute is not allowed")
-    wanted = list(SIMD_MODULE)
-    if not any(lines[i : i + 3] == wanted for i in range(len(lines))):
+    if lib.count(squash("".join(SIMD_MODULE))) != 1:
         fault.append("check_lints: src/lib.rs: needs the three lines of the simd module declaration")
     hits = [
         path.relative_to(root).as_posix()
         for path in sorted((root / "src").rglob("*.rs"))
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if "expect(unsafe_code" in line
+        for _ in range(squash(path.read_text(encoding="utf-8")).count("expect(unsafe_code,"))
     ]
     if hits != ["src/lib.rs"]:
         fault.append("check_lints: src/: exactly one expect(unsafe_code, ...), in src/lib.rs on mod simd")

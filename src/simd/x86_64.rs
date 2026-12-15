@@ -104,7 +104,9 @@ macro_rules! kernels {
                     .iter()
                     .all(|c| !c.is_empty() && c.iter().all(|v| v.is_finite()));
                 let (nv, dv, xv) = (view::<T, $t>(num), view::<T, $t>(den), view::<T, $t>(x));
-                for ((points, raw), slots) in xv.chunks($n).zip(x.chunks($n)).zip(out.chunks_mut($n)) {
+                for ((points, raw), slots) in
+                    xv.chunks($n).zip(x.chunks($n)).zip(out.chunks_mut($n))
+                {
                     let lanes = <&[$t; $n]>::try_from(points)
                         .ok()
                         .filter(|a| valid && a.iter().all(|v| v.is_finite()));
@@ -134,7 +136,9 @@ macro_rules! kernels {
                     let Some(used) = f.get(..n).map(view::<T, $t>) else {
                         return false;
                     };
-                    if used.iter().any(|v| !v.is_finite()) || used.first().is_none_or(|v| v.abs() <= 0.0) {
+                    if used.iter().any(|v| !v.is_finite())
+                        || used.first().is_none_or(|v| v.abs() <= 0.0)
+                    {
                         return false;
                     }
                     for (row, &v) in ft.iter_mut().zip(used) {
@@ -145,7 +149,11 @@ macro_rules! kernels {
                 }
                 // SAFETY: the caller checked at run time that the processor has AVX2.
                 let g = unsafe { series(&ft, n) };
-                if !g.iter().take(n).all(|row| row.iter().all(|v| v.is_finite())) {
+                if !g
+                    .iter()
+                    .take(n)
+                    .all(|row| row.iter().all(|v| v.is_finite()))
+                {
                     return false;
                 }
                 for (lane, o) in os.iter_mut().enumerate() {
@@ -182,10 +190,28 @@ macro_rules! kernels {
 }
 
 kernels!(
-    lanes_f64, f64, 4, __m256d, _mm256_set1_pd, _mm256_mul_pd, _mm256_add_pd, _mm256_div_pd,
-    _mm256_xor_pd, _mm256_loadu_pd, _mm256_storeu_pd
+    lanes_f64,
+    f64,
+    4,
+    __m256d,
+    _mm256_set1_pd,
+    _mm256_mul_pd,
+    _mm256_add_pd,
+    _mm256_div_pd,
+    _mm256_xor_pd,
+    _mm256_loadu_pd,
+    _mm256_storeu_pd
 );
 kernels!(
-    lanes_f32, f32, 8, __m256, _mm256_set1_ps, _mm256_mul_ps, _mm256_add_ps, _mm256_div_ps,
-    _mm256_xor_ps, _mm256_loadu_ps, _mm256_storeu_ps
+    lanes_f32,
+    f32,
+    8,
+    __m256,
+    _mm256_set1_ps,
+    _mm256_mul_ps,
+    _mm256_add_ps,
+    _mm256_div_ps,
+    _mm256_xor_ps,
+    _mm256_loadu_ps,
+    _mm256_storeu_ps
 );

@@ -7,6 +7,13 @@ use std::process::{Command, Output};
 
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
 
+const GOOD_LIB: &str = r#"#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
+#![cfg_attr(feature = "simd", deny(unsafe_code))]
+#[cfg(feature = "simd")]
+#[cfg_attr(any(target_arch = "x86_64", target_arch = "aarch64"), expect(unsafe_code, reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"))]
+mod simd;
+"#;
+
 struct LintTree(PathBuf);
 
 impl LintTree {
@@ -35,8 +42,8 @@ impl LintTree {
             "Cargo.toml",
             &cargo.replace("members = [\"capi\"]", "members = []"),
         );
-        tree.write("src/lib.rs", "#![forbid(unsafe_code)]\n");
-        tree.write("tools/lint/baseline.txt", "# Only shrinks.\n");
+        tree.write("src/lib.rs", GOOD_LIB);
+        tree.write("tools/lint/baseline.txt", "# Only shrinks.\nsrc/lib.rs 1\n");
         tree.write(
             "tools/lint/ruff-baseline.toml",
             "extend = \"ruff.toml\"\n[lint.extend-per-file-ignores]\n",
@@ -98,6 +105,23 @@ fn weakened_workspace_and_package_lints_fail() {
         ),
     );
     tree.rejects("needs [lints] workspace = true");
+}
+
+#[test]
+fn unsafe_policy_changes_fail() {
+    // Given a changed unsafe policy, when checked, then R1 rejects it.
+    let tree = LintTree::new();
+    let expect_line = GOOD_LIB.lines().nth(3).expect("expect line");
+    tree.write("src/other.rs", &format!("{expect_line}\nfn probe() {{}}\n"));
+    tree.rejects("exactly one expect(unsafe_code");
+    tree.write("src/other.rs", "");
+    tree.write("src/lib.rs", "#![deny(unsafe_code)]\n");
+    tree.rejects("a bare unsafe_code crate attribute");
+    tree.write("src/lib.rs", &GOOD_LIB.replace("#[cfg(feature = \"simd\")]\n#[", "#["));
+    tree.rejects("needs the three lines of the simd module declaration");
+    let without_deny = GOOD_LIB.replace("#![cfg_attr(feature = \"simd\", deny(unsafe_code))]\n", "");
+    tree.write("src/lib.rs", &without_deny);
+    tree.rejects("needs exactly one #![cfg_attr(feature = \"simd\", deny(unsafe_code))]");
 }
 
 #[test]

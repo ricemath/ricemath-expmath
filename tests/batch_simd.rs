@@ -25,7 +25,10 @@ fn check_eval<T: Float>() {
         pade_eval_batch(&num, &den, &x, &mut out).unwrap();
         for (&p, got) in x.iter().zip(&out) {
             let want = pade_eval(&num, &den, p);
-            assert_eq!(got.map(|v| v.to_f64().to_bits()), want.map(|v| v.to_f64().to_bits()));
+            assert_eq!(
+                got.map(|v| v.to_f64().to_bits()),
+                want.map(|v| v.to_f64().to_bits())
+            );
         }
     }
     let mut out = vec![Ok(T::ZERO); 9];
@@ -34,10 +37,19 @@ fn check_eval<T: Float>() {
 }
 
 fn check_reciprocal<T: Float>() {
-    for (count, len) in [(1_usize, 3_usize), (4, 5), (8, 32), (9, 7), (17, 1), (16, 33)] {
+    for (count, len) in [
+        (1_usize, 3_usize),
+        (4, 5),
+        (8, 32),
+        (9, 7),
+        (17, 1),
+        (16, 33),
+    ] {
         let series: Vec<Vec<T>> = (0..count)
             .map(|s| {
-                let mut f: Vec<T> = (0..40).map(|k| T::from_f64(1.0 / (1.0 + (k + s) as f64))).collect();
+                let mut f: Vec<T> = (0..40)
+                    .map(|k| T::from_f64(1.0 / (1.0 + (k + s) as f64)))
+                    .collect();
                 if s == 2 {
                     f[0] = T::ZERO; // scalar error
                 }
@@ -56,7 +68,12 @@ fn check_reciprocal<T: Float>() {
         for ((f, w), r) in inputs.iter().zip(&mut want).zip(&results) {
             assert_eq!(series_reciprocal(f, w), *r);
         }
-        let bits = |m: &[Vec<T>]| m.iter().flatten().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>();
+        let bits = |m: &[Vec<T>]| {
+            m.iter()
+                .flatten()
+                .map(|v| v.to_f64().to_bits())
+                .collect::<Vec<_>>()
+        };
         assert_eq!(bits(&got), bits(&want));
     }
 }
