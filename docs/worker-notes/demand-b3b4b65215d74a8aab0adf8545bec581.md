@@ -1,0 +1,5 @@
+Read PLAN.md, AGENTS.md and provenance before changing code.
+Check the merged batch and SIMD implementation and the declared gate.
+Add ARM64 kernels and focused bit equality tests if the batch API exists.
+Keep the feature policy, scalar operation order and required tool checks intact.
+Run focused tests and the project gate; record any concrete blocker.
