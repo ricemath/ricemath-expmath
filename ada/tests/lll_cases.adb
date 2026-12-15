@@ -37,7 +37,9 @@ is
    begin
       L.Lll_Reduce (B, Natural (A (A'First)), R);
       if R.Status = Success then
-         Got := (True, (if Idx = 0 then I64 (R.Value) else B (B'First + Idx - 1)));
+         Got :=
+           (True,
+            (if Idx = 0 then I64 (R.Value) else B (B'First + Idx - 1)));
       end if;
       Assert
         ((if R.Status = Success
