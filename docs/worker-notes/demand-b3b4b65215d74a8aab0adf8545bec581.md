@@ -20,3 +20,4 @@ Standalone Perl distribution passed; WebAssembly built and replayed 3,887 fixtur
 WebAssembly and example checks passed. Python ctypes tests passed (204 tests, three existing skips); PyO3 lint and unit test passed, and its extension build continues.
 All 91 PyO3 tests passed and the wheel built. The gate continues with fresh-install replay and the final bindings.
 Fresh-wheel tests and MATLAB lint, build and replay passed with zero differences. The gate is running Excel checks.
+The second gate reached Excel but /usr/bin/node lacks TypeScript support. Verified /usr/local/bin/node supports strip-types; rerun with /usr/local/bin:/usr/bin first to keep that Node and system find. No project change is needed.
