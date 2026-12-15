@@ -7,8 +7,7 @@ is
    pragma Unsuppress (Overflow_Check);
    type Wide is range -(2**127) .. 2**127 - 1;
    package F is new Ricemath_Expmath.Floats (Real);
-   Two_62 : constant Long_Float := 2.0**62;
-   Good   : constant Outcome := (Success, No_Value, 0, 0, 0.0);
+   Good : constant Outcome := (Success, No_Value, 0, 0, 0.0);
    function Failed (Fault : Error) return Outcome
    is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
    function Check_Terms (Terms : Integer_Array) return Outcome
@@ -39,12 +38,11 @@ is
       elsif Terms'Length = 0 then
          Result := Failed (Invalid ("terms", "must hold at least one term"));
          return;
-      elsif V > 0.0 and then (V < 1.0 / Two_62 or else V >= Two_62) then
+      elsif V > 0.0 and then (V < 2.0**(-62) or else V >= 2.0**62) then
          Result :=
            Failed (Unavailable ("x is outside the range 2^-62 <= |x| < 2^62"));
          return;
       end if;
-      --  An unreduced dyadic fits i128 throughout the permitted range.
       Q := 2**Integer'Max (0, Real'Machine_Mantissa - Real'Exponent (X));
       P := Wide (X * Real (Q));
       for Slot of Terms loop
@@ -82,8 +80,8 @@ is
       for I in Terms'Range loop
          PN := Integer_64'(Terms (I) * P1) + P2;
          QN := Integer_64'(Terms (I) * Q1) + Q2;
-         P (P'First + I - Terms'First) := PN;
-         Q (Q'First + I - Terms'First) := QN;
+         P (P'First + (I - Terms'First)) := PN;
+         Q (Q'First + (I - Terms'First)) := QN;
          P2 := P1;
          Q2 := Q1;
          P1 := PN;
