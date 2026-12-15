@@ -2,7 +2,7 @@ with Ada.Strings.Unbounded;
 with AUnit.Assertions;
 with Fixture_Reader;
 with Fixture_Replay;
-with Ricemath_Expmath.Pade;
+with Ricemath_Expmath.Pade_Approximants;
 with Ricemath_Expmath.Floats;
 
 package body Pade_Cases
@@ -12,9 +12,10 @@ is
    use AUnit.Assertions;
    use Ada.Strings.Unbounded;
    use Ricemath_Expmath;
-   package P is new Ricemath_Expmath.Pade (Real);
+   package P is new Ricemath_Expmath.Pade_Approximants (Real);
    package F is new Ricemath_Expmath.Floats (Real);
    package Rd renames Fixture_Reader;
+   use type P.Real_Array;
    subtype Vec is P.Real_Array;
    type Natural_Array is array (Positive range <>) of Natural;
    procedure Series

@@ -2,7 +2,7 @@
 
 generic
    type Real is digits <>;
-package Ricemath_Expmath.Pade with
+package Ricemath_Expmath.Pade_Approximants with
     SPARK_Mode => Off  --  Floating-point elimination and series arithmetic.
 is
    type Real_Array is array (Natural range <>) of Real;
@@ -29,7 +29,8 @@ is
    --  No_Value: zero/undefined denominator or nonfinite quotient.
    function Pade_Eval (Num, Den : Real_Array; X : Real) return Scalar_Result;
    --  Dimensionless g=1/f: g_0=1/f_0; g_i=-sum(f_k*g_(i-k))/f_0.
-   --  Invalid_Input: out length outside 1..32, short/nonfinite used f, zero f_0.
+   --  Invalid_Input: out length outside 1..32, short/nonfinite used f,
+   --  then zero f_0.
    --  No_Value: nonfinite output; output may be partial. Extra f is ignored.
    procedure Series_Reciprocal
      (F : Real_Array; Output : in out Real_Array; Result : out Outcome);
@@ -44,4 +45,4 @@ is
    --  No_Value: nonfinite output; output may be partial. Extra f is ignored.
    procedure Series_Log
      (F : Real_Array; Output : in out Real_Array; Result : out Outcome);
-end Ricemath_Expmath.Pade;
+end Ricemath_Expmath.Pade_Approximants;

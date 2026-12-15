@@ -1,6 +1,6 @@
 with Ricemath_Expmath.Floats;
 
-package body Ricemath_Expmath.Pade
+package body Ricemath_Expmath.Pade_Approximants
   with SPARK_Mode => Off  --  Floating-point elimination and series arithmetic.
 is
    package Math is new Ricemath_Expmath.Floats (Real);
@@ -264,4 +264,4 @@ is
    begin
       Series (F, Output, Logarithm, Result);
    end Series_Log;
-end Ricemath_Expmath.Pade;
+end Ricemath_Expmath.Pade_Approximants;
