@@ -10,12 +10,14 @@ is
    type Pair is record
       X, Y : Unsigned_64;
    end record;
+   subtype Name_Size is Natural range 0 .. 32;
+   subtype Reason_Size is Natural range 0 .. 128;
    package Pair_Results is new Results (Pair);
    type Pair_Result
      (Status        : Status_Kind := Success;
       Kind          : Error_Kind := No_Value;
-      Name_Length   : Natural := 0;
-      Reason_Length : Natural := 0)
+      Name_Length   : Name_Size := 0;
+      Reason_Length : Reason_Size := 0)
    is new Pair_Results.Result (Status, Kind, Name_Length, Reason_Length);
    --  sqrt(n) = [Root; Terms], dimensionless. No errors for any u64 n.
    --  Return the full period; write only the prefix that fits, excluding Root.

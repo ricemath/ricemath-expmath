@@ -7,6 +7,9 @@ is
    type Wide is range 0 .. 2**127 - 1;
    function Failed (Fault : Error) return Pair_Result
    is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
+   function Isqrt (N : Unsigned_64) return Unsigned_64;
+   procedure Step (N, Root : Wide; M, D, A : in out Wide);
+   function Convergent (N : Unsigned_64; Count : Natural) return Pair_Result;
    function Isqrt (N : Unsigned_64) return Unsigned_64 is
       Low  : Wide := 0;
       High : Wide := 2**32;
