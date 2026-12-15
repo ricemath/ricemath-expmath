@@ -9,3 +9,4 @@ The gate passed Ada and C checks, then failed in the unchanged Perl file loop be
 System find replaces the truncating wrapper for this gate invocation only. Continuation: add polynomial/geometric, residual/pivot/tail, cross-precision, error-order/pole/overflow, and series identity tests from tests/pade.rs and tests/series.rs.
 The gate rerun has passed Rust and Go checks; it continues with the other language checks. No project gate logic was changed in this attempt.
 Perl syntax, documentation, formatting and lint checks passed; the full gate is running the Perl tests.
+- 2026-12-15T07:55:52Z launcher: no commit for 60 s; 422 s elapsed. Files changed so far: CHANGELOG.md, Cargo.toml, README.md, ada/src/ricemath_expmath-pade_approximants.ads, ada/tests/pade_cases.adb, ada/tests/pade_cases.ads, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/perl.md, docs/worker-notes/demand-dfc5a23d80014aaf93d8de7f198fdf18.md.
