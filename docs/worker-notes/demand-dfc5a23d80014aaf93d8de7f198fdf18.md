@@ -23,3 +23,4 @@ MATLAB replay and all 21 Excel tests passed; the gate reached Windows XLL checks
 XLL cross-build and lint passed, but Wine failed because /run/user/1000 is read-only. Rerunning the unchanged gate with XDG_RUNTIME_DIR under target/ and native tools, preserving all checks.
 The gate rerun with a writable Wine runtime directory has passed cached Rust checks and is repeating the Go/binding checks. Repository source and gate checks remain unchanged.
 The final gate rerun passed Rust, Go, Ada, and C again and is repeating Perl checks; no new test failures or source changes occurred.
+Final rerun passed all 4,209 repository Perl tests; standalone distribution checks are running. Elapsed time is about 18 minutes, leaving ample time for the remaining gate steps.
