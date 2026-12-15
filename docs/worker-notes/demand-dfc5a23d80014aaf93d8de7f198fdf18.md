@@ -1,3 +1,4 @@
 I will review the merged Ada Padé port and the repository rules.
 I will reduce the row to the 400-line budget while preserving its public API and tests.
 I will run the focused Ada tests and the declared project gate.
+The baseline passes all 30 AUnit tests. I will consolidate repeated assertions and setup to reduce the 645 added lines without dropping coverage.
