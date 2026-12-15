@@ -9,3 +9,4 @@ First AUnit run exposed unbounded discriminants allocating oversized result reco
 All 28 AUnit tests pass in 0.13 seconds. Quadratic replay covers 221 rows (7 errors) from each precision file, with exact u64 comparisons; the full project gate is running next.
 Continuation requirements: port quadratic_cf, pell_negative, pell_nth, pell_general, and pell_general_next; preserve signed complete quotients and checked u128 errors. Replay tests/data/quadratic_cf.tsv and tests/data/pell_general.tsv and port their Rust properties. No fixtures or shared test helpers changed.
 Gate prerequisites, fixture integrity, specs, documentation, and initial Rust clippy checks passed. The gate continues through cross-platform checks; the Ada-only additions remain below 400 lines.
+The gate has passed ARM64 checks and is running the main Rust tests without failures so far. Waiting for the remaining language checks and final GATE GREEN result.
