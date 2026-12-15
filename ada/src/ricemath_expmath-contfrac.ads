@@ -12,9 +12,9 @@ is
    subtype Name_Size is Natural range 0 .. 32;
    subtype Reason_Size is Natural range 0 .. 128;
    type Outcome
-     (Status                     : Status_Kind := Success;
-      Kind                       : Error_Kind := No_Value;
-      Name_Length : Name_Size := 0;
+     (Status        : Status_Kind := Success;
+      Kind          : Error_Kind := No_Value;
+      Name_Length   : Name_Size := 0;
       Reason_Length : Reason_Size := 0)
    is record
       case Status is
@@ -28,9 +28,6 @@ is
 
    package Scalar_Results is new Results (Real);
    subtype Scalar_Result is Scalar_Results.Result;
-
-   --  Convert an error value to a buffer-operation outcome. No errors.
-   function Failed (Fault : Error) return Outcome;
 
    --  x = [a0; a1, ...], a0 = floor(x), by exact binary Euclid arithmetic.
    --  Writes Count entries, Complete is true at the exact expansion end.

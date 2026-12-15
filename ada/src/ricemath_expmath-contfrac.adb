@@ -9,6 +9,8 @@ is
    Two_62 : constant Long_Float := 2.0**62;
    Good   : constant Outcome := (Success, No_Value, 0, 0);
 
+   function Failed (Fault : Error) return Outcome;
+
    function Failed (Fault : Error) return Outcome
    is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
 
