@@ -207,7 +207,9 @@ def check_unsafe_policy(root: Path, fault: list[str]) -> None:
     if "#![deny(unsafe_code)]" in lib or "#![forbid(unsafe_code)]" in lib:
         fault.append("check_lints: src/lib.rs: a bare unsafe_code attribute is not allowed")
     if lib.count(squash(SIMD_MODULE)) != 1:
-        fault.append("check_lints: src/lib.rs: needs the three lines of the simd module")
+        fault.append(
+            "check_lints: src/lib.rs: needs the three lines of the simd module declaration"
+        )
     hits = [
         path.relative_to(root).as_posix()
         for path in sorted((root / "src").rglob("*.rs"))
