@@ -12,6 +12,8 @@ import (
 	"testing"
 )
 
+const docsGoFencePattern = "(?ms)^```go\\n((?:.*?\\n)??)```"
+
 func docsRead(t *testing.T, path string) string {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Clean(path))
@@ -29,7 +31,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	blocks := regexp.MustCompile("(?m)(?s)^```go\\n(.*?)^```").FindAllStringSubmatch(doc, -1)
+	blocks := regexp.MustCompile(docsGoFencePattern).FindAllStringSubmatch(doc, -1)
 	var output []string
 	marked := 0
 	for _, decl := range file.Decls {
@@ -135,7 +137,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 
 func TestDocsReadmeSectionsInOrder(t *testing.T) {
 	readme := docsRead(t, "README.md")
-	want := []string{"# expmath", "## Install", "## Example", "## Functions", "## Errors", "## Accuracy", "## Versions", "## Documentation", "## Licence"}
+	want := []string{"# expmath, for Go", "## Install", "## Quick start", "## Functions", "## Errors", "## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes"}
 	badge := "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/expmath.svg)](https://pkg.go.dev/ricemath.com/expmath)"
 	if !strings.Contains(readme, badge) {
 		t.Error("README.md: missing Go Reference badge")
@@ -179,7 +181,7 @@ func docsFirstExample(t *testing.T) (code string, output []string) {
 	return code, output
 }
 
-func docsFence(t *testing.T, readme, lang string) (string, int) {
+func docsFence(t *testing.T, readme, lang string) (blockText string, firstLine int) {
 	t.Helper()
 	marker := "\n```" + lang + "\n"
 	prefix, rest, found := strings.Cut(readme, marker)
@@ -285,5 +287,20 @@ func TestDocsNoReplaceLine(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestDocsGoFencesPreserveEmptyBlocks(t *testing.T) {
+	// Given adjacent empty and nonempty fences, retain each block and its trailing newline.
+	doc := "```go\n```\n```go\nx := \"```\"\n```\n"
+	blocks := regexp.MustCompile(docsGoFencePattern).FindAllStringSubmatch(doc, -1)
+	want := []string{"", "x := \"```\"\n"}
+	if len(blocks) != len(want) {
+		t.Fatalf("got %d blocks, want %d", len(blocks), len(want))
+	}
+	for i, block := range blocks {
+		if block[1] != want[i] {
+			t.Errorf("block %d: got %q, want %q", i, block[1], want[i])
+		}
 	}
 }

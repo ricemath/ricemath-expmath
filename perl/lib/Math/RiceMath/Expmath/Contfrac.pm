@@ -99,11 +99,21 @@ __END__
 
 Math::RiceMath::Expmath::Contfrac - Exact binary continued fractions
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::Expmath::Contfrac qw(cf_value);
+    print cf_value( [ 1, 2, 2, 2 ] ), "\n";
+
 =head1 DESCRIPTION
 
-Implements Euclid on the exact binary fraction, checked i64 convergent
-recurrences, and backwards float evaluation. The public functions are documented
-and exported by Math::RiceMath::Expmath. Buffers are caller-owned array references.
-Only their written prefix changes. Errors preserve already written entries.
+Implements Euclid on the exact binary fraction, checked i64 convergent recurrences, and backwards float evaluation. The public functions are documented and exported by Math::RiceMath::Expmath. Buffers are caller-owned array references. Only their written prefix changes. Errors preserve already written entries.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option.
 
 =cut

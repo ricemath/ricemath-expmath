@@ -257,32 +257,53 @@ test("Given a failing cargo, when the crates.io step runs, then it fails", () =>
   assert.match(result.stderr, /cargo package --list failed/);
 });
 
-test("Given the release workflow, when inspected, then it publishes only from a tag with trusted publishing", () => {
+test("Given the release workflow, when inspected, then it publishes only from a tag with the organization token", () => {
   const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\n(?! )/m);
   assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches/);
   assert.match(workflow, /^permissions:\n  contents: read\n/m);
-  assert.doesNotMatch(workflow, /secrets\./);
+  assert.deepEqual(workflow.match(/secrets\.\w+/g), ["secrets.CARGO_REGISTRY_TOKEN"]);
+  assert.doesNotMatch(workflow, /id-token|crates-io-auth-action|has never run/);
   for (const line of workflow.split("\n").filter((line) => line.includes("uses:"))) {
     assert.match(line, /uses: [\w/-]+@[a-f0-9]{40} # v\S+$/);
   }
   const [check, publish] = workflow.split(/^  publish-crate:$/m);
   assert.ok(publish, "job publish-crate must exist");
   assert.match(check, /^  check:$/m);
-  assert.doesNotMatch(check, /id-token/);
-  assert.equal(publish.match(/id-token: write/g)?.length, 1);
+  assert.doesNotMatch(check, /secrets\./);
   assert.match(publish, /^    needs: check$/m);
   assert.match(publish, /^    environment: crates-io$/m);
   for (const text of ["bash .github/workflows/gate-setup.sh", "nice -n 10 tools/gate.sh",
     'test "${GITHUB_REF_NAME}" = "v${v}"', "cargo publish --dry-run --locked"]) {
     assert.ok(check.includes(text), text);
   }
-  assert.ok(publish.includes("rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6"));
-  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
+  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
+  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 1);
   const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
   for (const line of ci.split("\n").filter((line) => line.includes("uses:"))) {
     assert.ok(check.includes(line.trim()), line);
   }
+});
+
+test("setup installs every tool the gate needs and pins Perl::Tidy", () => {
+  const setup = readFileSync(join(root, ".github/workflows/gate-setup.sh"), "utf8");
+  const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  const image = new Set(["c++", "cc", "g++", "gcc", "cargo", "rustup", "go", "node", "perl", "prove",
+    "python3", "nm", "podchecker", "perlcritic"]);
+  const provider = {
+    perltidy: "Perl::Tidy@", gofumpt: "mvdan.cc/gofumpt@", goimports: "cmd/goimports@",
+    staticcheck: "cmd/staticcheck@", "golangci-lint": "cmd/golangci-lint@",
+    ruff: "ruff==", mh_lint: "miss_hit==", mh_metric: "miss_hit==", mh_style: "miss_hit==",
+    tsc: "typescript@", "clang-tidy": "clang-tidy", cppcheck: "cppcheck", mkoctfile: "octave-dev",
+    octave: "octave", wine: "wine", "x86_64-w64-mingw32-gcc": "gcc-mingw-w64-x86-64",
+  };
+  for (const tool of tools) {
+    if (image.has(tool)) continue;
+    assert.ok(provider[tool], `no provider known for tool ${tool}`);
+    assert.ok(setup.includes(provider[tool]), `setup does not install tool ${tool}`);
+  }
+  const version = setup.match(/^PERLTIDY_VERSION=(\d+)$/m)?.[1];
+  assert.ok(version, "setup must pin PERLTIDY_VERSION");
+  assert.ok(ci.includes(`v${version}`), "gate step must name the Perl::Tidy version");
 });

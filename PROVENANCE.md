@@ -33,3 +33,19 @@ Statement: the authors did not read, translate or run the source or tests of any
 Numerical Recipes or of mpmath while writing this repository. Nothing was downloaded.
 
 Microsoft Excel C API reference (public documentation on Microsoft Learn): used for interoperability facts only (XLOPER12 type layout, xltype* and xlf*/xlc* constants, Excel12/Excel12v and xlAutoOpen/xlAutoClose/xlAutoFree12 signatures, calling convention). No documentation text, SDK header (xlcall.h) or sample code is copied; the Excel XLL SDK files are not used. Owner-approved 2026-12-04.
+
+## Citations of the methods
+
+The specs in `spec/` record these citations. The Read column says what was read. The value `none` means that the text of the source was not read. The citations name the mathematics. They do not claim that the source text was read.
+
+| Source | Used for | Locator | Read |
+|---|---|---|---|
+| Ferguson, H. R. P., Bailey, D. H. and Arno, S., *Analysis of PSLQ, an integer relation finding algorithm* (1999) | PSLQ | missing | none |
+| Lenstra, A. K., Lenstra, H. W. and Lovász, L., the LLL paper (1982) | LLL reduction | missing | none |
+| Bailey, D. H. and Borwein, J. M., papers on experimental mathematics named by the plan | Constant recognition | no specific locator recorded | none |
+| Baker, G. A. and Graves-Morris, P., *Padé Approximants* | Padé approximants | missing | none |
+| Number theory textbooks (continued fractions, the Pell equation, definitions of the constants) | Continued fractions, Pell equation, constants | no specific titles or locators recorded | none |
+| mpmath 1.4.1 | Reference values for the tests | not applicable | none (called for values; source not read) |
+| numpy 2.5.5 | Reference values for the tests | not applicable | none (called for values; source not read) |
+| scipy 1.18.1 | Reference values for the tests | not applicable | none (called for values; source not read) |
+| Python fractions | Reference values for the tests | not applicable | none (called for values; source not read) |

@@ -1,0 +1,85 @@
+name: cpan
+# Tests the standalone CPAN tarball of Math::RiceMath::Expmath.
+# A push of a v* or perl-v* tag runs the tests, then uploads to PAUSE.
+# A manual run (workflow_dispatch) runs the tests only. It never uploads.
+on:
+  push:
+    tags: ['v*', 'perl-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Test2::V0
+        run: cpanm --notest Test2::V0
+      - name: Build the tarball from perl/
+        working-directory: perl
+        run: |
+          perl Makefile.PL
+          make distcheck
+          make dist
+      - name: Unpack the tarball and test it outside the repository
+        env:
+          RUNNER_TEMP_DIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          tarball="$(ls "$GITHUB_WORKSPACE"/perl/Math-RiceMath-Expmath-*.tar.gz)"
+          work="$(mktemp -d "$RUNNER_TEMP_DIR/cpan-XXXXXX")"
+          tar -xzf "$tarball" -C "$work"
+          cd "$work"/Math-RiceMath-Expmath-*/
+          perl Makefile.PL
+          make test
+      - name: Upload the tarball as an artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cpan-tarball
+          path: perl/Math-RiceMath-Expmath-*.tar.gz
+          if-no-files-found: error
+  publish:
+    needs: test
+    if: >-
+      github.event_name == 'push' &&
+      (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
+    runs-on: ubuntu-latest
+    environment: cpan
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Download the tarball
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: cpan-tarball
+          path: perl
+      - name: Install CPAN::Uploader
+        run: cpanm --notest CPAN::Uploader
+      - name: Tag version matches the tarball version and PAUSE has no copy yet
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          tag_ver="${TAG#perl-}"
+          tag_ver="${tag_ver#v}"
+          tarball="$(ls perl/Math-RiceMath-Expmath-*.tar.gz)"
+          file_ver="$(basename "$tarball" .tar.gz)"
+          file_ver="${file_ver#Math-RiceMath-Expmath-}"
+          if [ "$tag_ver" != "$file_ver" ]; then
+            echo "Tag version $tag_ver does not match tarball version $file_ver" >&2
+            exit 1
+          fi
+          code="$(curl -s -o /dev/null -w '%{http_code}' \
+            "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Expmath-$file_ver")"
+          if [ "$code" = "200" ]; then
+            echo "Release Math-RiceMath-Expmath-$file_ver already exists on CPAN. Skipping upload."
+            echo "SKIP_UPLOAD=1" >> "$GITHUB_ENV"
+          fi
+      - name: Upload to CPAN
+        if: env.SKIP_UPLOAD != '1'
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: |
+          cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" perl/Math-RiceMath-Expmath-*.tar.gz

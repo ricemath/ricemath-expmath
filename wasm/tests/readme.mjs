@@ -1,6 +1,4 @@
-// README test: node --test wasm/tests/readme.mjs (after the WebAssembly build step of tools/gate.sh).
-// Runs the first "## Example (Node)" block of wasm/js/README.md on a copy of the package installed in a
-// temporary node_modules folder, and compares its output with the "// ->" comments of the block.
+// Run with node --test wasm/tests/readme.mjs after the WebAssembly build.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -8,45 +6,78 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import '../../capi/tests/pages.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const js = join(root, 'wasm/js');
 const readme = readFileSync(join(js, 'README.md'), 'utf8');
 
-const SECTIONS = ['# @ricemath/expmath', '## Install', '## Example (Node)', '## Example (browser)', '## Functions',
-  '## Errors', '## Numbers and accuracy', '## Documentation', '## Licence'];
-
-test('sections are in the order of the row', () => {
-  const found = readme.split('\n').filter(l => /^#{1,2} /.test(l));
-  assert.deepEqual(found, SECTIONS);
-});
-
-test('every link is absolute https and no line names the old repository', () => {
-  readme.split('\n').forEach((line, i) => {
-    assert.ok(!line.includes('ricemath-expmath-rust'), `README.md line ${i + 1} names ricemath-expmath-rust: ${line}`);
-    for (const m of line.matchAll(/\]\(([^)]*)\)|<([a-z]+:[^>]*)>|\b[a-z]+:\/\/[^\s)>]*/g)) {
-      const url = m[1] ?? m[2] ?? m[0];
-      assert.ok(url.startsWith('https://'), `README.md line ${i + 1}: link ${url} does not start with https://`);
+test('Given each user page, When read, Then sections, links and function contracts are complete', () => {
+  const declarations = readFileSync(join(js, 'expmath.d.ts'), 'utf8');
+  const reference = readFileSync(join(root, 'docs/pages/functions.md'), 'utf8');
+  const names = [...declarations.split('export interface Functions {')[1].split('export type Expmath')[0].matchAll(/^  (\w+)\([^\n]+;/gm)].map(m => m[1]);
+  names.push('load');
+  for (const [path, functions] of [
+    ['wasm/js/README.md', names],
+    ['docs/c-api.md', [...readFileSync(join(root, 'capi/include/ricemath_expmath.h'), 'utf8')
+      .matchAll(/^(?:int32_t |const char \*)(rm_expmath_\w+)\(/gm)]
+      .map(m => m[1]).filter(n => !n.endsWith('_f32')).map(n => n.replace('rm_expmath_', ''))],
+  ]) {
+    const text = readFileSync(join(root, path), 'utf8');
+    const sections = ['Install', 'Quick start', 'Functions', 'Errors', 'Number types', 'Accuracy', 'Release notes', 'Help', 'Technical notes'];
+    let previous = 0;
+    for (const name of sections) {
+      const at = text.indexOf(`\n## ${name}\n`);
+      assert.ok(at > previous, `${path}: order of ${name}`);
+      previous = at;
     }
-  });
+    assert.ok(text.indexOf('**Languages:**') < text.indexOf('\n## Install'));
+    assert.ok(text.endsWith('<!-- user-page -->\n'));
+    for (const name of functions) {
+      const section = text.split(`### ${name}\n`)[1]?.split(/\n#{2,3} /)[0];
+      assert.ok(section, `${path}: section ${name}`);
+      for (const label of ['In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method']) {
+        assert.ok(section.includes(`**${label}:**`), `${path}: ${name}: ${label}`);
+      }
+      const mathName = name.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+      const plain = reference.split(`### ${mathName}\n`)[1]?.match(/\*\*In plain words:\*\* (.*)/)?.[1];
+      if (plain) assert.ok(section.includes(plain), `${path}: shared words for ${name}`);
+      assert.match(section, /\| Name \| Type \| Unit \| Meaning \| Limits \|/);
+      assert.match(section, /```(?:js|c)\n[\s\S]+?```\n\n```text\n[\s\S]+?```/);
+      assert.ok(text.includes(`](#${name.toLowerCase()})`), `${name}: index link`);
+    }
+    for (const m of text.matchAll(/\]\(([^)]+)\)/g)) {
+      assert.ok(m[1].startsWith('https://') || m[1].startsWith('#'), `${path}: ${m[1]}`);
+    }
+    assert.ok(text.includes('https://github.com/ricemath/ricemath-expmath/issues'));
+    assert.ok(!text.includes('ricemath-expmath-rust'), `${path}: obsolete repository name`);
+  }
+  const cPage = readFileSync(join(root, 'docs/c-api.md'), 'utf8');
+  for (const declaration of readFileSync(join(root, 'capi/include/ricemath_expmath.h'), 'utf8')
+    .matchAll(/^(?:int32_t |const char \*)rm_expmath_\w+\([^;]*;/gm)) {
+    assert.ok(cPage.includes(declaration[0]), `missing declaration ${declaration[0]}`);
+  }
 });
 
-test('the first Node example runs on the built package and prints its commented output', () => {
-  const section = readme.split('## Example (Node)\n')[1];
-  assert.ok(section, 'section Example (Node) exists');
-  const code = section.match(/```js\n([\s\S]*?)```/)?.[1];
-  assert.ok(code, 'the section has a js block');
-  const want = [...code.matchAll(/\/\/ -> (.*)$/gm)].map(m => m[1]);
-  assert.ok(want.length >= 2, 'the block gives expected output in comments');
-  const wasm = [join(js, 'expmath.wasm'), join(root, 'target/wasm/ricemath_expmath_wasm.wasm')].find(existsSync);
-  assert.ok(wasm, 'built .wasm file missing: run wasm/build-npm.sh or the gate build step');
-  const dir = mkdtempSync(join(tmpdir(), 'expmath-readme-'));
+test('Given JavaScript examples, When run through the package, Then every printed result matches', () => {
+  const wasm = [join(js, 'expmath.wasm'), join(root, 'target/wasm32-unknown-unknown/release/ricemath_expmath_wasm.wasm')].find(existsSync);
+  assert.ok(wasm, 'build the WebAssembly module first');
+  const dir = mkdtempSync(join(tmpdir(), 'expmath-pages-'));
   const pkgDir = join(dir, 'node_modules/@ricemath/expmath');
   mkdirSync(pkgDir, { recursive: true });
   for (const f of ['expmath.js', 'expmath.d.ts', 'package.json']) copyFileSync(join(js, f), join(pkgDir, f));
   copyFileSync(wasm, join(pkgDir, 'expmath.wasm'));
-  writeFileSync(join(dir, 'package.json'), '{"name":"probe","private":true,"type":"module"}\n');
-  writeFileSync(join(dir, 'example.mjs'), code);
-  const out = execFileSync('node', ['example.mjs'], { cwd: dir, encoding: 'utf8' });
-  assert.deepEqual(out.trimEnd().split('\n'), want);
+  const codeBlocks = [...readme.matchAll(/```js\n((?:(?!```)[\s\S])*)```/g)];
+  const blocks = [...readme.matchAll(/```js\n((?:(?!```)[\s\S])*)```\n\n```text\n((?:(?!```)[\s\S])*)```/g)];
+  assert.equal(blocks.length, codeBlocks.length, 'each JavaScript block has a paired output');
+  assert.ok(blocks.length >= 32, 'all examples have output blocks');
+  for (const [i, block] of blocks.entries()) {
+    const browser = block[1].includes("fetch('/assets/expmath.wasm')");
+    const setup = browser ? `import { readFile } from 'node:fs/promises';
+globalThis.fetch = async () => new Response(await readFile(${JSON.stringify(wasm)}));\n` : '';
+    const shared = block[1].includes('import ') ? '' : "import { load, ExpmathError } from '@ricemath/expmath';\nconst m = await load();\n";
+    writeFileSync(join(dir, 'example.mjs'), setup + shared + block[1]);
+    const output = execFileSync('node', ['example.mjs'], { cwd: dir, encoding: 'utf8', timeout: 5000 });
+    assert.equal(output, block[2], `JavaScript example ${i + 1}`);
+  }
 });

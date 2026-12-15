@@ -37,10 +37,53 @@ fn readme_rust_blocks_match_executable_examples() {
         .skip(1)
         .filter_map(|block| block.split_once("\n```").map(|(body, _)| body))
         .collect();
-    assert_eq!(bodies.len(), 1);
-    for body in bodies {
-        assert!(source.contains(&indented_rust_body(body)));
+    let checked: Vec<_> = bodies
+        .iter()
+        .filter(|body| !body.starts_with("pub fn "))
+        .collect();
+    // Import line, two quick start programs and one example for each of the 15 functions.
+    assert_eq!(checked.len(), 3 + 15);
+    for body in checked {
+        // The tested copy keeps the `use` line at the top of the function (lint rule).
+        let (uses, code): (Vec<_>, Vec<_>) = body.lines().partition(|l| l.starts_with("use "));
+        for line in &uses {
+            assert!(
+                source.contains(&format!("    {line}")),
+                "no use line {line}"
+            );
+        }
+        let code = code.join("\n");
+        let code = code.trim_start_matches('\n');
+        assert!(
+            source.contains(&indented_rust_body(code)),
+            "no tested copy of {body}"
+        );
     }
+}
+
+#[test]
+fn readme_install_import_line_compiles() {
+    // Given the import line of the Install section, when it is compiled, then each name exists.
+    use ricemath_expmath::{Constant, Error, cf_terms, convergents};
+    let _ = (Constant::Pi, cf_terms::<f64>, convergents);
+    let _: Option<Error> = None;
+}
+
+/// Returns the first output block (a text block) that follows `marker` in the README.
+fn readme_output(marker: &str) -> &'static str {
+    let readme = include_str!("../README.md");
+    let section = readme.split(marker).nth(1).expect("section of the example");
+    let (_, rest) = section.split_once("```text\n").expect("output block");
+    rest.split_once("\n```").expect("end of output block").0
+}
+
+#[test]
+fn readme_outputs_come_from_tested_examples() {
+    // Given the README, when the example tests are counted, then each output block has one test.
+    let readme = include_str!("../README.md");
+    let source = include_str!("doc_examples.rs");
+    assert_eq!(readme.matches("```text\n").count(), 16);
+    assert_eq!(source.matches("#[test]\nfn readme_example_").count(), 16);
 }
 
 #[test]
@@ -168,6 +211,8 @@ fn pade_approximants_from_series_block_1() -> Result<(), Box<dyn core::error::Er
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
+const REPO_LINKS: &str = "https://github.com/ricemath/ricemath-expmath/blob/main/";
+
 #[test]
 fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
     // Given README and guides, when local links are followed, then every target exists in the repo.
@@ -184,14 +229,24 @@ fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
         let parent = page.parent().ok_or("page has no parent")?;
         for suffix in text.split("](").skip(1) {
             let (link, _) = suffix.split_once(')').ok_or("unclosed Markdown link")?;
+            let local = link.strip_prefix(REPO_LINKS);
+            if local.is_none() && link.starts_with("https://") {
+                continue;
+            }
             assert!(
-                !link.contains("://"),
-                "external link in {}: {link}",
+                local.is_some() || link.starts_with('#') || !page.ends_with("README.md"),
+                "relative link in {}: {link}",
                 page.display()
             );
-            let target = link.split('#').next().ok_or("missing link path")?;
+            let target = local
+                .unwrap_or(link)
+                .split('#')
+                .next()
+                .ok_or("missing link path")?;
             let resolved = if target.is_empty() {
                 page.clone()
+            } else if local.is_some() {
+                root.join(target)
             } else {
                 parent.join(target)
             };
@@ -211,7 +266,10 @@ fn guide_index_covers_readme_task_groups() -> Result<(), Box<dyn core::error::Er
         .split_once("## Which function do I need?")
         .ok_or("missing question map")?;
     let readme = include_str!("../README.md");
-    for suffix in readme.split("](docs/guide/").skip(1) {
+    for suffix in readme
+        .split("](https://github.com/ricemath/ricemath-expmath/blob/main/docs/guide/")
+        .skip(1)
+    {
         let (link, _) = suffix.split_once(')').ok_or("unclosed guide link")?;
         assert!(root.join("docs/guide").join(link).is_file());
         if link != "index.md" {
@@ -314,3 +372,298 @@ fn plan_acknowledges_present_matrix_and_binding_surfaces() {
     }
     assert!(plan.contains("Later, not in 0.1"));
 }
+
+// BEGIN README EXAMPLES
+
+#[test]
+fn readme_example_quick_start_error() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::{Error, pell};
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    match pell(49) {
+        Ok((x, y)) => println!("{x} {y}"),
+        Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+        Err(error) => println!("{error}"),
+    }
+    assert_eq!(out.trim_end(), readme_output("## Quick start"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_cf_terms() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::cf_terms;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let mut terms = [0_i64; 4];
+    let (count, complete) = cf_terms(core::f64::consts::PI, &mut terms)?;
+    println!("{count} {complete} {terms:?}");
+    assert_eq!(out.trim_end(), readme_output("### `cf_terms`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_convergents() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::convergents;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let terms = [3_i64, 7, 15, 1];
+    let (mut p, mut q) = ([0_i64; 4], [0_i64; 4]);
+    convergents(&terms, &mut p, &mut q)?;
+    println!("{p:?} {q:?}");
+    assert_eq!(out.trim_end(), readme_output("### `convergents`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_cf_value() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::cf_value;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let value: f64 = cf_value(&[3, 7, 15, 1])?;
+    println!("{value}");
+    assert_eq!(out.trim_end(), readme_output("### `cf_value`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_best_rational() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::best_rational;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let (num, den) = best_rational(core::f64::consts::PI, 100)?;
+    println!("{num}/{den}");
+    assert_eq!(out.trim_end(), readme_output("### `best_rational`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_rational_within() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::rational_within;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let (num, den) = rational_within(0.3333_f64, 0.001)?;
+    println!("{num}/{den}");
+    assert_eq!(out.trim_end(), readme_output("### `rational_within`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_sqrt_cf() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::sqrt_cf;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let mut terms = [0_u64; 8];
+    let (first, period) = sqrt_cf(23, &mut terms);
+    println!("{first} {period} {:?}", &terms[..period]);
+    assert_eq!(out.trim_end(), readme_output("### `sqrt_cf`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_pell() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::pell;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let (x, y) = pell(61)?;
+    println!("{x} {y}");
+    assert_eq!(out.trim_end(), readme_output("### `pell`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_pade() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::pade;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    // The series of exp(x): 1 + x + x^2/2 + x^3/6 + x^4/24.
+    let c = [1.0_f64, 1.0, 0.5, 1.0 / 6.0, 1.0 / 24.0];
+    let (mut num, mut den, mut work) = ([0.0_f64; 3], [0.0_f64; 3], [0.0_f64; 6]);
+    pade(&c, &mut num, &mut den, &mut work)?;
+    println!("{num:?} {den:?}");
+    assert_eq!(out.trim_end(), readme_output("### `pade`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_pade_eval() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::pade_eval;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    // (1 + 2x) / (1 + x) at x = 3.
+    let value = pade_eval(&[1.0_f64, 2.0], &[1.0, 1.0], 3.0)?;
+    println!("{value}");
+    assert_eq!(out.trim_end(), readme_output("### `pade_eval`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_pslq() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::pslq;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    // ln 2 + ln 3 - ln 6 = 0.
+    let x = [2.0_f64.ln(), 3.0_f64.ln(), 6.0_f64.ln()];
+    let mut rel = [0_i64; 3];
+    let steps = pslq(&x, 100, 1000, &mut rel)?;
+    println!("{rel:?} after {steps} steps");
+    assert_eq!(out.trim_end(), readme_output("### `pslq`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_lll_reduce() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::lll_reduce;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let mut basis = [1_i64, 1, 1, -1, 0, 2, 3, 5, 6];
+    let swaps = lll_reduce(&mut basis, 3)?;
+    println!("{swaps} swaps, {basis:?}");
+    assert_eq!(out.trim_end(), readme_output("### `lll_reduce`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_constant() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::{Constant, constant};
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let a: f64 = constant(Constant::Pi);
+    let b = constant::<f32>(Constant::Pi);
+    println!("{a} {b}");
+    assert_eq!(out.trim_end(), readme_output("### `constant`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_constant_dd() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::{Constant, constant_dd};
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let (hi, lo) = constant_dd(Constant::Pi);
+    println!("{hi} {lo:e}");
+    assert_eq!(out.trim_end(), readme_output("### `constant_dd`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_find_poly() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::find_poly;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let mut coeffs = [0_i64; 3];
+    find_poly(2.0_f64.sqrt(), 100, 1000, &mut coeffs)?;
+    println!("{coeffs:?}");
+    assert_eq!(out.trim_end(), readme_output("### `find_poly`\n"));
+    Ok(())
+}
+
+#[test]
+fn readme_example_identify_linear() -> Result<(), Box<dyn core::error::Error>> {
+    use core::fmt::Write as _;
+    use ricemath_expmath::identify_linear;
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {
+            writeln!(out, $($arg)*)?
+        };
+    }
+
+    let pi = core::f64::consts::PI;
+    let mut coeffs = [0_i64; 3];
+    // Is x = 0.5 + 2 pi a mix of 1 and pi?
+    identify_linear(0.5 + 2.0 * pi, &[1.0, pi], 100, 1000, &mut coeffs)?;
+    println!("{coeffs:?}");
+    assert_eq!(out.trim_end(), readme_output("### `identify_linear`\n"));
+    Ok(())
+}
+// END README EXAMPLES

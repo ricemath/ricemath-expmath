@@ -71,7 +71,7 @@ func rationalOutput(p, q *big.Int) (outNum int64, outDen uint32, failure error) 
 		return 0, 0, &NoValueError{"numerator is outside i64"}
 	}
 	den := q.Uint64()
-	if !q.IsUint64() || den > 1<<32-1 {
+	if !q.IsUint64() || den >= 1<<32 {
 		return 0, 0, &NoValueError{"denominator is outside u32"}
 	}
 	return p.Int64(), uint32(den), nil
