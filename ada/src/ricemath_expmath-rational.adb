@@ -83,7 +83,6 @@ is
      (P : Integer_64; Q, N : Unsigned_32) return Pair_Result
    is
       A, B, C, D, T : Wide;
-      L, R          : Fraction_Result;
    begin
       if Q = 0 then
          return Pair_Fail (Invalid ("q", "must be positive"));
@@ -97,23 +96,29 @@ is
       end if;
       Bezout_Left (Wide (P), Wide (Q), A, B);
       T := (Wide (N) - B) / Wide (Q);
-      L := Output (A + T * Wide (P), B + T * Wide (Q));
-      Bezout_Left (-Wide (P), Wide (Q), C, D);
-      C := -C;
-      T := (Wide (N) - D) / Wide (Q);
-      R := Output (C + T * Wide (P), D + T * Wide (Q));
-      if L.Status = Failure then
-         return Pair_Fail (L.Fault);
-      elsif R.Status = Failure then
-         return Pair_Fail (R.Fault);
-      end if;
-      return (Success, No_Value, 0, 0, (L.Value, R.Value));
+      declare
+         L : constant Fraction_Result :=
+           Output (A + T * Wide (P), B + T * Wide (Q));
+      begin
+         Bezout_Left (-Wide (P), Wide (Q), C, D);
+         C := -C;
+         T := (Wide (N) - D) / Wide (Q);
+         declare
+            R : constant Fraction_Result :=
+              Output (C + T * Wide (P), D + T * Wide (Q));
+         begin
+            if L.Status = Failure then
+               return Pair_Fail (L.Fault);
+            elsif R.Status = Failure then
+               return Pair_Fail (R.Fault);
+            end if;
+            return (Success, No_Value, 0, 0, (L.Value, R.Value));
+         end;
+      end;
    end Farey_Neighbors;
 
-   function Simplest_Open (Lo, Ld, Hi, Hd : Wide) return Fraction_Result;
    function Simplest_Open (Lo, Ld, Hi, Hd : Wide) return Fraction_Result is
       Lf, Hf, First, Last, Upper, Lower : Wide;
-      Inner                             : Fraction_Result;
    begin
       if Hd = 0 then
          return Output (Floor_Div (Lo, Ld) + 1, 1);
@@ -127,33 +132,38 @@ is
       end if;
       Upper := Hi - Lf * Hd;
       Lower := Lo - Lf * Ld;
-      if Lower = 0 then
-         Inner := Simplest_Open (Hd, Upper, 1, 0);
-      else
-         Inner := Simplest_Open (Hd, Upper, Ld, Lower);
-      end if;
-      if Inner.Status = Failure then
-         return Inner;
-      end if;
-      return
-        Output
-          (Lf * Wide (Inner.Value.Numerator)
-           + Wide (Inner.Value.Denominator),
-           Wide (Inner.Value.Numerator));
+      declare
+         Inner : constant Fraction_Result :=
+           (if Lower = 0
+            then Simplest_Open (Hd, Upper, 1, 0)
+            else Simplest_Open (Hd, Upper, Ld, Lower));
+      begin
+         if Inner.Status = Failure then
+            return Inner;
+         end if;
+         return
+           Output
+             (Lf * Wide (Inner.Value.Numerator)
+              + Wide (Inner.Value.Denominator),
+              Wide (Inner.Value.Numerator));
+      end;
    end Simplest_Open;
 
    function Simplest_Cf (Lo, Ld, Hi, Hd : Wide) return Fraction_Result is
       First, Last, Item : Wide;
-      Value             : Fraction_Result;
    begin
       if Hi <= 0 then
-         Value := Simplest_Cf (-Hi, Hd, -Lo, Ld);
-         if Value.Status = Failure then
-            return Value;
-         end if;
-         return
-           Output (-Wide (Value.Value.Numerator),
-                   Wide (Value.Value.Denominator));
+         declare
+            Value : constant Fraction_Result := Simplest_Cf (-Hi, Hd, -Lo, Ld);
+         begin
+            if Value.Status = Failure then
+               return Value;
+            end if;
+            return
+              Output
+                (-Wide (Value.Value.Numerator),
+                 Wide (Value.Value.Denominator));
+         end;
       end if;
       First := Floor_Div (Lo, Ld) + 1;
       Last := Floor_Div (Hi, Hd) - (if Hi mod Hd = 0 then 1 else 0);
