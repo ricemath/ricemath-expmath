@@ -23,3 +23,4 @@ Fresh-wheel tests and MATLAB lint, build and replay passed with zero differences
 The second gate reached Excel but /usr/bin/node lacks TypeScript support. Verified /usr/local/bin/node supports strip-types; rerun with /usr/local/bin:/usr/bin first to keep that Node and system find. No project change is needed.
 The final rerun passed ARM64 and host checks with the corrected tool selection. Cached binding checks are continuing.
 The rerun passed C checks and reached Perl formatting and tests with no new failure.
+Perl formatting passed again; repeat suite and standalone distribution checks are running as required by the full gate.
