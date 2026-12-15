@@ -185,9 +185,14 @@ procedure Check_API is
         (QS.Create ("pslq f32 replay", Single_Pslq.Replay'Access));
       Result.Add_Test
         (QD.Create ("pslq f64 replay", Double_Pslq.Replay'Access));
-      Result.Add_Test (QC.Create ("quadratic replay", Quadratic_Cases.Replay'Access));
-      Result.Add_Test (QC.Create ("quadratic properties", Quadratic_Cases.Properties'Access));
-      Result.Add_Test (QC.Create ("quadratic boundaries", Quadratic_Cases.Boundaries'Access));
+      Result.Add_Test
+        (QC.Create ("quadratic replay", Quadratic_Cases.Replay'Access));
+      Result.Add_Test
+        (QC.Create
+           ("quadratic properties", Quadratic_Cases.Properties'Access));
+      Result.Add_Test
+        (QC.Create
+           ("quadratic boundaries", Quadratic_Cases.Boundaries'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
