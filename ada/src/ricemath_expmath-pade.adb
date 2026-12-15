@@ -1,7 +1,7 @@
 with Ricemath_Expmath.Floats;
 
-package body Ricemath_Expmath.Pade with
-   SPARK_Mode => Off  --  Floating-point elimination and series arithmetic.
+package body Ricemath_Expmath.Pade
+  with SPARK_Mode => Off  --  Floating-point elimination and series arithmetic.
 is
    package Math is new Ricemath_Expmath.Floats (Real);
    type Method is (Reciprocal, Exponential, Logarithm);
@@ -9,21 +9,27 @@ is
    function Missing (Reason : String) return Outcome;
    function Finite (A : Real_Array) return Boolean;
    function Inputs (C, Num, Den, Work : Real_Array) return Outcome;
-   procedure Eliminate (A : in out Real_Array; M : Natural;
-                        Result : out Outcome);
+   procedure Eliminate
+     (A : in out Real_Array; M : Natural; Result : out Outcome);
    procedure Coefficients (C, A : Real_Array; Num, Den : in out Real_Array);
    function Horner (A : Real_Array; X : Real) return Real;
    function Term (F, G : Real_Array; I : Natural; How : Method) return Real;
-   procedure Series (F : Real_Array; Output : in out Real_Array;
-                     How : Method; Result : out Outcome);
+   procedure Series
+     (F      : Real_Array;
+      Output : in out Real_Array;
+      How    : Method;
+      Result : out Outcome);
 
-   function Bad (Name, Reason : String) return Outcome is
-     ((Failure, Invalid_Input, Name'Length, Reason'Length,
-       Invalid (Name, Reason)));
-   function Missing (Reason : String) return Outcome is
-     ((Failure, No_Value, 0, Reason'Length, Unavailable (Reason)));
-   function Finite (A : Real_Array) return Boolean is
-     (for all V of A => Math.Is_Finite (V));
+   function Bad (Name, Reason : String) return Outcome
+   is ((Failure,
+        Invalid_Input,
+        Name'Length,
+        Reason'Length,
+        Invalid (Name, Reason)));
+   function Missing (Reason : String) return Outcome
+   is ((Failure, No_Value, 0, Reason'Length, Unavailable (Reason)));
+   function Finite (A : Real_Array) return Boolean
+   is (for all V of A => Math.Is_Finite (V));
 
    function Inputs (C, Num, Den, Work : Real_Array) return Outcome is
       M, Count : Natural;
@@ -50,17 +56,18 @@ is
       return (Success, No_Value, 0, 0, 0.0);
    end Inputs;
 
-   procedure Eliminate (A : in out Real_Array; M : Natural;
-                        Result : out Outcome) is
-      W : constant Positive := M + 1;
-      Pivot : Natural;
+   procedure Eliminate
+     (A : in out Real_Array; M : Natural; Result : out Outcome)
+   is
+      W                        : constant Positive := M + 1;
+      Pivot                    : Natural;
       Largest, V, Factor, Swap : Real;
    begin
       for Col in 0 .. Integer (M) - 1 loop
          Pivot := Col;
          Largest := 0.0;
          for R in Col .. M - 1 loop
-            V := abs A (R * W + Col);
+            V := abs A (A'First + R * W + Col);
             if V > Largest then
                Largest := V;
                Pivot := R;
@@ -72,15 +79,16 @@ is
          end if;
          if Pivot /= Col then
             for J in 0 .. M loop
-               Swap := A (Col * W + J);
-               A (Col * W + J) := A (Pivot * W + J);
-               A (Pivot * W + J) := Swap;
+               Swap := A (A'First + Col * W + J);
+               A (A'First + Col * W + J) := A (A'First + Pivot * W + J);
+               A (A'First + Pivot * W + J) := Swap;
             end loop;
          end if;
          for R in Col + 1 .. M - 1 loop
-            Factor := A (R * W + Col) / A (Col * W + Col);
+            Factor := A (A'First + R * W + Col) / A (A'First + Col * W + Col);
             for J in Col .. M loop
-               A (R * W + J) := A (R * W + J) - Factor * A (Col * W + J);
+               A (A'First + R * W + J) :=
+                 A (A'First + R * W + J) - Factor * A (A'First + Col * W + J);
             end loop;
          end loop;
       end loop;
@@ -93,11 +101,11 @@ is
       S : Real;
    begin
       for I in reverse 0 .. Integer (M) - 1 loop
-         S := A (I * W + M);
+         S := A (A'First + I * W + M);
          for J in I + 2 .. M loop
-            S := S - A (I * W + J - 1) * Den (Den'First + J);
+            S := S - A (A'First + I * W + J - 1) * Den (Den'First + J);
          end loop;
-         Den (Den'First + I + 1) := S / A (I * W + I);
+         Den (Den'First + I + 1) := S / A (A'First + I * W + I);
       end loop;
       Den (Den'First) := 1.0;
       for I in 0 .. Num'Length - 1 loop
@@ -110,8 +118,8 @@ is
    end Coefficients;
 
    procedure Pade
-     (C : Real_Array; Num, Den, Work : in out Real_Array;
-      Result : out Outcome) is
+     (C : Real_Array; Num, Den, Work : in out Real_Array; Result : out Outcome)
+   is
    begin
       Result := Inputs (C, Num, Den, Work);
       if Result.Status = Failure then
@@ -121,17 +129,16 @@ is
          L : constant Natural := Num'Length - 1;
          M : constant Natural := Den'Length - 1;
          W : constant Positive := Den'Length;
-         A : Real_Array (0 .. Integer (M * W) - 1);
+         A : Real_Array renames Work (Work'First .. Work'First + M * W - 1);
       begin
          for I in 0 .. Integer (M) - 1 loop
             for J in 0 .. M - 1 loop
-               A (I * W + J) :=
+               A (A'First + I * W + J) :=
                  (if J <= L + I then C (C'First + L + I - J) else 0.0);
             end loop;
-            A (I * W + M) := -C (C'First + L + I + 1);
+            A (A'First + I * W + M) := -C (C'First + L + I + 1);
          end loop;
          Eliminate (A, M, Result);
-         Work (Work'First .. Work'First + A'Length - 1) := A;
          if Result.Status = Failure then
             return;
          end if;
@@ -152,7 +159,7 @@ is
    end Horner;
 
    function Pade_Eval (Num, Den : Real_Array; X : Real) return Scalar_Result is
-      R : Outcome;
+      R       : Outcome;
       P, Q, V : Real;
    begin
       if Num'Length = 0 then
@@ -172,41 +179,51 @@ is
             R := Missing ("zero or undefined denominator");
          else
             V := P / Q;
-            R := (if Math.Is_Finite (V) then (Success, No_Value, 0, 0, V)
-                  else Missing ("nonfinite quotient"));
+            R :=
+              (if Math.Is_Finite (V)
+               then (Success, No_Value, 0, 0, V)
+               else Missing ("nonfinite quotient"));
          end if;
       end if;
       return Scalar_Result (R);
    end Pade_Eval;
 
    function Term (F, G : Real_Array; I : Natural; How : Method) return Real is
-      S : Real := 0.0;
+      S  : Real := 0.0;
       F0 : constant Real := F (F'First);
    begin
       if I = 0 then
-         return (case How is
-           when Reciprocal => 1.0 / F0,
-           when Exponential => Math.Exp (F0),
-           when Logarithm => Math.Ln (F0));
+         return
+           (case How is
+              when Reciprocal  => 1.0 / F0,
+              when Exponential => Math.Exp (F0),
+              when Logarithm   => Math.Ln (F0));
       end if;
       for K in 1 .. I - Boolean'Pos (How = Logarithm) loop
          case How is
-            when Reciprocal =>
+            when Reciprocal  =>
                S := S + F (F'First + K) * G (G'First + I - K);
+
             when Exponential =>
                S := S + (Real (K) * F (F'First + K)) * G (G'First + I - K);
-            when Logarithm =>
+
+            when Logarithm   =>
                S := S + (Real (K) * G (G'First + K)) * F (F'First + I - K);
          end case;
       end loop;
-      return (case How is
-        when Reciprocal => -S / F0,
-        when Exponential => S / Real (I),
-        when Logarithm => (F (F'First + I) - S / Real (I)) / F0);
+      return
+        (case How is
+           when Reciprocal  => -S / F0,
+           when Exponential => S / Real (I),
+           when Logarithm   => (F (F'First + I) - S / Real (I)) / F0);
    end Term;
 
-   procedure Series (F : Real_Array; Output : in out Real_Array;
-                     How : Method; Result : out Outcome) is
+   procedure Series
+     (F      : Real_Array;
+      Output : in out Real_Array;
+      How    : Method;
+      Result : out Outcome)
+   is
       V : Real;
    begin
       if Output'Length not in 1 .. 32 then

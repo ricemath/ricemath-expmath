@@ -3,24 +3,27 @@
 generic
    type Real is digits <>;
 package Ricemath_Expmath.Pade with
-   SPARK_Mode => Off  --  Floating-point elimination and series arithmetic.
+    SPARK_Mode => Off  --  Floating-point elimination and series arithmetic.
 is
    type Real_Array is array (Natural range <>) of Real;
    package Scalar_Results is new Results (Real);
    subtype Scalar_Result is Scalar_Results.Result;
+   subtype Name_Size is Natural range 0 .. 32;
+   subtype Reason_Size is Natural range 0 .. 128;
    type Outcome
-     (Status : Status_Kind := Success;
-      Kind : Error_Kind := No_Value;
-      Name_Length : Natural range 0 .. 32 := 0;
-      Reason_Length : Natural range 0 .. 128 := 0)
+     (Status        : Status_Kind := Success;
+      Kind          : Error_Kind := No_Value;
+      Name_Length   : Name_Size := 0;
+      Reason_Length : Reason_Size := 0)
    is new Scalar_Result (Status, Kind, Name_Length, Reason_Length);
    --  Dimensionless P_L/Q_M: Q(0)=1, Q*c-P=O(x^(L+M+1)).
    --  Increasing powers; L=Num'Length-1, M=Den'Length-1.
    --  Invalid_Input: empty num, empty den, short/nonfinite used c, short work.
    --  Extra c/work are ignored. No_Value: singular or nonfinite output.
    procedure Pade
-     (C : Real_Array; Num, Den, Work : in out Real_Array;
-      Result : out Outcome);
+     (C              : Real_Array;
+      Num, Den, Work : in out Real_Array;
+      Result         : out Outcome);
    --  Dimensionless P(x)/Q(x), by Horner in decreasing index order.
    --  Invalid_Input: empty/nonfinite num, empty/nonfinite den, nonfinite x.
    --  No_Value: zero/undefined denominator or nonfinite quotient.
