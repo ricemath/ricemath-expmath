@@ -29,15 +29,15 @@ is
    function Convergent
      (N, Sqrt_N : Unsigned_64; Count : Unsigned_64) return Pair_Result;
    function Isqrt (N : Unsigned_64) return Unsigned_64 is
-      Low  : Wide := 0;
-      High : Wide := 2**32;
-      Mid  : Wide;
+      Low  : Long_Long_Integer := 0;
+      High : Long_Long_Integer := 2**32;
+      Mid  : Long_Long_Integer;
    begin
       while High - Low > 1 loop
-         pragma Loop_Invariant (Low < High and High <= 2**32);
+         pragma Loop_Invariant (0 <= Low and Low < High and High <= 2**32);
          pragma Loop_Variant (Decreases => High - Low);
          Mid := (Low + High) / 2;
-         if Mid * Mid <= Wide (N) then
+         if Wide (Mid) * Wide (Mid) <= Wide (N) then
             Low := Mid;
          else
             High := Mid;
