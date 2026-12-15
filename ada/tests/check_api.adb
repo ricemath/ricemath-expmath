@@ -118,7 +118,7 @@ with Fixture_Cases;
 procedure Check_API is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    package Caller is new AUnit.Test_Caller (API_Cases.Fixture);
-   package Fixture_Caller is new AUnit.Test_Caller (Fixture_Cases.Fixture);
+   package FC is new AUnit.Test_Caller (Fixture_Cases.Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
@@ -129,17 +129,23 @@ procedure Check_API is
         (Caller.Create ("constants", API_Cases.Constants'Access));
       Result.Add_Test (Caller.Create ("results", API_Cases.Results'Access));
       Result.Add_Test
-        (Fixture_Caller.Create ("row_counts", Fixture_Cases.Row_Counts'Access));
+        (FC.Create
+           ("row_counts", Fixture_Cases.Row_Counts'Access));
       Result.Add_Test
-        (Fixture_Caller.Create ("bad_row", Fixture_Cases.Bad_Row'Access));
+        (FC.Create
+           ("bad_row", Fixture_Cases.Bad_Row'Access));
       Result.Add_Test
-        (Fixture_Caller.Create ("numbers", Fixture_Cases.Numbers'Access));
+        (FC.Create
+           ("numbers", Fixture_Cases.Numbers'Access));
       Result.Add_Test
-        (Fixture_Caller.Create ("replay_rules", Fixture_Cases.Replay_Rules'Access));
+        (FC.Create
+           ("replay_rules", Fixture_Cases.Replay_Rules'Access));
       Result.Add_Test
-        (Fixture_Caller.Create ("helpers_double", Fixture_Cases.Helpers_Double'Access));
+        (FC.Create
+           ("helpers_double", Fixture_Cases.Helpers_Double'Access));
       Result.Add_Test
-        (Fixture_Caller.Create ("helpers_single", Fixture_Cases.Helpers_Single'Access));
+        (FC.Create
+           ("helpers_single", Fixture_Cases.Helpers_Single'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
