@@ -24,3 +24,6 @@ A proof retry hit a stale Why3 socket after interruption. Restarted proof with i
 Focused proof has narrowed the remaining issue to the square-root loop variant. Switched binary-search bounds to signed integers while keeping the square product in u128.
 Focused SPARK silver passed all 58 checks. Restarted the full project gate with isolated temporary files under target/ada.
 - 2026-12-15T10:26:06Z launcher: no commit for 60 s; 1029 s elapsed. Files changed so far: ada/src/ricemath_expmath-quadratic.adb, ada/src/ricemath_expmath-quadratic.ads, ada/tests/check_api.adb, ada/tests/quadratic_cases.adb, ada/tests/quadratic_cases.ads, docs/worker-notes/demand-51c4cbc979bc424888593c05bfbfa2ef.md.
+The final gate rerun is in progress; no further implementation changes are planned. The continuation scope remains the five extension functions and their exact fixture/property tests.
+Final rerun passed Rust, Go and Ada formatting; full SPARK is running. The gate reports gnatcheck skipped because that optional tool is unavailable.
+Full SPARK proved all 74 project checks; all 28 AUnit tests and Ada gate regression tests passed. The gate then failed in an unrelated Perl syntax-check path; investigating that invocation without changing Perl files.
