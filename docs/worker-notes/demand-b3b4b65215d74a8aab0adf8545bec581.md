@@ -4,3 +4,4 @@ Add ARM64 kernels and focused bit equality tests if the batch API exists.
 Keep the feature policy, scalar operation order and required tool checks intact.
 Run focused tests and the project gate; record any concrete blocker.
 The merged changes already include NEON kernels, dispatch, edge tests, and mandatory ARM64 prerequisites; the benchmark no-op condition is absent. Started the full gate and focused ARM64 tests with the installed cross tools.
+ARM64 clippy passed for std and no_std. QEMU passed SIMD bit equality and release batch tests, including rounding, subnormal, exceptional-lane and partial-write checks; the full gate continues.
