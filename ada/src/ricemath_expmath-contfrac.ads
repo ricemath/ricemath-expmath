@@ -9,10 +9,13 @@ package Ricemath_Expmath.Contfrac with
 is
    subtype Integer_64 is Long_Long_Integer;
    type Integer_Array is array (Natural range <>) of Integer_64;
+   subtype Name_Size is Natural range 0 .. 32;
+   subtype Reason_Size is Natural range 0 .. 128;
    type Outcome
      (Status                     : Status_Kind := Success;
       Kind                       : Error_Kind := No_Value;
-      Name_Length, Reason_Length : Natural := 0)
+      Name_Length : Name_Size := 0;
+      Reason_Length : Reason_Size := 0)
    is record
       case Status is
          when Success =>
