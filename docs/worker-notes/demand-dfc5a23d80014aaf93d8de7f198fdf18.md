@@ -1,6 +1,4 @@
-I will review the merged Ada Padé port and the repository rules.
-I will reduce the row to the 400-line budget while preserving its public API and tests.
-I will run the focused Ada tests and the declared project gate.
+I will review the merged Ada Padé port, reduce it to 400 lines, and run the Ada tests and project gate.
 The baseline passes all 30 AUnit tests. I will consolidate repeated assertions and setup to reduce the 645 added lines without dropping coverage.
 The 400-line rule requires a continuation: all five implementations and 524 fixture rows per precision remain; additional Rust property-test ports are deferred.
 Removing helper declarations failed GNAT style checks; I restored them. The reduced fixture-only suite is being checked before the full gate.
@@ -10,3 +8,4 @@ System find replaces the truncating wrapper for this gate invocation only. Conti
 The gate rerun has passed Rust and Go checks; it continues with the other language checks. No project gate logic was changed in this attempt.
 Perl syntax, documentation, formatting and lint checks passed; the full gate is running the Perl tests.
 - 2026-12-15T07:55:52Z launcher: no commit for 60 s; 422 s elapsed. Files changed so far: CHANGELOG.md, Cargo.toml, README.md, ada/src/ricemath_expmath-pade_approximants.ads, ada/tests/pade_cases.adb, ada/tests/pade_cases.ads, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/perl.md, docs/worker-notes/demand-dfc5a23d80014aaf93d8de7f198fdf18.md.
+Standalone Perl and MATLAB checks have passed. The gate now checks the XLL cross build and lint.
