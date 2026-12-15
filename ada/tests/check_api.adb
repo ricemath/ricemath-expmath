@@ -198,6 +198,16 @@ procedure Check_API is
       Result.Add_Test
         (QC.Create
            ("quadratic boundaries", Quadratic_Cases.Boundaries'Access));
+      Result.Add_Test
+        (RS.Create ("rational f32 replay", Single_Rat.Replay'Access));
+      Result.Add_Test
+        (RD.Create ("rational f64 replay", Double_Rat.Replay'Access));
+      Result.Add_Test
+        (RS.Create ("rational f32 ported", Single_Rat.Ported'Access));
+      Result.Add_Test
+        (RD.Create ("rational f64 ported", Double_Rat.Ported'Access));
+      Result.Add_Test
+        (RD.Create ("farey replay", Double_Rat.Farey_Replay'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
