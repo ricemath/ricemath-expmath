@@ -15,7 +15,7 @@ is
       Name_Length, Reason_Length : Text_Size := 0)
    is new Scalar_Result (Status, Kind, Name_Length, Reason_Length);
    --  Unitless P_L/Q_M: Q(0)=1, Q*c-P=O(x^(L+M+1)), increasing powers.
-   --  Invalid_Input: bad sizes/nonfinite c. No_Value: singular/nonfinite output.
+   --  Invalid_Input: bad sizes/nonfinite c. No_Value: singular/nonfinite.
    procedure Pade
      (C : Real_Array; Num, Den, Work : in out Real_Array; R : out Outcome);
    --  Unitless P(x)/Q(x) by Horner, increasing powers.

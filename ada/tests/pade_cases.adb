@@ -3,14 +3,12 @@ with AUnit.Assertions;
 with Fixture_Reader;
 with Fixture_Replay;
 with Ricemath_Expmath.Pade_Approximants;
-with Ricemath_Expmath.Floats;
 
 package body Pade_Cases is
    use AUnit.Assertions;
    use Ada.Strings.Unbounded;
    use Ricemath_Expmath;
    package P is new Ricemath_Expmath.Pade_Approximants (Real);
-   package F is new Ricemath_Expmath.Floats (Real);
    package Rd renames Fixture_Reader;
    package Rp renames Fixture_Replay;
    use type P.Real_Array;
@@ -100,7 +98,7 @@ package body Pade_Cases is
    begin
       P.Pade ([], Empty, Empty_D, Empty_W, R);
       Assert (R.Status = Failure and then R.Fault.Name = "num", "empty");
-      Assert (P.Pade_Eval ([], [], F.Nan).Status = Failure, "empty eval");
+      Assert (P.Pade_Eval ([], [], 0.0).Status = Failure, "empty eval");
       for Base of Rd.Split ("tests/fixtures/cases,tests/data/series", ',') loop
          Rd.Read (To_String (Base) & Suffix, Data, Message);
          Assert (Length (Message) = 0, To_String (Message));
