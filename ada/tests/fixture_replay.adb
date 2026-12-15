@@ -3,8 +3,6 @@ with Ada.Strings.Fixed;
 package body Fixture_Replay is
    use Fixture_Reader;
 
-   function Number (Text : String) return Long_Float;
-
    function Number (Text : String) return Long_Float is
       Value          : Long_Float;
       Present, Valid : Boolean;
