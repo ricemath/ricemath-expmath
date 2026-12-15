@@ -104,10 +104,7 @@ macro_rules! kernels {
                     .iter()
                     .all(|c| !c.is_empty() && c.iter().all(|v| v.is_finite()));
                 let (nv, dv, xv) = (view::<T, $t>(num), view::<T, $t>(den), view::<T, $t>(x));
-                for (((points, raw), slots), at) in
-                    xv.chunks($n).zip(x.chunks($n)).zip(out.chunks_mut($n)).zip(0..)
-                {
-                    let _ = at;
+                for ((points, raw), slots) in xv.chunks($n).zip(x.chunks($n)).zip(out.chunks_mut($n)) {
                     let lanes = <&[$t; $n]>::try_from(points)
                         .ok()
                         .filter(|a| valid && a.iter().all(|v| v.is_finite()));

@@ -93,6 +93,8 @@ fn fixture_and_exceptional_lanes_match_scalar_bits_and_errors() {
     }
     series_rows::<f64>(include_str!("data/series.tsv"));
     series_rows::<f32>(include_str!("data/series_f32.tsv"));
+    assert!(["scalar", "avx2"].contains(&batch_kernel()));
+    #[cfg(not(feature = "simd"))]
     assert_eq!(batch_kernel(), "scalar");
     isolation::<f64>();
     isolation::<f32>();
