@@ -1723,6 +1723,10 @@ See the [full release notes](https://github.com/ricemath/ricemath-expmath/blob/m
 
 Report a problem on the [issues page](https://github.com/ricemath/ricemath-expmath/issues).
 
+The batch functions are in the Rust library only.
+
+Not in this language: batch_kernel, pade_eval_batch, series_reciprocal_batch
+
 ## Technical notes
 
 The C layer has no formulas of its own. Results have the bits of the Rust results.

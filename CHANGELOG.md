@@ -1,5 +1,7 @@
 # Changelog
 
+Scalar Rust batches: rational polynomial evaluation and reciprocal power series, with typed outer length errors and independent lane results.
+
 Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased

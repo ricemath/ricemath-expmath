@@ -230,6 +230,29 @@
 - **It fails when:** invalid_input: bounds fail, fractions are not reduced or endpoints are not ordered; reduce and order them.
 - **Method:** It uses exact continued-fraction interval steps.
 
+## Batch functions
+
+The batch functions are in the Rust library only. They use scalar kernels and caller-owned output slices.
+
+### batch_kernel
+
+**In plain words:** Reports which batch implementation is active.
+
+Returns `"scalar"` on every target. This function takes no input and cannot fail.
+
+### pade_eval_batch
+
+**In plain words:** Evaluates a rational polynomial at many points in one call.
+
+Pass shared numerator and denominator coefficients, input points, and one result slot per point. Each slot has the same value bits or error as `pade_eval`. A wrong output length returns `BatchError` before writes.
+
+### series_reciprocal_batch
+
+**In plain words:** Computes the reciprocal of each input power series in one call.
+
+Pass input series, mutable output series, and one result slot per series. Each lane follows `pade::series_reciprocal`, including partial writes on overflow. Wrong outer lengths return `BatchError` before writes. Output series contain 1 to 32 coefficients.
+
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
