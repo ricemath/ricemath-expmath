@@ -4,6 +4,7 @@ with Ricemath_Expmath.Floats;
 package body Ricemath_Expmath.Contfrac
   with SPARK_Mode => Off  --  Float conversion and exact dyadic reconstruction.
 is
+   pragma Unsuppress (Overflow_Check);
    type Wide is range -(2**127) .. 2**127 - 1;
    package F is new Ricemath_Expmath.Floats (Real);
    Two_62 : constant Long_Float := 2.0**62;
@@ -18,9 +19,7 @@ is
    procedure Exact_Value
      (Terms : Integer_Array; Value : out Real; Found : out Boolean);
    procedure Binary_Fraction (X : Real; P, Q : out Wide);
-   procedure Multiply_Add
-     (A, B, C : Integer_64; Value : out Integer_64; Fits : out Boolean);
-   procedure Wide_Step (A, B, C : Wide; Value : out Wide; Fits : out Boolean);
+   function Multiply_Add (A, B, C : Integer_64) return Integer_64;
 
    function Check_Terms (Terms : Integer_Array) return Outcome is
    begin
@@ -108,18 +107,11 @@ is
       end loop;
    end Cf_Terms;
 
-   procedure Multiply_Add
-     (A, B, C : Integer_64; Value : out Integer_64; Fits : out Boolean)
-   is
-      Product : constant Wide := Wide (A) * Wide (B);
-      Sum     : constant Wide := Product + Wide (C);
+   --  Check the product before the sum, as in Rust.
+   function Multiply_Add (A, B, C : Integer_64) return Integer_64 is
+      Product : constant Integer_64 := A * B;
    begin
-      Fits :=
-        Product >= Wide (Integer_64'First)
-        and then Product <= Wide (Integer_64'Last)
-        and then Sum >= Wide (Integer_64'First)
-        and then Sum <= Wide (Integer_64'Last);
-      Value := (if Fits then Integer_64 (Sum) else 0);
+      return Product + C;
    end Multiply_Add;
 
    procedure Convergents
@@ -130,7 +122,6 @@ is
       P1     : Integer_64 := 1;
       Q1     : Integer_64 := 0;
       PN, QN : Integer_64;
-      Fits   : Boolean;
    begin
       Result := Check_Terms (Terms);
       if Result.Status = Failure then
@@ -143,15 +134,8 @@ is
          return;
       end if;
       for I in Terms'Range loop
-         Multiply_Add (Terms (I), P1, P2, PN, Fits);
-         if Fits then
-            Multiply_Add (Terms (I), Q1, Q2, QN, Fits);
-         end if;
-         if not Fits then
-            Result :=
-              Failed (Unavailable ("an integer result is outside i64"));
-            return;
-         end if;
+         PN := Multiply_Add (Terms (I), P1, P2);
+         QN := Multiply_Add (Terms (I), Q1, Q2);
          P (P'First + I - Terms'First) := PN;
          Q (Q'First + I - Terms'First) := QN;
          P2 := P1;
@@ -159,84 +143,48 @@ is
          P1 := PN;
          Q1 := QN;
       end loop;
+   exception
+      when Constraint_Error =>
+         Result := Failed (Unavailable ("an integer result is outside i64"));
    end Convergents;
 
-   --  Backward denominators B are positive; C is nonnegative.
-   procedure Wide_Step (A, B, C : Wide; Value : out Wide; Fits : out Boolean)
-   is
-      Product : Wide;
-   begin
-      Fits := False;
-      Value := 0;
-      if B > 0 then
-         if (A > 0 and then A > Wide'Last / B)
-           or else (A < 0 and then A < Wide'First / B)
-         then
-            return;
-         end if;
-      end if;
-      Product := A * B;
-      if Product > Wide'Last - C then
-         return;
-      end if;
-      Value := Product + C;
-      Fits := True;
-   end Wide_Step;
-
+   --  Checked backward integers; only exactly representable dyadics succeed.
    procedure Exact_Value
      (Terms : Integer_Array; Value : out Real; Found : out Boolean)
    is
-      P                                      : Wide := 1;
-      Q                                      : Wide := 0;
-      Next                                   : Wide;
-      Fits                                   : Boolean;
-      Numerator_Twos, Denominator_Twos, Bits : Natural := 0;
-      Magnitude                              : Wide;
+      P     : Wide := 1;
+      Q     : Wide := 0;
+      Next  : Wide;
+      Shift : Integer := 0;
    begin
       Found := False;
       Value := 0.0;
       for A of reverse Terms loop
-         Wide_Step (Wide (A), P, Q, Next, Fits);
-         if not Fits then
-            return;
-         end if;
+         Next := Wide (A) * P;
+         Next := Next + Q;
          Q := P;
          P := Next;
       end loop;
-      if Q <= 0 then
-         return;
-      end if;
-      while Q rem 2 = 0 loop
+      while Q > 1 and then Q rem 2 = 0 loop
          Q := Q / 2;
-         Denominator_Twos := Denominator_Twos + 1;
+         Shift := Shift - 1;
       end loop;
       if Q /= 1 then
          return;
       end if;
-      if P = 0 then
-         Found := True;
-         return;
-      end if;
-      while P rem 2 = 0 loop
+      while P /= 0 and then P rem 2 = 0 loop
          P := P / 2;
-         Numerator_Twos := Numerator_Twos + 1;
+         Shift := Shift + 1;
       end loop;
-      Magnitude := abs P;
-      while Magnitude > 0 loop
-         Magnitude := Magnitude / 2;
-         Bits := Bits + 1;
-      end loop;
-      if Bits > Real'Machine_Mantissa then
+      if P <= -(2**Real'Machine_Mantissa) or else P >= 2**Real'Machine_Mantissa
+      then
          return;
       end if;
-      Value := Real (Integer_64 (P));
-      for I in Denominator_Twos + 1 .. Numerator_Twos loop
-         Value := Value * 2.0;
-      end loop;
-      for I in Numerator_Twos + 1 .. Denominator_Twos loop
-         Value := Value * 0.5;
-      end loop;
+      Value := Real'Scaling (Real (Integer_64 (P)), Shift);
       Found := True;
+   exception
+      when Constraint_Error =>
+         null;  --  Defer integer overflow to the floating recurrence.
    end Exact_Value;
 
    function Cf_Value (Terms : Integer_Array) return Scalar_Result is
