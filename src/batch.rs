@@ -18,11 +18,12 @@ pub struct BatchError {
 
 impl core::fmt::Display for BatchError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        write!(
-            f,
-            "{}: expected {} lanes, got {}",
-            self.name, self.expected, self.actual
-        )
+        let Self {
+            name,
+            expected,
+            actual,
+        } = self;
+        write!(f, "{name}: expected {expected} lanes, got {actual}")
     }
 }
 

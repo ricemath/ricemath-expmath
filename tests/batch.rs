@@ -96,25 +96,16 @@ fn fixture_lanes_match_scalar_bits_and_errors() {
 }
 
 fn isolation<T: Float>() {
-    let x = [
-        T::ZERO,
-        T::from_f64(f64::NAN),
-        T::ZERO,
-        T::from_f64(f64::INFINITY),
-        T::ONE,
-        T::ZERO,
-    ];
+    let nan = T::from_f64(f64::NAN);
+    let inf = T::from_f64(f64::INFINITY);
+    let x = [T::ZERO, nan, T::ZERO, inf, T::ONE, T::ZERO];
     let mut out = [Ok(T::ZERO); 6];
     pade_eval_batch(&[T::ONE], &[T::ONE, -T::ONE], &x, &mut out).unwrap();
     for (&value, &got) in x.iter().zip(&out) {
         same(got, pade_eval(&[T::ONE], &[T::ONE, -T::ONE], value));
     }
     let good = [T::ONE, T::ONE];
-    for bad in [
-        [T::ZERO, T::ONE],
-        [T::from_f64(f64::NAN), T::ONE],
-        [T::from_f64(f64::INFINITY), T::ONE],
-    ] {
+    for bad in [[T::ZERO, T::ONE], [nan, T::ONE], [inf, T::ONE]] {
         let inputs = [&good[..], &bad[..], &good[..]];
         let mut values = [[T::ZERO; 2]; 3];
         let mut refs: Vec<_> = values.iter_mut().map(|v| &mut v[..]).collect();
