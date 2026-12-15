@@ -30,14 +30,12 @@ fn eval<T: Float>(c: &Case) -> Result<Vec<Out>, Error> {
     Ok(vec![fl(out[0]?)])
 }
 
-fn reciprocal<T: Float>(c: &Case) -> Result<Vec<Out>, Error> {
-    let f = c.floats::<T>(1, c.len());
-    let n = c.size(0);
+fn reciprocal<T: Float>(f: &[T], n: usize) -> Result<Vec<T>, Error> {
     for count in [0, 1, 63, 64, 65, 200] {
         let mut outputs = vec![vec![T::ZERO; n]; count];
         let mut refs: Vec<_> = outputs.iter_mut().map(Vec::as_mut_slice).collect();
         let mut status = vec![Ok(()); count];
-        series_reciprocal_batch(&vec![f.as_slice(); count], &mut refs, &mut status).unwrap();
+        series_reciprocal_batch(&vec![f; count], &mut refs, &mut status).unwrap();
         let mut expected = vec![T::ZERO; n];
         let result = series_reciprocal(&f, &mut expected);
         for (values, &got) in outputs.iter().zip(&status) {
@@ -51,7 +49,36 @@ fn reciprocal<T: Float>(c: &Case) -> Result<Vec<Out>, Error> {
     let mut status = [Ok(())];
     series_reciprocal_batch(&[&f], &mut [&mut values], &mut status).unwrap();
     status[0]?;
-    Ok(values.into_iter().map(fl).collect())
+    Ok(values)
+}
+
+fn series_rows<T: Float>(text: &str) {
+    let mut rows = 0;
+    for row in text
+        .lines()
+        .filter(|s| s.starts_with("series_reciprocal\t"))
+    {
+        let fields: Vec<_> = row.split('\t').collect();
+        let mut args = fields[2].split(',');
+        let n = args.next().unwrap().parse().unwrap();
+        let f: Vec<_> = args.map(|s| T::from_f64(s.parse().unwrap())).collect();
+        match (fields[4], reciprocal(&f, n)) {
+            ("-", Ok(values)) => {
+                let i: usize = fields[3].parse().unwrap();
+                let [o, scale, k, x] =
+                    [fields[5], fields[6], fields[7], fields[8]].map(|s| s.parse::<f64>().unwrap());
+                let y = values[i].to_f64();
+                let bound = k * T::EPSILON.to_f64() * scale;
+                assert!((y - o).abs() <= bound);
+                assert!((y - x).abs() <= bound + (x - o).abs());
+            }
+            ("no_value", Err(Error::NoValue { .. })) => (),
+            (e, Err(Error::InvalidInput { name, .. })) => assert_eq!(e, format!("invalid:{name}")),
+            (e, got) => panic!("expected {e}, got {got:?}"),
+        }
+        rows += 1;
+    }
+    assert!(rows > 0);
 }
 
 #[test]
@@ -60,11 +87,11 @@ fn fixture_lanes_match_scalar_bits_and_errors() {
     for report in [
         common::replay::<f64, _>("pade_eval", eval::<f64>),
         common::replay::<f32, _>("pade_eval", eval::<f32>),
-        common::replay::<f64, _>("series_reciprocal", reciprocal::<f64>),
-        common::replay::<f32, _>("series_reciprocal", reciprocal::<f32>),
     ] {
         assert!(report.unwrap().rows > 0);
     }
+    series_rows::<f64>(include_str!("data/series.tsv"));
+    series_rows::<f32>(include_str!("data/series_f32.tsv"));
     assert_eq!(batch_kernel(), "scalar");
 }
 
