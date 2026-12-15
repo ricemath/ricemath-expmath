@@ -138,14 +138,8 @@ fn exceptional_lanes_are_independent() {
 }
 
 fn wrong_length(result: Result<(), BatchError>, name: &'static str, actual: usize) {
-    assert_eq!(
-        result,
-        Err(BatchError {
-            name,
-            expected: 2,
-            actual
-        })
-    );
+    let e = result.unwrap_err();
+    assert_eq!((e.name, e.expected, e.actual), (name, 2, actual));
 }
 
 #[test]
