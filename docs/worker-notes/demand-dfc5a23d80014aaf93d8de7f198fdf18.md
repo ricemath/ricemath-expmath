@@ -9,3 +9,4 @@ Strict Ada compilation now passes after shortening one test comment. Added expli
 Expanded AUnit passes all 30 tests, including 524 fixture rows per precision and seven new property/check tests. Format and subprogram-length checks pass; the full gate has reached the binding checks.
 Timed AUnit completes in 0.13 seconds. The change adds 247 Ada lines, creates no Ada files, and keeps each new subprogram below 80 lines; Go lint passed in the full gate.
 The full gate passed Go race tests and benchmarks and is now cross-building the Go port; no functional Ada defects were found by the added tests.
+Go cross-builds passed. The gate reached Ada strict build, formatting, SPARK proof, and AUnit; gnatcheck is unavailable and is explicitly skipped by the declared gate.
