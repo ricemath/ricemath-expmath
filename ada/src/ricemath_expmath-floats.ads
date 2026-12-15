@@ -1,8 +1,7 @@
 --  Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
---  Float helpers of the Rust Float trait. Math functions come from
---  Ada.Numerics.Generic_Elementary_Functions. A domain error gives NaN or an
---  infinity, as the Rust functions do.
+--  Float helpers of the Rust Float trait (core set). Math functions come from
+--  Ada.Numerics.Generic_Elementary_Functions. The rest follows in a later row.
 generic
    type Real is digits <>;
 package Ricemath_Expmath.Floats
@@ -23,22 +22,6 @@ is
    function Copy_Sign (X, Sign : Real) return Real;
    function Round (X : Real) return Real;
    function Sqrt (X : Real) return Real;
-   function Cbrt (X : Real) return Real;
-   function Hypot (X, Y : Real) return Real;
    function Exp (X : Real) return Real;
-   function Exp_M1 (X : Real) return Real;
    function Ln (X : Real) return Real;
-   function Ln_1P (X : Real) return Real;
-   function Sin (X : Real) return Real;
-   function Cos (X : Real) return Real;
-   function Tan (X : Real) return Real;
-   function Asin (X : Real) return Real;
-   function Acos (X : Real) return Real;
-   function Atan (X : Real) return Real;
-   function Atan2 (Y, X : Real) return Real;
-   function Sinh (X : Real) return Real;
-   function Cosh (X : Real) return Real;
-   function Tanh (X : Real) return Real;
-   function Asinh (X : Real) return Real;
-   function Atanh (X : Real) return Real;
 end Ricemath_Expmath.Floats;
