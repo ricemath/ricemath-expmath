@@ -8,7 +8,6 @@ with Ricemath_Expmath.Floats;
 package body Fixture_Cases is
    use AUnit.Assertions;
    use Ada.Strings.Unbounded;
-   use type Fixture_Reader.Row_Vectors.Vector;
    package Rd renames Fixture_Reader;
    package Rp renames Fixture_Replay;
    package FS is new Ricemath_Expmath.Floats (Float);
@@ -20,6 +19,7 @@ package body Fixture_Cases is
    Rows_F64 : constant := 1_235;
    Rows_F32 : constant := 1_103;
 
+   procedure Check_File (Path : String; Rows : Natural);
    procedure Check_File (Path : String; Rows : Natural) is
       Data  : Rd.Table;
       Error : Unbounded_String;
@@ -101,7 +101,8 @@ package body Fixture_Cases is
         (not Rp.Check_Value ((True, 8), Data.Rows (1), Eps, Summary),
          "integer differs");
       Assert
-        (Rp.Check_Value ((False, 2.0 + 8.0 * Eps), Data.Rows (2), Eps, Summary),
+        (Rp.Check_Value
+           ((False, 2.0 + 8.0 * Eps), Data.Rows (2), Eps, Summary),
          "inside tolerance");
       Assert
         (not Rp.Check_Value
@@ -125,8 +126,10 @@ package body Fixture_Cases is
       Assert (Close (FD.Cbrt (-27.0), -3.0, Tol), "cbrt");
       Assert (Close (FD.Hypot (3.0, 4.0), 5.0, Tol), "hypot");
       Assert (Close (FD.Sqrt (2.0) * FD.Sqrt (2.0), 2.0, Tol), "sqrt");
-      Assert (Close (FD.Atan2 (1.0, 1.0) * 4.0, 3.141592653589793, Tol), "atan2");
-      Assert (Close (FD.Tanh (0.5), FD.Sinh (0.5) / FD.Cosh (0.5), Tol), "tanh");
+      Assert
+        (Close (FD.Atan2 (1.0, 1.0) * 4.0, 3.141592653589793, Tol), "atan2");
+      Assert
+        (Close (FD.Tanh (0.5), FD.Sinh (0.5) / FD.Cosh (0.5), Tol), "tanh");
       Assert (Close (FD.Asinh (FD.Sinh (0.7)), 0.7, Tol), "asinh");
       Assert (Close (FD.Atanh (FD.Tanh (0.7)), 0.7, Tol), "atanh");
       Assert (Close (FD.Asin (FD.Sin (0.3)), 0.3, Tol), "asin");
@@ -136,7 +139,8 @@ package body Fixture_Cases is
       Assert (not FD.Is_Finite (FD.Ln (0.0)), "ln zero");
       Assert (FD.Floor (-1.5) = -2.0 and then FD.Round (2.5) = 3.0, "floor");
       Assert (FD.Copy_Sign (2.0, -0.0) = -2.0, "copysign");
-      Assert (FD.Min (1.0, 2.0) = 1.0 and then FD.Max (1.0, 2.0) = 2.0, "minmax");
+      Assert
+        (FD.Min (1.0, 2.0) = 1.0 and then FD.Max (1.0, 2.0) = 2.0, "minmax");
       FD.Round_To_I64 (-2.5, N, Ok);
       Assert (Ok and then N = -3, "round to i64");
       FD.Round_To_I64 (1.0E30, N, Ok);

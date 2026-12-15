@@ -8,18 +8,19 @@ is
    Big   : constant Real := Real'Last;
    Limit : constant Real := 2.0**62;
 
-   function Infinity return Real is
-      Twice : constant Real := Big + Big;
-   begin
-      return Twice;
-   end Infinity;
+   --  A call that is not inlined stops compile-time folding of IEEE results.
+   function Opaque (X : Real) return Real;
+   pragma No_Inline (Opaque);
 
-   function Nan return Real is
-      Inf  : constant Real := Infinity;
-      Zero : constant Real := Real (Boolean'Pos (False));
+   function Opaque (X : Real) return Real is
    begin
-      return Inf * Zero;
-   end Nan;
+      return X;
+   end Opaque;
+
+   function Infinity return Real
+   is (Opaque (Real'Last) + Opaque (Real'Last));
+
+   function Nan return Real is (Opaque (Infinity) - Opaque (Infinity));
 
    function Is_Nan (X : Real) return Boolean is (not (X = X));
 
