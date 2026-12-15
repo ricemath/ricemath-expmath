@@ -24,3 +24,4 @@ XLL cross-build and lint passed, but Wine failed because /run/user/1000 is read-
 The gate rerun with a writable Wine runtime directory has passed cached Rust checks and is repeating the Go/binding checks. Repository source and gate checks remain unchanged.
 The final gate rerun passed Rust, Go, Ada, and C again and is repeating Perl checks; no new test failures or source changes occurred.
 Final rerun passed all 4,209 repository Perl tests; standalone distribution checks are running. Elapsed time is about 18 minutes, leaving ample time for the remaining gate steps.
+Standalone Perl and WebAssembly passed again, and ctypes Python tests passed. Waiting for the final gate to return through cached Python, MATLAB, Excel, and XLL checks.
