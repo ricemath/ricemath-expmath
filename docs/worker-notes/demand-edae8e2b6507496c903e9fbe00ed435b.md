@@ -2,3 +2,4 @@ Plan: convert the Functions table to a list, wrap Rust lines over 72 chars, upda
 Left as is: the text output line 469 (shell output, not Rust). Parameter tables (5 columns) not touched: the scan named one wide table.
 - 2026-12-15T21:44:18Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-edae8e2b6507496c903e9fbe00ed435b.md, docs/worker-notes/fixtool.py, tests/doc_examples.rs.
 - 2026-12-15T21:46:50Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-edae8e2b6507496c903e9fbe00ed435b.md, docs/worker-notes/fixtool.py, tests/doc_examples.rs.
+- 2026-12-15T21:47:51Z launcher: no commit for 60 s; 362 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-edae8e2b6507496c903e9fbe00ed435b.md, docs/worker-notes/fixtool.py, tests/doc_examples.rs.
