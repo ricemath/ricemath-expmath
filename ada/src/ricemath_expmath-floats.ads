@@ -1,7 +1,7 @@
 --  Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
---  Float helpers of the Rust Float trait (core set). Math functions come from
---  Ada.Numerics.Generic_Elementary_Functions. The rest follows in a later row.
+--  Float helpers of the Rust Float trait. Math functions come from
+--  Ada.Numerics.Generic_Elementary_Functions.
 generic
    type Real is digits <>;
 package Ricemath_Expmath.Floats

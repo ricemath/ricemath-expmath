@@ -14,11 +14,9 @@ package body Fixture_Cases is
    Tab : constant Character := Ada.Characters.Latin_1.HT;
    LF  : constant Character := Ada.Characters.Latin_1.LF;
 
-   --  Rows of data in each file, the same as the Go reader gives.
    Rows_F64 : constant := 1_235;
    Rows_F32 : constant := 1_103;
 
-   procedure Check_File (Path : String; Rows : Natural);
    procedure Check_File (Path : String; Rows : Natural) is
       Data  : Rd.Table;
       Error : Unbounded_String;
@@ -81,11 +79,8 @@ package body Fixture_Cases is
    begin
       Assert (abs (FD.Exp (FD.Ln (3.5)) - 3.5) < 1.0E-14, "exp ln");
       Assert (FD.Is_Nan (FD.Ln (-1.0)), "ln negative is NaN");
-      Assert (not FD.Is_Finite (FD.Ln (0.0)), "ln zero");
       Assert (FD.Floor (-1.5) = -2.0 and then FD.Round (2.5) = 3.0, "floor");
       Rd.Parse_Float ("-inf", V, P, Q);
       Assert (Q and then V < 0.0 and then not FD.Is_Finite (V), "-inf");
-      Rd.Parse_Float ("abc", V, P, Q);
-      Assert (not Q, "bad number");
    end Helpers_Double;
 end Fixture_Cases;

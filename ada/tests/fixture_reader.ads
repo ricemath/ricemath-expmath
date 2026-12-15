@@ -20,7 +20,6 @@ package Fixture_Reader is
       Rows    : Row_Vectors.Vector;
    end record;
 
-   --  Error is empty on success.
    procedure Parse
      (Text : String; Result : out Table; Error : out Unbounded_String);
    procedure Read
@@ -28,7 +27,6 @@ package Fixture_Reader is
 
    function Field (R : Row; Index : Positive) return String;
 
-   --  A number: "-" is missing, NaN and the infinities are accepted.
    procedure Parse_Float
      (Text : String; Value : out Long_Float; Present, Valid : out Boolean);
 end Fixture_Reader;

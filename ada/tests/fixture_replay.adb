@@ -29,7 +29,6 @@ package body Fixture_Replay is
       K     : constant Long_Float := Number (Field (Item, 8));
       X     : constant String := Field (Item, 9);
       Bound : constant Long_Float := K * Eps * Scale;
-      Delta_O : Long_Float;
       Pass    : Boolean;
    begin
       if Is_Integer_Text (Text) then
@@ -40,8 +39,7 @@ package body Fixture_Replay is
       if Got.Is_Integer then
          return False;
       end if;
-      Delta_O := abs (Got.F - O);
-      Pass := (if Scale = 0.0 then Got.F = O else Delta_O <= Bound);
+      Pass := (if Scale = 0.0 then Got.F = O else abs (Got.F - O) <= Bound);
       if X /= "-" then
          Pass :=
            Pass
