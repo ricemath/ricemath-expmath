@@ -13,12 +13,10 @@ package body Pade_Cases is
    package Rp renames Fixture_Replay;
    use type P.Real_Array;
    subtype Vec is P.Real_Array;
-   procedure Check (OK : Boolean);
    procedure Check (OK : Boolean) is
    begin
       Assert (OK, "Pade law or input check");
    end Check;
-   procedure Row (Item : Rd.Row);
    procedure Row (Item : Rd.Row) is
       Fn    : constant String := Rd.Field (Item, 1);
       Args  : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
