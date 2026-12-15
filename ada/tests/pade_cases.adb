@@ -4,7 +4,6 @@ with Fixture_Reader;
 with Fixture_Replay;
 with Ricemath_Expmath.Pade_Approximants;
 with Ricemath_Expmath.Floats;
-
 package body Pade_Cases
   with SPARK_Mode => Off
 is
@@ -15,6 +14,7 @@ is
    package P is new Ricemath_Expmath.Pade_Approximants (Real);
    package F is new Ricemath_Expmath.Floats (Real);
    package Rd renames Fixture_Reader;
+   package Rp renames Fixture_Replay;
    use type P.Real_Array;
    subtype Vec is P.Real_Array;
    procedure Row (Item : Rd.Row);
@@ -22,7 +22,7 @@ is
       Fn    : constant String := Rd.Field (Item, 1);
       Args  : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
       A     : constant Vec :=
-        [for V of Args => Real (Fixture_Replay.Number (To_String (V)))];
+        [for V of Args => Real (Rp.Number (To_String (V)))];
       L     : constant Natural := Natural (A (0));
       M     : constant Natural :=
         (if Fn in "pade" | "pade_eval" then Natural (A (1)) else 0);
@@ -38,7 +38,7 @@ is
       Error : constant String := Rd.Field (Item, 5);
    begin
       if Fn = "pade" then
-         P.Pade (Vec'(A (3 .. A'Last) & F.Nan), N, D, W, R);
+         P.Pade (A (3 .. A'Last), N, D, W, R);
          if R.Status = Success then
             for K in 0 .. L + M loop
                Sum := 0.0;
@@ -72,7 +72,7 @@ is
             else O (I + 1));
          Assert
            (Error = "-"
-            and then Fixture_Replay.Check_Value
+            and then Rp.Check_Value
                        ((False, Long_Float (Got)),
                         Item,
                         Long_Float (Real'Model_Epsilon)),
@@ -91,7 +91,6 @@ is
          end if;
       end if;
    end Row;
-
    --  Given both precisions, replay every row against O, X and error names.
    procedure Replay (Test : in out Fixture) is
       pragma Unreferenced (Test);
@@ -120,5 +119,4 @@ is
       end loop;
       Assert (Count = 524, "all rows");
    end Replay;
-
 end Pade_Cases;

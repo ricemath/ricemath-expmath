@@ -1,5 +1,4 @@
 with Ricemath_Expmath.Floats;
-
 package body Ricemath_Expmath.Pade_Approximants
   with SPARK_Mode => Off  --  Floating-point elimination and series arithmetic.
 is
@@ -22,14 +21,12 @@ is
    is ((Failure, No_Value, 0, Reason'Length, Unavailable (Reason)));
    function Finite (A : Real_Array) return Boolean
    is (for all V of A => Math.Is_Finite (V));
-
    function Check (A : Real_Array; Name : String) return Outcome
    is (if A'Length = 0
        then Bad (Name, "must not be empty")
        elsif not Finite (A)
        then Bad (Name, "must be finite")
        else (Success, No_Value, 0, 0, 0.0));
-
    function Inputs (C, Num, Den, Work : Real_Array; M : Natural) return Outcome
    is (if Num'Length = 0
        then Bad ("num", "must not be empty")
@@ -46,7 +43,6 @@ is
        elsif Work'Length < M * Den'Length
        then Bad ("work", "too short")
        else (Success, No_Value, 0, 0, 0.0));
-
    procedure Eliminate
      (A : in out Real_Array; M : Natural; Result : out Outcome)
    is
@@ -85,7 +81,6 @@ is
       end loop;
       Result := (Success, No_Value, 0, 0, 0.0);
    end Eliminate;
-
    procedure Pade
      (C : Real_Array; Num, Den, Work : in out Real_Array; Result : out Outcome)
    is
@@ -132,7 +127,6 @@ is
          Result := Missing ("nonfinite output coefficient");
       end if;
    end Pade;
-
    function Horner (A : Real_Array; X : Real) return Real is
       S : Real := A (A'Last);
    begin
@@ -141,7 +135,6 @@ is
       end loop;
       return S;
    end Horner;
-
    function Pade_Eval (Num, Den : Real_Array; X : Real) return Scalar_Result is
       R       : Outcome;
       P, Q, V : Real;
@@ -169,7 +162,6 @@ is
       end if;
       return Scalar_Result (R);
    end Pade_Eval;
-
    function Term (F, G : Real_Array; I : Natural; How : Method) return Real is
       S  : Real := 0.0;
       F0 : constant Real := F (F'First);
@@ -197,7 +189,6 @@ is
            when Exponential => S / Real (I),
            when Logarithm   => (F (F'First + I) - S / Real (I)) / F0);
    end Term;
-
    procedure Series
      (F      : Real_Array;
       Output : in out Real_Array;
@@ -228,7 +219,6 @@ is
          Result := (Success, No_Value, 0, 0, 0.0);
       end if;
    end Series;
-
    procedure Series_Reciprocal
      (F : Real_Array; Output : in out Real_Array; Result : out Outcome) is
    begin

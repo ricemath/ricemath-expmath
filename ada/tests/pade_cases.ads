@@ -1,5 +1,4 @@
 with AUnit.Test_Fixtures;
-
 generic
    type Real is digits <>;
 package Pade_Cases with SPARK_Mode => Off is
