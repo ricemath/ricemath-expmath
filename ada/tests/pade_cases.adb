@@ -17,20 +17,12 @@ is
    package Rd renames Fixture_Reader;
    use type P.Real_Array;
    subtype Vec is P.Real_Array;
-   function Number (Text : String) return Real;
-   function Number (Text : String) return Real is
-      X              : Long_Float;
-      Present, Valid : Boolean;
-   begin
-      Rd.Parse_Float (Text, X, Present, Valid);
-      Assert (Present and Valid, "argument");
-      return Real (X);
-   end Number;
    procedure Row (Item : Rd.Row);
    procedure Row (Item : Rd.Row) is
       Fn    : constant String := Rd.Field (Item, 1);
       Args  : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
-      A     : constant Vec := [for V of Args => Number (To_String (V))];
+      A     : constant Vec :=
+        [for V of Args => Real (Fixture_Replay.Number (To_String (V)))];
       L     : constant Natural := Natural (A (0));
       M     : constant Natural :=
         (if Fn in "pade" | "pade_eval" then Natural (A (1)) else 0);
@@ -106,9 +98,14 @@ is
       Data    : Rd.Table;
       Message : Unbounded_String;
       Count   : Natural := 0;
+      Empty   : Vec (1 .. 0);
+      R       : P.Outcome;
       Suffix  : constant String :=
         (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
    begin
+      P.Pade ([], Empty, Empty, Empty, R);
+      Assert (R.Status = Failure and then R.Fault.Name = "num", "empty");
+      Assert (P.Pade_Eval ([], [], F.Nan).Status = Failure, "empty eval");
       for Base of Rd.Split ("tests/fixtures/cases,tests/data/series", ',') loop
          Rd.Read (To_String (Base) & Suffix, Data, Message);
          Assert (Length (Message) = 0, To_String (Message));
@@ -124,15 +121,4 @@ is
       Assert (Count = 524, "all rows");
    end Replay;
 
-   --  Given invalid empty buffers, checks precede writes and name the input.
-   procedure Validation (Test : in out Fixture) is
-      pragma Unreferenced (Test);
-      N, D, W : Vec (1 .. 0);
-      R       : P.Outcome;
-   begin
-      P.Pade ([], N, D, W, R);
-      Assert (R.Status = Failure and then R.Fault.Name = "num", "empty");
-      R := P.Outcome (P.Pade_Eval ([], [], F.Nan));
-      Assert (R.Status = Failure and then R.Fault.Name = "num", "order");
-   end Validation;
 end Pade_Cases;

@@ -174,10 +174,6 @@ procedure Check_API is
         (PS.Create ("pade f32 replay", Single_Pade.Replay'Access));
       Result.Add_Test
         (PD.Create ("pade f64 replay", Double_Pade.Replay'Access));
-      Result.Add_Test
-        (PS.Create ("pade f32 validation", Single_Pade.Validation'Access));
-      Result.Add_Test
-        (PD.Create ("pade f64 validation", Double_Pade.Validation'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

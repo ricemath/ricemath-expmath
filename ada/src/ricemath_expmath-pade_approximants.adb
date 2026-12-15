@@ -5,7 +5,8 @@ package body Ricemath_Expmath.Pade_Approximants
 is
    package Math is new Ricemath_Expmath.Floats (Real);
    type Method is (Reciprocal, Exponential, Logarithm);
-   function Inputs (C, Num, Den, Work : Real_Array) return Outcome;
+   function Inputs
+     (C, Num, Den, Work : Real_Array; M : Natural) return Outcome;
    procedure Eliminate
      (A : in out Real_Array; M : Natural; Result : out Outcome);
    function Horner (A : Real_Array; X : Real) return Real;
@@ -15,12 +16,8 @@ is
       Output : in out Real_Array;
       How    : Method;
       Result : out Outcome);
-   function Bad (Name, Reason : String) return Outcome
-   is ((Failure,
-        Invalid_Input,
-        Name'Length,
-        Reason'Length,
-        Invalid (Name, Reason)));
+   function Bad (N, R : String) return Outcome
+   is ((Failure, Invalid_Input, N'Length, R'Length, Invalid (N, R)));
    function Missing (Reason : String) return Outcome
    is ((Failure, No_Value, 0, Reason'Length, Unavailable (Reason)));
    function Finite (A : Real_Array) return Boolean
@@ -33,26 +30,22 @@ is
        then Bad (Name, "must be finite")
        else (Success, No_Value, 0, 0, 0.0));
 
-   function Inputs (C, Num, Den, Work : Real_Array) return Outcome is
-      M : constant Natural := Natural'Max (1, Den'Length) - 1;
-   begin
-      return
-        (if Num'Length = 0
-         then Bad ("num", "must not be empty")
-         elsif Den'Length = 0
-         then Bad ("den", "must not be empty")
-         elsif Num'Length > Natural'Last - M
-         then Bad ("c", "required length overflows")
-         elsif C'Length < Num'Length + M
-         then Bad ("c", "too few coefficients")
-         elsif not Finite (C (C'First .. C'First + Num'Length + M - 1))
-         then Bad ("c", "must be finite")
-         elsif M > Natural'Last / Den'Length
-         then Bad ("work", "required length overflows")
-         elsif Work'Length < M * Den'Length
-         then Bad ("work", "too short")
-         else (Success, No_Value, 0, 0, 0.0));
-   end Inputs;
+   function Inputs (C, Num, Den, Work : Real_Array; M : Natural) return Outcome
+   is (if Num'Length = 0
+       then Bad ("num", "must not be empty")
+       elsif Den'Length = 0
+       then Bad ("den", "must not be empty")
+       elsif Num'Length > Natural'Last - M
+       then Bad ("c", "required length overflows")
+       elsif C'Length < Num'Length + M
+       then Bad ("c", "too few coefficients")
+       elsif not Finite (C (C'First .. C'First + Num'Length + M - 1))
+       then Bad ("c", "must be finite")
+       elsif M > Natural'Last / Den'Length
+       then Bad ("work", "required length overflows")
+       elsif Work'Length < M * Den'Length
+       then Bad ("work", "too short")
+       else (Success, No_Value, 0, 0, 0.0));
 
    procedure Eliminate
      (A : in out Real_Array; M : Natural; Result : out Outcome)
@@ -97,7 +90,7 @@ is
      (C : Real_Array; Num, Den, Work : in out Real_Array; Result : out Outcome)
    is
    begin
-      Result := Inputs (C, Num, Den, Work);
+      Result := Inputs (C, Num, Den, Work, Natural'Max (1, Den'Length) - 1);
       if Result.Status = Failure then
          return;
       end if;

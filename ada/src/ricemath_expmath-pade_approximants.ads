@@ -24,7 +24,7 @@ is
      (C              : Real_Array;
       Num, Den, Work : in out Real_Array;
       Result         : out Outcome);
-   --  P(x)/Q(x) by Horner. Invalid_Input: empty/nonfinite num/den, nonfinite x.
+   --  P(x)/Q(x) by Horner. Invalid_Input: empty/nonfinite num/den or x.
    --  No_Value: zero/undefined denominator or nonfinite quotient.
    function Pade_Eval (Num, Den : Real_Array; X : Real) return Scalar_Result;
    --  Series checks: out length 1..32, enough finite used f, then domain.
