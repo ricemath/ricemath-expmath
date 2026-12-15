@@ -58,6 +58,7 @@ is
    is (V in Wide (Integer_64'First) .. Wide (Integer_64'Last));
 
    --  a*b + c with a check after each step, as the Rust helper.
+   function Mul_Add (A, B, C : Integer_64) return Integer_64;
    function Mul_Add (A, B, C : Integer_64) return Integer_64 is
       P : constant Wide := Wide (A) * Wide (B);
    begin
@@ -67,6 +68,7 @@ is
       return Integer_64 (P + Wide (C));
    end Mul_Add;
 
+   function Neg (Q : Integer_64) return Integer_64;
    function Neg (Q : Integer_64) return Integer_64 is
    begin
       if Q = Integer_64'First then
@@ -77,6 +79,7 @@ is
 
    --  Gram-Schmidt of the first N vectors; mu(i,j) = (b_i . v_j) / B_j.
    --  Dependent vectors (B_i <= 2^-40 b_i.b_i) are No_Value.
+   procedure Gram_Schmidt (B : Integer_Array; Dim, N : Natural; G : out Gs);
    procedure Gram_Schmidt (B : Integer_Array; Dim, N : Natural; G : out Gs) is
       V       : Vector;
       Dot, Bn : Long_Float;
@@ -124,6 +127,8 @@ is
 
    --  b_k = b_k - q b_j with checked arithmetic.
    procedure Sub_Row
+     (B : in out Integer_Array; Dim, K, J : Natural; Q : Integer_64);
+   procedure Sub_Row
      (B : in out Integer_Array; Dim, K, J : Natural; Q : Integer_64)
    is
       Nq  : constant Integer_64 := Neg (Q);
@@ -137,6 +142,7 @@ is
       end loop;
    end Sub_Row;
 
+   procedure Swap_Rows (B : in out Integer_Array; Dim, K : Natural);
    procedure Swap_Rows (B : in out Integer_Array; Dim, K : Natural) is
       Tmp : Integer_64;
    begin
@@ -148,6 +154,7 @@ is
    end Swap_Rows;
 
    --  Round half away from zero (Float::round_to_i64).
+   function Round_Mu (M : Long_Float) return Integer_64;
    function Round_Mu (M : Long_Float) return Integer_64 is
    begin
       if M /= M or else abs M >= 2.0**63 then
@@ -156,6 +163,8 @@ is
       return Integer_64 (Long_Float'Rounding (M));
    end Round_Mu;
 
+   procedure Reduce
+     (Basis : in out Integer_Array; Dim, N : Natural; Swaps : out Natural);
    procedure Reduce
      (Basis : in out Integer_Array; Dim, N : Natural; Swaps : out Natural)
    is
@@ -217,12 +226,16 @@ is
    end Lll_Reduce;
 
    --  a[d] -= q * a[s] with checked steps.
+   procedure Sub_Mul
+     (A : in out Integer_Array; D, S : Natural; Q : Integer_64);
    procedure Sub_Mul (A : in out Integer_Array; D, S : Natural; Q : Integer_64)
    is
    begin
       Wr (A, D, Mul_Add (Neg (Q), Rd (A, S), Rd (A, D)));
    end Sub_Mul;
 
+   procedure Row_Sub
+     (A : in out Integer_Array; Cols, D, S : Natural; Q : Integer_64);
    procedure Row_Sub
      (A : in out Integer_Array; Cols, D, S : Natural; Q : Integer_64) is
    begin
@@ -231,6 +244,8 @@ is
       end loop;
    end Row_Sub;
 
+   procedure Col_Sub
+     (A : in out Integer_Array; Cols, D, S : Natural; Q : Integer_64);
    procedure Col_Sub
      (A : in out Integer_Array; Cols, D, S : Natural; Q : Integer_64) is
    begin
@@ -247,6 +262,7 @@ is
       Wr (A, J, Tmp);
    end Swap_At;
 
+   procedure Swap_Row_Pair (A : in out Integer_Array; Cols, I, J : Natural);
    procedure Swap_Row_Pair (A : in out Integer_Array; Cols, I, J : Natural) is
    begin
       for C in 0 .. Cols - 1 loop
@@ -254,6 +270,7 @@ is
       end loop;
    end Swap_Row_Pair;
 
+   procedure Swap_Col_Pair (A : in out Integer_Array; Cols, I, J : Natural);
    procedure Swap_Col_Pair (A : in out Integer_Array; Cols, I, J : Natural) is
    begin
       for R in 0 .. A'Length / Cols - 1 loop
@@ -261,6 +278,7 @@ is
       end loop;
    end Swap_Col_Pair;
 
+   procedure Neg_Row (A : in out Integer_Array; Cols, R : Natural);
    procedure Neg_Row (A : in out Integer_Array; Cols, R : Natural) is
    begin
       for C in 0 .. Cols - 1 loop
@@ -269,6 +287,11 @@ is
    end Neg_Row;
 
    --  Rows of a checked matrix, or an error in Result.
+   procedure Check_Matrix
+     (A      : Integer_Array;
+      Cols   : Natural;
+      Rows   : out Natural;
+      Result : out Outcome);
    procedure Check_Matrix
      (A      : Integer_Array;
       Cols   : Natural;
@@ -291,6 +314,8 @@ is
 
    --  Row of smallest nonzero |a(r,col)|, r in From..Rows-1; Rows if none.
    function Min_In_Col
+     (A : Integer_Array; Cols, Rows, From, Col : Natural) return Natural;
+   function Min_In_Col
      (A : Integer_Array; Cols, Rows, From, Col : Natural) return Natural
    is
       Best : Natural := Rows;
@@ -307,6 +332,8 @@ is
       return Best;
    end Min_In_Col;
 
+   procedure Hnf_Core
+     (A : in out Integer_Array; Cols, Rows : Natural; Rank : out Natural);
    procedure Hnf_Core
      (A : in out Integer_Array; Cols, Rows : Natural; Rank : out Natural)
    is
@@ -365,6 +392,8 @@ is
 
    --  Smallest nonzero |entry| of the block t.., t..; R = Rows if none.
    procedure Min_Block
+     (A : Integer_Array; Cols, T : Natural; R, C : out Natural);
+   procedure Min_Block
      (A : Integer_Array; Cols, T : Natural; R, C : out Natural)
    is
       Rows : constant Natural := A'Length / Cols;
@@ -387,6 +416,8 @@ is
 
    --  Clear row t and column t against the pivot; True when both are clean.
    function Clear_Cross
+     (A : in out Integer_Array; Cols, T : Natural) return Boolean;
+   function Clear_Cross
      (A : in out Integer_Array; Cols, T : Natural) return Boolean
    is
       Pv    : constant Integer_64 := Rd (A, Ix (Cols, T, T));
@@ -404,6 +435,7 @@ is
    end Clear_Cross;
 
    --  A row below t with an entry not divisible by the pivot; Rows if none.
+   function Bad_Row (A : Integer_Array; Cols, T : Natural) return Natural;
    function Bad_Row (A : Integer_Array; Cols, T : Natural) return Natural is
       Pv : constant Integer_64 := Rd (A, Ix (Cols, T, T));
    begin
@@ -417,6 +449,11 @@ is
       return A'Length / Cols;
    end Bad_Row;
 
+   procedure Smith_Core
+     (A    : in out Integer_Array;
+      Cols : Natural;
+      Diag : in out Integer_Array;
+      Rank : out Natural);
    procedure Smith_Core
      (A    : in out Integer_Array;
       Cols : Natural;
@@ -479,6 +516,11 @@ is
      (A      : Integer_Array;
       Cols   : Natural;
       Rows   : out Natural;
+      Result : out Outcome);
+   procedure Check_System
+     (A      : Integer_Array;
+      Cols   : Natural;
+      Rows   : out Natural;
       Result : out Outcome) is
    begin
       Rows := 0;
@@ -502,6 +544,12 @@ is
 
    --  Hermite form of [A^T | I]; the rank counts rows with a nonzero entry
    --  in the first Rows columns.
+   procedure System_Form
+     (A    : Integer_Array;
+      Cols : Natural;
+      Rows : Natural;
+      M    : out Work_Array;
+      Rank : out Natural);
    procedure System_Form
      (A    : Integer_Array;
       Cols : Natural;
@@ -564,6 +612,13 @@ is
    end Integer_Kernel;
 
    --  z U, with z solved row by row against the Hermite pivots.
+   procedure Substitute
+     (M    : Work_Array;
+      Cols : Natural;
+      Rows : Natural;
+      Rank : Natural;
+      B    : Integer_Array;
+      X    : in out Integer_Array);
    procedure Substitute
      (M    : Work_Array;
       Cols : Natural;
