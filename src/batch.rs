@@ -57,6 +57,16 @@ pub fn batch_kernel() -> &'static str {
 #[doc(hidden)]
 pub mod hook {
     /// Forces the scalar kernel when `on` is true.
+    /// # Usage
+    /// Call it from tests only; the batch results keep the same bits.
+    /// # Examples
+    /// ```
+    /// ricemath_expmath::batch::hook::force_scalar_kernel(true);
+    /// assert_eq!(ricemath_expmath::batch_kernel(), "scalar");
+    /// ricemath_expmath::batch::hook::force_scalar_kernel(false);
+    /// ```
+    /// # See also
+    /// [`crate::batch_kernel`].
     pub fn force_scalar_kernel(on: bool) {
         crate::simd::force_scalar(on);
     }
