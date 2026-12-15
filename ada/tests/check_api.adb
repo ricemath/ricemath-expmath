@@ -115,6 +115,7 @@ with AUnit.Test_Suites;
 with API_Cases;
 with Fixture_Cases;
 with Contfrac_Cases;
+with Lll_Cases;
 
 procedure Check_API is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
@@ -122,6 +123,7 @@ procedure Check_API is
    package FC is new AUnit.Test_Caller (Fixture_Cases.Fixture);
    package Single_CF is new Contfrac_Cases (Float);
    package Double_CF is new Contfrac_Cases (Long_Float);
+   package LC is new AUnit.Test_Caller (Lll_Cases.Fixture);
    package SC is new AUnit.Test_Caller (Single_CF.Fixture);
    package DC is new AUnit.Test_Caller (Double_CF.Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -141,6 +143,28 @@ procedure Check_API is
         (FC.Create ("helpers_double", Fixture_Cases.Helpers_Double'Access));
       Result.Add_Test (SC.Create ("contfrac single", Single_CF.Replay'Access));
       Result.Add_Test (DC.Create ("contfrac double", Double_CF.Replay'Access));
+      Result.Add_Test
+        (LC.Create ("lll f64 replay", Lll_Cases.Replay_Double'Access));
+      Result.Add_Test
+        (LC.Create ("lll f32 replay", Lll_Cases.Replay_Single'Access));
+      Result.Add_Test
+        (LC.Create ("lll reduced", Lll_Cases.Reduced_And_Det'Access));
+      Result.Add_Test
+        (LC.Create ("lll identity", Lll_Cases.Identity_Idempotent'Access));
+      Result.Add_Test (LC.Create ("lll errors", Lll_Cases.Errors'Access));
+      Result.Add_Test (LC.Create ("lll forms", Lll_Cases.Forms'Access));
+      Result.Add_Test
+        (LC.Create ("matrix replay", Lll_Cases.Matrix_Replay'Access));
+      Result.Add_Test
+        (LC.Create ("matrix validation", Lll_Cases.Validation'Access));
+      Result.Add_Test
+        (LC.Create
+           ("matrix determinants", Lll_Cases.Square_Properties'Access));
+      Result.Add_Test
+        (LC.Create
+           ("Hermite properties", Lll_Cases.Hermite_Properties'Access));
+      Result.Add_Test
+        (LC.Create ("matrix boundaries", Lll_Cases.Boundaries'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
