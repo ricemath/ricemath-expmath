@@ -95,7 +95,9 @@ use ricemath_expmath::{Error, pell};
 
 match pell(49) {
     Ok((x, y)) => println!("{x} {y}"),
-    Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+    Err(Error::InvalidInput { name, reason }) => {
+        println!("bad input {name}: {reason}");
+    }
     Err(error) => println!("{error}"),
 }
 ```
@@ -115,23 +117,21 @@ Lengths, iteration counts and swap counts are counts.
 You supply the output slices.
 Each example block below needs a function that returns `Result<(), Box<dyn core::error::Error>>`, so that `?` works.
 
-| Function | Returns or writes | Main inputs | Note |
-|---|---|---|---|
-| [`cf_terms`](#cf_terms) | `(count, complete)`; writes `i64` terms | Float `x`, output slice | Expands the exact float value; a short buffer gives a prefix. |
-| [`convergents`](#convergents) | `()`; writes `i64` numerators and denominators | Integer terms, two output slices | Later terms must be positive; arithmetic is checked. |
-| [`cf_value`](#cf_value) | Float value | Integer terms | Evaluates backward from the last term. |
-| [`best_rational`](#best_rational) | `(i64, u32)` | Float `x`, bound `max_den` | Nearest fraction; ties prefer the smaller denominator, then the numerator. |
-| [`rational_within`](#rational_within) | `(i64, u32)` | Float `x`, tolerance `tol` | Smallest denominator within the closed tolerance interval. |
-| [`sqrt_cf`](#sqrt_cf) | `(u64, count)`; writes `u64` period terms | `u64 n`, output slice | Accepts every `u64`; squares have period zero. |
-| [`pell`](#pell) | `(u64, u64)` | Nonsquare `u64 n` | Solves `x² − n y² = 1`; reports overflow. |
-| [`pade`](#pade) | `()`; writes float coefficients | Series `c`, output and work slices | Increasing powers; the denominator constant is 1. |
-| [`pade_eval`](#pade_eval) | Float value | Coefficients, float `x` | Horner evaluation; a zero denominator gives an error. |
-| [`pslq`](#pslq) | Step count; writes `i64` relation | Float vector `x`, `max_coeff`, `max_iter`, output slice | First nonzero coefficient is positive; candidate only. |
-| [`lll_reduce`](#lll_reduce) | Swap count; reduces the basis in place | Row-major basis, `dim` | LLL with δ = 3/4 and `f64` Gram–Schmidt. |
-| [`constant`](#constant) | `f32` or `f64` | `Constant` variant | Twelve constants; nearest value in the type. |
-| [`constant_dd`](#constant_dd) | `(f64 hi, f64 lo)` | `Constant` variant | Double-double pair. |
-| [`find_poly`](#find_poly) | `()`; writes `i64` coefficients | Float `x`, bounds, output slice | PSLQ on powers of `x`; candidate only. |
-| [`identify_linear`](#identify_linear) | `()`; writes `i64` coefficients | Float `x`, basis, bounds, output slice | `c₀ x + Σ cᵢ basisᵢ = 0`, with `c₀ > 0`; candidate only. |
+- [`cf_terms`](#cf_terms): returns `(count, complete)`; writes `i64` terms; inputs Float `x`, output slice. Expands the exact float value; a short buffer gives a prefix.
+- [`convergents`](#convergents): returns `()`; writes `i64` numerators and denominators; inputs Integer terms, two output slices. Later terms must be positive; arithmetic is checked.
+- [`cf_value`](#cf_value): returns Float value; inputs Integer terms. Evaluates backward from the last term.
+- [`best_rational`](#best_rational): returns `(i64, u32)`; inputs Float `x`, bound `max_den`. Nearest fraction; ties prefer the smaller denominator, then the numerator.
+- [`rational_within`](#rational_within): returns `(i64, u32)`; inputs Float `x`, tolerance `tol`. Smallest denominator within the closed tolerance interval.
+- [`sqrt_cf`](#sqrt_cf): returns `(u64, count)`; writes `u64` period terms; inputs `u64 n`, output slice. Accepts every `u64`; squares have period zero.
+- [`pell`](#pell): returns `(u64, u64)`; inputs Nonsquare `u64 n`. Solves `x² − n y² = 1`; reports overflow.
+- [`pade`](#pade): returns `()`; writes float coefficients; inputs Series `c`, output and work slices. Increasing powers; the denominator constant is 1.
+- [`pade_eval`](#pade_eval): returns Float value; inputs Coefficients, float `x`. Horner evaluation; a zero denominator gives an error.
+- [`pslq`](#pslq): returns Step count; writes `i64` relation; inputs Float vector `x`, `max_coeff`, `max_iter`, output slice. First nonzero coefficient is positive; candidate only.
+- [`lll_reduce`](#lll_reduce): returns Swap count; reduces the basis in place; inputs Row-major basis, `dim`. LLL with δ = 3/4 and `f64` Gram–Schmidt.
+- [`constant`](#constant): returns `f32` or `f64`; inputs `Constant` variant. Twelve constants; nearest value in the type.
+- [`constant_dd`](#constant_dd): returns `(f64 hi, f64 lo)`; inputs `Constant` variant. Double-double pair.
+- [`find_poly`](#find_poly): returns `()`; writes `i64` coefficients; inputs Float `x`, bounds, output slice. PSLQ on powers of `x`; candidate only.
+- [`identify_linear`](#identify_linear): returns `()`; writes `i64` coefficients; inputs Float `x`, basis, bounds, output slice. `c₀ x + Σ cᵢ basisᵢ = 0`, with `c₀ > 0`; candidate only.
 
 Guides for each task group:
 
@@ -152,7 +152,11 @@ Guides for each task group:
 - **Call:**
 
 ```rust
-pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Error>
+pub fn cf_terms<T: Float>(
+    x: T,
+    terms: &mut [i64]) -> Result<(usize,
+    bool,
+), Error>
 ```
 
 - **Inputs:** `T` is `f32` or `f64` for the float functions; both are supported.
@@ -193,7 +197,11 @@ The program prints:
 - **Call:**
 
 ```rust
-pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Error>
+pub fn convergents(
+    terms: &[i64],
+    p: &mut [i64],
+    q: &mut [i64]) -> Result<(,
+), Error>
 ```
 
 - **Inputs:** `T` is `f32` or `f64` for the float functions; both are supported.
@@ -274,7 +282,11 @@ The program prints:
 - **Call:**
 
 ```rust
-pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error>
+pub fn best_rational<T: Float>(
+    x: T,
+    max_den: u32) -> Result<(i64,
+    u32,
+), Error>
 ```
 
 - **Inputs:** `T` is `f32` or `f64` for the float functions; both are supported.
@@ -314,7 +326,11 @@ The program prints:
 - **Call:**
 
 ```rust
-pub fn rational_within<T: Float>(x: T, tol: T) -> Result<(i64, u32), Error>
+pub fn rational_within<T: Float>(
+    x: T,
+    tol: T) -> Result<(i64,
+    u32,
+), Error>
 ```
 
 - **Inputs:** `T` is `f32` or `f64` for the float functions; both are supported.
@@ -431,7 +447,12 @@ The program prints:
 - **Call:**
 
 ```rust
-pub fn pade<T: Float>(c: &[T], num: &mut [T], den: &mut [T], work: &mut [T]) -> Result<(), Error>
+pub fn pade<T: Float>(
+    c: &[T],
+    num: &mut [T],
+    den: &mut [T],
+    work: &mut [T]) -> Result<(,
+), Error>
 ```
 
 - **Inputs:** `T` is `f32` or `f64` for the float functions; both are supported.
@@ -458,7 +479,8 @@ use ricemath_expmath::pade;
 
 // The series of exp(x): 1 + x + x^2/2 + x^3/6 + x^4/24.
 let c = [1.0_f64, 1.0, 0.5, 1.0 / 6.0, 1.0 / 24.0];
-let (mut num, mut den, mut work) = ([0.0_f64; 3], [0.0_f64; 3], [0.0_f64; 6]);
+let (mut num, mut den, mut work) =
+    ([0.0_f64; 3], [0.0_f64; 3], [0.0_f64; 6]);
 pade(&c, &mut num, &mut den, &mut work)?;
 println!("{num:?} {den:?}");
 ```
@@ -477,7 +499,11 @@ The program prints:
 - **Call:**
 
 ```rust
-pub fn pade_eval<T: Float>(num: &[T], den: &[T], x: T) -> Result<T, Error>
+pub fn pade_eval<T: Float>(
+    num: &[T],
+    den: &[T],
+    x: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:** `T` is `f32` or `f64` for the float functions; both are supported.
@@ -518,7 +544,12 @@ The program prints:
 - **Call:**
 
 ```rust
-pub fn pslq<T: Float>(x: &[T], max_coeff: i64, max_iter: u32, rel: &mut [i64]) -> Result<u32, Error>
+pub fn pslq<T: Float>(
+    x: &[T],
+    max_coeff: i64,
+    max_iter: u32,
+    rel: &mut [i64],
+) -> Result<u32, Error>
 ```
 
 - **Inputs:** `T` is `f32` or `f64` for the float functions; both are supported.
@@ -682,7 +713,12 @@ The program prints:
 - **Call:**
 
 ```rust
-pub fn find_poly<T: Float>(x: T, max_coeff: i64, max_iter: u32, coeffs: &mut [i64]) -> Result<(), Error>
+pub fn find_poly<T: Float>(
+    x: T,
+    max_coeff: i64,
+    max_iter: u32,
+    coeffs: &mut [i64]) -> Result<(,
+), Error>
 ```
 
 - **Inputs:** `T` is `f32` or `f64` for the float functions; both are supported.
@@ -726,7 +762,13 @@ The program prints:
 - **Call:**
 
 ```rust
-pub fn identify_linear<T: Float>(x: T, basis: &[T], max_coeff: i64, max_iter: u32, coeffs: &mut [i64]) -> Result<(), Error>
+pub fn identify_linear<T: Float>(
+    x: T,
+    basis: &[T],
+    max_coeff: i64,
+    max_iter: u32,
+    coeffs: &mut [i64]) -> Result<(,
+), Error>
 ```
 
 - **Inputs:** `T` is `f32` or `f64` for the float functions; both are supported.

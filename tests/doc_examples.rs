@@ -388,7 +388,9 @@ fn readme_example_quick_start_error() -> Result<(), Box<dyn core::error::Error>>
 
     match pell(49) {
         Ok((x, y)) => println!("{x} {y}"),
-        Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+        Err(Error::InvalidInput { name, reason }) => {
+            println!("bad input {name}: {reason}");
+        }
         Err(error) => println!("{error}"),
     }
     assert_eq!(out.trim_end(), readme_output("## Quick start"));
@@ -518,6 +520,7 @@ fn readme_example_pell() -> Result<(), Box<dyn core::error::Error>> {
     Ok(())
 }
 
+#[rustfmt::skip]
 #[test]
 fn readme_example_pade() -> Result<(), Box<dyn core::error::Error>> {
     use core::fmt::Write as _;
@@ -531,7 +534,8 @@ fn readme_example_pade() -> Result<(), Box<dyn core::error::Error>> {
 
     // The series of exp(x): 1 + x + x^2/2 + x^3/6 + x^4/24.
     let c = [1.0_f64, 1.0, 0.5, 1.0 / 6.0, 1.0 / 24.0];
-    let (mut num, mut den, mut work) = ([0.0_f64; 3], [0.0_f64; 3], [0.0_f64; 6]);
+    let (mut num, mut den, mut work) =
+        ([0.0_f64; 3], [0.0_f64; 3], [0.0_f64; 6]);
     pade(&c, &mut num, &mut den, &mut work)?;
     println!("{num:?} {den:?}");
     assert_eq!(out.trim_end(), readme_output("### `pade`\n"));
