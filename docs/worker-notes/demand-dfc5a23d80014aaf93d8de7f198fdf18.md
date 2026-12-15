@@ -28,3 +28,4 @@ Standalone Perl and WebAssembly passed again, and ctypes Python tests passed. Wa
 Installed-wheel tests passed again; MATLAB checks are passing. No further code changes have been made while the required full gate runs.
 MATLAB and Excel passed in the final rerun; XLL cross-build passed and its lint/harness steps are running with the writable runtime directory.
 Wine still uses /run/user/1000 despite XDG_RUNTIME_DIR. The full gate again passed every earlier stage; checking Wine command resolution and temporary-directory overrides before the final run.
+Direct Wine harness retries with XDG_RUNTIME_DIR removed and TMPDIR redirected still hit the read-only runtime path. Checking the installed native Wine launcher to isolate the environment issue without changing gate checks.
