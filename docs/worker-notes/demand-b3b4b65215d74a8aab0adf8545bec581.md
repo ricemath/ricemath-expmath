@@ -15,3 +15,4 @@ The first gate stopped at Perl because PATH selected a launcher find shim that t
 The rerun with system tools passed prerequisites and all ARM64 checks again and is progressing through cached host tests. Source files remain unchanged.
 System find fixed the Perl file scan. Perl syntax and POD checks passed; the gate is running Perl lint and distribution checks.
 Perl lint and formatting passed; the test suite is running. No new failure or source correction.
+All 4,209 Perl tests passed in 49 seconds. The gate is testing its standalone distribution and remaining bindings.
