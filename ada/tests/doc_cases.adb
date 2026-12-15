@@ -6,6 +6,7 @@ with Example_Run;
 
 package body Doc_Cases is
    use AUnit.Assertions;
+   use type Ada.Containers.Count_Type;
    package Line_Vectors is new
      Ada.Containers.Indefinite_Vectors (Positive, String);
    subtype Lines is Line_Vectors.Vector;
@@ -18,6 +19,7 @@ package body Doc_Cases is
    function First_Difference (Expected, Actual : Lines) return Natural;
    function Has_Line (Text : Lines; Prefix : String) return Boolean;
    function Has (Text : Lines; Part : String) return Boolean;
+   function Output return Lines;
 
    function Read (File : in out Ada.Text_IO.File_Type) return Lines is
       Result : Lines;
@@ -39,15 +41,16 @@ package body Doc_Cases is
 
    --  The fenced block that follows the marker line, without the fences.
    function Block (Text : Lines; Marker : String) return Lines is
-      Result  : Lines;
-      Found   : Boolean := False;
-      Inside  : Boolean := False;
+      Result : Lines;
+      Found  : Boolean := False;
+      Inside : Boolean := False;
    begin
       for Line of Text loop
          if Inside then
             exit when Line = "```";
             Result.Append (Line);
-         elsif Found and then Line'Length >= 3
+         elsif Found
+           and then Line'Length >= 3
            and then Line (Line'First .. Line'First + 2) = "```"
          then
             Inside := True;
@@ -113,14 +116,16 @@ package body Doc_Cases is
    --  Given docs/ada.md, when the example is read, then code and output match.
    procedure Example (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      Text : constant Lines := Read_Path (Page);
-      Code : constant Natural :=
+      Text     : constant Lines := Read_Path (Page);
+      Code     : constant Natural :=
         First_Difference
           (Block (Text, "<!-- code of ada/examples/example_run.adb -->"),
            Read_Path ("ada/examples/example_run.adb"));
       Out_Line : constant Natural :=
         First_Difference
-          (Block (Text, "<!-- expected output of ada/examples/example_run.adb -->"),
+          (Block
+             (Text,
+              "<!-- expected output of ada/examples/example_run.adb -->"),
            Output);
    begin
       Assert (Code = 0, "example code differs at line" & Code'Image);
@@ -135,8 +140,7 @@ package body Doc_Cases is
    begin
       Changed.Replace_Element (2, "changed");
       Assert
-        (First_Difference (Changed, Actual) = 2,
-         "the changed line is named");
+        (First_Difference (Changed, Actual) = 2, "the changed line is named");
       Assert (First_Difference (Actual, Actual) = 0, "equal text matches");
    end Changed_Line;
 

@@ -125,6 +125,7 @@ with Doc_Cases;
 procedure Check_API is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    package QC is new AUnit.Test_Caller (Quadratic_Cases.Fixture);
+   package DocC is new AUnit.Test_Caller (Doc_Cases.Fixture);
    package Caller is new AUnit.Test_Caller (API_Cases.Fixture);
    package FC is new AUnit.Test_Caller (Fixture_Cases.Fixture);
    package Single_CF is new Contfrac_Cases (Float);
@@ -209,6 +210,12 @@ procedure Check_API is
         (RD.Create ("rational f64 ported", Double_Rat.Ported'Access));
       Result.Add_Test
         (RD.Create ("farey replay", Double_Rat.Farey_Replay'Access));
+      Result.Add_Test (DocC.Create ("doc example", Doc_Cases.Example'Access));
+      Result.Add_Test
+        (DocC.Create ("doc changed line", Doc_Cases.Changed_Line'Access));
+      Result.Add_Test
+        (DocC.Create ("doc functions", Doc_Cases.Functions'Access));
+      Result.Add_Test (DocC.Create ("alire fields", Doc_Cases.Alire'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

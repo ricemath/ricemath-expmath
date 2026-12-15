@@ -31,7 +31,9 @@ package body Example_Run is
       end if;
       if Fraction.Status = Ricemath_Expmath.Success then
          Ada.Text_IO.Put_Line
-           ("best=" & Fraction.Value.Numerator'Image & "/"
+           ("best="
+            & Fraction.Value.Numerator'Image
+            & "/"
             & Fraction.Value.Denominator'Image);
       end if;
       CF.Cf_Terms (Fl.Nan, Terms, Count, Complete, Bad);

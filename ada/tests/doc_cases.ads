@@ -1,6 +1,8 @@
 with AUnit.Test_Fixtures;
 
-package Doc_Cases with SPARK_Mode => Off is
+package Doc_Cases
+  with SPARK_Mode => Off
+is
    --  Tests of docs/ada.md, ada/alire.toml and ada/examples/.
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    --  Given docs/ada.md, when the example is read, then code and output match.
