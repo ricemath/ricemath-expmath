@@ -120,7 +120,7 @@ fn unsafe_policy_changes_fail() {
     tree.rejects("exactly one expect(unsafe_code");
     tree.write("src/other.rs", "");
     tree.write("src/lib.rs", "#![deny(unsafe_code)]\n");
-    tree.rejects("a bare unsafe_code crate attribute");
+    tree.rejects("a bare unsafe_code attribute");
     tree.write(
         "src/lib.rs",
         &GOOD_LIB.replace("#[cfg(feature = \"simd\")]\n#[", "#["),
@@ -191,13 +191,13 @@ fn baseline_counts_every_lint_and_marker() {
     tree.write("src/probe.go", &format!("//{}:unused // probe\n", "nolint"));
     tree.write(
         "tools/lint/baseline.txt",
-        "src/probe.rs 2\nsrc/probe.c 3\nsrc/probe.go 1\n",
+        "src/lib.rs 1\nsrc/probe.rs 2\nsrc/probe.c 3\nsrc/probe.go 1\n",
     );
     let output = tree.check();
     assert!(output.status.success(), "{output:?}");
     tree.write(
         "tools/lint/baseline.txt",
-        "src/probe.rs 1\nsrc/probe.c 3\nsrc/probe.go 1\n",
+        "src/lib.rs 1\nsrc/probe.rs 1\nsrc/probe.c 3\nsrc/probe.go 1\n",
     );
     tree.rejects("src/probe.rs: 2 lint exceptions, baseline.txt says 1");
 }
