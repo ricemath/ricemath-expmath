@@ -520,6 +520,7 @@ fn readme_example_pell() -> Result<(), Box<dyn core::error::Error>> {
     Ok(())
 }
 
+#[rustfmt::skip]
 #[test]
 fn readme_example_pade() -> Result<(), Box<dyn core::error::Error>> {
     use core::fmt::Write as _;
