@@ -249,7 +249,7 @@ package body Pade_Cases is
         (R.Status = Failure and then R.Kind = No_Value,
          "nonfinite output coefficients");
    end Checks;
-   --  Given truncated series, when filled, then exact identities and tails hold.
+   --  Given series, when filled, then identities and unused tails hold.
    procedure Series_Properties (Test : in out Fixture) is
       pragma Unreferenced (Test);
       F, G : Vec (0 .. 31) := [others => 0.0];

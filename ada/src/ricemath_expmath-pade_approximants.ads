@@ -27,9 +27,11 @@ is
    --  g=1/f: g_0=1/f_0; g_i=-sum(f_k*g_(i-k))/f_0; domain f_0/=0.
    procedure Series_Reciprocal
      (F : Real_Array; Output : in out Real_Array; Result : out Outcome);
+   --  Unitless. Invalid_Input: bad out/f. No_Value: nonfinite output.
    --  g=exp(f): g_0=exp(f_0); g_i=sum((k*f_k)*g_(i-k))/i; any finite f_0.
    procedure Series_Exp
      (F : Real_Array; Output : in out Real_Array; Result : out Outcome);
+   --  Unitless. Invalid_Input: bad out/f/domain. No_Value: nonfinite output.
    --  g=log(f): g_0=log(f_0); g_i=(f_i-sum((k*g_k)*f_(i-k))/i)/f_0.
    --  Domain f_0>0; the sum uses k=1..i-1 (other series use k=1..i).
    procedure Series_Log

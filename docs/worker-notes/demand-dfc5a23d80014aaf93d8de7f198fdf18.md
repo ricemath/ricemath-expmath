@@ -4,3 +4,4 @@ I will keep the task within the Ada port scope and run the declared gate.
 The existing port has all five functions and 524-row replay per precision; I am checking missing Rust properties and running the baseline gate and Ada build.
 - 2026-12-15T07:27:57Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: CHANGELOG.md, Cargo.toml, README.md, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/perl.md, docs/worker-notes/demand-dfc5a23d80014aaf93d8de7f198fdf18.md, go/README.md, python/README.md, spec/batch.yaml.
 Baseline Ada AUnit passed all 23 tests. Added Rust property and validation ports for Pade and series, including both precisions, shifted slices, overflow, and unused tails; compiling them now.
+The new type-agreement test exposed an Ada operator visibility error in the test; explicit scalar conversions fix it. Formatting and focused rebuild are in progress; the full gate has passed Rust default-mode tests.
