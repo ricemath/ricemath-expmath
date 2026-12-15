@@ -1,4 +1,5 @@
 with Ada.Strings.Unbounded;
+with Interfaces;
 with AUnit.Assertions;
 with Fixture_Reader;
 with Fixture_Replay;
@@ -374,6 +375,196 @@ is
       Assert (Kind_Text (R) = "InvalidInput:b", "minimum i64 rhs");
       Assert (Out_Data = [99], "invalid inputs preserve output");
    end Validation;
+
+   --  Fraction-free elimination independently computes the determinant
+   --  of the small matrices in tests/normal_forms.rs.
+   function Determinant (A : Ints; N : Positive) return I64;
+   function Determinant (A : Ints; N : Positive) return I64 is
+      M     : Ints := A;
+      Prev  : I64 := 1;
+      Sign  : I64 := 1;
+      Pivot : Natural;
+      Temp  : I64;
+   begin
+      for I in 0 .. N - 2 loop
+         if M (M'First + I * N + I) = 0 then
+            Pivot := N;
+            for J in reverse I + 1 .. N - 1 loop
+               if M (M'First + J * N + I) /= 0 then
+                  Pivot := J;
+               end if;
+            end loop;
+            if Pivot = N then
+               return 0;
+            end if;
+            for J in 0 .. N - 1 loop
+               Temp := M (M'First + I * N + J);
+               M (M'First + I * N + J) := M (M'First + Pivot * N + J);
+               M (M'First + Pivot * N + J) := Temp;
+            end loop;
+            Sign := -Sign;
+         end if;
+         for R in I + 1 .. N - 1 loop
+            for C in I + 1 .. N - 1 loop
+               M (M'First + R * N + C) :=
+                 (M (M'First + R * N + C)
+                  * M (M'First + I * N + I)
+                  - M (M'First + R * N + I) * M (M'First + I * N + C))
+                 / Prev;
+            end loop;
+         end loop;
+         Prev := M (M'First + I * N + I);
+      end loop;
+      return abs (Sign * M (M'Last));
+   end Determinant;
+
+   procedure Fill (A : out Ints; State : in out Interfaces.Unsigned_64);
+   procedure Fill (A : out Ints; State : in out Interfaces.Unsigned_64) is
+      use type Interfaces.Unsigned_64;
+   begin
+      for V of A loop
+         State :=
+           State * 6_364_136_223_846_793_005 + 1_442_695_040_888_963_407;
+         V := I64 ((State / 2**33) mod 13) - 6;
+      end loop;
+   end Fill;
+
+   procedure Square_Properties (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+      State                     : Interfaces.Unsigned_64 := 7;
+      Seen                      : Natural := 0;
+      R                         : L.Outcome;
+      Product_H, Product_D, Det : I64;
+   begin
+      for N in 2 .. 5 loop
+         for Trial in 1 .. 12 loop
+            declare
+               A, H : Ints (0 .. N * N - 1);
+               D    : Ints (0 .. N - 1) := [others => 0];
+            begin
+               Fill (A, State);
+               Det := Determinant (A, N);
+               if Det /= 0 then
+                  Seen := Seen + 1;
+                  H := A;
+                  L.Hermite_Normal_Form (H, N, R);
+                  Assert (R.Status = Success and then R.Value = N, "H rank");
+                  L.Smith_Normal_Form (A, N, D, R);
+                  Assert (R.Status = Success and then R.Value = N, "S rank");
+                  Product_H := 1;
+                  Product_D := 1;
+                  for I in 0 .. N - 1 loop
+                     Assert (H (I * N + I) > 0 and D (I) > 0, "positive");
+                     Product_H := Product_H * H (I * N + I);
+                     Product_D := Product_D * D (I);
+                     if I > 0 then
+                        Assert (D (I) mod D (I - 1) = 0, "divisibility");
+                     end if;
+                  end loop;
+                  Assert (Product_H = Det and Product_D = Det, "determinants");
+               end if;
+            end;
+         end loop;
+      end loop;
+      Assert (Seen >= 20, "nonsingular cases");
+   end Square_Properties;
+
+   procedure Hermite_Properties (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+      State : Interfaces.Unsigned_64 := 99;
+      type Shape is record
+         Rows, Cols : Positive;
+      end record;
+      type Shapes is array (Positive range <>) of Shape;
+      Cases : constant Shapes := [(3, 3), (4, 3), (2, 5), (5, 4)];
+      R     : L.Outcome;
+      Rank  : Natural;
+   begin
+      for S of Cases loop
+         for Trial in 1 .. 10 loop
+            declare
+               H, H2, P : Ints (0 .. S.Rows * S.Cols - 1);
+            begin
+               Fill (H, State);
+               for I in 0 .. S.Rows - 1 loop
+                  for J in 0 .. S.Cols - 1 loop
+                     P (I * S.Cols + J) :=
+                       H (((2 * S.Rows - I - 2) mod S.Rows) * S.Cols + J);
+                  end loop;
+               end loop;
+               L.Hermite_Normal_Form (H, S.Cols, R);
+               Assert (R.Status = Success, "first Hermite form");
+               Rank := R.Value;
+               H2 := H;
+               L.Hermite_Normal_Form (H2, S.Cols, R);
+               Assert
+                 (R.Status = Success and then R.Value = Rank and then H2 = H,
+                  "Hermite idempotence");
+               L.Hermite_Normal_Form (P, S.Cols, R);
+               Assert
+                 (R.Status = Success and then R.Value = Rank and then P = H,
+                  "Hermite row permutation");
+            end;
+         end loop;
+      end loop;
+   end Hermite_Properties;
+
+   --  Sign and shape regressions from the Rust mutation tests.
+   procedure Boundaries (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+      R     : L.Outcome;
+      A     : Ints := [-2, 1, 0, 1];
+      Z     : Ints := [0, -5, 0, 0];
+      K     : Ints (0 .. 48) := [others => 99];
+      Short : Ints (0 .. 7) := [others => 99];
+      D     : Ints := [0];
+   begin
+      L.Hermite_Normal_Form (A, 2, R);
+      Assert
+        (R.Status = Success and then R.Value = 2 and then A = [2, 0, 0, 1],
+         "negative pivot");
+      L.Hermite_Normal_Form (Z, 2, R);
+      Assert
+        (R.Status = Success and then R.Value = 1 and then Z = [0, 5, 0, 0],
+         "zero column");
+      Z := [others => 0];
+      L.Hermite_Normal_Form (Z, 2, R);
+      Assert
+        (R.Status = Success and then R.Value = 0 and then Z = [0, 0, 0, 0],
+         "zero matrix");
+      for V of Ints'[-1, 1, -3, 3] loop
+         declare
+            Scalar : Ints := [V];
+         begin
+            L.Hermite_Normal_Form (Scalar, 1, R);
+            Assert
+              (R.Status = Success
+               and then R.Value = 1
+               and then Scalar = [abs V],
+               "single pivot sign");
+         end;
+      end loop;
+      A (A'First) := -3;
+      L.Smith_Normal_Form (A (A'First .. A'First), 1, D, R);
+      Assert
+        (R.Status = Success and then R.Value = 1 and then D = [3],
+         "Smith negative entry");
+      L.Integer_Kernel ([0, 0, 0, 0, 0, 0, 0], 7, K, R);
+      Assert (R.Status = Success and then R.Value = 7, "maximum kernel");
+      for I in 0 .. 6 loop
+         for J in 0 .. 6 loop
+            Assert
+              (K (I * 7 + J) = (if I = J then 1 else 0), "identity kernel");
+         end loop;
+      end loop;
+      L.Integer_Kernel ([0, 0, 0], 3, Short, R);
+      Assert
+        (Kind_Text (R) = "InvalidInput:kernel"
+         and then Short = [99, 99, 99, 99, 99, 99, 99, 99],
+         "short output");
+      L.Integer_Kernel ([0, 0, 0, 0, 0, 0, 0, 0], 8, K, R);
+      Assert (Kind_Text (R) = "InvalidInput:a", "shape bound");
+   end Boundaries;
 
    procedure Forms (Test : in out Fixture) is
       pragma Unreferenced (Test);

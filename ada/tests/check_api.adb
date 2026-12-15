@@ -157,6 +157,14 @@ procedure Check_API is
         (LC.Create ("matrix replay", Lll_Cases.Matrix_Replay'Access));
       Result.Add_Test
         (LC.Create ("matrix validation", Lll_Cases.Validation'Access));
+      Result.Add_Test
+        (LC.Create
+           ("matrix determinants", Lll_Cases.Square_Properties'Access));
+      Result.Add_Test
+        (LC.Create
+           ("Hermite properties", Lll_Cases.Hermite_Properties'Access));
+      Result.Add_Test
+        (LC.Create ("matrix boundaries", Lll_Cases.Boundaries'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

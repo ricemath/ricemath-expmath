@@ -24,4 +24,10 @@ is
    procedure Matrix_Replay (Test : in out Fixture);
    --  Given extreme integers, then input validation returns Rust errors.
    procedure Validation (Test : in out Fixture);
+   --  Given random square matrices, then pivots and factors give |det A|.
+   procedure Square_Properties (Test : in out Fixture);
+   --  Given permuted rows, then Hermite forms agree and are idempotent.
+   procedure Hermite_Properties (Test : in out Fixture);
+   --  Given sign and shape boundaries, then results match Rust tests.
+   procedure Boundaries (Test : in out Fixture);
 end Lll_Cases;
