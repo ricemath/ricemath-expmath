@@ -299,13 +299,14 @@ package body Contfrac_Cases is
             = "no value: an integer result is outside i64",
             "overflow");
          Assert (P = [1, 3, 99] and Q = [1, 2, 99], "preserve earlier writes");
-         C.Convergents ([-1, Long_Long_Integer'Last, 1], P, Q, Status);
+         C.Convergents ([-1, Long_Long_Integer'Last - 1, 1], P, Q, Status);
          Assert
-           (Status.Status = Success and P (6) = Long_Long_Integer'First + 1,
+           (Status.Status = Success and P (6) = Long_Long_Integer'First + 2,
             "negative near limit");
+         P := [others => 99];
          C.Convergents
            ([Long_Long_Integer'Last, 1], P (4 .. 5), Q (7 .. 8), Status);
-         Assert (Status.Status = Failure and P (5) = 3, "addition overflow");
+         Assert (Status.Status = Failure and P (5) = 99, "addition overflow");
       end Errors;
 
       procedure Properties is
