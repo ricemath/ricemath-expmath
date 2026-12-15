@@ -30,3 +30,4 @@ Full SPARK proved all 74 project checks; all 28 AUnit tests and Ada gate regress
 The Perl failure came from the launcher's find wrapper altering null-delimited output. Rerunning the unchanged gate with a shell function that delegates find to /usr/bin/find; all 74 SPARK checks and 28 AUnit tests already pass.
 Final gate continues with native find output. No repository gate, fixture, Rust, Go or Perl file has changed.
 - 2026-12-15T10:29:38Z launcher: no commit for 60 s; 1241 s elapsed. Files changed so far: ada/src/ricemath_expmath-quadratic.adb, ada/src/ricemath_expmath-quadratic.ads, ada/tests/check_api.adb, ada/tests/quadratic_cases.adb, ada/tests/quadratic_cases.ads, docs/worker-notes/demand-51c4cbc979bc424888593c05bfbfa2ef.md.
+Native find resolved the gate failure. Ada and C checks passed again; Perl syntax checks now pass and lint is running.
