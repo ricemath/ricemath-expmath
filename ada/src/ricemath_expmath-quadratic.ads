@@ -33,7 +33,7 @@ is
      (N      : Unsigned_64;
       Terms  : in out Unsigned_Array;
       Root   : out Unsigned_64;
-      Period : out Natural);
+      Period : out Unsigned_64);
    --  Fundamental positive x^2 - n*y^2 = 1, dimensionless integers.
    --  Convergents use one even period or two odd periods.
    --  Invalid_Input n: square. No_Value: x, then y, outside u64.

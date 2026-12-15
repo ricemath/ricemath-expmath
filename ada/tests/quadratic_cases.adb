@@ -36,7 +36,7 @@ package body Quadratic_Cases is
                else Terms (Index - 1));
             Assert
               ((for all J in Terms'Range =>
-                  (if J > Period then Terms (J) = 17)),
+                  (if Unsigned_64 (J) > Period then Terms (J) = 17)),
                "unused slots");
          end;
       else
@@ -91,18 +91,20 @@ package body Quadratic_Cases is
       Short         : Unsigned_Array (2 .. 4);
       Empty         : Unsigned_Array (1 .. 0);
       Root, Other   : Unsigned_64;
-      Period, Count : Natural;
+      Period, Count : Unsigned_64;
       R             : Pair_Result;
    begin
       for N in Unsigned_64 range 2 .. 300 loop
          Terms := [others => 0];
          Sqrt_Cf (N, Terms, Root, Period);
          if Period > 0 then
-            Assert (Terms (Terms'First + Period - 1) = 2 * Root, "last term");
-            for J in 0 .. Period - 2 loop
+            Assert
+              (Terms (Terms'First + Natural (Period) - 1) = 2 * Root,
+               "last term");
+            for J in 0 .. Natural (Period) - 2 loop
                Assert
                  (Terms (Terms'First + J)
-                  = Terms (Terms'First + Period - 2 - J),
+                  = Terms (Terms'First + Natural (Period) - 2 - J),
                   "palindrome");
             end loop;
             R := Pell (N);
@@ -116,7 +118,9 @@ package body Quadratic_Cases is
       Sqrt_Cf (151, Terms, Root, Period);
       Sqrt_Cf (151, Short, Other, Count);
       Assert
-        (Root = Other and Count = Period and Period > Short'Length,
+        (Root = Other
+         and Count = Period
+         and Period > Unsigned_64 (Short'Length),
          "short period");
       for J in 0 .. Short'Length - 1 loop
          Assert (Short (Short'First + J) = Terms (Terms'First + J), "prefix");

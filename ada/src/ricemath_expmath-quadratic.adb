@@ -4,12 +4,18 @@ package body Ricemath_Expmath.Quadratic
   with SPARK_Mode => On
 is
    pragma Unsuppress (Overflow_Check);
-   type Wide is range 0 .. 2**127 - 1;
+   type Wide is mod 2**128;
+   function Failed (Fault : Error) return Pair_Result
+   with
+     Pre =>
+       Fault.Name_Length <= Name_Size'Last
+       and Fault.Reason_Length <= Reason_Size'Last;
    function Failed (Fault : Error) return Pair_Result
    is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
    function Isqrt (N : Unsigned_64) return Unsigned_64;
    procedure Step (N, Root : Wide; M, D, A : in out Wide);
-   function Convergent (N : Unsigned_64; Count : Natural) return Pair_Result;
+   function Convergent
+     (N : Unsigned_64; Count : Unsigned_64) return Pair_Result;
    function Isqrt (N : Unsigned_64) return Unsigned_64 is
       Low  : Wide := 0;
       High : Wide := 2**32;
@@ -29,14 +35,20 @@ is
    procedure Step (N, Root : Wide; M, D, A : in out Wide) is
    begin
       M := D * A - M;
-      D := (N - M * M) / D;
-      A := (Root + M) / D;
+      --  Nonsquare complete quotients have D > 0. Guard unreachable
+      --  zero states so this internal integer operation is total.
+      if D /= 0 then
+         D := (N - M * M) / D;
+      end if;
+      if D /= 0 then
+         A := (Root + M) / D;
+      end if;
    end Step;
    procedure Sqrt_Cf
      (N      : Unsigned_64;
       Terms  : in out Unsigned_Array;
       Root   : out Unsigned_64;
-      Period : out Natural)
+      Period : out Unsigned_64)
    is
       M : Wide := 0;
       D : Wide := 1;
@@ -50,14 +62,16 @@ is
       A := Wide (Root);
       loop
          Step (Wide (N), Wide (Root), M, D, A);
-         if Period < Terms'Length then
-            Terms (Terms'First + Period) := Unsigned_64 (A);
+         if Period < Unsigned_64 (Terms'Length) then
+            Terms (Terms'First + Natural (Period)) := Unsigned_64 (A);
          end if;
          Period := Period + 1;
          exit when A = 2 * Wide (Root);
       end loop;
    end Sqrt_Cf;
-   function Convergent (N : Unsigned_64; Count : Natural) return Pair_Result is
+   function Convergent
+     (N : Unsigned_64; Count : Unsigned_64) return Pair_Result
+   is
       Root      : constant Wide := Wide (Isqrt (N));
       M, P2, Q1 : Wide := 0;
       D, Q2, P1 : Wide := 1;
