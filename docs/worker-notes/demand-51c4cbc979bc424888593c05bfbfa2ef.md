@@ -6,3 +6,5 @@ The module has seven functions; full coverage exceeds 400 lines. Use the packet'
 Added AUnit fixture replay and ports of the base Rust properties first; checking the expected missing-package failure before implementation.
 Confirmed the tests fail because the quadratic package is absent. Implemented exact integer square root, complete-quotient stepping, bounded convergents, and the two base APIs; now resolving GNAT style checks before running AUnit.
 First AUnit run exposed unbounded discriminants allocating oversized result records. Matched existing Ada bounded error lengths; rerunning the replay and integer properties.
+All 28 AUnit tests pass in 0.13 seconds. Quadratic replay covers 221 rows (7 errors) from each precision file, with exact u64 comparisons; the full project gate is running next.
+Continuation requirements: port quadratic_cf, pell_negative, pell_nth, pell_general, and pell_general_next; preserve signed complete quotients and checked u128 errors. Replay tests/data/quadratic_cf.tsv and tests/data/pell_general.tsv and port their Rust properties. No fixtures or shared test helpers changed.
