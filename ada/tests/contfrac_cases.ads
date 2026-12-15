@@ -1,4 +1,6 @@
 with AUnit.Test_Fixtures;
+generic
+   type Real is digits <>;
 
 package Contfrac_Cases
   with SPARK_Mode => Off  --  Floating-point property and fixture tests.

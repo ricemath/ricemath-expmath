@@ -120,7 +120,10 @@ procedure Check_API is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    package Caller is new AUnit.Test_Caller (API_Cases.Fixture);
    package FC is new AUnit.Test_Caller (Fixture_Cases.Fixture);
-   package CC is new AUnit.Test_Caller (Contfrac_Cases.Fixture);
+   package Single_CF is new Contfrac_Cases (Float);
+   package Double_CF is new Contfrac_Cases (Long_Float);
+   package SC is new AUnit.Test_Caller (Single_CF.Fixture);
+   package DC is new AUnit.Test_Caller (Double_CF.Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
@@ -136,8 +139,8 @@ procedure Check_API is
         (FC.Create ("replay_rules", Fixture_Cases.Replay_Rules'Access));
       Result.Add_Test
         (FC.Create ("helpers_double", Fixture_Cases.Helpers_Double'Access));
-      Result.Add_Test
-        (CC.Create ("contfrac replay", Contfrac_Cases.Replay'Access));
+      Result.Add_Test (SC.Create ("contfrac single", Single_CF.Replay'Access));
+      Result.Add_Test (DC.Create ("contfrac double", Double_CF.Replay'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
