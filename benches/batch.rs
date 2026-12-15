@@ -38,3 +38,113 @@ fn readme_explains_simd_and_equal_bits() {
     assert!(doc.contains("same bits"));
     assert!(doc.contains("AVX2") && doc.contains("NEON"));
 }
+
+#[cfg(feature = "simd")]
+mod timing {
+    use core::hint::black_box;
+    use ricemath_expmath::batch::hook::force_scalar_kernel;
+    use ricemath_expmath::pade::series_reciprocal;
+    use ricemath_expmath::{Float, batch_kernel, pade_eval, pade_eval_batch, series_reciprocal_batch};
+    use std::io::{Write, stdout};
+    use std::time::{Duration, Instant};
+
+    // Five samples after warmup; each sample runs for at least 20 ms.
+    fn measure(mut run: impl FnMut()) -> f64 {
+        run();
+        let mut samples = [0.0_f64; 5];
+        for sample in &mut samples {
+            let start = Instant::now();
+            let mut repeats = 0_u32;
+            while start.elapsed() < Duration::from_millis(20) {
+                run();
+                repeats += 1;
+            }
+            *sample = start.elapsed().as_secs_f64() * 1e6 / f64::from(repeats);
+        }
+        samples.sort_by(f64::total_cmp);
+        let [_, _, median, _, _] = samples;
+        median
+    }
+
+    fn evaluation<T: Float>(n: usize) -> [f64; 3] {
+        let num = [1.0, -0.5, 0.25, 0.125].map(T::from_f64);
+        let den = [1.0, 0.25, 0.125].map(T::from_f64);
+        let x: Vec<T> = (0_u32..).take(n)
+            .map(|i| T::from_f64(f64::from(i % 1024) / 1024.0 - 0.5)).collect();
+        let mut out = vec![Ok(T::ZERO); n];
+        let scalar = measure(|| {
+            for (&point, result) in black_box(&x).iter().zip(&mut out) {
+                *result = pade_eval(black_box(&num), black_box(&den), point);
+            }
+            black_box(&out);
+        });
+        let expected: Vec<_> = out.iter().map(|r| r.map(|v| v.to_f64().to_bits())).collect();
+        let mut times = [scalar, 0.0, 0.0];
+        for (force, time) in [true, false].into_iter().zip(times.iter_mut().skip(1)) {
+            force_scalar_kernel(force);
+            *time = measure(|| {
+                pade_eval_batch(black_box(&num), black_box(&den), black_box(&x), &mut out).unwrap();
+                black_box(&out);
+            });
+            assert_eq!(expected, out.iter().map(|r| r.map(|v| v.to_f64().to_bits())).collect::<Vec<_>>());
+        }
+        assert!(out.iter().all(Result::is_ok));
+        times
+    }
+
+    fn reciprocal<T: Float>(n: usize) -> [f64; 3] {
+        let inputs: Vec<[T; 8]> = (0_u32..).take(n).map(|i| {
+            [1.0 + f64::from(i % 16) / 16.0, -0.5, 0.25, 0.0, 0.125, 0.0, 0.0, 0.0]
+                .map(T::from_f64)
+        }).collect();
+        let inputs: Vec<&[T]> = inputs.iter().map(<[T; 8]>::as_slice).collect();
+        let mut storage = vec![[T::ZERO; 8]; n];
+        let mut out: Vec<&mut [T]> = storage.iter_mut().map(<[T; 8]>::as_mut_slice).collect();
+        let mut results = vec![Ok(()); n];
+        let scalar = measure(|| {
+            for ((input, output), result) in black_box(&inputs).iter().zip(&mut out).zip(&mut results) {
+                *result = series_reciprocal(input, output);
+            }
+            black_box((&out, &results));
+        });
+        let bits = |outputs: &[&mut [T]]| outputs.iter().flat_map(|r| r.iter())
+            .map(|v| v.to_f64().to_bits()).collect::<Vec<_>>();
+        let expected = bits(&out);
+        let mut times = [scalar, 0.0, 0.0];
+        for (force, time) in [true, false].into_iter().zip(times.iter_mut().skip(1)) {
+            force_scalar_kernel(force);
+            *time = measure(|| {
+                series_reciprocal_batch(black_box(&inputs), &mut out, &mut results).unwrap();
+                black_box((&out, &results));
+            });
+            assert_eq!(expected, bits(&out));
+        }
+        assert!(results.iter().all(Result::is_ok));
+        times
+    }
+
+    #[test]
+    #[ignore = "timing run: use the repeat command in docs/benchmarks.md"]
+    fn measurements() -> Result<(), Box<dyn core::error::Error>> {
+        force_scalar_kernel(false);
+        let kernel = batch_kernel();
+        assert_ne!(kernel, "scalar", "a SIMD processor is required to measure SIMD");
+        let mut output = stdout().lock();
+        writeln!(output, "Kernel: {kernel}")?;
+        writeln!(output, "| Function | Type | Elements | Scalar loop (us) | Scalar batch (us) | SIMD batch (us) |")?;
+        writeln!(output, "|---|---|---|---|---|---|")?;
+        for n in [64, 1000, 100_000] {
+            for (name, float, times) in [
+                ("pade_eval_batch", "f32", evaluation::<f32>(n)),
+                ("pade_eval_batch", "f64", evaluation::<f64>(n)),
+                ("series_reciprocal_batch", "f32", reciprocal::<f32>(n)),
+                ("series_reciprocal_batch", "f64", reciprocal::<f64>(n)),
+            ] {
+                let [scalar, batch, simd] = times;
+                writeln!(output, "| `{name}` | {float} | {n} | {scalar:.3} | {batch:.3} | {simd:.3} |")?;
+            }
+        }
+        force_scalar_kernel(false);
+        Ok(())
+    }
+}
