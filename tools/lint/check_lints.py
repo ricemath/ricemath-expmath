@@ -183,11 +183,12 @@ UNSAFE_LINES = (
     '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]',
     '#![cfg_attr(feature = "simd", deny(unsafe_code))]',
 )
+SIMD_ARCH = 'any(target_arch = "x86_64", target_arch = "aarch64")'
+SIMD_REASON = '"SIMD kernels: std::arch intrinsics, scalar kernels are the reference"'
 SIMD_MODULE = (
-    '#[cfg(feature = "simd")]',
-    '#[cfg_attr(any(target_arch = "x86_64", target_arch = "aarch64"), expect(unsafe_code, '
-    'reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"))]',
-    "mod simd;",
+    '#[cfg(feature = "simd")]'
+    f"#[cfg_attr({SIMD_ARCH}, expect(unsafe_code, reason = {SIMD_REASON}))]"
+    "mod simd;"
 )
 
 
