@@ -1,6 +1,4 @@
-//! Scalar batches with caller-owned outputs and independent lane errors.
-//!
-//! Lengths are checked before writes. Empty batches succeed; chunks have at most 64 lanes.
+//! Caller-owned scalar batches. Lengths are checked before writes; chunks have at most 64 lanes.
 use crate::{Error, Float};
 
 mod kernel;
@@ -26,12 +24,11 @@ impl core::fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 
 fn length(name: &'static str, expected: usize, actual: usize) -> Result<(), BatchError> {
-    let error = BatchError {
+    (expected == actual).then_some(()).ok_or(BatchError {
         name,
         expected,
         actual,
-    };
-    (expected == actual).then_some(()).ok_or(error)
+    })
 }
 
 /// Reports the active batch implementation.
@@ -76,8 +73,7 @@ pub fn pade_eval_batch<T: Float>(
 
 /// Computes the reciprocal series for each input series.
 /// # Usage
-/// `out` and `results` each have one entry per input series in `f`. Scalar
-/// length rules and partial writes apply per lane; other lanes still run.
+/// `out` and `results` have one entry per input series; scalar length and partial write rules apply.
 /// # Errors
 /// Checks outer `out`, then `results` lengths before writes; returns [`BatchError`]
 /// on mismatch. Scalar errors, including inner length errors, go in `results`.

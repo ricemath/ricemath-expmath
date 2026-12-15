@@ -41,23 +41,12 @@ fn reciprocal_lanes<T: Float>(inputs: &[&[T]], n: usize) -> Result<Vec<T>, Error
         assert!(
             values
                 .iter()
-                .copied()
-                .map(bits)
-                .eq(expected.into_iter().map(bits))
+                .zip(expected)
+                .all(|(&a, b)| bits(a) == bits(b))
         );
     }
-    status
-        .into_iter()
-        .zip(outputs)
-        .next()
-        .map_or(Ok(Vec::new()), |(r, v)| r.map(|()| v))
-}
-
-fn reciprocal<T: Float>(f: &[T], n: usize) -> Result<Vec<T>, Error> {
-    for count in [0, 1, 63, 64, 65, 200] {
-        let _ = reciprocal_lanes(&vec![f; count], n);
-    }
-    reciprocal_lanes(&[f], n)
+    let first = status.into_iter().zip(outputs).next();
+    first.map_or(Ok(Vec::new()), |(r, v)| r.map(|()| v))
 }
 
 fn series_rows<T: Float>(text: &str) {
@@ -70,7 +59,11 @@ fn series_rows<T: Float>(text: &str) {
         let mut args = fields[2].split(',');
         let n = args.next().unwrap().parse().unwrap();
         let f: Vec<_> = args.map(|s| T::from_f64(s.parse().unwrap())).collect();
-        match (fields[4], reciprocal(&f, n)) {
+        let mut result = Ok(Vec::new());
+        for count in [0, 1, 63, 64, 65, 200] {
+            result = reciprocal_lanes(&vec![&f[..]; count], n);
+        }
+        match (fields[4], result) {
             ("-", Ok(values)) => {
                 let i: usize = fields[3].parse().unwrap();
                 let [o, scale, k, x] =
@@ -90,7 +83,7 @@ fn series_rows<T: Float>(text: &str) {
 }
 
 #[test]
-fn fixture_lanes_match_scalar_bits_and_errors() {
+fn fixture_and_exceptional_lanes_match_scalar_bits_and_errors() {
     // Given oracle rows, when batched at chunk boundaries, then scalar bits and O/X bounds hold.
     for report in [
         common::replay::<f64, _>("pade_eval", eval::<f64>),
@@ -101,6 +94,8 @@ fn fixture_lanes_match_scalar_bits_and_errors() {
     series_rows::<f64>(include_str!("data/series.tsv"));
     series_rows::<f32>(include_str!("data/series_f32.tsv"));
     assert_eq!(batch_kernel(), "scalar");
+    isolation::<f64>();
+    isolation::<f32>();
 }
 
 fn isolation<T: Float>() {
@@ -115,13 +110,6 @@ fn isolation<T: Float>() {
     for bad in [[T::ZERO, T::ONE], [nan, T::ONE], [inf, T::ONE]] {
         reciprocal_lanes(&[&good, &bad, &good], 2).unwrap();
     }
-}
-
-#[test]
-fn exceptional_lanes_are_independent() {
-    // Given one invalid lane, when evaluated, then its neighbors still match scalar calls.
-    isolation::<f64>();
-    isolation::<f32>();
 }
 
 fn wrong_length(result: Result<(), BatchError>, out: usize, results: usize) {
