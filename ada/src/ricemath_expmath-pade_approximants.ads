@@ -8,22 +8,21 @@ is
    type Real_Array is array (Natural range <>) of Real;
    package Scalar_Results is new Results (Real);
    subtype Scalar_Result is Scalar_Results.Result;
+   subtype Text_Size is Natural range 0 .. 128;
    type Outcome
      (Status                     : Status_Kind := Success;
       Kind                       : Error_Kind := No_Value;
-      Name_Length, Reason_Length : Natural := 0)
+      Name_Length, Reason_Length : Text_Size := 0)
    is new Scalar_Result (Status, Kind, Name_Length, Reason_Length);
-   --  Unitless P_L/Q_M: Q(0)=1, Q*c-P=O(x^(L+M+1)); L,M are output degrees.
-   --  Invalid_Input: empty num/den, short/nonfinite used c, short work.
-   --  No_Value: singular/nonfinite output. Extra c/work ignored.
+   --  Unitless P_L/Q_M: Q(0)=1, Q*c-P=O(x^(L+M+1)), increasing powers.
+   --  Invalid_Input: bad sizes/nonfinite c. No_Value: singular/nonfinite output.
    procedure Pade
      (C : Real_Array; Num, Den, Work : in out Real_Array; R : out Outcome);
    --  Unitless P(x)/Q(x) by Horner, increasing powers.
    --  Invalid_Input: empty/nonfinite num/den or x. No_Value: pole/overflow.
    function Pade_Eval (Num, Den : Real_Array; X : Real) return Scalar_Result;
-   --  Dimensionless series: Invalid_Input for out length outside 1..32,
-   --  short/nonfinite used f, or domain. Extra f is ignored.
-   --  No_Value: nonfinite output (may be partial). Increasing powers.
+   --  Unitless series, increasing powers. Invalid_Input: bad out/f or domain.
+   --  No_Value: nonfinite output (may be partial). Extra f is ignored.
    --  g=1/f: g_0=1/f_0; g_i=-sum(f_k*g_(i-k))/f_0; domain f_0/=0.
    procedure Series_Reciprocal
      (F : Real_Array; Output : in out Real_Array; R : out Outcome);

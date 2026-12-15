@@ -17,23 +17,22 @@ package body Pade_Cases is
    subtype Vec is P.Real_Array;
    procedure Row (Item : Rd.Row);
    procedure Row (Item : Rd.Row) is
-      Fn    : constant String := Rd.Field (Item, 1);
-      Args  : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
-      A     : constant Vec :=
+      Fn       : constant String := Rd.Field (Item, 1);
+      Args     : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
+      A        : constant Vec :=
         [for V of Args => Real (Rp.Number (To_String (V)))];
-      L     : constant Natural := Natural (A (0));
-      M     : constant Natural :=
+      L        : constant Natural := Natural (A (0));
+      M        : constant Natural :=
         (if Fn in "pade" | "pade_eval" then Natural (A (1)) else 0);
-      N     : Vec (0 .. L) := [others => 7.0];
-      D     : Vec (0 .. M) := [others => 7.0];
-      W     : Vec (1 .. (if Fn = "pade" then Natural (A (2)) else 0)) :=
+      N        : Vec (0 .. L) := [others => 7.0];
+      D        : Vec (0 .. M) := [others => 7.0];
+      W        : Vec (1 .. (if Fn = "pade" then Natural (A (2)) else 0)) :=
         [others => 7.0];
-      O     : Vec (1 .. L) := [others => 7.0];
-      R     : P.Outcome;
-      Got   : Real;
-      Sum   : Real;
-      I     : constant Natural := Natural'Value (Rd.Field (Item, 4));
-      Error : constant String := Rd.Field (Item, 5);
+      O        : Vec (1 .. L) := [others => 7.0];
+      R        : P.Outcome;
+      Got, Sum : Real;
+      I        : constant Natural := Natural'Value (Rd.Field (Item, 4));
+      Error    : constant String := Rd.Field (Item, 5);
    begin
       if Fn = "pade" then
          P.Pade (A (3 .. A'Last), N, D, W, R);
@@ -89,7 +88,6 @@ package body Pade_Cases is
          end if;
       end if;
    end Row;
-   --  Given both precisions, replay every row against O, X and error names.
    procedure Replay (Test : in out Fixture) is
       pragma Unreferenced (Test);
       Data                    : Rd.Table;

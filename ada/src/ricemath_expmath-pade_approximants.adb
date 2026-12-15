@@ -15,11 +15,12 @@ package body Ricemath_Expmath.Pade_Approximants is
    function Finite (A : Real_Array) return Boolean
    is (for all V of A => Math.Is_Finite (V));
    function Check (A : Real_Array; Name : String) return Outcome
-   is (if A'Length = 0
-       then Bad (Name, "must not be empty")
-       elsif not Finite (A)
-       then Bad (Name, "must be finite")
-       else (Success, No_Value, 0, 0, 0.0));
+   is (if A'Length > 0 and then Finite (A)
+       then (Success, No_Value, 0, 0, 0.0)
+       else
+         Bad
+           (Name,
+            (if A'Length = 0 then "must not be empty" else "must be finite")));
    function Inputs (C, Num, Den, Work : Real_Array; M : Natural) return Outcome
    is (if Num'Length = 0
        then Bad ("num", "must not be empty")
@@ -37,17 +38,16 @@ package body Ricemath_Expmath.Pade_Approximants is
        then Bad ("work", "too short")
        else (Success, No_Value, 0, 0, 0.0));
    procedure Eliminate (A : in out Real_Array; M : Natural; E : out Outcome) is
-      W                        : constant Positive := M + 1;
-      Pivot                    : Natural;
-      Largest, V, Factor, Swap : Real;
+      W                     : constant Positive := M + 1;
+      Pivot                 : Natural;
+      Largest, Factor, Swap : Real;
    begin
       for Col in 0 .. Integer (M) - 1 loop
          Pivot := Col;
          Largest := 0.0;
          for R in Col .. M - 1 loop
-            V := abs A (A'First + R * W + Col);
-            if V > Largest then
-               Largest := V;
+            if abs A (A'First + R * W + Col) > Largest then
+               Largest := abs A (A'First + R * W + Col);
                Pivot := R;
             end if;
          end loop;
