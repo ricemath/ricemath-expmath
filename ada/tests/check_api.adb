@@ -114,11 +114,13 @@ with AUnit.Test_Suites;
 
 with API_Cases;
 with Fixture_Cases;
+with Contfrac_Cases;
 
 procedure Check_API is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    package Caller is new AUnit.Test_Caller (API_Cases.Fixture);
    package FC is new AUnit.Test_Caller (Fixture_Cases.Fixture);
+   package CC is new AUnit.Test_Caller (Contfrac_Cases.Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
@@ -134,6 +136,10 @@ procedure Check_API is
         (FC.Create ("replay_rules", Fixture_Cases.Replay_Rules'Access));
       Result.Add_Test
         (FC.Create ("helpers_double", Fixture_Cases.Helpers_Double'Access));
+      Result.Add_Test
+        (CC.Create ("contfrac replay", Contfrac_Cases.Replay'Access));
+      Result.Add_Test
+        (CC.Create ("contfrac properties", Contfrac_Cases.Properties'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
