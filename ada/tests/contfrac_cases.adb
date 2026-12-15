@@ -24,37 +24,33 @@ is
    end Checks;
    package body Checks is
       package F is new Ricemath_Expmath.Floats (Real);
-      use type Real;
-      use type C.Integer_Array;
       procedure Row (Item : Rd.Row);
       procedure Row (Item : Rd.Row) is
-         Name                 : constant String := Rd.Field (Item, 1);
-         Text                 : constant String := Rd.Field (Item, 3);
-         I                    : constant Natural :=
-           Natural'Value (Rd.Field (Item, 4));
-         Args                 : constant Rd.Row :=
+         Name        : constant String := Rd.Field (Item, 1);
+         Text        : constant String := Rd.Field (Item, 3);
+         I           : constant Natural := Natural'V (Rd.Field (Item, 4));
+         Args        : constant Rd.Row :=
            (if Text = "-"
             then Rd.Field_Vectors.Empty_Vector
             else Rd.Split (Text, ','));
-         Status               : C.Outcome := (Success, No_Value, 0, 0);
-         Value                : Rp.Output := (True, 0);
-         N                    : Natural;
-         Done, Present, Valid : Boolean;
-         X                    : Long_Float;
+         R           : C.Outcome := (Success, No_Value, 0, 0);
+         V           : Rp.Output := (True, 0);
+         N           : Natural;
+         Done, P, OK : Boolean;
+         X           : Long_Float;
       begin
          declare
             A : C.Integer_Array (1 .. Natural (Args.Length)) := [others => 0];
          begin
             if Name = "cf_terms" then
-               Rd.Parse_Float (Rd.Field (Args, 1), X, Present, Valid);
-               Assert (Present and Valid, "float input");
+               Rd.Parse_Float (Rd.Field (Args, 1), X, P, OK);
+               Assert (P and OK, "float input");
                declare
-                  T :
-                    C.Integer_Array (1 .. Natural'Value (Rd.Field (Args, 2)));
+                  T : C.Integer_Array (1 .. Natural'V (Rd.Field (Args, 2)));
                begin
-                  C.Cf_Terms (Real (X), T, N, Done, Status);
-                  if Status.Status = Success then
-                     Value :=
+                  C.Cf_Terms (Real (X), T, N, Done, R);
+                  if R.Status = Success then
+                     V :=
                        (True,
                         (if I = 0
                          then Long_Long_Integer (N)
@@ -65,16 +61,16 @@ is
                end;
             else
                for J in A'Range loop
-                  A (J) := Long_Long_Integer'Value (Rd.Field (Args, J));
+                  A (J) := Long_Long_Integer'V (Rd.Field (Args, J));
                end loop;
                if Name = "convergents" then
                   declare
                      P : C.Integer_Array (1 .. Natural (A (1)));
                      Q : C.Integer_Array (1 .. Natural (A (2)));
                   begin
-                     C.Convergents (A (3 .. A'Last), P, Q, Status);
-                     if Status.Status = Success then
-                        Value :=
+                     C.Convergents (A (3 .. A'Last), P, Q, R);
+                     if R.Status = Success then
+                        V :=
                           (True,
                            (if I < P'Length
                             then P (I + 1)
@@ -86,30 +82,30 @@ is
                      V : constant C.Scalar_Result := C.Cf_Value (A);
                   begin
                      if V.Status = Failure then
-                        Status :=
+                        R :=
                           (Failure,
                            V.Kind,
                            V.Name_Length,
                            V.Reason_Length,
                            V.Fault);
                      else
-                        Value := (False, Long_Float (V.Value));
+                        V := (False, Long_Float (V.Value));
                      end if;
                   end;
                end if;
             end if;
          end;
          if Rd.Field (Item, 5) = "-" then
-            Assert (Status.Status = Success, "success");
+            Assert (R.Status = Success, "success");
             Assert
-              (Rp.Check_Value (Value, Item, Long_Float (Real'Model_Epsilon)),
+              (Rp.Check_Value (V, Item, Long_Float (Real'Model_Epsilon)),
                Name & Rd.Field (Item, 2));
          else
-            Assert (Status.Status = Failure, "failure");
+            Assert (R.Status = Failure, "failure");
             Assert
-              ((if Status.Kind = No_Value
+              ((if R.Kind = No_Value
                 then "NoValue"
-                else "InvalidInput:" & Status.Fault.Name)
+                else "InvalidInput:" & R.Fault.Name)
                = Rd.Field (Item, 5),
                "error kind and name");
          end if;
@@ -117,20 +113,20 @@ is
       procedure Round_Trip (X : Real);
       procedure Round_Trip (X : Real) is
          type Wide is range -(2**127) .. 2**127 - 1;
-         T, U   : C.Integer_Array (1 .. 128) := [others => 0];
-         N, M   : Natural;
-         Done   : Boolean;
-         Status : C.Outcome;
+         T, U : C.Integer_Array (1 .. 128) := [others => 0];
+         N, M : Natural;
+         Done : Boolean;
+         R    : C.Outcome;
       begin
-         C.Cf_Terms (X, T, N, Done, Status);
-         Assert (Status.Status = Success and Done, "complete");
+         C.Cf_Terms (X, T, N, Done, R);
+         Assert (R.Status = Success and Done, "complete");
          Assert (C.Cf_Value (T (1 .. N)).Value = X, "exact round trip");
          Assert (N = 1 or else T (N) >= 2, "canonical");
          declare
             P, Q : C.Integer_Array (1 .. N);
          begin
-            C.Convergents (T (1 .. N), P, Q, Status);
-            Assert (Status.Status = Success, "convergents");
+            C.Convergents (T (1 .. N), P, Q, R);
+            Assert (R.Status = Success, "convergents");
             Assert (Real (P (N)) / Real (Q (N)) = X, "last convergent");
             for J in 2 .. N loop
                Assert
@@ -141,7 +137,7 @@ is
                   "determinant");
             end loop;
          end;
-         C.Cf_Terms (X, U (1 .. 1), M, Done, Status);
+         C.Cf_Terms (X, U (1 .. 1), M, Done, R);
          Assert (M = 1 and U (1) = T (1) and Done = (N = 1), "prefix");
       end Round_Trip;
       procedure Run (Path : String; Expected : Natural) is
@@ -149,6 +145,7 @@ is
          Message : Unbounded_String;
          Count   : Natural := 0;
          type Samples is array (Positive range <>) of Real;
+         type Inputs is array (Positive range <>) of Long_Float;
          Ones    : constant C.Integer_Array (1 .. 256) := [others => 1];
          V       : Real := 1.0;
       begin
@@ -176,17 +173,17 @@ is
             end loop;
          end loop;
          for X of
-           Samples'
-             ([Real (Long_Float'(3.141592653589793)),
-               Real (Long_Float'(2.718281828459045)),
-               Real (Long_Float'(1.4142135623730951)),
+           Inputs'
+             ([3.141592653589793,
+               2.718281828459045,
+               1.4142135623730951,
                0.1,
                -0.3,
                123_456.789,
                -2.75,
                -0.0])
          loop
-            Round_Trip (X);
+            Round_Trip (Real (X));
          end loop;
          for J in 2 .. Ones'Length loop
             V := 1.0 + 1.0 / V;
@@ -199,13 +196,13 @@ is
             "sqrt approximation");
       end Run;
    end Checks;
-   package Single is new Checks (Float, Ricemath_Expmath.Contfrac_Single);
-   package Double is new Checks (Long_Float, Ricemath_Expmath.Contfrac_Double);
+   package S is new Checks (Float, Ricemath_Expmath.Contfrac_Single);
+   package D is new Checks (Long_Float, Ricemath_Expmath.Contfrac_Double);
    --  Given both fixture sets, when replayed, then all rows and properties pass.
    procedure Replay (Test : in out Fixture) is
       pragma Unreferenced (Test);
    begin
-      Double.Run ("tests/fixtures/cases.tsv", 273);
-      Single.Run ("tests/fixtures/cases_f32.tsv", 166);
+      D.Run ("tests/fixtures/cases.tsv", 273);
+      S.Run ("tests/fixtures/cases_f32.tsv", 166);
    end Replay;
 end Contfrac_Cases;

@@ -9,10 +9,8 @@ is
    package F is new Ricemath_Expmath.Floats (Real);
    Two_62 : constant Long_Float := 2.0**62;
    Good   : constant Outcome := (Success, No_Value, 0, 0);
-
    function Failed (Fault : Error) return Outcome
    is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
-
    function Check_Terms (Terms : Integer_Array) return Outcome
    is (if Terms'Length = 0
        then Failed (Invalid ("terms", "must hold at least one term"))
@@ -22,7 +20,6 @@ is
          Failed
            (Invalid ("terms", "each term after the first must be at least 1"))
        else Good);
-
    procedure Cf_Terms
      (X        : Real;
       Terms    : in out Integer_Array;
@@ -71,7 +68,6 @@ is
       when Constraint_Error =>
          Result := Failed (Unavailable ("a term is outside i64"));
    end Cf_Terms;
-
    --  Check the product before the sum, as in Rust.
    function Multiply_Add (A, B, C : Integer_64) return Integer_64;
    function Multiply_Add (A, B, C : Integer_64) return Integer_64 is
@@ -79,7 +75,6 @@ is
    begin
       return Product + C;
    end Multiply_Add;
-
    procedure Convergents
      (Terms : Integer_Array; P, Q : in out Integer_Array; Result : out Outcome)
    is
@@ -111,10 +106,9 @@ is
       when Constraint_Error =>
          Result := Failed (Unavailable ("an integer result is outside i64"));
    end Convergents;
-
    procedure Exact_Value
      (Terms : Integer_Array; Value : out Real; Found : out Boolean);
-   --  R backward integers; only exactly representable dyadics succeed.
+   --  Checked backward integers; only exactly representable dyadics succeed.
    procedure Exact_Value
      (Terms : Integer_Array; Value : out Real; Found : out Boolean)
    is
@@ -152,7 +146,6 @@ is
       when Constraint_Error =>
          null;  --  Defer integer overflow to the floating recurrence.
    end Exact_Value;
-
    function Cf_Value (Terms : Integer_Array) return Scalar_Result is
       R     : constant Outcome := Check_Terms (Terms);
       V     : Real;
