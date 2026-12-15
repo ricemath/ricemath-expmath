@@ -292,6 +292,10 @@ cargo fmt --all --check
 step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 
+step "batch benchmark document and README checks"
+cargo test --offline --locked $J -p ricemath-expmath --bench batch
+cargo test --offline --locked $J -p ricemath-expmath --features simd --bench batch
+
 step "ARM64 SIMD clippy and batch tests under QEMU"
 export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
 export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu"
