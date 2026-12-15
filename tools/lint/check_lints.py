@@ -4,7 +4,7 @@ Run from anywhere: python3 -I tools/lint/check_lints.py [--self-test]
 
 R1 the root Cargo.toml holds the two [workspace.lints.*] tables exactly; every workspace
    Cargo.toml has `[lints]` `workspace = true` and no `[lints.*]` table; src/lib.rs has
-   `#![forbid(unsafe_code)]`.
+   the two unsafe_code lines and the one `expect(unsafe_code, ...)` on `mod simd;`.
 R2 tools/lint/clippy.toml, ruff.toml, clang-tidy.yaml and .cargo/config.toml equal the texts of
    the standard (blank and `#` lines ignored); the compilerOptions of tools/lint/tsconfig.lint.json
    are equal (JSON).
@@ -176,9 +176,47 @@ def check_cargo(root: Path, fault: list[str]) -> None:
         if data.get("package") is not None and data.get("lints") != {"workspace": True}:
             rel = path.relative_to(root).as_posix()
             fault.append(f"check_lints: {rel}: needs [lints] workspace = true and no [lints.*]")
-    lib = root / "src" / "lib.rs"
-    if "#![forbid(unsafe_code)]" not in lib.read_text(encoding="utf-8"):
-        fault.append("check_lints: src/lib.rs: no #![forbid(unsafe_code)]")
+    check_unsafe_policy(root, fault)
+
+
+UNSAFE_LINES = (
+    '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]',
+    '#![cfg_attr(feature = "simd", deny(unsafe_code))]',
+)
+SIMD_ARCH = 'any(target_arch = "x86_64", target_arch = "aarch64")'
+SIMD_REASON = '"SIMD kernels: std::arch intrinsics, scalar kernels are the reference"'
+SIMD_MODULE = (
+    '#[cfg(feature = "simd")]'
+    f"#[cfg_attr({SIMD_ARCH}, expect(unsafe_code, reason = {SIMD_REASON}))]"
+    "mod simd;"
+)
+
+
+def check_unsafe_policy(root: Path, fault: list[str]) -> None:
+    """Rule R1: the unsafe policy of src/."""
+    # rustfmt may wrap an attribute, so the texts are compared without white space.
+    def squash(text: str) -> str:
+        return re.sub(r"\s+", "", text)
+
+    lib = squash((root / "src" / "lib.rs").read_text(encoding="utf-8"))
+    fault.extend(
+        f"check_lints: src/lib.rs: needs exactly one {want}"
+        for want in UNSAFE_LINES
+        if lib.count(squash(want)) != 1
+    )
+    if "#![deny(unsafe_code)]" in lib or "#![forbid(unsafe_code)]" in lib:
+        fault.append("check_lints: src/lib.rs: a bare unsafe_code attribute is not allowed")
+    if lib.count(squash(SIMD_MODULE)) != 1:
+        fault.append(
+            "check_lints: src/lib.rs: needs the three lines of the simd module declaration"
+        )
+    hits = [
+        path.relative_to(root).as_posix()
+        for path in sorted((root / "src").rglob("*.rs"))
+        for _ in range(squash(path.read_text(encoding="utf-8")).count("expect(unsafe_code,"))
+    ]
+    if hits != ["src/lib.rs"]:
+        fault.append("check_lints: src/: needs exactly one expect(unsafe_code, ...), on mod simd")
 
 
 def check_texts(root: Path, fault: list[str]) -> None:

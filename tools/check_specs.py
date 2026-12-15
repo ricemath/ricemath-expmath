@@ -2,7 +2,8 @@
 
 Each spec names a function module declared in src/lib.rs, has the keys below, a `read:` value
 for each citation, the routes O, X and P with a test file, and a fixture `<file> <key>` whose
-key has rows in that file; each function of the spec has rows in that file. Each `pub fn` of a
+key has rows in that file; each function has rows, or an explicit batch scalar reference below.
+The nonnumeric batch kernel name is checked by an exact test assertion. Each `pub fn` of a
 function module is in the `functions` list of exactly one spec of that module, and each function
 of the fixture file is in a spec. A spec has status `implemented` exactly when all its functions
 exist (a part is an error), and then its test file exists.
@@ -16,6 +17,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODULES = [
+    "batch",
     "contfrac",
     "rational",
     "quadratic",
@@ -150,7 +152,24 @@ def check_fixture(
     if parts[1] not in ks:
         return [f"{where}: fixture key {parts[1]} has no rows in {parts[0]}"]
     fixture_functions.update(ks)
-    return [f"{where}: {f} has no rows in {parts[0]}" for f in listed if f not in ks]
+    errors = []
+    for f in listed:
+        file, key = parts[0], f
+        if where == pathlib.Path("spec/batch.yaml"):
+            if f == "batch_kernel":
+                test = ROOT / "tests/batch.rs"
+                assertion = 'assert_eq!(batch_kernel(), "scalar");'
+                if not test.is_file() or assertion not in test.read_text(encoding="utf-8"):
+                    errors.append(f"{where}: batch_kernel needs its exact scalar assertion")
+                continue
+            file, key = {
+                "pade_eval_batch": ("cases.tsv", "pade_eval"),
+                "series_reciprocal_batch": ("../data/series.tsv", "series_reciprocal"),
+            }.get(f, (file, key))
+        rows = ks if file == parts[0] else keys_of(file)
+        if rows is None or key not in rows:
+            errors.append(f"{where}: {f} has no rows for {key} in {file}")
+    return errors
 
 
 def main() -> int:

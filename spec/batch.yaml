@@ -1,0 +1,28 @@
+name: batch
+module: batch
+status: implemented
+row: EXPMATH-SIMD-1-BATCH-API-SCALAR-KERNELS
+functions: [batch_kernel, pade_eval_batch, series_reciprocal_batch]
+signatures: |
+  pub fn batch_kernel() -> &'static str
+  pub fn pade_eval_batch<T: Float>(num: &[T], den: &[T], x: &[T], out: &mut [Result<T, Error>]) -> Result<(), BatchError>
+  pub fn series_reciprocal_batch<T: Float>(f: &[&[T]], out: &mut [&mut [T]], results: &mut [Result<(), Error>]) -> Result<(), BatchError>
+summary: "Caller-owned scalar batches with independent lane results and typed outer length errors."
+fixture: cases.tsv pade_eval
+formula: "Each lane calls its scalar function. batch_kernel returns avx2 with the simd feature and AVX2, else scalar. Groups contain at most 64 lanes. No allocation or arithmetic reordering."
+range_note: "Outer output lengths must match the input lane count. Check out before results. Length errors write nothing. Empty batches succeed. Scalar lane validation and partial writes are preserved."
+citations:
+  - source: "The scalar methods specified by spec/pade.yaml and spec/series.yaml; no outside source text was read."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "Replay pade_eval rows from cases.tsv and cases_f32.tsv, and series_reciprocal rows from tests/data/series.tsv and series_f32.tsv. Batch functions use the existing scalar rows; no new fixture values. The kernel name has an exact assertion."
+    test: tests/batch.rs
+  - route: X
+    what: "Compare batch values with the independent x column of the scalar fixture rows in both precisions."
+    test: tests/batch.rs
+  - route: P
+    what: "Compare every lane with the scalar value bits, errors and partial output writes. Test lane counts 0, 1, 63, 64, 65 and 200; isolated NaN, infinity and invalid input; every outer length mismatch leaves outputs untouched."
+    test: tests/batch.rs
+types: [f32, f64]
