@@ -17,6 +17,8 @@ package body Fixture_Cases is
    Rows_F64 : constant := 1_235;
    Rows_F32 : constant := 1_103;
 
+   procedure Check_File (Path : String; Rows : Natural);
+
    procedure Check_File (Path : String; Rows : Natural) is
       Data  : Rd.Table;
       Error : Unbounded_String;

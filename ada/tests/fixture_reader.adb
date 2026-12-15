@@ -7,6 +7,8 @@ package body Fixture_Reader is
    use type Ada.Containers.Count_Type;
    package FD is new Ricemath_Expmath.Floats (Long_Float);
 
+   function Split (Line : String) return Row;
+
    function Split (Line : String) return Row is
       Result : Row;
       First  : Positive := Line'First;
