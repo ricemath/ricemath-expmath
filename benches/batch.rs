@@ -4,6 +4,7 @@
 fn documented_measurements_cover_each_batch_and_size() {
     // Given the document, when its table is read, then each case has three positive timings.
     let doc = std::fs::read_to_string("docs/benchmarks.md").unwrap();
+    assert!(doc.contains("| Function | Type | Elements | Scalar loop (us) | Scalar batch (us) | SIMD batch (us) |\n|---|---|---|---|---|---|"));
     let rows: Vec<_> = doc.lines().filter(|line| line.starts_with("| `")).collect();
     assert_eq!(rows.len(), 12);
     for function in ["pade_eval_batch", "series_reciprocal_batch"] {
@@ -37,9 +38,11 @@ fn documented_measurements_cover_each_batch_and_size() {
 fn readme_explains_simd_and_equal_bits() {
     // Given the README, when SIMD instructions are read, then activation and equal bits are stated.
     let doc = std::fs::read_to_string("README.md").unwrap();
-    assert!(doc.contains("features = [\"simd\"]"));
-    assert!(doc.contains("same bits"));
-    assert!(doc.contains("AVX2") && doc.contains("NEON"));
+    let (_, instructions) = doc.split_once("The optional `simd` feature").unwrap();
+    let (instructions, _) = instructions.split_once("Import the functions").unwrap();
+    assert!(instructions.contains("features = [\"simd\"]"));
+    assert!(instructions.contains("same bits"));
+    assert!(instructions.contains("AVX2") && instructions.contains("NEON"));
 }
 
 #[cfg(feature = "simd")]
