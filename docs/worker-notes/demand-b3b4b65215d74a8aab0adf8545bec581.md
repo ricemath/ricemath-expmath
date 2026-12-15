@@ -24,3 +24,4 @@ The second gate reached Excel but /usr/bin/node lacks TypeScript support. Verifi
 The final rerun passed ARM64 and host checks with the corrected tool selection. Cached binding checks are continuing.
 The rerun passed C checks and reached Perl formatting and tests with no new failure.
 Perl formatting passed again; repeat suite and standalone distribution checks are running as required by the full gate.
+Repeat Perl suite, standalone distribution and WebAssembly checks passed. Python, MATLAB and Excel checks follow with the verified Node binary.
