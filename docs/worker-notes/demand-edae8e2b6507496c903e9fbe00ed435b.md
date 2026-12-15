@@ -19,3 +19,4 @@ Left as is: the text output line 469 (shell output, not Rust). Parameter tables 
 - 2026-12-15T22:02:00Z launcher: no commit for 60 s; 1212 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-edae8e2b6507496c903e9fbe00ed435b.md, docs/worker-notes/fixtool.py, tests/doc_examples.rs.
 - 2026-12-15T22:03:00Z launcher: no commit for 60 s; 1272 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-edae8e2b6507496c903e9fbe00ed435b.md, docs/worker-notes/fixtool.py, tests/doc_examples.rs.
 - 2026-12-15T22:04:01Z launcher: no commit for 60 s; 1333 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-edae8e2b6507496c903e9fbe00ed435b.md, docs/worker-notes/fixtool.py, tests/doc_examples.rs.
+- done: gate green; lines 491 (program output text) left
