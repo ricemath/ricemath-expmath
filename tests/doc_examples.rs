@@ -521,6 +521,7 @@ fn readme_example_pell() -> Result<(), Box<dyn core::error::Error>> {
 }
 
 #[test]
+#[rustfmt::skip]
 fn readme_example_pade() -> Result<(), Box<dyn core::error::Error>> {
     use core::fmt::Write as _;
     use ricemath_expmath::pade;
@@ -533,7 +534,6 @@ fn readme_example_pade() -> Result<(), Box<dyn core::error::Error>> {
 
     // The series of exp(x): 1 + x + x^2/2 + x^3/6 + x^4/24.
     let c = [1.0_f64, 1.0, 0.5, 1.0 / 6.0, 1.0 / 24.0];
-    #[rustfmt::skip]
     let (mut num, mut den, mut work) =
         ([0.0_f64; 3], [0.0_f64; 3], [0.0_f64; 6]);
     pade(&c, &mut num, &mut den, &mut work)?;
