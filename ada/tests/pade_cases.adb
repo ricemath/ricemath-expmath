@@ -13,11 +13,6 @@ package body Pade_Cases is
    package Rp renames Fixture_Replay;
    use type P.Real_Array;
    subtype Vec is P.Real_Array;
-   procedure Check (OK : Boolean);
-   procedure Check (OK : Boolean) is
-   begin
-      Assert (OK, "Pade law or input check");
-   end Check;
    procedure Row (Item : Rd.Row);
    procedure Row (Item : Rd.Row) is
       Fn    : constant String := Rd.Field (Item, 1);
@@ -74,7 +69,8 @@ package body Pade_Cases is
                or else Error = "invalid:" & R.Fault.Name),
             Fn & Rd.Field (Item, 2));
          if R.Kind = Invalid_Input then
-            Check ((for all V of Vec'(N & D & W & O) => V = 7.0));
+            Assert
+              ((for all V of Vec'(N & D & W & O) => V = 7.0), "no writes");
          end if;
       end if;
    end Row;
@@ -89,7 +85,7 @@ package body Pade_Cases is
    begin
       for Base of Rd.Split ("tests/fixtures/cases,tests/data/series", ',') loop
          Rd.Read (To_String (Base) & Suffix, Data, Message);
-         Check (Length (Message) = 0);
+         Assert (Length (Message) = 0, To_String (Message));
          for Item of Data.Rows loop
             if Rd.Field (Item, 1) in "pade" | "pade_eval"
               or else To_String (Base) = "tests/data/series"
@@ -99,6 +95,6 @@ package body Pade_Cases is
             end if;
          end loop;
       end loop;
-      Check (Count = 524);
+      Assert (Count = 524, "all rows");
    end Replay;
 end Pade_Cases;

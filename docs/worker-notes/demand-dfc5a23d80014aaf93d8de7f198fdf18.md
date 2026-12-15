@@ -4,3 +4,4 @@ I will run the focused Ada tests and the declared project gate.
 The baseline passes all 30 AUnit tests. I will consolidate repeated assertions and setup to reduce the 645 added lines without dropping coverage.
 The 400-line rule requires a continuation: all five implementations and 524 fixture rows per precision remain; additional Rust property-test ports are deferred.
 Removing helper declarations failed GNAT style checks; I restored them. The reduced fixture-only suite is being checked before the full gate.
+Both precisions pass 524 fixture rows; all 23 retained AUnit tests and formatting checks pass. The full project gate is running.
