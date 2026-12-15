@@ -4,8 +4,12 @@ with Fixture_Reader;
 with Fixture_Replay;
 with Ricemath_Expmath.Contfrac;
 with Ricemath_Expmath.Floats;
+with Ricemath_Expmath.Contfrac_Single;
+with Ricemath_Expmath.Contfrac_Double;
 
-package body Contfrac_Cases is
+package body Contfrac_Cases
+  with SPARK_Mode => Off  --  Floating-point property and fixture tests.
+is
    use AUnit.Assertions;
    use Ada.Strings.Unbounded;
    use Ricemath_Expmath;
@@ -332,8 +336,8 @@ package body Contfrac_Cases is
    --  then round trips, recurrences, prefixes and error order hold.
    procedure Properties (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      package D is new Ricemath_Expmath.Contfrac (Long_Float);
-      package S is new Ricemath_Expmath.Contfrac (Float);
+      package D renames Ricemath_Expmath.Contfrac_Double;
+      package S renames Ricemath_Expmath.Contfrac_Single;
       A           : S.Integer_Array (1 .. 40) := [others => 0];
       B           : D.Integer_Array (1 .. 40) := [others => 0];
       N, M        : Natural;
