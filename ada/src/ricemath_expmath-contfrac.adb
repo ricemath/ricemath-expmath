@@ -10,16 +10,8 @@ is
    Two_62 : constant Long_Float := 2.0**62;
    Good   : constant Outcome := (Success, No_Value, 0, 0);
 
-   function Failed (Fault : Error) return Outcome;
-
    function Failed (Fault : Error) return Outcome
    is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
-
-   function Check_Terms (Terms : Integer_Array) return Outcome;
-   procedure Exact_Value
-     (Terms : Integer_Array; Value : out Real; Found : out Boolean);
-   procedure Binary_Fraction (X : Real; P, Q : out Wide);
-   function Multiply_Add (A, B, C : Integer_64) return Integer_64;
 
    function Check_Terms (Terms : Integer_Array) return Outcome is
    begin
@@ -36,30 +28,6 @@ is
       end loop;
       return Good;
    end Check_Terms;
-
-   --  The caller has checked the range. Decode x = m*2^e without rounding.
-   procedure Binary_Fraction (X : Real; P, Q : out Wide) is
-      V : constant Long_Float := Long_Float (X);
-      E : Integer := Long_Float'Exponent (V) - Long_Float'Machine_Mantissa;
-   begin
-      P :=
-        Wide
-          (Long_Float'Scaling
-             (Long_Float'Fraction (V), Long_Float'Machine_Mantissa));
-      Q := 1;
-      if P = 0 then
-         return;
-      end if;
-      while P rem 2 = 0 loop
-         P := P / 2;
-         E := E + 1;
-      end loop;
-      if E >= 0 then
-         P := P * 2**E;
-      else
-         Q := 2**(-E);
-      end if;
-   end Binary_Fraction;
 
    procedure Cf_Terms
      (X        : Real;
@@ -85,7 +53,14 @@ is
            Failed (Unavailable ("x is outside the range 2^-62 <= |x| < 2^62"));
          return;
       end if;
-      Binary_Fraction (X, P, Q);
+      --  An unreduced dyadic fits i128 throughout the permitted range.
+      declare
+         E : constant Integer := Real'Exponent (X) - Real'Machine_Mantissa;
+      begin
+         P := Wide (Real'Scaling (Real'Fraction (X), Real'Machine_Mantissa));
+         P := P * 2**Integer'Max (0, E);
+         Q := 2**Integer'Max (0, -E);
+      end;
       for Slot of Terms loop
          A := P / Q;
          if P rem Q < 0 then

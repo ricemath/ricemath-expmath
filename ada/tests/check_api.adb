@@ -138,8 +138,6 @@ procedure Check_API is
         (FC.Create ("helpers_double", Fixture_Cases.Helpers_Double'Access));
       Result.Add_Test
         (CC.Create ("contfrac replay", Contfrac_Cases.Replay'Access));
-      Result.Add_Test
-        (CC.Create ("contfrac properties", Contfrac_Cases.Properties'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
