@@ -1029,7 +1029,6 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-expmath/issues).
 
 The batch functions are in the Rust library only.
-
 Not in this language: batch_kernel, pade_eval_batch, series_reciprocal_batch
 
 ## Technical notes

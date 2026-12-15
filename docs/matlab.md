@@ -1325,7 +1325,6 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 <!-- user-page -->
 
 The batch functions are in the Rust library only.
-
 Not in this language: batch_kernel, pade_eval_batch, series_reciprocal_batch
 
 ## Technical notes

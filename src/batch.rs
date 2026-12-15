@@ -18,11 +18,7 @@ pub struct BatchError {
 
 impl core::fmt::Display for BatchError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        let Self {
-            name,
-            expected,
-            actual,
-        } = self;
+        let (name, expected, actual) = (self.name, self.expected, self.actual);
         write!(f, "{name}: expected {expected} lanes, got {actual}")
     }
 }
@@ -30,15 +26,11 @@ impl core::fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 
 fn length(name: &'static str, expected: usize, actual: usize) -> Result<(), BatchError> {
-    if expected == actual {
-        Ok(())
-    } else {
-        Err(BatchError {
-            name,
-            expected,
-            actual,
-        })
-    }
+    (expected == actual).then_some(()).ok_or(BatchError {
+        name,
+        expected,
+        actual,
+    })
 }
 
 /// Reports the active batch implementation.
@@ -63,9 +55,8 @@ pub fn batch_kernel() -> &'static str {
 /// are stored per lane. Empty batches do not check shared coefficients.
 /// # Examples
 /// ```
-/// use ricemath_expmath::pade_eval_batch;
 /// let mut out = [Ok(0.0_f64); 2];
-/// pade_eval_batch(&[1.0], &[1.0, -1.0], &[0.0, 1.0], &mut out)?;
+/// ricemath_expmath::pade_eval_batch(&[1.0], &[1.0, -1.0], &[0.0, 1.0], &mut out)?;
 /// assert_eq!(out[0].unwrap().to_bits(), 1.0_f64.to_bits());
 /// assert!(out[1].is_err());
 /// # Ok::<(), ricemath_expmath::BatchError>(())
@@ -92,10 +83,9 @@ pub fn pade_eval_batch<T: Float>(
 /// on mismatch. Scalar errors, including inner length errors, go in `results`.
 /// # Examples
 /// ```
-/// use ricemath_expmath::series_reciprocal_batch;
 /// let mut coefficients = [0.0_f32; 2];
 /// let mut results = [Ok(())];
-/// series_reciprocal_batch(&[&[1.0, -1.0]], &mut [&mut coefficients], &mut results)?;
+/// ricemath_expmath::series_reciprocal_batch(&[&[1.0, -1.0]], &mut [&mut coefficients], &mut results)?;
 /// assert_eq!(results, [Ok(())]);
 /// assert_eq!(coefficients.map(f32::to_bits), [1.0_f32.to_bits(); 2]);
 /// # Ok::<(), ricemath_expmath::BatchError>(())

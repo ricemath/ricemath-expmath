@@ -1206,7 +1206,6 @@ Report a problem or ask for help on the [issues page](https://github.com/ricemat
 The [Python guide](https://github.com/ricemath/ricemath-expmath/blob/main/docs/python.md) gives technical setup details.
 
 The batch functions are in the Rust library only.
-
 Not in this language: batch_kernel, pade_eval_batch, series_reciprocal_batch
 
 ---
