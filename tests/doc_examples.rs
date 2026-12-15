@@ -521,7 +521,6 @@ fn readme_example_pell() -> Result<(), Box<dyn core::error::Error>> {
 }
 
 #[test]
-#[rustfmt::skip]
 fn readme_example_pade() -> Result<(), Box<dyn core::error::Error>> {
     use core::fmt::Write as _;
     use ricemath_expmath::pade;
