@@ -8,7 +8,7 @@ This crate is the Rust version. It is for Rust users who do engineering and scie
 
 - `no_std`: set `default-features = false` to remove the `std` feature.
 - No allocation: you supply the output and work slices.
-- No unsafe code in the Rust crate.
+- No unsafe code with the default features.
 - Float functions accept `f32` and `f64`.
 - Transcendental operations use `libm`. This is the only dependency.
 
@@ -32,7 +32,7 @@ This crate is the Rust version. It is for Rust users who do engineering and scie
 
 **Perl:** install with `cpanm Math::RiceMath::Expmath`. See [docs/perl.md](https://github.com/ricemath/ricemath-expmath/blob/main/docs/perl.md).
 
-Use Rust 1.85 or later (edition 2024). The crate has no code for one platform only, so it builds for each target that Rust supports, with or without `std`.
+Use Rust 1.85 or later (edition 2024). The scalar code builds for each target that Rust supports, with or without `std`.
 
 ```sh
 cargo add ricemath-expmath
@@ -45,6 +45,22 @@ ricemath-expmath = "0.1"
 ```
 
 For `no_std`, use `ricemath-expmath = { version = "0.1", default-features = false }`.
+
+The optional `simd` feature speeds up `pade_eval_batch` and
+`series_reciprocal_batch` on supported processors. It is off by default.
+Turn it on in Cargo.toml:
+
+```toml
+ricemath-expmath = { version = "0.1", features = ["simd"] }
+```
+
+With `std`, the batch functions detect AVX2 on x86-64 at runtime.
+On ARM64, they use NEON. Other targets use the scalar kernel.
+Without `std`, x86-64 needs AVX2 enabled at compile time to use that kernel.
+SIMD uses separate products and sums in scalar order. Results have the same bits
+as the scalar function for each element. The feature permits unsafe code only in
+the SIMD module. See [batch measurements](docs/benchmarks.md) for measured speeds
+and the command to repeat them. A batch can be slower for some inputs.
 
 Import the functions that you need from the crate root:
 
