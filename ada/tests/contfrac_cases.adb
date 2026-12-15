@@ -26,79 +26,70 @@ is
       package F is new Ricemath_Expmath.Floats (Real);
       procedure Row (Item : Rd.Row);
       procedure Row (Item : Rd.Row) is
-         Name        : constant String := Rd.Field (Item, 1);
-         Text        : constant String := Rd.Field (Item, 3);
-         I           : constant Natural := Natural'V (Rd.Field (Item, 4));
-         Args        : constant Rd.Row :=
+         Name                 : constant String := Rd.Field (Item, 1);
+         Text                 : constant String := Rd.Field (Item, 3);
+         I                    : constant Natural :=
+           Natural'Value (Rd.Field (Item, 4));
+         Args                 : constant Rd.Row :=
            (if Text = "-"
             then Rd.Field_Vectors.Empty_Vector
             else Rd.Split (Text, ','));
-         R           : C.Outcome := (Success, No_Value, 0, 0);
-         V           : Rp.Output := (True, 0);
-         N           : Natural;
-         Done, P, OK : Boolean;
-         X           : Long_Float;
+         A                    : constant C.Integer_Array :=
+           [for J in 1 .. Natural (Args.Length) =>
+              (if Name = "cf_terms" and J = 1
+               then 0
+               else Long_Long_Integer'Value (Rd.Field (Args, J)))];
+         T                    :
+           C.Integer_Array
+             (1 .. (if Name = "cf_terms" then Natural (A (2)) else 0));
+         P                    :
+           C.Integer_Array
+             (1 .. (if Name = "convergents" then Natural (A (1)) else 0));
+         Q                    :
+           C.Integer_Array
+             (1 .. (if Name = "convergents" then Natural (A (2)) else 0));
+         R                    : C.Outcome := (Success, No_Value, 0, 0);
+         Got                  : Rp.Output := (True, 0);
+         N                    : Natural;
+         Done, Present, Valid : Boolean;
+         X                    : Long_Float;
       begin
-         declare
-            A : C.Integer_Array (1 .. Natural (Args.Length)) := [others => 0];
-         begin
-            if Name = "cf_terms" then
-               Rd.Parse_Float (Rd.Field (Args, 1), X, P, OK);
-               Assert (P and OK, "float input");
-               declare
-                  T : C.Integer_Array (1 .. Natural'V (Rd.Field (Args, 2)));
-               begin
-                  C.Cf_Terms (Real (X), T, N, Done, R);
-                  if R.Status = Success then
-                     V :=
-                       (True,
-                        (if I = 0
-                         then Long_Long_Integer (N)
-                         elsif I = 1
-                         then Boolean'Pos (Done)
-                         else T (I - 1)));
-                  end if;
-               end;
-            else
-               for J in A'Range loop
-                  A (J) := Long_Long_Integer'V (Rd.Field (Args, J));
-               end loop;
-               if Name = "convergents" then
-                  declare
-                     P : C.Integer_Array (1 .. Natural (A (1)));
-                     Q : C.Integer_Array (1 .. Natural (A (2)));
-                  begin
-                     C.Convergents (A (3 .. A'Last), P, Q, R);
-                     if R.Status = Success then
-                        V :=
-                          (True,
-                           (if I < P'Length
-                            then P (I + 1)
-                            else Q (I - P'Length + 1)));
-                     end if;
-                  end;
-               else
-                  declare
-                     V : constant C.Scalar_Result := C.Cf_Value (A);
-                  begin
-                     if V.Status = Failure then
-                        R :=
-                          (Failure,
-                           V.Kind,
-                           V.Name_Length,
-                           V.Reason_Length,
-                           V.Fault);
-                     else
-                        V := (False, Long_Float (V.Value));
-                     end if;
-                  end;
-               end if;
+         if Name = "cf_terms" then
+            Rd.Parse_Float (Rd.Field (Args, 1), X, Present, Valid);
+            Assert (Present and Valid, "float input");
+            C.Cf_Terms (Real (X), T, N, Done, R);
+            if R.Status = Success then
+               Got :=
+                 (True,
+                  (if I = 0
+                   then Long_Long_Integer (N)
+                   elsif I = 1
+                   then Boolean'Pos (Done)
+                   else T (I - 1)));
             end if;
-         end;
+         elsif Name = "convergents" then
+            C.Convergents (A (3 .. A'Last), P, Q, R);
+            if R.Status = Success then
+               Got :=
+                 (True,
+                  (if I < P'Length then P (I + 1) else Q (I - P'Length + 1)));
+            end if;
+         else
+            declare
+               V : constant C.Scalar_Result := C.Cf_Value (A);
+            begin
+               if V.Status = Failure then
+                  R :=
+                    (Failure, V.Kind, V.Name_Length, V.Reason_Length, V.Fault);
+               else
+                  Got := (False, Long_Float (V.Value));
+               end if;
+            end;
+         end if;
          if Rd.Field (Item, 5) = "-" then
             Assert (R.Status = Success, "success");
             Assert
-              (Rp.Check_Value (V, Item, Long_Float (Real'Model_Epsilon)),
+              (Rp.Check_Value (Got, Item, Long_Float (Real'Model_Epsilon)),
                Name & Rd.Field (Item, 2));
          else
             Assert (R.Status = Failure, "failure");
@@ -107,7 +98,7 @@ is
                 then "NoValue"
                 else "InvalidInput:" & R.Fault.Name)
                = Rd.Field (Item, 5),
-               "error kind and name");
+               "error kind/name");
          end if;
       end Row;
       procedure Round_Trip (X : Real);
@@ -198,7 +189,7 @@ is
    end Checks;
    package S is new Checks (Float, Ricemath_Expmath.Contfrac_Single);
    package D is new Checks (Long_Float, Ricemath_Expmath.Contfrac_Double);
-   --  Given both fixture sets, when replayed, then all rows and properties pass.
+   --  Given both fixture sets, when replayed, then all rows pass.
    procedure Replay (Test : in out Fixture) is
       pragma Unreferenced (Test);
    begin
