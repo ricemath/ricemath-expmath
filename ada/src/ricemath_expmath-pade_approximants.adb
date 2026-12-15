@@ -3,8 +3,7 @@ with Ricemath_Expmath.Floats;
 package body Ricemath_Expmath.Pade_Approximants is
    package Math is new Ricemath_Expmath.Floats (Real);
    type Method is (Reciprocal, Exponential, Logarithm);
-   procedure Eliminate
-     (A : in out Real_Array; M : Natural; Result : out Outcome);
+   procedure Eliminate (A : in out Real_Array; M : Natural; E : out Outcome);
    function Horner (A : Real_Array; X : Real) return Real;
    function Term (F, G : Real_Array; I : Natural; How : Method) return Real;
    procedure Series
@@ -37,7 +36,7 @@ package body Ricemath_Expmath.Pade_Approximants is
        elsif Work'Length < M * Den'Length
        then Bad ("work", "too short")
        else (Success, No_Value, 0, 0, 0.0));
-   procedure Eliminate (A : in out Real_Array; M : Natural; R : out Outcome) is
+   procedure Eliminate (A : in out Real_Array; M : Natural; E : out Outcome) is
       W                        : constant Positive := M + 1;
       Pivot                    : Natural;
       Largest, V, Factor, Swap : Real;
@@ -53,7 +52,7 @@ package body Ricemath_Expmath.Pade_Approximants is
             end if;
          end loop;
          if not (Largest > 0.0) then
-            R := Missing ("singular system");
+            E := Missing ("singular system");
             return;
          end if;
          if Pivot /= Col then
@@ -71,7 +70,7 @@ package body Ricemath_Expmath.Pade_Approximants is
             end loop;
          end loop;
       end loop;
-      R := (Success, No_Value, 0, 0, 0.0);
+      E := (Success, No_Value, 0, 0, 0.0);
    end Eliminate;
    procedure Pade
      (C : Real_Array; Num, Den, Work : in out Real_Array; R : out Outcome)
@@ -124,7 +123,7 @@ package body Ricemath_Expmath.Pade_Approximants is
       end loop;
       return S;
    end Horner;
-   function Pade_Eval (Num, Den : Real_Array; X : Real) return Scalar_R is
+   function Pade_Eval (Num, Den : Real_Array; X : Real) return Scalar_Result is
       R       : Outcome;
       P, Q, V : Real;
    begin
@@ -133,21 +132,21 @@ package body Ricemath_Expmath.Pade_Approximants is
          R := Check (Den, "den");
       end if;
       if R.Status = Failure then
-         return Scalar_R (R);
+         return Scalar_Result (R);
       end if;
       if not Math.Is_Finite (X) then
-         return Scalar_R (Bad ("x", "must be finite"));
+         return Scalar_Result (Bad ("x", "must be finite"));
       end if;
       P := Horner (Num, X);
       Q := Horner (Den, X);
       if not (abs Q > 0.0) then
-         return Scalar_R (Missing ("zero or undefined denominator"));
+         return Scalar_Result (Missing ("zero or undefined denominator"));
       end if;
       V := P / Q;
       return
         (if Math.Is_Finite (V)
          then (Success, No_Value, 0, 0, V)
-         else Scalar_R (Missing ("nonfinite quotient")));
+         else Scalar_Result (Missing ("nonfinite quotient")));
    end Pade_Eval;
    function Term (F, G : Real_Array; I : Natural; How : Method) return Real is
       S  : Real := 0.0;
@@ -204,18 +203,18 @@ package body Ricemath_Expmath.Pade_Approximants is
       end if;
    end Series;
    procedure Series_Reciprocal
-     (F : Real_Array; Output : in out Real_Array; Result : out Outcome) is
+     (F : Real_Array; Output : in out Real_Array; R : out Outcome) is
    begin
-      Series (F, Output, Reciprocal, Result);
+      Series (F, Output, Reciprocal, R);
    end Series_Reciprocal;
    procedure Series_Exp
-     (F : Real_Array; Output : in out Real_Array; Result : out Outcome) is
+     (F : Real_Array; Output : in out Real_Array; R : out Outcome) is
    begin
-      Series (F, Output, Exponential, Result);
+      Series (F, Output, Exponential, R);
    end Series_Exp;
    procedure Series_Log
-     (F : Real_Array; Output : in out Real_Array; Result : out Outcome) is
+     (F : Real_Array; Output : in out Real_Array; R : out Outcome) is
    begin
-      Series (F, Output, Logarithm, Result);
+      Series (F, Output, Logarithm, R);
    end Series_Log;
 end Ricemath_Expmath.Pade_Approximants;
