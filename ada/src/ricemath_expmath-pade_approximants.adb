@@ -5,6 +5,16 @@ package body Ricemath_Expmath.Pade_Approximants
 is
    package Math is new Ricemath_Expmath.Floats (Real);
    type Method is (Reciprocal, Exponential, Logarithm);
+   function Inputs (C, Num, Den, Work : Real_Array) return Outcome;
+   procedure Eliminate
+     (A : in out Real_Array; M : Natural; Result : out Outcome);
+   function Horner (A : Real_Array; X : Real) return Real;
+   function Term (F, G : Real_Array; I : Natural; How : Method) return Real;
+   procedure Series
+     (F      : Real_Array;
+      Output : in out Real_Array;
+      How    : Method;
+      Result : out Outcome);
    function Bad (Name, Reason : String) return Outcome
    is ((Failure,
         Invalid_Input,

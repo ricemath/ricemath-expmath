@@ -17,87 +17,73 @@ is
    package Rd renames Fixture_Reader;
    use type P.Real_Array;
    subtype Vec is P.Real_Array;
-   procedure Row (Item : Rd.Row) is
-      Fn             : constant String := Rd.Field (Item, 1);
-      Args           : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
-      A              : Vec (0 .. Natural (Args.Length) - 1);
-      R              : P.Outcome;
-      Got            : Real := 0.0;
+   function Number (Text : String) return Real;
+   function Number (Text : String) return Real is
       X              : Long_Float;
       Present, Valid : Boolean;
-      I              : constant Natural := Natural'Value (Rd.Field (Item, 4));
-      Expected       : constant String := Rd.Field (Item, 5);
    begin
-      for J in A'Range loop
-         Rd.Parse_Float (Rd.Field (Args, J + 1), X, Present, Valid);
-         Assert (Present and Valid, "valid argument");
-         A (J) := Real (X);
-      end loop;
+      Rd.Parse_Float (Text, X, Present, Valid);
+      Assert (Present and Valid, "argument");
+      return Real (X);
+   end Number;
+   procedure Row (Item : Rd.Row);
+   procedure Row (Item : Rd.Row) is
+      Fn    : constant String := Rd.Field (Item, 1);
+      Args  : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
+      A     : constant Vec := [for V of Args => Number (To_String (V))];
+      L     : constant Natural := Natural (A (0));
+      M     : constant Natural :=
+        (if Fn in "pade" | "pade_eval" then Natural (A (1)) else 0);
+      N     : Vec (0 .. L) := [others => 7.0];
+      D     : Vec (0 .. M) := [others => 7.0];
+      W     : Vec (1 .. (if Fn = "pade" then Natural (A (2)) else 0)) :=
+        [others => 7.0];
+      O     : Vec (1 .. L) := [others => 7.0];
+      R     : P.Outcome;
+      Got   : Real;
+      I     : constant Natural := Natural'Value (Rd.Field (Item, 4));
+      Error : constant String := Rd.Field (Item, 5);
+   begin
       if Fn = "pade" then
-         declare
-            N : Vec (0 .. Natural (A (0))) := [others => 7.0];
-            D : Vec (0 .. Natural (A (1))) := [others => 7.0];
-            W : Vec (1 .. Natural (A (2))) := [others => 7.0];
-         begin
-            P.Pade (A (3 .. A'Last), N, D, W, R);
-            if R.Status = Failure and then R.Kind = Invalid_Input then
-               Assert ((for all V of Vec'(N & D & W) => V = 7.0), "no writes");
-            end if;
-            if R.Status = Success then
-               Got := (if I < N'Length then N (I) else D (I - N'Length));
-            end if;
-         end;
+         P.Pade (A (3 .. A'Last), N, D, W, R);
       elsif Fn = "pade_eval" then
-         declare
-            L : constant Natural := Natural (A (0));
-            M : constant Natural := Natural (A (1));
-         begin
-            R :=
-              P.Outcome
-                (P.Pade_Eval
-                   (A (2 .. 2 + L), A (3 + L .. 3 + L + M), A (4 + L + M)));
-            if R.Status = Success then
-               Got := R.Value;
-            end if;
-         end;
+         R :=
+           P.Outcome
+             (P.Pade_Eval
+                (A (2 .. 2 + L), A (3 + L .. 3 + L + M), A (4 + L + M)));
+      elsif Fn = "series_reciprocal" then
+         P.Series_Reciprocal (A (1 .. A'Last), O, R);
+      elsif Fn = "series_exp" then
+         P.Series_Exp (A (1 .. A'Last), O, R);
       else
-         declare
-            Output : Vec (0 .. Integer (A (0)) - 1) := [others => 7.0];
-         begin
-            case Fn (8) is
-               when 'r'    =>
-                  P.Series_Reciprocal (A (1 .. A'Last), Output, R);
-
-               when 'e'    =>
-                  P.Series_Exp (A (1 .. A'Last), Output, R);
-
-               when others =>
-                  P.Series_Log (A (1 .. A'Last), Output, R);
-            end case;
-            if R.Status = Failure and then R.Kind = Invalid_Input then
-               Assert ((for all V of Output => V = 7.0), "series no writes");
-            end if;
-            if R.Status = Success then
-               Got := Output (I);
-            end if;
-         end;
+         P.Series_Log (A (1 .. A'Last), O, R);
       end if;
       if R.Status = Success then
+         Got :=
+           (if Fn = "pade"
+            then (if I <= L then N (I) else D (I - L - 1))
+            elsif Fn = "pade_eval"
+            then R.Value
+            else O (I + 1));
          Assert
-           (Expected = "-"
+           (Error = "-"
             and then Fixture_Replay.Check_Value
                        ((False, Long_Float (Got)),
                         Item,
                         Long_Float (Real'Model_Epsilon)),
-            Fn & " " & Rd.Field (Item, 2) & " " & I'Image);
+            Fn & Rd.Field (Item, 2));
       else
          Assert
            ((if R.Kind = No_Value
-             then Expected in "NoValue" | "no_value"
+             then Error in "NoValue" | "no_value"
              else
-               Expected = "InvalidInput:" & R.Fault.Name
-               or else Expected = "invalid:" & R.Fault.Name),
-            Fn & " " & Rd.Field (Item, 2) & " " & Display (R.Fault));
+               Error = "InvalidInput:" & R.Fault.Name
+               or else Error = "invalid:" & R.Fault.Name),
+            Fn & Rd.Field (Item, 2));
+         if R.Kind = Invalid_Input then
+            Assert
+              ((for all V of Vec'(N & D & W & O) => V = 7.0), "no writes");
+         end if;
       end if;
    end Row;
 
@@ -114,12 +100,8 @@ is
          Rd.Read (To_String (Base) & Suffix, Data, Message);
          Assert (Length (Message) = 0, To_String (Message));
          for Item of Data.Rows loop
-            if Rd.Field (Item, 1)
-               in "pade"
-                | "pade_eval"
-                | "series_reciprocal"
-                | "series_exp"
-                | "series_log"
+            if Rd.Field (Item, 1) in "pade" | "pade_eval"
+              or else To_String (Base) = "tests/data/series"
             then
                Row (Item);
                Count := Count + 1;
