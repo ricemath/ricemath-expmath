@@ -27,3 +27,4 @@ Perl formatting passed again; repeat suite and standalone distribution checks ar
 Repeat Perl suite, standalone distribution and WebAssembly checks passed. Python, MATLAB and Excel checks follow with the verified Node binary.
 Repeat Python ctypes and PyO3 tests passed; wheel build succeeded. Waiting for fresh install and final binding checks.
 Fresh-wheel and MATLAB checks passed again. Excel passed all 21 tests with the TypeScript-capable Node; only XLL build, lint and Wine harness remain.
+XLL build and lint passed. The final Wine harness cannot create its server directory under read-only /run/user/1000; changing XDG_RUNTIME_DIR alone did not help. Investigate writable Wine runtime options without changing project source.
