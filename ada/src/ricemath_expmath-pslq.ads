@@ -21,7 +21,6 @@ is
    --  PSLQ with gamma = sqrt(4/3); tolerance 2^-39 or 2^-17 (f32).
    --  Invalid_Input: x (2..8 finite), rel (same size), max_coeff (>=1).
    --  No_Value: norm, reduction or integer overflow, bounds, iteration limit.
-   --  Value counts iterations. A zero input gives its unit vector at once.
    procedure Pslq
      (X         : Real_Array;
       Max_Coeff : Long_Long_Integer;
