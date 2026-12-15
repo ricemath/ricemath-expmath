@@ -21,7 +21,7 @@ package Fixture_Reader is
    end record;
 
    function Split
-     (Line : String; Separator : Character := ASCII.HT) return Row;
+     (Line : String; Sep : Character := ASCII.HT) return Row;
 
    procedure Parse
      (Text : String; Result : out Table; Error : out Unbounded_String);

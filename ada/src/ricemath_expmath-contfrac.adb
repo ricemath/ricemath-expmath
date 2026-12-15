@@ -65,9 +65,6 @@ is
       when Constraint_Error =>
          Result := Failed (Unavailable ("a term is outside i64"));
    end Cf_Terms;
-   --  Check the product before the sum, as in Rust.
-   function Multiply_Add (A, B, C : Integer_64) return Integer_64
-   is (Integer_64'(A * B) + C);
    procedure Convergents
      (Terms : Integer_Array; P, Q : in out Integer_Array; Result : out Outcome)
    is
@@ -86,8 +83,8 @@ is
          return;
       end if;
       for I in Terms'Range loop
-         PN := Multiply_Add (Terms (I), P1, P2);
-         QN := Multiply_Add (Terms (I), Q1, Q2);
+         PN := Integer_64'(Terms (I) * P1) + P2;
+         QN := Integer_64'(Terms (I) * Q1) + Q2;
          P (P'First + I - Terms'First) := PN;
          Q (Q'First + I - Terms'First) := QN;
          P2 := P1;
@@ -99,39 +96,6 @@ is
       when Constraint_Error =>
          Result := Failed (Unavailable ("an integer result is outside i64"));
    end Convergents;
-   function Exact_Value (Terms : Integer_Array) return Real;
-   --  Checked backward integers; only exactly representable dyadics succeed.
-   function Exact_Value (Terms : Integer_Array) return Real is
-      P     : Wide := 1;
-      Q     : Wide := 0;
-      Next  : Wide;
-      Shift : Integer := 0;
-   begin
-      for A of reverse Terms loop
-         Next := Wide (A) * P;
-         Next := Next + Q;
-         Q := P;
-         P := Next;
-      end loop;
-      while Q > 1 and then Q rem 2 = 0 loop
-         Q := Q / 2;
-         Shift := Shift - 1;
-      end loop;
-      while P /= 0 and then P rem 2 = 0 loop
-         P := P / 2;
-         Shift := Shift + 1;
-      end loop;
-      if Q /= 1
-        or else P <= -(2**Real'Machine_Mantissa)
-        or else P >= 2**Real'Machine_Mantissa
-      then
-         return F.Nan;
-      end if;
-      return Real'Scaling (Real (Integer_64 (P)), Shift);
-   exception
-      when Constraint_Error =>
-         return F.Nan;  --  Use the floating recurrence on integer overflow.
-   end Exact_Value;
    function Cf_Value (Terms : Integer_Array) return Scalar_Result is
       R : constant Outcome := Check_Terms (Terms);
       V : Real;
@@ -139,13 +103,45 @@ is
       if R.Status = Failure then
          return Scalar_Result (R);
       end if;
-      V := Exact_Value (Terms);
-      if F.Is_Nan (V) then
-         V := Real (Terms (Terms'Last));
-         for I in reverse Terms'First .. Terms'Last - 1 loop
-            V := Real (Terms (I)) + 1.0 / V;
+      declare
+         P     : Wide := 1;
+         Q     : Wide := 0;
+         Next  : Wide;
+         Shift : Integer := 0;
+      begin
+         for A of reverse Terms loop
+            Next := Wide (A) * P;
+            Next := Next + Q;
+            Q := P;
+            P := Next;
          end loop;
-      end if;
+         while Q > 1 and then Q rem 2 = 0 loop
+            Q := Q / 2;
+            Shift := Shift - 1;
+         end loop;
+         while P /= 0 and then P rem 2 = 0 loop
+            P := P / 2;
+            Shift := Shift + 1;
+         end loop;
+         if Q = 1
+           and then P > -(2**Real'Machine_Mantissa)
+           and then P < 2**Real'Machine_Mantissa
+         then
+            return
+              (Success,
+               No_Value,
+               0,
+               0,
+               Real'Scaling (Real (Integer_64 (P)), Shift));
+         end if;
+      exception
+         when Constraint_Error =>
+            null;  --  Use the floating recurrence on integer overflow.
+      end;
+      V := Real (Terms (Terms'Last));
+      for I in reverse Terms'First .. Terms'Last - 1 loop
+         V := Real (Terms (I)) + 1.0 / V;
+      end loop;
       if not F.Is_Finite (V) then
          declare
             Fault : constant Error := Unavailable ("the value is not finite");
