@@ -15,3 +15,4 @@ The Perl failure was caused by the worker find wrapper inserting truncated-outpu
 The unchanged gate rerun is passing cached Rust checks with native tool output; no repository gate changes were needed for the wrapper failure.
 Native-tool rerun passed Ada again and passed all Perl syntax/POD files, confirming the previous failure was wrapper output corruption; remaining bindings are running.
 Perl lint and formatting passed with native tools; Perl tests are running. The Ada code and tests are complete, with no additional source changes needed.
+All 4,209 Perl tests passed. The gate is checking the standalone Perl distribution before moving to later bindings.
