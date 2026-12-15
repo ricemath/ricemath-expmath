@@ -13,7 +13,7 @@ is
       Y     : Real_Array (0 .. 7) := [others => 0.0];
       H     : Matrix := [others => [others => 0.0]];
       B     : Integers := [others => [others => 0]];
-      Fault : Outcome;
+      Fault : Outcome := (Success, No_Value, 0, 0, 0);
    end record;
    Tol : constant Real :=
      (if Real'Machine_Mantissa > 24 then 2.0**(-39) else 2.0**(-17));
@@ -72,9 +72,12 @@ is
          S.H (I, K) := S.H (I, K) - Qf * S.H (J, K);
       end loop;
       for R in 0 .. S.N - 1 loop
-         V := Wide (Q) * Wide (S.B (R, I)) + Wide (S.B (R, J));
+         V := Wide (Q) * Wide (S.B (R, I));
+         if V in Wide (I64'First) .. Wide (I64'Last) then
+            V := V + Wide (S.B (R, J));
+         end if;
          if V not in Wide (I64'First) .. Wide (I64'Last) then
-            S.Fault := Missing ("integer overflow");
+            S.Fault := Missing ("an integer result is outside i64");
             return;
          end if;
          S.B (R, J) := I64 (V);

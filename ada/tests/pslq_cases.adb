@@ -11,7 +11,6 @@ package body Pslq_Cases is
    package P is new Ricemath_Expmath.Pslq (Real);
    package Rd renames Fixture_Reader;
    package Rp renames Fixture_Replay;
-   use type P.Integer_Array;
    procedure Row (Item : Rd.Row);
    procedure Row (Item : Rd.Row) is
       Args     : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
