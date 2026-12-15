@@ -10,26 +10,19 @@ is
    type Integer_Array is array (Natural range <>) of Integer_64;
    subtype Name_Size is Natural range 0 .. 32;
    subtype Reason_Size is Natural range 0 .. 128;
+   package Scalar_Results is new Results (Real);
+   subtype Scalar_Result is Scalar_Results.Result;
+   --  Procedure success has value zero; failures use the shared result type.
    type Outcome
      (Status        : Status_Kind := Success;
       Kind          : Error_Kind := No_Value;
       Name_Length   : Name_Size := 0;
       Reason_Length : Reason_Size := 0)
-   is record
-      case Status is
-         when Success =>
-            null;
-
-         when Failure =>
-            Fault : Error (Kind, Name_Length, Reason_Length);
-      end case;
-   end record;
-   package Scalar_Results is new Results (Real);
-   subtype Scalar_Result is Scalar_Results.Result;
+   is new Scalar_Result (Status, Kind, Name_Length, Reason_Length);
    --  x = [a0; a1, ...] by exact binary Euclid; writes Count entries.
-   --  Complete means the exact end. Checks: finite x, nonempty terms, range.
-   --  Invalid_Input: x or terms. No_Value: nonzero |x| outside [2^-62,2^62)
-   --  or i64 overflow; earlier entries remain written.
+   --  Complete means exact end. Invalid_Input: nonfinite x, then empty terms.
+   --  No_Value: nonzero |x| outside [2^-62,2^62), then i64 overflow.
+   --  Earlier entries remain written on overflow.
    procedure Cf_Terms
      (X        : Real;
       Terms    : in out Integer_Array;

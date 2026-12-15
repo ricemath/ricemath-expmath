@@ -8,7 +8,7 @@ is
    type Wide is range -(2**127) .. 2**127 - 1;
    package F is new Ricemath_Expmath.Floats (Real);
    Two_62 : constant Long_Float := 2.0**62;
-   Good   : constant Outcome := (Success, No_Value, 0, 0);
+   Good   : constant Outcome := (Success, No_Value, 0, 0, 0.0);
    function Failed (Fault : Error) return Outcome
    is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
    function Check_Terms (Terms : Integer_Array) return Outcome
@@ -137,7 +137,7 @@ is
       V : Real;
    begin
       if R.Status = Failure then
-         return (Failure, R.Kind, R.Name_Length, R.Reason_Length, R.Fault);
+         return Scalar_Result (R);
       end if;
       V := Exact_Value (Terms);
       if F.Is_Nan (V) then

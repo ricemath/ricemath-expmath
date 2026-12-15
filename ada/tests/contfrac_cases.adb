@@ -46,7 +46,7 @@ is
            Ints (1 .. (if Fn = "convergents" then Natural (A (1)) else 0));
          Q        :
            Ints (1 .. (if Fn = "convergents" then Natural (A (2)) else 0));
-         R        : C.Outcome := (Success, No_Value, 0, 0);
+         R        : C.Outcome := (Success, No_Value, 0, 0, 0.0);
          Got      : Rp.Output := (True, 0);
          N        : Natural;
          D, S, OK : Boolean;
@@ -77,8 +77,7 @@ is
                V : constant C.Scalar_Result := C.Cf_Value (A);
             begin
                if V.Status = Failure then
-                  R :=
-                    (Failure, V.Kind, V.Name_Length, V.Reason_Length, V.Fault);
+                  R := C.Outcome (V);
                else
                   Got := (False, Long_Float (V.Value));
                end if;
