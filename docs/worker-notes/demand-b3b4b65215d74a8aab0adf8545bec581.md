@@ -11,3 +11,4 @@ The focused ARM64 debug tests passed; fixture replay took 86.77 seconds under QE
 The full gate passed host no_std tests, documentation, microcontroller build and Go lint; it is running the remaining language checks. All SIMD-specific checks are green and no source edit is needed.
 Go tests and race checks passed; the gate continues with cross builds and the remaining bindings. No failures have required code changes.
 Cross builds, Ada proof and C smoke checks passed. Existing Ada steps skipped unavailable GNATcheck and AUnit; all task-specific ARM64 prerequisites and checks ran without skips.
+The first gate stopped at Perl because PATH selected a launcher find shim that truncated the NUL-delimited file list. Rerun with /usr/bin first on PATH to use system find; leave the project gate and source unchanged.
