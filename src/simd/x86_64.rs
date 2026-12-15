@@ -69,7 +69,7 @@ macro_rules! kernels {
             #[target_feature(enable = "avx2")]
             fn series(ft: &[[$t; $n]; 32], n: usize) -> [[$t; $n]; 32] {
                 let zero = $set(0.0);
-                let f0 = ft.first().map_or(zero, load);
+                let f0 = ft.first().map_or(zero, |a| load(a));
                 let mut gv = [zero; 32];
                 for i in 0..n {
                     let value = if i == 0 {

@@ -66,6 +66,8 @@ fn avx2_and_forced_scalar_kernels_have_scalar_bits() {
     // Given the feature, when the batch runs with each kernel, then every result has scalar bits.
     force_scalar_kernel(false);
     let natural = batch_kernel();
+    #[cfg(all(target_arch = "x86_64", feature = "std"))]
+    assert_eq!(natural == "avx2", is_x86_feature_detected!("avx2"));
     assert!(["scalar", "avx2"].contains(&natural));
     check_eval::<f64>();
     check_eval::<f32>();
