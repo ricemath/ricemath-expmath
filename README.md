@@ -96,7 +96,7 @@ use ricemath_expmath::{Error, pell};
 match pell(49) {
     Ok((x, y)) => println!("{x} {y}"),
     Err(Error::InvalidInput { name, reason }) => {
-        println!("bad input {name}: {reason}")
+        println!("bad input {name}: {reason}");
     }
     Err(error) => println!("{error}"),
 }

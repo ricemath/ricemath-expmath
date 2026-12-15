@@ -389,7 +389,7 @@ fn readme_example_quick_start_error() -> Result<(), Box<dyn core::error::Error>>
     match pell(49) {
         Ok((x, y)) => println!("{x} {y}"),
         Err(Error::InvalidInput { name, reason }) => {
-            println!("bad input {name}: {reason}")
+            println!("bad input {name}: {reason}");
         }
         Err(error) => println!("{error}"),
     }
