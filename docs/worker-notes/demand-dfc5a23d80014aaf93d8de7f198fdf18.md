@@ -7,3 +7,4 @@ Baseline Ada AUnit passed all 23 tests. Added Rust property and validation ports
 The new type-agreement test exposed an Ada operator visibility error in the test; explicit scalar conversions fix it. Formatting and focused rebuild are in progress; the full gate has passed Rust default-mode tests.
 Strict Ada compilation now passes after shortening one test comment. Added explicit units and errors to each series API comment; running the expanded AUnit suite and format check.
 Expanded AUnit passes all 30 tests, including 524 fixture rows per precision and seven new property/check tests. Format and subprogram-length checks pass; the full gate has reached the binding checks.
+Timed AUnit completes in 0.13 seconds. The change adds 247 Ada lines, creates no Ada files, and keeps each new subprogram below 80 lines; Go lint passed in the full gate.
