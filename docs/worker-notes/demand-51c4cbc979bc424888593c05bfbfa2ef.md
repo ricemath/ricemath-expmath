@@ -18,3 +18,4 @@ Full gate found that SPARK rejects derived discriminated result types. Replaced 
 The direct result record passes SPARK legality. Focused silver proof is still running; next changes will address its concrete diagnostics before another full gate.
 Use native u128 modular intermediates, with mathematical bounds documented, and total internal division for unreachable zero states. Widened period counts to u64 so the API does not impose a 32-bit Natural limit.
 The revised package builds and all 28 AUnit tests still pass. Running focused silver proof with a short per-goal timeout to get actionable diagnostics quickly.
+Focused proof is still running; AUnit remains green. The private recurrence preserves reachable nonsquare operations and defines unreachable zero states without exceptions.
