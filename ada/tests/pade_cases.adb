@@ -108,8 +108,10 @@ package body Pade_Cases is
       Assert (D (0) = 1.0, "constant denominator");
       P.Pade ([1.0, 1.0], N (0 .. 0), D (0 .. 1), W, R);
       Assert
-        (R.Status = Success and then N (0) = 1.0
-         and then D (0 .. 1) = [1.0, -1.0], "geometric");
+        (R.Status = Success
+         and then N (0) = 1.0
+         and then D (0 .. 1) = [1.0, -1.0],
+         "geometric");
       P.Pade (C, N, D, W, R);
       Assert (R.Status = Success, "exp approximant");
       for I in 0 .. 6 loop
@@ -119,14 +121,17 @@ package body Pade_Cases is
          end loop;
          Assert
            (abs (S - (if I <= 3 then N (I) else 0.0))
-            < 64.0 * Real'Model_Epsilon, "exp residual");
+            < 64.0 * Real'Model_Epsilon,
+            "exp residual");
       end loop;
       declare
          V : constant P.Scalar_Result := P.Pade_Eval (N, D, 0.1);
       begin
          Assert
-           (V.Status = Success and then abs (V.Value - Math.Exp (0.1))
-            <= Real'Max (1.0E-9, 8.0 * Real'Model_Epsilon), "exp value");
+           (V.Status = Success
+            and then abs (V.Value - Math.Exp (0.1))
+                     <= Real'Max (1.0E-9, 8.0 * Real'Model_Epsilon),
+            "exp value");
       end;
       C := [1.0, 0.0, 1.0, 2.0, 3.0, Math.Nan, Math.Nan];
       P.Pade (C, N (1 .. 3), D (1 .. 3), W, R);
@@ -138,31 +143,35 @@ package body Pade_Cases is
          end loop;
          Assert
            (abs (S - (if I <= 2 then N (1 + I) else 0.0))
-            < 64.0 * Real'Model_Epsilon, "pivot residual");
+            < 64.0 * Real'Model_Epsilon,
+            "pivot residual");
       end loop;
-      Assert (Math.Is_Nan (W (13)) and then Math.Is_Nan (W (14)),
-              "unused work tail");
+      Assert
+        (Math.Is_Nan (W (13)) and then Math.Is_Nan (W (14)),
+         "unused work tail");
    end Properties;
    --  Given log1p, when both real types run, then their coefficients agree.
    procedure Types_Agree (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      C : constant Q.Real_Array := [0.0, 1.0, -0.5, 1.0 / 3.0, -0.25];
-      F : constant Vec := [for V of C => Real (V)];
-      N, D : Vec (0 .. 2);
-      W : Vec (1 .. 6);
+      C        : constant Q.Real_Array := [0.0, 1.0, -0.5, 1.0 / 3.0, -0.25];
+      F        : constant Vec := [for V of C => Real (V)];
+      N, D     : Vec (0 .. 2);
+      W        : Vec (1 .. 6);
       N64, D64 : Q.Real_Array (0 .. 2);
-      W64 : Q.Real_Array (1 .. 6);
-      R : P.Outcome;
-      R64 : Q.Outcome;
+      W64      : Q.Real_Array (1 .. 6);
+      R        : P.Outcome;
+      R64      : Q.Outcome;
    begin
       P.Pade (F, N, D, W, R);
       Q.Pade (C, N64, D64, W64, R64);
       Assert (R.Status = Success and then R64.Status = Success, "log1p");
       for I in N'Range loop
-         Assert (abs (Long_Float (N (I)) - N64 (I))
-                 <= 1.0E-5 * abs N64 (I), "numerator types");
-         Assert (abs (Long_Float (D (I)) - D64 (I))
-                 <= 1.0E-5 * abs D64 (I), "denominator types");
+         Assert
+           (abs (Long_Float (N (I)) - N64 (I)) <= 1.0E-5 * abs N64 (I),
+            "numerator types");
+         Assert
+           (abs (Long_Float (D (I)) - D64 (I)) <= 1.0E-5 * abs D64 (I),
+            "denominator types");
       end loop;
       for X of Vec'[-0.25, 0.125, 0.5] loop
          declare
@@ -170,9 +179,12 @@ package body Pade_Cases is
             B : constant Q.Scalar_Result :=
               Q.Pade_Eval (N64, D64, Long_Float (X));
          begin
-            Assert (A.Status = Success and then B.Status = Success
-                    and then abs (Long_Float (A.Value) - B.Value)
-                             <= 1.0E-5 * abs B.Value, "evaluation types");
+            Assert
+              (A.Status = Success
+               and then B.Status = Success
+               and then abs (Long_Float (A.Value) - Long_Float (B.Value))
+                        <= 1.0E-5 * abs Long_Float (B.Value),
+               "evaluation types");
          end;
       end loop;
    end Types_Agree;
@@ -186,20 +198,26 @@ package body Pade_Cases is
       procedure Expect (Name, Reason : String);
       procedure Expect (Name, Reason : String) is
       begin
-         Assert (R.Status = Failure and then R.Kind = Invalid_Input
-                 and then R.Fault.Name = Name
-                 and then R.Fault.Reason = Reason, "input error text");
-         Assert (N = [7.0, 7.0] and then D = [8.0, 8.0]
-                 and then W = [9.0, 9.0], "no writes");
+         Assert
+           (R.Status = Failure
+            and then R.Kind = Invalid_Input
+            and then R.Fault.Name = Name
+            and then R.Fault.Reason = Reason,
+            "input error text");
+         Assert
+           (N = [7.0, 7.0] and then D = [8.0, 8.0] and then W = [9.0, 9.0],
+            "no writes");
       end Expect;
       procedure Eval (A, B : Vec; X : Real; Name : String);
       procedure Eval (A, B : Vec; X : Real; Name : String) is
          V : constant P.Scalar_Result := P.Pade_Eval (A, B, X);
       begin
          Assert (V.Status = Failure, "evaluation failure");
-         Assert ((if Name = "NoValue" then V.Kind = No_Value
-                  else V.Kind = Invalid_Input and then V.Fault.Name = Name),
-                 "evaluation error order");
+         Assert
+           ((if Name = "NoValue"
+             then V.Kind = No_Value
+             else V.Kind = Invalid_Input and then V.Fault.Name = Name),
+            "evaluation error order");
       end Eval;
    begin
       P.Pade ([], N (1 .. 0), D (3 .. 2), W, R);
@@ -213,8 +231,11 @@ package body Pade_Cases is
       P.Pade ([1.0, 1.0, 0.5], N, D, W (5 .. 5), R);
       Expect ("work", "too short");
       P.Pade ([1.0, 0.0, -0.5], N, D, W, R);
-      Assert (R.Status = Failure and then R.Kind = No_Value
-              and then R.Fault.Reason = "singular system", "singular");
+      Assert
+        (R.Status = Failure
+         and then R.Kind = No_Value
+         and then R.Fault.Reason = "singular system",
+         "singular");
       Eval ([], [], Math.Nan, "num");
       Eval ([Math.Nan], [], Math.Nan, "num");
       Eval ([1.0], [], Math.Nan, "den");
@@ -224,14 +245,15 @@ package body Pade_Cases is
       Eval ([1.0], [-0.0], 0.0, "NoValue");
       Eval ([Real'Last, Real'Last], [1.0], 2.0, "NoValue");
       P.Pade ([Real'Model_Small, Real'Last], N (1 .. 1), D, W, R);
-      Assert (R.Status = Failure and then R.Kind = No_Value,
-              "nonfinite output coefficients");
+      Assert
+        (R.Status = Failure and then R.Kind = No_Value,
+         "nonfinite output coefficients");
    end Checks;
    --  Given truncated series, when filled, then exact identities and tails hold.
    procedure Series_Properties (Test : in out Fixture) is
       pragma Unreferenced (Test);
       F, G : Vec (0 .. 31) := [others => 0.0];
-      R : P.Outcome;
+      R    : P.Outcome;
    begin
       for Size of Rd.Split ("1,8,16,32", ',') loop
          declare
@@ -241,19 +263,23 @@ package body Pade_Cases is
             F (0) := 1.0;
             F (1) := -1.0;
             P.Series_Reciprocal (F, G (0 .. Last), R);
-            Assert (R.Status = Success
-                    and then (for all V of G (0 .. Last) => V = 1.0),
-                    "geometric reciprocal");
+            Assert
+              (R.Status = Success
+               and then (for all V of G (0 .. Last) => V = 1.0),
+               "geometric reciprocal");
             F := [others => 0.0];
             P.Series_Exp (F, G (0 .. Last), R);
-            Assert (R.Status = Success and then G (0) = 1.0
-                    and then (for all V of G (1 .. Last) => V = 0.0),
-                    "exp zero");
+            Assert
+              (R.Status = Success
+               and then G (0) = 1.0
+               and then (for all V of G (1 .. Last) => V = 0.0),
+               "exp zero");
             F (0) := 1.0;
             P.Series_Log (F, G (0 .. Last), R);
-            Assert (R.Status = Success
-                    and then (for all V of G (0 .. Last) => V = 0.0),
-                    "log one");
+            Assert
+              (R.Status = Success
+               and then (for all V of G (0 .. Last) => V = 0.0),
+               "log one");
          end;
       end loop;
       for How in 1 .. 3 loop
@@ -261,18 +287,27 @@ package body Pade_Cases is
             G := [others => 7.0];
             F (0 .. 2) := [1.0, (if Used then Math.Nan else 0.0), Math.Nan];
             case How is
-               when 1 => P.Series_Reciprocal (F, G (0 .. 1), R);
-               when 2 => P.Series_Exp (F, G (0 .. 1), R);
-               when 3 => P.Series_Log (F, G (0 .. 1), R);
+               when 1 =>
+                  P.Series_Reciprocal (F, G (0 .. 1), R);
+
+               when 2 =>
+                  P.Series_Exp (F, G (0 .. 1), R);
+
+               when 3 =>
+                  P.Series_Log (F, G (0 .. 1), R);
             end case;
             if Used then
-               Assert (R.Status = Failure and then R.Kind = Invalid_Input
-                       and then R.Fault.Name = "f"
-                       and then (for all V of G => V = 7.0), "series checks");
+               Assert
+                 (R.Status = Failure
+                  and then R.Kind = Invalid_Input
+                  and then R.Fault.Name = "f"
+                  and then (for all V of G => V = 7.0),
+                  "series checks");
             else
-               Assert (R.Status = Success
-                       and then (for all V of G (2 .. 31) => V = 7.0),
-                       "series unused tails");
+               Assert
+                 (R.Status = Success
+                  and then (for all V of G (2 .. 31) => V = 7.0),
+                  "series unused tails");
             end if;
          end loop;
       end loop;
