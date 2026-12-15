@@ -13,3 +13,4 @@ Go cross-builds passed. The gate reached Ada strict build, formatting, SPARK pro
 Ada gate passed strict build, format, all 16 SPARK checks, all 30 AUnit tests, and gate regressions. The full gate stopped at a Perl command naming a missing file; checking replacement paths before correcting the gate.
 The Perl failure was caused by the worker find wrapper inserting truncated-output text into a NUL-delimited filename stream, not a missing repository file. Rerunning the unchanged gate with the worker shim directory removed from PATH.
 The unchanged gate rerun is passing cached Rust checks with native tool output; no repository gate changes were needed for the wrapper failure.
+Native-tool rerun passed Ada again and passed all Perl syntax/POD files, confirming the previous failure was wrapper output corruption; remaining bindings are running.
