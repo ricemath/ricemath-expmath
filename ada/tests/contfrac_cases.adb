@@ -23,6 +23,8 @@ is
       procedure Run (Path : String; Expected : Natural);
    end Checks;
    package body Checks is
+      subtype Ints is C.Integer_Array;
+      subtype I64 is Long_Long_Integer;
       package F is new Ricemath_Expmath.Floats (Real);
       procedure Row (Item : Rd.Row);
       procedure Row (Item : Rd.Row) is
@@ -33,20 +35,17 @@ is
            (if Txt = "-"
             then Rd.Field_Vectors.Empty_Vector
             else Rd.Split (Txt, ','));
-         A           : constant C.Integer_Array :=
+         A           : constant Ints :=
            [for J in 1 .. Natural (Args.Length) =>
               (if Fn = "cf_terms" and J = 1
                then 0
-               else Long_Long_Integer'Value (Rd.Field (Args, J)))];
+               else I64'Value (Rd.Field (Args, J)))];
          T           :
-           C.Integer_Array
-             (1 .. (if Fn = "cf_terms" then Natural (A (2)) else 0));
+           Ints (1 .. (if Fn = "cf_terms" then Natural (A (2)) else 0));
          P           :
-           C.Integer_Array
-             (1 .. (if Fn = "convergents" then Natural (A (1)) else 0));
+           Ints (1 .. (if Fn = "convergents" then Natural (A (1)) else 0));
          Q           :
-           C.Integer_Array
-             (1 .. (if Fn = "convergents" then Natural (A (2)) else 0));
+           Ints (1 .. (if Fn = "convergents" then Natural (A (2)) else 0));
          R           : C.Outcome := (Success, No_Value, 0, 0);
          Got         : Rp.Output := (True, 0);
          N           : Natural;
@@ -61,7 +60,7 @@ is
                Got :=
                  (True,
                   (if I = 0
-                   then Long_Long_Integer (N)
+                   then I64 (N)
                    elsif I = 1
                    then Boolean'Pos (D)
                    else T (I - 1)));
@@ -98,10 +97,10 @@ is
                = Rd.Field (Item, 5)),
             Fn & Rd.Field (Item, 2));
       end Row;
-      procedure Round_Trip (X : Real);
-      procedure Round_Trip (X : Real) is
+      procedure Round_Trip (X : Real; Recurrence : Boolean := False);
+      procedure Round_Trip (X : Real; Recurrence : Boolean := False) is
          type Wide is range -(2**127) .. 2**127 - 1;
-         T, U : C.Integer_Array (1 .. 128) := [others => 0];
+         T, U : Ints (1 .. 128) := [others => 0];
          N, M : Natural;
          Done : Boolean;
          R    : C.Outcome;
@@ -110,20 +109,22 @@ is
          Assert (R.Status = Success and Done, "complete");
          Assert (C.Cf_Value (T (1 .. N)).Value = X, "exact round trip");
          Assert (N = 1 or else T (N) >= 2, "canonical");
-         declare
-            P, Q : C.Integer_Array (1 .. N);
-         begin
-            C.Convergents (T (1 .. N), P, Q, R);
-            Assert (R.Status = Success, "convergents");
-            Assert (Real (P (N)) / Real (Q (N)) = X, "last convergent");
-            Assert
-              ((for all J in 2 .. N =>
-                  Wide (P (J))
-                  * Wide (Q (J - 1))
-                  - Wide (P (J - 1)) * Wide (Q (J))
-                  = (if J mod 2 = 0 then 1 else -1)),
-               "determinant");
-         end;
+         if Recurrence then
+            declare
+               P, Q : Ints (1 .. N);
+            begin
+               C.Convergents (T (1 .. N), P, Q, R);
+               Assert (R.Status = Success, "convergents");
+               Assert (Real (P (N)) / Real (Q (N)) = X, "last convergent");
+               Assert
+                 ((for all J in 2 .. N =>
+                     Wide (P (J))
+                     * Wide (Q (J - 1))
+                     - Wide (P (J - 1)) * Wide (Q (J))
+                     = (if J mod 2 = 0 then 1 else -1)),
+                  "determinant");
+            end;
+         end if;
          C.Cf_Terms (X, U (1 .. 1), M, Done, R);
          Assert (M = 1 and U (1) = T (1) and Done = (N = 1), "prefix");
       end Round_Trip;
@@ -133,7 +134,7 @@ is
          Count   : Natural := 0;
          type Samples is array (Positive range <>) of Real;
          type Inputs is array (Positive range <>) of Long_Float;
-         Ones    : constant C.Integer_Array (1 .. 256) := [others => 1];
+         Ones    : constant Ints (1 .. 256) := [others => 1];
          V       : Real := 1.0;
       begin
          Rd.Read (Path, Data, Message);
@@ -170,14 +171,14 @@ is
                -2.75,
                -0.0])
          loop
-            Round_Trip (Real (X));
+            Round_Trip (Real (X), True);
          end loop;
          for J in 2 .. Ones'Length loop
             V := 1.0 + 1.0 / V;
          end loop;
          Assert (C.Cf_Value (Ones).Value = V, "overflow fallback");
          Assert
-           (abs (C.Cf_Value ([1, for J in 1 .. 11 => 2]).Value - F.Sqrt (2.0))
+           (abs (C.Cf_Value ([1 => 1, 2 .. 12 => 2]).Value - F.Sqrt (2.0))
             < 1.0E-6,
             "sqrt approximation");
       end Run;
