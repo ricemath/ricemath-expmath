@@ -41,7 +41,7 @@ is
          begin
             P.Pade (A (3 .. A'Last), N, D, W, R);
             if R.Status = Failure and then R.Kind = Invalid_Input then
-               Assert ((for all V of N & D & W => V = 7.0), "no writes");
+               Assert ((for all V of Vec'(N & D & W) => V = 7.0), "no writes");
             end if;
             if R.Status = Success then
                Got := (if I < N'Length then N (I) else D (I - N'Length));
@@ -65,9 +65,14 @@ is
             Output : Vec (0 .. Integer (A (0)) - 1) := [others => 7.0];
          begin
             case Fn (8) is
-               when 'r' => P.Series_Reciprocal (A (1 .. A'Last), Output, R);
-               when 'e' => P.Series_Exp (A (1 .. A'Last), Output, R);
-               when others => P.Series_Log (A (1 .. A'Last), Output, R);
+               when 'r'    =>
+                  P.Series_Reciprocal (A (1 .. A'Last), Output, R);
+
+               when 'e'    =>
+                  P.Series_Exp (A (1 .. A'Last), Output, R);
+
+               when others =>
+                  P.Series_Log (A (1 .. A'Last), Output, R);
             end case;
             if R.Status = Failure and then R.Kind = Invalid_Input then
                Assert ((for all V of Output => V = 7.0), "series no writes");
@@ -99,18 +104,22 @@ is
    --  Given both precisions, replay every row against O, X and error names.
    procedure Replay (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      Data : Rd.Table;
+      Data    : Rd.Table;
       Message : Unbounded_String;
-      Count : Natural := 0;
-      Suffix : constant String :=
+      Count   : Natural := 0;
+      Suffix  : constant String :=
         (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
    begin
       for Base of Rd.Split ("tests/fixtures/cases,tests/data/series", ',') loop
          Rd.Read (To_String (Base) & Suffix, Data, Message);
          Assert (Length (Message) = 0, To_String (Message));
          for Item of Data.Rows loop
-            if Rd.Field (Item, 1) in "pade" | "pade_eval" |
-              "series_reciprocal" | "series_exp" | "series_log"
+            if Rd.Field (Item, 1)
+               in "pade"
+                | "pade_eval"
+                | "series_reciprocal"
+                | "series_exp"
+                | "series_log"
             then
                Row (Item);
                Count := Count + 1;
@@ -123,11 +132,11 @@ is
    --  Given a pivot swap and unused tails, Q*c-P has zero residual.
    procedure Properties (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      C : constant Vec := [1.0, 0.0, 1.0, 2.0, 3.0, F.Nan];
+      C    : constant Vec := [1.0, 0.0, 1.0, 2.0, 3.0, F.Nan];
       N, D : Vec (0 .. 2);
-      W : Vec (0 .. 7) := [others => F.Nan];
-      R : P.Outcome;
-      S : Real;
+      W    : Vec (0 .. 7) := [others => F.Nan];
+      R    : P.Outcome;
+      S    : Real;
    begin
       P.Pade (C, N, D, W, R);
       Assert (R.Status = Success, "pivot swap");
@@ -136,8 +145,10 @@ is
          for J in 0 .. Natural'Min (I, 2) loop
             S := S + D (J) * C (I - J);
          end loop;
-         Assert (abs (S - (if I < 3 then N (I) else 0.0)) <
-           64.0 * Real'Model_Epsilon, "residual");
+         Assert
+           (abs (S - (if I < 3 then N (I) else 0.0))
+            < 64.0 * Real'Model_Epsilon,
+            "residual");
       end loop;
       Assert (F.Is_Nan (W (6)) and F.Is_Nan (W (7)), "unused work");
    end Properties;
@@ -146,7 +157,7 @@ is
    procedure Validation (Test : in out Fixture) is
       pragma Unreferenced (Test);
       N, D, W : Vec (1 .. 0);
-      R : P.Outcome;
+      R       : P.Outcome;
    begin
       P.Pade ([], N, D, W, R);
       Assert (R.Status = Failure and then R.Fault.Name = "num", "empty");

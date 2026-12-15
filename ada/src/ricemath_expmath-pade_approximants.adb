@@ -167,47 +167,40 @@ is
       return Scalar_Result (R);
    end Pade_Eval;
 
+   function Term (F, G : Real_Array; I : Natural; How : Method) return Real is
+      S  : Real := 0.0;
+      F0 : constant Real := F (F'First);
+   begin
+      if I = 0 then
+         return
+           (case How is
+              when Reciprocal  => 1.0 / F0,
+              when Exponential => Math.Exp (F0),
+              when Logarithm   => Math.Ln (F0));
+      end if;
+      for K in 1 .. I - Boolean'Pos (How = Logarithm) loop
+         S :=
+           S
+           + (case How is
+                when Reciprocal  => F (F'First + K) * G (G'First + I - K),
+                when Exponential =>
+                  (Real (K) * F (F'First + K)) * G (G'First + I - K),
+                when Logarithm   =>
+                  (Real (K) * G (G'First + K)) * F (F'First + I - K));
+      end loop;
+      return
+        (case How is
+           when Reciprocal  => -S / F0,
+           when Exponential => S / Real (I),
+           when Logarithm   => (F (F'First + I) - S / Real (I)) / F0);
+   end Term;
+
    procedure Series
      (F      : Real_Array;
       Output : in out Real_Array;
       How    : Method;
       Result : out Outcome)
    is
-      function Term (I : Natural) return Real is
-         S  : Real := 0.0;
-         F0 : constant Real := F (F'First);
-      begin
-         if I = 0 then
-            return
-              (case How is
-                 when Reciprocal  => 1.0 / F0,
-                 when Exponential => Math.Exp (F0),
-                 when Logarithm   => Math.Ln (F0));
-         end if;
-         for K in 1 .. I - Boolean'Pos (How = Logarithm) loop
-            case How is
-               when Reciprocal  =>
-                  S := S + F (F'First + K) * Output (Output'First + I - K);
-
-               when Exponential =>
-                  S :=
-                    S
-                    + (Real (K) * F (F'First + K))
-                      * Output (Output'First + I - K);
-
-               when Logarithm   =>
-                  S :=
-                    S
-                    + (Real (K) * Output (Output'First + K))
-                      * F (F'First + I - K);
-            end case;
-         end loop;
-         return
-           (case How is
-              when Reciprocal  => -S / F0,
-              when Exponential => S / Real (I),
-              when Logarithm   => (F (F'First + I) - S / Real (I)) / F0);
-      end Term;
       V : Real;
    begin
       if Output'Length not in 1 .. 32 then
@@ -222,7 +215,7 @@ is
          Result := Bad ("f", "constant outside the series domain");
       else
          for I in 0 .. Output'Length - 1 loop
-            V := Term (I);
+            V := Term (F, Output, I, How);
             if not Math.Is_Finite (V) then
                Result := Missing ("nonfinite series coefficient");
                return;
