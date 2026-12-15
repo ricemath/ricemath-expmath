@@ -19,7 +19,7 @@ package body Quadratic_Cases is
       Index     : constant Natural := Natural'Value (Rd.Field (Item, 4));
       Expected  : constant String := Rd.Field (Item, 5);
       Got, Root : Unsigned_64;
-      Period    : Natural;
+      Period    : Unsigned_64;
       R         : Pair_Result;
    begin
       if Rd.Field (Item, 1) = "sqrt_cf" then
@@ -32,7 +32,7 @@ package body Quadratic_Cases is
               (if Index = 0
                then Root
                elsif Index = 1
-               then Unsigned_64 (Period)
+               then Period
                else Terms (Index - 1));
             Assert
               ((for all J in Terms'Range =>
@@ -133,7 +133,7 @@ package body Quadratic_Cases is
       pragma Unreferenced (Test);
       Terms   : Unsigned_Array (1 .. 3);
       Root    : Unsigned_64;
-      Period  : Natural;
+      Period  : Unsigned_64;
       R       : Pair_Result;
       Family  : constant Unsigned_Array := [1, 10, 1000, 2**31];
       Squares : constant Unsigned_Array := [0, 1, 4, 2**32 - 1];

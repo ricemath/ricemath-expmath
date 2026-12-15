@@ -98,7 +98,7 @@ is
    end Convergent;
    function Pell (N : Unsigned_64) return Pair_Result is
       Root   : Unsigned_64 := Isqrt (N);
-      Period : Natural;
+      Period : Unsigned_64;
       Empty  : Unsigned_Array (1 .. 0);
    begin
       if Root * Root = N then
