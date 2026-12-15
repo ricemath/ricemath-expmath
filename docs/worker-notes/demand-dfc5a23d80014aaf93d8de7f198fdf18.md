@@ -5,3 +5,5 @@ The baseline passes all 30 AUnit tests. I will consolidate repeated assertions a
 The 400-line rule requires a continuation: all five implementations and 524 fixture rows per precision remain; additional Rust property-test ports are deferred.
 Removing helper declarations failed GNAT style checks; I restored them. The reduced fixture-only suite is being checked before the full gate.
 Both precisions pass 524 fixture rows; all 23 retained AUnit tests and formatting checks pass. The full project gate is running.
+The gate passed Ada and C checks, then failed in the unchanged Perl file loop because its filename stream contains a truncation marker. I am checking the tool environment.
+System find replaces the truncating wrapper for this gate invocation only. Continuation: add polynomial/geometric, residual/pivot/tail, cross-precision, error-order/pole/overflow, and series identity tests from tests/pade.rs and tests/series.rs.
