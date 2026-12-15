@@ -19,3 +19,4 @@ All 4,209 Perl tests passed. The gate is checking the standalone Perl distributi
 Standalone Perl tests and WebAssembly replay passed, including 3,887 equal-bit rows. The gate has reached Python and the remaining bindings.
 Python ctypes tests passed (204 passed, 3 skipped); pyo3 lint and unit tests passed, and its extension build is running. Ada changes remain within the 400-line added-change limit.
 Python wheel installation tests passed; MATLAB generated-file, lint, and Octave tests are passing. Waiting for the final spreadsheet and packaging gate steps.
+MATLAB replay and all 21 Excel tests passed; the gate reached Windows XLL checks. Final diff remains limited to Ada tests/API comments and this required worker note.
