@@ -2,14 +2,15 @@ name: batch
 module: batch
 status: implemented
 row: EXPMATH-SIMD-1-BATCH-API-SCALAR-KERNELS
-functions: [batch_kernel, pade_eval_batch, series_reciprocal_batch]
+functions: [batch_kernel, force_scalar_kernel, pade_eval_batch, series_reciprocal_batch]
 signatures: |
   pub fn batch_kernel() -> &'static str
+  pub fn force_scalar_kernel(on: bool)
   pub fn pade_eval_batch<T: Float>(num: &[T], den: &[T], x: &[T], out: &mut [Result<T, Error>]) -> Result<(), BatchError>
   pub fn series_reciprocal_batch<T: Float>(f: &[&[T]], out: &mut [&mut [T]], results: &mut [Result<(), Error>]) -> Result<(), BatchError>
 summary: "Caller-owned scalar batches with independent lane results and typed outer length errors."
 fixture: cases.tsv pade_eval
-formula: "Each lane calls its scalar function. batch_kernel returns scalar. Groups contain at most 64 lanes. No allocation or arithmetic reordering."
+formula: "Each lane calls its scalar function. batch_kernel returns avx2 with the simd feature and AVX2, else scalar. force_scalar_kernel is a test hook. Groups contain at most 64 lanes. No allocation or arithmetic reordering."
 range_note: "Outer output lengths must match the input lane count. Check out before results. Length errors write nothing. Empty batches succeed. Scalar lane validation and partial writes are preserved."
 citations:
   - source: "The scalar methods specified by spec/pade.yaml and spec/series.yaml; no outside source text was read."
