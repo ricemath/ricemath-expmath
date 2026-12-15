@@ -117,6 +117,7 @@ with Fixture_Cases;
 with Contfrac_Cases;
 with Lll_Cases;
 with Pade_Cases;
+with Pslq_Cases;
 
 procedure Check_API is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
@@ -126,6 +127,10 @@ procedure Check_API is
    package Double_CF is new Contfrac_Cases (Long_Float);
    package Single_Pade is new Pade_Cases (Float);
    package Double_Pade is new Pade_Cases (Long_Float);
+   package Single_Pslq is new Pslq_Cases (Float);
+   package Double_Pslq is new Pslq_Cases (Long_Float);
+   package QS is new AUnit.Test_Caller (Single_Pslq.Fixture);
+   package QD is new AUnit.Test_Caller (Double_Pslq.Fixture);
    package PS is new AUnit.Test_Caller (Single_Pade.Fixture);
    package PD is new AUnit.Test_Caller (Double_Pade.Fixture);
    package LC is new AUnit.Test_Caller (Lll_Cases.Fixture);
@@ -174,6 +179,10 @@ procedure Check_API is
         (PS.Create ("pade f32 replay", Single_Pade.Replay'Access));
       Result.Add_Test
         (PD.Create ("pade f64 replay", Double_Pade.Replay'Access));
+      Result.Add_Test
+        (QS.Create ("pslq f32 replay", Single_Pslq.Replay'Access));
+      Result.Add_Test
+        (QD.Create ("pslq f64 replay", Double_Pslq.Replay'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
