@@ -23,8 +23,7 @@ is
    --  Unitless P(x)/Q(x) by Horner, increasing powers.
    --  Invalid_Input: empty/nonfinite num/den or x. No_Value: pole/overflow.
    function Pade_Eval (Num, Den : Real_Array; X : Real) return Scalar_Result;
-   --  Unitless series, increasing powers. Invalid_Input: bad out/f or domain.
-   --  No_Value: nonfinite output (may be partial). Extra f is ignored.
+   --  Unitless series. Invalid_Input: bad out/f/domain. No_Value: nonfinite.
    --  g=1/f: g_0=1/f_0; g_i=-sum(f_k*g_(i-k))/f_0; domain f_0/=0.
    procedure Series_Reciprocal
      (F : Real_Array; Output : in out Real_Array; Result : out Outcome);
