@@ -119,6 +119,7 @@ with Lll_Cases;
 with Pade_Cases;
 with Pslq_Cases;
 with Quadratic_Cases;
+with Rational_Cases;
 
 procedure Check_API is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
@@ -131,6 +132,10 @@ procedure Check_API is
    package Double_Pade is new Pade_Cases (Long_Float);
    package Single_Pslq is new Pslq_Cases (Float);
    package Double_Pslq is new Pslq_Cases (Long_Float);
+   package Single_Rat is new Rational_Cases (Float);
+   package Double_Rat is new Rational_Cases (Long_Float);
+   package RS is new AUnit.Test_Caller (Single_Rat.Fixture);
+   package RD is new AUnit.Test_Caller (Double_Rat.Fixture);
    package QS is new AUnit.Test_Caller (Single_Pslq.Fixture);
    package QD is new AUnit.Test_Caller (Double_Pslq.Fixture);
    package PS is new AUnit.Test_Caller (Single_Pade.Fixture);
@@ -193,6 +198,16 @@ procedure Check_API is
       Result.Add_Test
         (QC.Create
            ("quadratic boundaries", Quadratic_Cases.Boundaries'Access));
+      Result.Add_Test
+        (RS.Create ("rational f32 replay", Single_Rat.Replay'Access));
+      Result.Add_Test
+        (RD.Create ("rational f64 replay", Double_Rat.Replay'Access));
+      Result.Add_Test
+        (RS.Create ("rational f32 ported", Single_Rat.Ported'Access));
+      Result.Add_Test
+        (RD.Create ("rational f64 ported", Double_Rat.Ported'Access));
+      Result.Add_Test
+        (RD.Create ("farey replay", Double_Rat.Farey_Replay'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
