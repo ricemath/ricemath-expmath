@@ -52,6 +52,7 @@
 mod error;
 mod float;
 
+pub mod batch;
 pub mod constants;
 pub mod contfrac;
 pub mod identify;
@@ -65,6 +66,7 @@ pub use error::Error;
 pub use float::Float;
 
 // Root-level re-exports of the main functions, and of `Constant` (design point E4).
+pub use batch::{BatchError, batch_kernel, pade_eval_batch, series_reciprocal_batch};
 pub use constants::{Constant, constant, constant_dd};
 pub use contfrac::{cf_terms, cf_value, convergents};
 pub use identify::{find_poly, identify_linear};
