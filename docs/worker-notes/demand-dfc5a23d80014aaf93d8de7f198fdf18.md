@@ -26,3 +26,4 @@ The final gate rerun passed Rust, Go, Ada, and C again and is repeating Perl che
 Final rerun passed all 4,209 repository Perl tests; standalone distribution checks are running. Elapsed time is about 18 minutes, leaving ample time for the remaining gate steps.
 Standalone Perl and WebAssembly passed again, and ctypes Python tests passed. Waiting for the final gate to return through cached Python, MATLAB, Excel, and XLL checks.
 Installed-wheel tests passed again; MATLAB checks are passing. No further code changes have been made while the required full gate runs.
+MATLAB and Excel passed in the final rerun; XLL cross-build passed and its lint/harness steps are running with the writable runtime directory.
