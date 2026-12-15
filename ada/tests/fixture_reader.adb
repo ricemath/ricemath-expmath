@@ -94,12 +94,10 @@ package body Fixture_Reader is
          null;
       elsif Lower in "nan" | "+nan" | "-nan" then
          Value := FD.Nan;
-      elsif Lower in "inf" | "+inf" | "infinity" then
-         Value := FD.Infinity;
-      elsif Lower in "-inf" | "-infinity" then
-         Value := -FD.Infinity;
+      elsif Lower in "inf" | "+inf" | "infinity" | "-inf" | "-infinity" then
+         Value := (if Lower (Lower'First) = '-' then -FD.Infinity
+                   else FD.Infinity);
       else
-         --  Long_Float'Value reads an integer text as a real number.
          Value := Long_Float'Value (Text);
       end if;
    exception

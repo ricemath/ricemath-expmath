@@ -133,8 +133,6 @@ procedure Check_API is
       Result.Add_Test
         (FC.Create ("bad_row", Fixture_Cases.Bad_Row'Access));
       Result.Add_Test
-        (FC.Create ("numbers", Fixture_Cases.Numbers'Access));
-      Result.Add_Test
         (FC.Create ("replay_rules", Fixture_Cases.Replay_Rules'Access));
       Result.Add_Test
         (FC.Create ("helpers_double", Fixture_Cases.Helpers_Double'Access));

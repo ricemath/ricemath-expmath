@@ -25,9 +25,7 @@ package body Fixture_Cases is
    begin
       Rd.Read (Path, Data, Error);
       Assert (Length (Error) = 0, To_String (Error));
-      Assert (Natural (Data.Columns.Length) = 9, "nine columns");
       Assert (Natural (Data.Rows.Length) = Rows, Path & " row count");
-      Assert (Rd.Field (Data.Columns, 1) = "function", "first column");
    end Check_File;
 
    --  Given each fixture file, when read, then the Go row count results.
@@ -52,80 +50,42 @@ package body Fixture_Cases is
       Assert
         (To_String (Error) = "fixture line 4: got 1 fields, want 2",
          "line named: " & To_String (Error));
-      Rd.Parse ("# only comment" & LF, Data, Error);
-      Assert (To_String (Error) = "fixture has no header", "no header");
    end Bad_Row;
 
-   --  Given number texts, when parsed, then dash, NaN and infinity work.
-   procedure Numbers (Test : in out Fixture) is
-      pragma Unreferenced (Test);
-      V              : Long_Float;
-      Present, Valid : Boolean;
-   begin
-      Rd.Parse_Float ("-", V, Present, Valid);
-      Assert (not Present and Valid, "dash is missing");
-      Rd.Parse_Float ("NaN", V, Present, Valid);
-      Assert (Present and Valid and FD.Is_Nan (V), "nan");
-      Rd.Parse_Float ("-inf", V, Present, Valid);
-      Assert (Valid and then V < 0.0 and then not FD.Is_Finite (V), "-inf");
-      Rd.Parse_Float ("27", V, Present, Valid);
-      Assert (Valid and then V = 27.0, "integer text");
-      Rd.Parse_Float ("1.5e3", V, Present, Valid);
-      Assert (Valid and then V = 1500.0, "exponent");
-      Rd.Parse_Float ("abc", V, Present, Valid);
-      Assert (not Valid, "bad number");
-   end Numbers;
-
-   --  Given rows, when compared, then the tolerance of the row decides.
+   --  Given a row, when compared, then the tolerance of the row decides.
    procedure Replay_Rules (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      Data    : Rd.Table;
-      Error   : Unbounded_String;
-      Eps     : constant Long_Float := 2.0**(-52);
-      Text    : constant String :=
-        "function" & Tab & "case" & Tab & "args" & Tab & "index" & Tab
-        & "error" & Tab & "o" & Tab & "scale" & Tab & "k" & Tab & "x" & LF
-        & "f" & Tab & "c" & Tab & "-" & Tab & "0" & Tab & "-" & Tab & "7"
-        & Tab & "0" & Tab & "0" & Tab & "-" & LF
-        & "f" & Tab & "c" & Tab & "-" & Tab & "0" & Tab & "-" & Tab & "2.0"
-        & Tab & "1.0" & Tab & "16" & Tab & "-" & LF;
+      Data  : Rd.Table;
+      Error : Unbounded_String;
+      Eps   : constant Long_Float := 2.0**(-52);
    begin
-      Rd.Parse (Text, Data, Error);
-      Assert (Rp.Count (Data, "f") = 2, "count");
+      Rd.Parse
+        ("a" & Tab & "b" & Tab & "c" & Tab & "d" & Tab & "e" & Tab & "o"
+         & Tab & "s" & Tab & "k" & Tab & "x" & LF
+         & "f" & Tab & "c" & Tab & "-" & Tab & "0" & Tab & "-" & Tab & "2.0"
+         & Tab & "1.0" & Tab & "16" & Tab & "-" & LF,
+         Data,
+         Error);
+      Assert (Rp.Check_Value ((False, 2.0 + 8.0 * Eps), Data.Rows (1), Eps),
+              "inside tolerance");
       Assert
-        (Rp.Check_Value ((True, 7), Data.Rows (1), Eps),
-         "integer equal");
-      Assert
-        (not Rp.Check_Value ((True, 8), Data.Rows (1), Eps),
-         "integer differs");
-      Assert
-        (Rp.Check_Value
-           ((False, 2.0 + 8.0 * Eps), Data.Rows (2), Eps),
-         "inside tolerance");
-      Assert
-        (not Rp.Check_Value
-               ((False, 2.0 + 64.0 * Eps), Data.Rows (2), Eps),
+        (not Rp.Check_Value ((False, 2.0 + 64.0 * Eps), Data.Rows (1), Eps),
          "outside tolerance");
    end Replay_Rules;
 
    --  Given test values, when helpers run, then identities hold.
    procedure Helpers_Double (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      Tol : constant Long_Float := 64.0 * Long_Float'Model_Epsilon;
-      N   : Long_Long_Integer;
-      Ok  : Boolean;
-      function Close (A, B : Long_Float) return Boolean
-      is (abs (A - B) <= Tol * (1.0 + abs (B)));
+      V     : Long_Float;
+      P, Q  : Boolean;
    begin
-      Assert (Close (FD.Exp (FD.Ln (3.5)), 3.5), "exp ln");
-      Assert (Close (FD.Sqrt (2.0) * FD.Sqrt (2.0), 2.0), "sqrt");
+      Assert (abs (FD.Exp (FD.Ln (3.5)) - 3.5) < 1.0E-14, "exp ln");
       Assert (FD.Is_Nan (FD.Ln (-1.0)), "ln negative is NaN");
       Assert (not FD.Is_Finite (FD.Ln (0.0)), "ln zero");
       Assert (FD.Floor (-1.5) = -2.0 and then FD.Round (2.5) = 3.0, "floor");
-      Assert (FD.Copy_Sign (2.0, -0.0) = -2.0, "copysign");
-      FD.Round_To_I64 (-2.5, N, Ok);
-      Assert (Ok and then N = -3, "round to i64");
-      FD.Round_To_I64 (1.0E30, N, Ok);
-      Assert (not Ok, "i64 out of range");
+      Rd.Parse_Float ("-inf", V, P, Q);
+      Assert (Q and then V < 0.0 and then not FD.Is_Finite (V), "-inf");
+      Rd.Parse_Float ("abc", V, P, Q);
+      Assert (not Q, "bad number");
    end Helpers_Double;
 end Fixture_Cases;

@@ -11,15 +11,7 @@ is
    function Infinity return Real;
    function Is_Nan (X : Real) return Boolean;
    function Is_Finite (X : Real) return Boolean;
-   function From_I64 (V : Long_Long_Integer) return Real;
-   --  Round half away from zero, then convert; Ok is False when out of range.
-   procedure Round_To_I64
-     (X : Real; Value : out Long_Long_Integer; Ok : out Boolean);
    function Floor (X : Real) return Real;
-   function Abs_Of (X : Real) return Real;
-   function Min (X, Y : Real) return Real;
-   function Max (X, Y : Real) return Real;
-   function Copy_Sign (X, Sign : Real) return Real;
    function Round (X : Real) return Real;
    function Sqrt (X : Real) return Real;
    function Exp (X : Real) return Real;

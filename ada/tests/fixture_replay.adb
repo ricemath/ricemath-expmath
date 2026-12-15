@@ -15,22 +15,9 @@ package body Fixture_Replay is
       return Value;
    end Number;
 
-   function Is_Integer_Text (Text : String) return Boolean is
-      Start : constant Positive :=
-        (if Text'Length > 0 and then Text (Text'First) = '-'
-         then Text'First + 1
-         else Text'First);
-   begin
-      if Text'Length = 0 or else Start > Text'Last then
-         return False;
-      end if;
-      for C of Text (Start .. Text'Last) loop
-         if C not in '0' .. '9' then
-            return False;
-         end if;
-      end loop;
-      return True;
-   end Is_Integer_Text;
+   function Is_Integer_Text (Text : String) return Boolean
+   is (Text'Length > 0
+       and then (for all C of Text => C in '0' .. '9' | '-'));
 
    function Check_Value
      (Got : Output; Item : Fixture_Reader.Row; Eps : Long_Float)
@@ -63,16 +50,4 @@ package body Fixture_Replay is
       return Pass;
    end Check_Value;
 
-   function Count
-     (Data : Fixture_Reader.Table; Function_Name : String) return Natural
-   is
-      Total : Natural := 0;
-   begin
-      for R of Data.Rows loop
-         if Field (R, 1) = Function_Name then
-            Total := Total + 1;
-         end if;
-      end loop;
-      return Total;
-   end Count;
 end Fixture_Replay;

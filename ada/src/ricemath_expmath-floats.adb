@@ -6,7 +6,6 @@ is
    package Fn is new Ada.Numerics.Generic_Elementary_Functions (Real);
 
    Big   : constant Real := Real'Last;
-   Limit : constant Real := 2.0**62;
 
    --  A call that is not inlined stops compile-time folding of IEEE results.
    function Opaque (X : Real) return Real;
@@ -27,33 +26,11 @@ is
    function Is_Finite (X : Real) return Boolean
    is (X = X and then X >= -Big and then X <= Big);
 
-   function From_I64 (V : Long_Long_Integer) return Real is (Real (V));
-
    function Floor (X : Real) return Real
    is (if Is_Finite (X) then Real'Floor (X) else X);
 
-   function Abs_Of (X : Real) return Real is (if X < 0.0 then -X else X);
-
    function Round (X : Real) return Real
    is (if Is_Finite (X) then Real'Rounding (X) else X);
-
-   procedure Round_To_I64
-     (X : Real; Value : out Long_Long_Integer; Ok : out Boolean)
-   is
-      R : constant Real := Round (X);
-   begin
-      Value := 0;
-      Ok := Is_Finite (R) and then R >= -2.0 * Limit and then R < 2.0 * Limit;
-      if Ok then
-         Value := Long_Long_Integer (R);
-      end if;
-   end Round_To_I64;
-
-   function Min (X, Y : Real) return Real is (if X < Y then X else Y);
-   function Max (X, Y : Real) return Real is (if X > Y then X else Y);
-
-   function Copy_Sign (X, Sign : Real) return Real
-   is (Real'Copy_Sign (X, Sign));
 
    function Sqrt (X : Real) return Real
    is (if Is_Nan (X) or else X < 0.0
