@@ -4,7 +4,7 @@ Run from anywhere: python3 -I tools/lint/check_lints.py [--self-test]
 
 R1 the root Cargo.toml holds the two [workspace.lints.*] tables exactly; every workspace
    Cargo.toml has `[lints]` `workspace = true` and no `[lints.*]` table; src/lib.rs has
-   `#![forbid(unsafe_code)]`.
+   the two unsafe_code lines and the one `expect(unsafe_code, ...)` on `mod simd;`.
 R2 tools/lint/clippy.toml, ruff.toml, clang-tidy.yaml and .cargo/config.toml equal the texts of
    the standard (blank and `#` lines ignored); the compilerOptions of tools/lint/tsconfig.lint.json
    are equal (JSON).
@@ -176,9 +176,40 @@ def check_cargo(root: Path, fault: list[str]) -> None:
         if data.get("package") is not None and data.get("lints") != {"workspace": True}:
             rel = path.relative_to(root).as_posix()
             fault.append(f"check_lints: {rel}: needs [lints] workspace = true and no [lints.*]")
-    lib = root / "src" / "lib.rs"
-    if "#![forbid(unsafe_code)]" not in lib.read_text(encoding="utf-8"):
-        fault.append("check_lints: src/lib.rs: no #![forbid(unsafe_code)]")
+    check_unsafe_policy(root, fault)
+
+
+UNSAFE_LINES = (
+    '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]',
+    '#![cfg_attr(feature = "simd", deny(unsafe_code))]',
+)
+SIMD_MODULE = (
+    '#[cfg(feature = "simd")]',
+    '#[cfg_attr(any(target_arch = "x86_64", target_arch = "aarch64"), expect(unsafe_code, '
+    'reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"))]',
+    "mod simd;",
+)
+
+
+def check_unsafe_policy(root: Path, fault: list[str]) -> None:
+    """Rule R1: the unsafe policy of src/."""
+    lines = [x.strip() for x in (root / "src" / "lib.rs").read_text(encoding="utf-8").splitlines()]
+    for want in UNSAFE_LINES:
+        if lines.count(want) != 1:
+            fault.append(f"check_lints: src/lib.rs: needs exactly one {want}")
+    if "#![deny(unsafe_code)]" in lines or "#![forbid(unsafe_code)]" in lines:
+        fault.append("check_lints: src/lib.rs: a bare unsafe_code crate attribute is not allowed")
+    wanted = list(SIMD_MODULE)
+    if not any(lines[i : i + 3] == wanted for i in range(len(lines))):
+        fault.append("check_lints: src/lib.rs: needs the three lines of the simd module declaration")
+    hits = [
+        path.relative_to(root).as_posix()
+        for path in sorted((root / "src").rglob("*.rs"))
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if "expect(unsafe_code" in line
+    ]
+    if hits != ["src/lib.rs"]:
+        fault.append("check_lints: src/: exactly one expect(unsafe_code, ...), in src/lib.rs on mod simd")
 
 
 def check_texts(root: Path, fault: list[str]) -> None:
