@@ -46,8 +46,11 @@ package body Fixture_Reader is
                else
                   Error :=
                     To_Unbounded_String
-                      ("fixture line" & Number'Image & ": got"
-                       & Fields.Length'Image & " fields, want"
+                      ("fixture line"
+                       & Number'Image
+                       & ": got"
+                       & Fields.Length'Image
+                       & " fields, want"
                        & Result.Columns.Length'Image);
                   return;
                end if;
@@ -94,8 +97,8 @@ package body Fixture_Reader is
       elsif Lower in "nan" | "+nan" | "-nan" then
          Value := FD.Nan;
       elsif Lower in "inf" | "+inf" | "infinity" | "-inf" | "-infinity" then
-         Value := (if Lower (Lower'First) = '-' then -FD.Infinity
-                   else FD.Infinity);
+         Value :=
+           (if Lower (Lower'First) = '-' then -FD.Infinity else FD.Infinity);
       else
          Value := Long_Float'Value (Text);
       end if;

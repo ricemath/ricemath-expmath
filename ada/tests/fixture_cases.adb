@@ -41,8 +41,18 @@ package body Fixture_Cases is
       Error : Unbounded_String;
    begin
       Rd.Parse
-        ("# note" & LF & "a" & Tab & "b" & LF & "1" & Tab & "2" & LF
-         & "3" & LF,
+        ("# note"
+         & LF
+         & "a"
+         & Tab
+         & "b"
+         & LF
+         & "1"
+         & Tab
+         & "2"
+         & LF
+         & "3"
+         & LF,
          Data,
          Error);
       Assert
@@ -58,14 +68,47 @@ package body Fixture_Cases is
       Eps   : constant Long_Float := 2.0**(-52);
    begin
       Rd.Parse
-        ("a" & Tab & "b" & Tab & "c" & Tab & "d" & Tab & "e" & Tab & "o"
-         & Tab & "s" & Tab & "k" & Tab & "x" & LF
-         & "f" & Tab & "c" & Tab & "-" & Tab & "0" & Tab & "-" & Tab & "2.0"
-         & Tab & "1.0" & Tab & "16" & Tab & "-" & LF,
+        ("a"
+         & Tab
+         & "b"
+         & Tab
+         & "c"
+         & Tab
+         & "d"
+         & Tab
+         & "e"
+         & Tab
+         & "o"
+         & Tab
+         & "s"
+         & Tab
+         & "k"
+         & Tab
+         & "x"
+         & LF
+         & "f"
+         & Tab
+         & "c"
+         & Tab
+         & "-"
+         & Tab
+         & "0"
+         & Tab
+         & "-"
+         & Tab
+         & "2.0"
+         & Tab
+         & "1.0"
+         & Tab
+         & "16"
+         & Tab
+         & "-"
+         & LF,
          Data,
          Error);
-      Assert (Rp.Check_Value ((False, 2.0 + 8.0 * Eps), Data.Rows (1), Eps),
-              "inside tolerance");
+      Assert
+        (Rp.Check_Value ((False, 2.0 + 8.0 * Eps), Data.Rows (1), Eps),
+         "inside tolerance");
       Assert
         (not Rp.Check_Value ((False, 2.0 + 64.0 * Eps), Data.Rows (1), Eps),
          "outside tolerance");
@@ -74,8 +117,8 @@ package body Fixture_Cases is
    --  Given test values, when helpers run, then identities hold.
    procedure Helpers_Double (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      V     : Long_Float;
-      P, Q  : Boolean;
+      V    : Long_Float;
+      P, Q : Boolean;
    begin
       Assert (abs (FD.Exp (FD.Ln (3.5)) - 3.5) < 1.0E-14, "exp ln");
       Assert (FD.Is_Nan (FD.Ln (-1.0)), "ln negative is NaN");

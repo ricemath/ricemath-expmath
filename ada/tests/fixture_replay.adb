@@ -16,12 +16,10 @@ package body Fixture_Replay is
    end Number;
 
    function Is_Integer_Text (Text : String) return Boolean
-   is (Text'Length > 0
-       and then (for all C of Text => C in '0' .. '9' | '-'));
+   is (Text'Length > 0 and then (for all C of Text => C in '0' .. '9' | '-'));
 
    function Check_Value
-     (Got : Output; Item : Fixture_Reader.Row; Eps : Long_Float)
-      return Boolean
+     (Got : Output; Item : Fixture_Reader.Row; Eps : Long_Float) return Boolean
    is
       Text  : constant String := Field (Item, 6);
       O     : constant Long_Float := Number (Text);
@@ -29,10 +27,11 @@ package body Fixture_Replay is
       K     : constant Long_Float := Number (Field (Item, 8));
       X     : constant String := Field (Item, 9);
       Bound : constant Long_Float := K * Eps * Scale;
-      Pass    : Boolean;
+      Pass  : Boolean;
    begin
       if Is_Integer_Text (Text) then
-         return Got.Is_Integer
+         return
+           Got.Is_Integer
            and then Ada.Strings.Fixed.Trim (Got.I'Image, Ada.Strings.Both)
                     = Text;
       end if;

@@ -2,10 +2,11 @@
 
 --  Float helpers of the Rust Float trait. Math functions come from
 --  Ada.Numerics.Generic_Elementary_Functions.
+
 generic
    type Real is digits <>;
-package Ricemath_Expmath.Floats
-  with SPARK_Mode => Off  --  Float arithmetic and IEEE special values.
+package Ricemath_Expmath.Floats with
+    SPARK_Mode => Off  --  Float arithmetic and IEEE special values.
 is
    function Nan return Real;
    function Infinity return Real;

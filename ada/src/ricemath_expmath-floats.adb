@@ -5,7 +5,7 @@ package body Ricemath_Expmath.Floats
 is
    package Fn is new Ada.Numerics.Generic_Elementary_Functions (Real);
 
-   Big   : constant Real := Real'Last;
+   Big : constant Real := Real'Last;
 
    --  A call that is not inlined stops compile-time folding of IEEE results.
    function Opaque (X : Real) return Real;
@@ -19,9 +19,11 @@ is
    function Infinity return Real
    is (Opaque (Real'Last) + Opaque (Real'Last));
 
-   function Nan return Real is (Opaque (Infinity) - Opaque (Infinity));
+   function Nan return Real
+   is (Opaque (Infinity) - Opaque (Infinity));
 
-   function Is_Nan (X : Real) return Boolean is (not (X = X));
+   function Is_Nan (X : Real) return Boolean
+   is (not (X = X));
 
    function Is_Finite (X : Real) return Boolean
    is (X = X and then X >= -Big and then X <= Big);
