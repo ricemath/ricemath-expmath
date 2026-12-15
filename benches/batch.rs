@@ -45,13 +45,14 @@ fn readme_explains_simd_and_equal_bits() {
 #[cfg(feature = "simd")]
 mod timing {
     use core::hint::black_box;
+    use core::time::Duration;
     use ricemath_expmath::batch::hook::force_scalar_kernel;
     use ricemath_expmath::pade::series_reciprocal;
     use ricemath_expmath::{
         Float, batch_kernel, pade_eval, pade_eval_batch, series_reciprocal_batch,
     };
     use std::io::{Write, stdout};
-    use std::time::{Duration, Instant};
+    use std::time::Instant;
 
     // Five samples after warmup; each sample runs for at least 20 ms.
     fn measure(mut run: impl FnMut()) -> f64 {
@@ -93,7 +94,10 @@ mod timing {
         for (force, time) in [true, false].into_iter().zip(times.iter_mut().skip(1)) {
             force_scalar_kernel(force);
             *time = measure(|| {
-                pade_eval_batch(black_box(&num), black_box(&den), black_box(&x), &mut out).unwrap();
+                assert!(
+                    pade_eval_batch(black_box(&num), black_box(&den), black_box(&x), &mut out)
+                        .is_ok()
+                );
                 black_box(&out);
             });
             assert_eq!(
@@ -148,7 +152,9 @@ mod timing {
         for (force, time) in [true, false].into_iter().zip(times.iter_mut().skip(1)) {
             force_scalar_kernel(force);
             *time = measure(|| {
-                series_reciprocal_batch(black_box(&inputs), &mut out, &mut results).unwrap();
+                assert!(
+                    series_reciprocal_batch(black_box(&inputs), &mut out, &mut results).is_ok()
+                );
                 black_box((&out, &results));
             });
             assert_eq!(expected, bits(&out));
