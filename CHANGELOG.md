@@ -8,6 +8,8 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 Changes after the last release:
 
+- ARM64 NEON batch kernels with the `simd` feature. Results keep the scalar bits. The gate requires ARM64 tools and tests both float types under QEMU.
+
 - Plain-language pages for the library and for each function, in [docs/pages/functions.md](docs/pages/functions.md).
 - A page for each language that has no package yet, in [docs/pages/under-construction.md](docs/pages/under-construction.md).
 

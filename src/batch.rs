@@ -33,10 +33,10 @@ fn length(name: &'static str, expected: usize, actual: usize) -> Result<(), Batc
 
 /// Reports the active batch implementation.
 /// # Usage
-/// Returns `"scalar"`, or `"avx2"` when the feature `simd` is on and the processor has AVX2.
+/// Returns `"scalar"`, or with `simd`, `"avx2"` on supported x86-64 processors and `"neon"` on ARM64.
 /// # Examples
 /// ```
-/// assert!(["scalar", "avx2"].contains(&ricemath_expmath::batch_kernel()));
+/// assert!(["scalar", "avx2", "neon"].contains(&ricemath_expmath::batch_kernel()));
 /// ```
 /// # See also
 /// [`pade_eval_batch`], [`series_reciprocal_batch`].
