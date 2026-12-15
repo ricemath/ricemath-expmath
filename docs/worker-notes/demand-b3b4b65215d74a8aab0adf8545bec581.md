@@ -26,3 +26,4 @@ The rerun passed C checks and reached Perl formatting and tests with no new fail
 Perl formatting passed again; repeat suite and standalone distribution checks are running as required by the full gate.
 Repeat Perl suite, standalone distribution and WebAssembly checks passed. Python, MATLAB and Excel checks follow with the verified Node binary.
 Repeat Python ctypes and PyO3 tests passed; wheel build succeeded. Waiting for fresh install and final binding checks.
+Fresh-wheel and MATLAB checks passed again. Excel passed all 21 tests with the TypeScript-capable Node; only XLL build, lint and Wine harness remain.
