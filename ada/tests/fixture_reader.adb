@@ -4,7 +4,16 @@ with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 package body Fixture_Reader is
+   use type Ada.Containers.Count_Type;
    Tab : constant Character := Ada.Characters.Latin_1.HT;
+
+   function Split (Line : String) return Row;
+   procedure Add_Line
+     (Line   : String;
+      Number : Positive;
+      Result : in out Table;
+      Error  : in out Unbounded_String);
+   function Twice (X : Long_Float) return Long_Float;
 
    function Split (Line : String) return Row is
       Result : Row;
@@ -73,7 +82,8 @@ package body Fixture_Reader is
       end if;
    end Parse;
 
-   procedure Read (Path : String; Result : out Table; Error : out Unbounded_String)
+   procedure Read
+     (Path : String; Result : out Table; Error : out Unbounded_String)
    is
       File : Ada.Text_IO.File_Type;
       Text : Unbounded_String;
@@ -96,12 +106,15 @@ package body Fixture_Reader is
        then To_String (R (Index))
        else "");
 
+   function Twice (X : Long_Float) return Long_Float is (X + X);
+
    procedure Parse_Float
      (Text : String; Value : out Long_Float; Present, Valid : out Boolean)
    is
       Lower : constant String := Ada.Characters.Handling.To_Lower (Text);
-      Zero  : constant Long_Float := Long_Float (Boolean'Pos (False));
-      Inf   : constant Long_Float := Long_Float'Last + Long_Float'Last;
+      Inf   : constant Long_Float := Twice (Long_Float'Last);
+      Nan   : constant Long_Float := Inf - Twice (Long_Float'Last);
+      Zero  : constant Long_Float := Nan - Nan;
    begin
       Value := Zero;
       Present := Text /= "-";
@@ -110,8 +123,8 @@ package body Fixture_Reader is
          return;
       end if;
       if Lower = "nan" or else Lower = "+nan" or else Lower = "-nan" then
-         Value := Inf * Zero;
-      elsif Lower = "inf" or else Lower = "+inf" or else Lower = "infinity" then
+         Value := Nan;
+      elsif Lower in "inf" | "+inf" | "infinity" then
          Value := Inf;
       elsif Lower = "-inf" or else Lower = "-infinity" then
          Value := -Inf;

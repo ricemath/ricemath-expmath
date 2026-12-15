@@ -12,7 +12,8 @@ package Fixture_Reader is
    subtype Row is Field_Vectors.Vector;
 
    package Row_Vectors is new
-     Ada.Containers.Vectors (Positive, Field_Vectors.Vector, "=" => Field_Vectors."=");
+     Ada.Containers.Vectors
+       (Positive, Field_Vectors.Vector, "=" => Field_Vectors."=");
 
    type Table is record
       Columns : Row;
@@ -20,8 +21,10 @@ package Fixture_Reader is
    end record;
 
    --  Error is empty on success.
-   procedure Parse (Text : String; Result : out Table; Error : out Unbounded_String);
-   procedure Read (Path : String; Result : out Table; Error : out Unbounded_String);
+   procedure Parse
+     (Text : String; Result : out Table; Error : out Unbounded_String);
+   procedure Read
+     (Path : String; Result : out Table; Error : out Unbounded_String);
 
    function Field (R : Row; Index : Positive) return String;
 
