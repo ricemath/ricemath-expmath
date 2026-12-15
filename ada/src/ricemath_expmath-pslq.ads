@@ -9,11 +9,13 @@ is
    type Integer_Array is array (Natural range <>) of Long_Long_Integer;
    type Iterations is range 0 .. 2**32 - 1;
    package Count_Results is new Results (Iterations);
+   subtype Name_Size is Natural range 0 .. 32;
+   subtype Reason_Size is Natural range 0 .. 128;
    type Outcome
      (Status        : Status_Kind := Success;
       Kind          : Error_Kind := No_Value;
-      Name_Length   : Natural := 0;
-      Reason_Length : Natural := 0)
+      Name_Length   : Name_Size := 0;
+      Reason_Length : Reason_Size := 0)
    is new Count_Results.Result (Status, Kind, Name_Length, Reason_Length);
    --  Dimensionless relation sum (Rel(i)*X(i)) ~= 0, first nonzero positive.
    --  PSLQ with gamma = sqrt(4/3); tolerance 2^-39 or 2^-17 (f32).
