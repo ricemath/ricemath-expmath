@@ -19,10 +19,9 @@ is
       Name_Length   : Name_Size := 0;
       Reason_Length : Reason_Size := 0)
    is new Scalar_Result (Status, Kind, Name_Length, Reason_Length);
-   --  x = [a0; a1, ...] by exact binary Euclid; writes Count entries.
-   --  Complete means exact end. Invalid_Input: nonfinite x, then empty terms.
-   --  No_Value: nonzero |x| outside [2^-62,2^62), then i64 overflow.
-   --  Earlier entries remain written on overflow.
+   --  x = [a0; a1, ...] by exact binary Euclid; Count and Complete mark the end.
+   --  Invalid_Input: nonfinite x, then empty terms. No_Value: nonzero |x|
+   --  outside [2^-62,2^62), then i64 overflow; earlier entries remain written.
    procedure Cf_Terms
      (X        : Real;
       Terms    : in out Integer_Array;
@@ -30,7 +29,7 @@ is
       Complete : out Boolean;
       Result   : out Outcome);
    --  p_k = a_k*p_(k-1)+p_(k-2), likewise q; seeds (0,1),(1,0).
-   --  Invalid_Input: empty/bad terms, then p length, then q length.
+   --  Invalid_Input: empty/bad terms, p length, q length, in order.
    --  No_Value: i64 multiply/add overflow; earlier entries remain written.
    procedure Convergents
      (Terms  : Integer_Array;

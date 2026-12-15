@@ -32,7 +32,8 @@ is
            (if Fn = "cf_terms" and J = 1
             then 0
             else I64'Value (Rd.Field (Args, J)))];
-      T        : Ints (1 .. (if Fn = "cf_terms" then Natural (A (2)) else 0));
+      T        :
+        Ints (1 .. (if Fn = "cf_terms" then Natural (A (2)) + 2 else 0));
       P        :
         Ints (1 .. (if Fn = "convergents" then Natural (A (1)) else 0));
       Q        :
@@ -46,15 +47,11 @@ is
       if Fn = "cf_terms" then
          Rd.Parse_Float (Rd.Field (Args, 1), X, S, OK);
          Assert (S and OK, "float input");
-         C.Cf_Terms (Real (X), T, N, D, R);
+         C.Cf_Terms (Real (X), T (3 .. T'Last), N, D, R);
+         T (1) := I64 (N);
+         T (2) := Boolean'Pos (D);
          if R.Status = Success then
-            Got :=
-              (True,
-               (if I = 0
-                then I64 (N)
-                elsif I = 1
-                then Boolean'Pos (D)
-                else T (I - 1)));
+            Got := (True, T (I + 1));
          end if;
       elsif Fn = "convergents" then
          C.Convergents (A (3 .. A'Last), P, Q, R);
