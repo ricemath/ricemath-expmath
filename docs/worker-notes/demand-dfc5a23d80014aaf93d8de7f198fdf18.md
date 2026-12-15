@@ -27,3 +27,4 @@ Final rerun passed all 4,209 repository Perl tests; standalone distribution chec
 Standalone Perl and WebAssembly passed again, and ctypes Python tests passed. Waiting for the final gate to return through cached Python, MATLAB, Excel, and XLL checks.
 Installed-wheel tests passed again; MATLAB checks are passing. No further code changes have been made while the required full gate runs.
 MATLAB and Excel passed in the final rerun; XLL cross-build passed and its lint/harness steps are running with the writable runtime directory.
+Wine still uses /run/user/1000 despite XDG_RUNTIME_DIR. The full gate again passed every earlier stage; checking Wine command resolution and temporary-directory overrides before the final run.
