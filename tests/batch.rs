@@ -137,34 +137,49 @@ fn exceptional_lanes_are_independent() {
     isolation::<f32>();
 }
 
+fn wrong_length(result: Result<(), BatchError>, name: &'static str, actual: usize) {
+    assert_eq!(
+        result,
+        Err(BatchError {
+            name,
+            expected: 2,
+            actual
+        })
+    );
+}
+
 #[test]
 fn wrong_lengths_write_nothing() {
-    // Given each outer length mismatch, when called, then the typed error precedes every write.
+    // Given each length mismatch, when called, then its typed error precedes every write.
     for n in [0, 1, 3] {
         let mut out = vec![Ok(7.0_f64); n];
-        assert_eq!(
+        wrong_length(
             pade_eval_batch(&[1.0], &[1.0], &[0.0; 2], &mut out),
-            Err(BatchError {
-                name: "out",
-                expected: 2,
-                actual: n
-            })
+            "out",
+            n,
         );
         assert!(
             out.iter()
                 .all(|v| v.map(f64::to_bits) == Ok(7.0_f64.to_bits()))
         );
-        for results_len in [0, 1, 2, 3] {
+    }
+    for n in 0..=3 {
+        for results_len in 0..=3 {
+            if n == 2 && results_len == 2 {
+                continue;
+            }
             let mut values = vec![[7.0_f64; 2]; n];
             let mut refs: Vec<_> = values.iter_mut().map(|v| &mut v[..]).collect();
             let mut results = vec![Ok(()); results_len];
-            assert_eq!(
+            let (name, actual) = if n == 2 {
+                ("results", results_len)
+            } else {
+                ("out", n)
+            };
+            wrong_length(
                 series_reciprocal_batch(&[&[1.0; 2][..]; 2], &mut refs, &mut results),
-                Err(BatchError {
-                    name: "out",
-                    expected: 2,
-                    actual: n
-                })
+                name,
+                actual,
             );
             assert!(
                 values
@@ -174,19 +189,5 @@ fn wrong_lengths_write_nothing() {
             );
             assert_eq!(results, vec![Ok(()); results_len]);
         }
-        let mut a = [7.0; 2];
-        let mut b = [7.0; 2];
-        let mut results = vec![Ok(()); n];
-        assert_eq!(
-            series_reciprocal_batch(&[&[1.0; 2][..]; 2], &mut [&mut a, &mut b], &mut results),
-            Err(BatchError {
-                name: "results",
-                expected: 2,
-                actual: n
-            })
-        );
-        assert_eq!(a.map(f64::to_bits), [7.0_f64.to_bits(); 2]);
-        assert_eq!(b.map(f64::to_bits), [7.0_f64.to_bits(); 2]);
-        assert_eq!(results, vec![Ok(()); n]);
     }
 }

@@ -1,7 +1,6 @@
 //! Scalar batches with caller-owned outputs and independent lane errors.
 //!
-//! Outer lengths are checked before writes. Empty batches succeed. Work is split into
-//! groups of at most 64 lanes. Each lane calls the scalar function in its original order.
+//! Lengths are checked before writes. Empty batches succeed; chunks have at most 64 lanes.
 use crate::{Error, Float};
 
 mod kernel;
@@ -42,7 +41,6 @@ fn length(name: &'static str, expected: usize, actual: usize) -> Result<(), Batc
 }
 
 /// Reports the active batch implementation.
-///
 /// # Usage
 /// Returns `"scalar"` on every target.
 /// # Examples
@@ -56,15 +54,12 @@ pub fn batch_kernel() -> &'static str {
     "scalar"
 }
 
-/// Evaluates one rational polynomial at each input point.
-///
+/// Evaluates shared rational polynomial coefficients at each input point.
 /// # Usage
-/// `num` and `den` are shared coefficients in increasing powers. `out.len()` must
-/// equal `x.len()`. Each output holds the scalar value or its scalar error.
+/// Coefficients are in increasing powers; `out.len()` must equal `x.len()`.
 /// # Errors
-/// Returns [`BatchError`] for a wrong `out` length, before any write. Scalar
-/// coefficient, point and pole errors are stored in their lanes, including errors
-/// shared by all lanes. An empty batch does not check the shared coefficients.
+/// Returns [`BatchError`] before writes for a wrong `out` length. Scalar errors
+/// are stored per lane. Empty batches do not check shared coefficients.
 /// # Examples
 /// ```
 /// use ricemath_expmath::pade_eval_batch;
@@ -88,15 +83,12 @@ pub fn pade_eval_batch<T: Float>(
 }
 
 /// Computes the reciprocal series for each input series.
-///
 /// # Usage
-/// `out` and `results` each have one entry per input series in `f`. Each output
-/// series follows the scalar length rules (1 to 32 coefficients). Outputs keep
-/// the scalar partial writes if a lane overflows. Other lanes still run.
+/// `out` and `results` each have one entry per input series in `f`. Scalar
+/// length rules and partial writes apply per lane; other lanes still run.
 /// # Errors
-/// Returns [`BatchError`] for a wrong outer `out` length, then a wrong `results`
-/// length, before any write. Scalar errors are stored in `results`; input and
-/// output lengths within a lane are checked by [`crate::pade::series_reciprocal`].
+/// Checks outer `out`, then `results` lengths before writes; returns [`BatchError`]
+/// on mismatch. Scalar errors, including inner length errors, go in `results`.
 /// # Examples
 /// ```
 /// use ricemath_expmath::series_reciprocal_batch;
