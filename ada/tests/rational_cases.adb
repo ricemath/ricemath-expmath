@@ -3,6 +3,7 @@ with Ada.Strings.Unbounded;
 with AUnit.Assertions;
 with Fixture_Reader;
 with Fixture_Replay;
+with Ricemath_Expmath.Floats;
 with Ricemath_Expmath.Rational;
 
 package body Rational_Cases is
@@ -13,6 +14,7 @@ package body Rational_Cases is
    package Rp renames Fixture_Replay;
    package Q is new Ricemath_Expmath.Rational (Real);
    use Q;
+   package FF is new Ricemath_Expmath.Floats (Real);
    subtype I64 is Long_Long_Integer;
 
    function Img (V : I64) return String
@@ -151,6 +153,10 @@ package body Rational_Cases is
       R, S  : Fraction_Result;
       Min   : constant Real := Real (2.0**(-30));
       Pair  : Pair_Result;
+      type Real_List is array (Positive range <>) of Real;
+      Bad_Tols  : constant Real_List :=
+        [0.0, -1.0, FF.Infinity, FF.Nan, Min / 4.0];
+      Good_Tols : constant Real_List := [0.01, 0.0001];
    begin
       --  Known values and symmetry.
       Assert (Is_Fraction (Best_Rational (0.0, 1), 0, 1), "zero");
@@ -175,11 +181,11 @@ package body Rational_Cases is
       Assert (Is_Fraction (Rational_Within (Min, Min), 0, 1), "min tol");
       Assert (Is_Fraction (Rational_Within (-Min, Min), 0, 1), "-min tol");
       --  Input checks follow the declared order.
-      Assert (Is_Fault (Best_Rational (Real'Last * 2.0, 0), "x"), "inf");
+      Assert (Is_Fault (Best_Rational (FF.Nan, 0), "x"), "nan");
       Assert (Is_Fault (Best_Rational (Min / 2.0, 0), "max_den"), "den 0");
       Assert (Is_Fault (Best_Rational (0.0, 2**31 + 1), "max_den"), "den big");
-      Assert (Is_Fault (Rational_Within (Real'Last * 2.0, 0.0), "x"), "x tol");
-      for Tol of [Real (0.0), -1.0, Real'Last * 2.0, Min / 4.0] loop
+      Assert (Is_Fault (Rational_Within (FF.Infinity, FF.Nan), "x"), "x tol");
+      for Tol of Bad_Tols loop
          Assert (Is_Fault (Rational_Within (Min, Tol), "tol"), "tol");
       end loop;
       Assert (Is_No_Value (Best_Rational (Min / 2.0, 1)), "below range");
@@ -187,7 +193,7 @@ package body Rational_Cases is
       Assert (Is_No_Value (Rational_Within (Min / 2.0, 1.0)), "within low");
       Assert (Is_No_Value (Rational_Within (2.0**30, 1.0)), "within high");
       --  Smallest denominator within a tolerance.
-      for Tol of [Real (0.01), 0.0001] loop
+      for Tol of Good_Tols loop
          R := Rational_Within (Pi, Tol);
          Assert (R.Status = Success, "within pi");
          for D in 1 .. R.Value.Denominator - 1 loop
