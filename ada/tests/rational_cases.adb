@@ -58,12 +58,11 @@ package body Rational_Cases is
       else
          Assert
            (Expected = "-"
-            and then
-              Img
-                (if Rd.Field (Item, 4) = "0"
-                 then R.Value.Numerator
-                 else R.Value.Denominator)
-              = Rd.Field (Item, 6),
+            and then Img
+                       (if Rd.Field (Item, 4) = "0"
+                        then R.Value.Numerator
+                        else R.Value.Denominator)
+                     = Rd.Field (Item, 6),
             Rd.Field (Item, 2));
       end if;
    end Row;
@@ -86,7 +85,7 @@ package body Rational_Cases is
             Count := Count + 1;
          end if;
       end loop;
-      Assert (Count > 0,"all rational fixture rows:" & Count'Image);
+      Assert (Count > 0, "all rational fixture rows:" & Count'Image);
    end Replay;
 
    procedure Farey_Replay (Test : in out Fixture) is
@@ -152,9 +151,9 @@ package body Rational_Cases is
 
    procedure Ported (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      Pi    : constant Real := Real (3.141592653589793238);
-      Min   : constant Real := Real (2.0**(-30));
-      Pair  : constant Pair_Result := Farey_Neighbors (2, 5, 10);
+      Pi        : constant Real := Real (3.141592653589793238);
+      Min       : constant Real := Real (2.0**(-30));
+      Pair      : constant Pair_Result := Farey_Neighbors (2, 5, 10);
       type Real_List is array (Positive range <>) of Real;
       Bad_Tols  : constant Real_List :=
         [0.0, -1.0, FF.Infinity, FF.Nan, Min / 4.0];
@@ -216,7 +215,8 @@ package body Rational_Cases is
       Assert (Is_Fraction (Simplest_Between (3, 2, 2, 1), 5, 3), "5/3");
       Assert (Is_Fraction (Simplest_Between (1, 3, 2, 3), 1, 2), "1/2");
       Assert
-        (Mirror (Simplest_Between (2, 7, 1, 2), Simplest_Between (-1, 2, -2, 7)),
+        (Mirror
+           (Simplest_Between (2, 7, 1, 2), Simplest_Between (-1, 2, -2, 7)),
          "interval symmetry");
       Assert
         (Pair.Status = Success

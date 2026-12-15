@@ -34,12 +34,7 @@ is
       elsif Q < 0 or else Q > Wide (Unsigned_32'Last) then
          return Fail (Unavailable ("denominator is outside u32"));
       end if;
-      return
-        (Success,
-         No_Value,
-         0,
-         0,
-         (Integer_64 (P), Unsigned_32 (Q)));
+      return (Success, No_Value, 0, 0, (Integer_64 (P), Unsigned_32 (Q)));
    end Output;
 
    function Gcd (A0, B0 : Wide) return Wide is
@@ -143,7 +138,8 @@ is
          end if;
          return
            Output
-             (Lf * Wide (Inner.Value.Numerator)
+             (Lf
+              * Wide (Inner.Value.Numerator)
               + Wide (Inner.Value.Denominator),
               Wide (Inner.Value.Numerator));
       end;
@@ -228,14 +224,12 @@ is
    end Decompose;
 
    --  Range check of x, then its exact decomposition.
-   function Exact_X (X : Real; M : out Wide; S : out Natural) return Boolean
-   is
+   function Exact_X (X : Real; M : out Wide; S : out Natural) return Boolean is
       V : constant Long_Float := Long_Float (X);
    begin
       M := 0;
       S := 0;
-      if abs V > 0.0 and then (abs V < 1.0 / Limit or else abs V >= Limit)
-      then
+      if abs V > 0.0 and then (abs V < 1.0 / Limit or else abs V >= Limit) then
          return False;
       end if;
       Decompose (V, M, S);
@@ -298,16 +292,16 @@ is
 
    --  Descend by floor and reciprocal; accumulate the convergents.
    function Simplest (Lo0, Ld0, Hi0, Hd0 : Wide) return Fraction_Result is
-      Lo        : Wide := Lo0;
-      Ld        : Wide := Ld0;
-      Hi        : Wide := Hi0;
-      Hd        : Wide := Hd0;
-      P0        : Wide := 0;
-      Q0        : Wide := 1;
-      P1        : Wide := 1;
-      Q1        : Wide := 0;
+      Lo             : Wide := Lo0;
+      Ld             : Wide := Ld0;
+      Hi             : Wide := Hi0;
+      Hd             : Wide := Hd0;
+      P0             : Wide := 0;
+      Q0             : Wide := 1;
+      P1             : Wide := 1;
+      Q1             : Wide := 0;
       Fl, Rest, T, A : Wide;
-      Done      : Boolean;
+      Done           : Boolean;
    begin
       loop
          Fl := Floor_Div (Lo, Ld);
@@ -338,11 +332,11 @@ is
    end Simplest;
 
    function Rational_Within (X, Tol : Real) return Fraction_Result is
-      Tv                                    : constant Long_Float :=
+      Tv                               : constant Long_Float :=
         Long_Float (Tol);
-      M, Tm, D, Center, Radius, Lo, Hi      : Wide;
-      Ceil_Lo, Floor_Hi, Fl, Nearest        : Wide;
-      S, Ts, Common                         : Natural;
+      M, Tm, D, Center, Radius, Lo, Hi : Wide;
+      Ceil_Lo, Floor_Hi, Fl, Nearest   : Wide;
+      S, Ts, Common                    : Natural;
    begin
       if not F.Is_Finite (X) then
          return Fail (Invalid ("x", "must be finite"));
@@ -365,8 +359,7 @@ is
       if Ceil_Lo <= Floor_Hi then
          Fl := Floor_Div (Center, D);
          Nearest := Fl + (if 2 * (Center mod D) > D then 1 else 0);
-         return
-           Output (Wide'Min (Wide'Max (Nearest, Ceil_Lo), Floor_Hi), 1);
+         return Output (Wide'Min (Wide'Max (Nearest, Ceil_Lo), Floor_Hi), 1);
       end if;
       return Simplest (Lo, D, Hi, D);
    end Rational_Within;
