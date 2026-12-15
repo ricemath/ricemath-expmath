@@ -174,6 +174,20 @@ procedure Check_API is
         (PS.Create ("pade f32 replay", Single_Pade.Replay'Access));
       Result.Add_Test
         (PD.Create ("pade f64 replay", Double_Pade.Replay'Access));
+      Result.Add_Test
+        (PS.Create ("pade f32 properties", Single_Pade.Properties'Access));
+      Result.Add_Test
+        (PD.Create ("pade f64 properties", Double_Pade.Properties'Access));
+      Result.Add_Test
+        (PS.Create ("pade type agreement", Single_Pade.Types_Agree'Access));
+      Result.Add_Test
+        (PS.Create ("pade f32 checks", Single_Pade.Checks'Access));
+      Result.Add_Test
+        (PD.Create ("pade f64 checks", Double_Pade.Checks'Access));
+      Result.Add_Test
+        (PS.Create ("series f32 laws", Single_Pade.Series_Properties'Access));
+      Result.Add_Test
+        (PD.Create ("series f64 laws", Double_Pade.Series_Properties'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
