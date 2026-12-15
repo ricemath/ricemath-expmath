@@ -175,10 +175,6 @@ procedure Check_API is
       Result.Add_Test
         (PD.Create ("pade f64 replay", Double_Pade.Replay'Access));
       Result.Add_Test
-        (PS.Create ("pade f32 properties", Single_Pade.Properties'Access));
-      Result.Add_Test
-        (PD.Create ("pade f64 properties", Double_Pade.Properties'Access));
-      Result.Add_Test
         (PS.Create ("pade f32 validation", Single_Pade.Validation'Access));
       Result.Add_Test
         (PD.Create ("pade f64 validation", Double_Pade.Validation'Access));

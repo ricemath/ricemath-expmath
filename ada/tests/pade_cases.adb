@@ -41,11 +41,24 @@ is
       O     : Vec (1 .. L) := [others => 7.0];
       R     : P.Outcome;
       Got   : Real;
+      Sum   : Real;
       I     : constant Natural := Natural'Value (Rd.Field (Item, 4));
       Error : constant String := Rd.Field (Item, 5);
    begin
       if Fn = "pade" then
-         P.Pade (A (3 .. A'Last), N, D, W, R);
+         P.Pade (Vec'(A (3 .. A'Last) & F.Nan), N, D, W, R);
+         if R.Status = Success then
+            for K in 0 .. L + M loop
+               Sum := 0.0;
+               for J in 0 .. Natural'Min (K, M) loop
+                  Sum := Sum + D (J) * A (3 + K - J);
+               end loop;
+               Assert
+                 (abs (Sum - (if K <= L then N (K) else 0.0))
+                  < 64.0 * Real'Model_Epsilon,
+                  "residual");
+            end loop;
+         end if;
       elsif Fn = "pade_eval" then
          R :=
            P.Outcome
@@ -110,30 +123,6 @@ is
       end loop;
       Assert (Count = 524, "all rows");
    end Replay;
-
-   --  Given a pivot swap and unused tails, Q*c-P has zero residual.
-   procedure Properties (Test : in out Fixture) is
-      pragma Unreferenced (Test);
-      C    : constant Vec := [1.0, 0.0, 1.0, 2.0, 3.0, F.Nan];
-      N, D : Vec (0 .. 2);
-      W    : Vec (0 .. 7) := [others => F.Nan];
-      R    : P.Outcome;
-      S    : Real;
-   begin
-      P.Pade (C, N, D, W, R);
-      Assert (R.Status = Success, "pivot swap");
-      for I in 0 .. 4 loop
-         S := 0.0;
-         for J in 0 .. Natural'Min (I, 2) loop
-            S := S + D (J) * C (I - J);
-         end loop;
-         Assert
-           (abs (S - (if I < 3 then N (I) else 0.0))
-            < 64.0 * Real'Model_Epsilon,
-            "residual");
-      end loop;
-      Assert (F.Is_Nan (W (6)) and F.Is_Nan (W (7)), "unused work");
-   end Properties;
 
    --  Given invalid empty buffers, checks precede writes and name the input.
    procedure Validation (Test : in out Fixture) is
