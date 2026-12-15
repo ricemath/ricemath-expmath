@@ -82,6 +82,50 @@ fn check_reciprocal<T: Float>() {
     }
 }
 
+fn check_edges<T: Float>() {
+    // Given rounding boundaries, when vector lanes run, then separate products retain scalar bits.
+    let e = T::EPSILON;
+    let tiny = T::from_f64(if size_of::<T>() == 4 {
+        f64::from(f32::from_bits(1))
+    } else {
+        f64::from_bits(1)
+    });
+    for (num, den, x) in [
+        (vec![-T::ONE, T::ONE + e], vec![T::ONE], T::ONE - e),
+        (vec![-T::ZERO], vec![T::ONE], -T::ZERO),
+        (vec![tiny], vec![T::ONE], T::ZERO),
+        (vec![T::ONE], vec![tiny], T::ONE),
+        (vec![T::ONE], vec![T::ZERO], T::ONE),
+        (vec![T::ONE], vec![T::from_f64(f64::NAN)], T::ONE),
+    ] {
+        let mut out = [Ok(T::ZERO); 9];
+        pade_eval_batch(&num, &den, &[x; 9], &mut out).unwrap();
+        for got in out {
+            assert_eq!(
+                got.map(|v| v.to_f64().to_bits()),
+                pade_eval(&num, &den, x).map(|v| v.to_f64().to_bits())
+            );
+        }
+    }
+    // Given mixed lengths and overflow, when a group falls back, then partial writes match too.
+    for f in [[tiny, T::ONE], [T::ONE, -T::ZERO], [-T::ONE, tiny]] {
+        for lengths in [[2; 9], [0, 1, 2, 3, 2, 1, 0, 2, 2]] {
+            let mut got: Vec<Vec<T>> = lengths.iter().map(|&n| vec![T::ONE; n]).collect();
+            let mut want = got.clone();
+            let mut outputs: Vec<&mut [T]> = got.iter_mut().map(Vec::as_mut_slice).collect();
+            let mut results = [Ok(()); 9];
+            series_reciprocal_batch(&[&f; 9], &mut outputs, &mut results).unwrap();
+            for ((g, w), r) in got.iter().zip(&mut want).zip(results) {
+                assert_eq!(r, series_reciprocal(&f, w));
+                assert_eq!(
+                    g.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>(),
+                    w.iter().map(|v| v.to_f64().to_bits()).collect::<Vec<_>>()
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn simd_and_forced_scalar_kernels_have_scalar_bits() {
     // Given the feature, when the batch runs with each kernel, then every result has scalar bits.
@@ -92,12 +136,16 @@ fn simd_and_forced_scalar_kernels_have_scalar_bits() {
     #[cfg(target_arch = "aarch64")]
     assert_eq!(natural, "neon");
     assert!(["scalar", "avx2", "neon"].contains(&natural));
+    check_edges::<f64>();
+    check_edges::<f32>();
     check_eval::<f64>();
     check_eval::<f32>();
     check_reciprocal::<f64>();
     check_reciprocal::<f32>();
     force_scalar_kernel(true);
     assert_eq!(batch_kernel(), "scalar");
+    check_edges::<f64>();
+    check_edges::<f32>();
     check_eval::<f64>();
     check_eval::<f32>();
     check_reciprocal::<f64>();
