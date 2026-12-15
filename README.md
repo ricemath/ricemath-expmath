@@ -59,7 +59,7 @@ On ARM64, they use NEON. Other targets use the scalar kernel.
 Without `std`, x86-64 needs AVX2 enabled at compile time to use that kernel.
 SIMD uses separate products and sums in scalar order. Results have the same bits
 as the scalar function for each element. The feature permits unsafe code only in
-the SIMD module. See [batch measurements](docs/benchmarks.md) for measured speeds
+the SIMD module. See [batch measurements](https://github.com/ricemath/ricemath-expmath/blob/main/docs/benchmarks.md) for measured speeds
 and the command to repeat them. A batch can be slower for some inputs.
 
 Import the functions that you need from the crate root:
