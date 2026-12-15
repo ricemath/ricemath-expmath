@@ -7,3 +7,4 @@ System find replaces the truncating wrapper for this gate invocation only. Conti
 The gate reached Wine, which failed on read-only /run/user/1000. I reran with XDG_RUNTIME_DIR in writable /tmp; no repository settings changed.
 The final gate invocation uses system find and a writable Wine runtime directory; its Rust checks have passed.
 The final rerun passed the Ada replay again and is testing the standalone Perl distribution.
+The rerun has reached MATLAB tests; the XLL harness is the final check after Excel.
