@@ -52,11 +52,14 @@ pub fn batch_kernel() -> &'static str {
     }
 }
 
-/// Forces the scalar kernel when `on` is true (a test hook).
+/// Test hook for the kernel choice.
 #[cfg(feature = "simd")]
 #[doc(hidden)]
-pub fn force_scalar_kernel(on: bool) {
-    crate::simd::force_scalar(on);
+pub mod hook {
+    /// Forces the scalar kernel when `on` is true.
+    pub fn force_scalar_kernel(on: bool) {
+        crate::simd::force_scalar(on);
+    }
 }
 
 /// Evaluates shared rational polynomial coefficients at each input point.

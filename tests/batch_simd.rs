@@ -1,7 +1,7 @@
 //! The AVX2 kernels give the bits of the scalar functions, and the forced scalar kernel passes.
 #![cfg(feature = "simd")]
 
-use ricemath_expmath::batch::force_scalar_kernel;
+use ricemath_expmath::batch::hook::force_scalar_kernel;
 use ricemath_expmath::pade::series_reciprocal;
 use ricemath_expmath::{Float, batch_kernel, pade_eval, pade_eval_batch, series_reciprocal_batch};
 
