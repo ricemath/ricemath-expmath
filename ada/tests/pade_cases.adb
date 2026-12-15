@@ -4,6 +4,7 @@ with Fixture_Reader;
 with Fixture_Replay;
 with Ricemath_Expmath.Pade_Approximants;
 with Ricemath_Expmath.Floats;
+
 package body Pade_Cases
   with SPARK_Mode => Off
 is
@@ -102,7 +103,7 @@ is
       Suffix  : constant String :=
         (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
    begin
-      P.Pade ([], Empty, Empty, Empty, R);
+      P.Pade ([], Empty, Empty_D, Empty_W, R);
       Assert (R.Status = Failure and then R.Fault.Name = "num", "empty");
       Assert (P.Pade_Eval ([], [], F.Nan).Status = Failure, "empty eval");
       for Base of Rd.Split ("tests/fixtures/cases,tests/data/series", ',') loop

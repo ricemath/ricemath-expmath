@@ -1,18 +1,17 @@
 with Ricemath_Expmath.Floats;
+
 package body Ricemath_Expmath.Pade_Approximants
   with SPARK_Mode => Off  --  Floating-point elimination and series arithmetic.
 is
    package Math is new Ricemath_Expmath.Floats (Real);
    type Method is (Reciprocal, Exponential, Logarithm);
-   function Inputs
-     (C, Num, Den, Work : Real_Array; M : Natural) return Outcome;
    procedure Eliminate
      (A : in out Real_Array; M : Natural; Result : out Outcome);
    function Horner (A : Real_Array; X : Real) return Real;
    function Term (F, G : Real_Array; I : Natural; How : Method) return Real;
    procedure Series
      (F      : Real_Array;
-      Output : in out Real_Array;
+      G      : in out Real_Array;
       How    : Method;
       Result : out Outcome);
    function Bad (N, R : String) return Outcome
@@ -145,22 +144,20 @@ is
       end if;
       if R.Status = Failure then
          return Scalar_Result (R);
-      elsif not Math.Is_Finite (X) then
-         R := Bad ("x", "must be finite");
-      else
-         P := Horner (Num, X);
-         Q := Horner (Den, X);
-         if not (abs Q > 0.0) then
-            R := Missing ("zero or undefined denominator");
-         else
-            V := P / Q;
-            R :=
-              (if Math.Is_Finite (V)
-               then (Success, No_Value, 0, 0, V)
-               else Missing ("nonfinite quotient"));
-         end if;
       end if;
-      return Scalar_Result (R);
+      if not Math.Is_Finite (X) then
+         return Scalar_Result (Bad ("x", "must be finite"));
+      end if;
+      P := Horner (Num, X);
+      Q := Horner (Den, X);
+      if not (abs Q > 0.0) then
+         return Scalar_Result (Missing ("zero or undefined denominator"));
+      end if;
+      V := P / Q;
+      return
+        (if Math.Is_Finite (V)
+         then (Success, No_Value, 0, 0, V)
+         else Scalar_Result (Missing ("nonfinite quotient")));
    end Pade_Eval;
    function Term (F, G : Real_Array; I : Natural; How : Method) return Real is
       S  : Real := 0.0;
@@ -191,30 +188,30 @@ is
    end Term;
    procedure Series
      (F      : Real_Array;
-      Output : in out Real_Array;
+      G      : in out Real_Array;
       How    : Method;
       Result : out Outcome)
    is
       V : Real;
    begin
-      if Output'Length not in 1 .. 32 then
+      if G'Length not in 1 .. 32 then
          Result := Bad ("out", "length must be in 1..=32");
-      elsif F'Length < Output'Length then
+      elsif F'Length < G'Length then
          Result := Bad ("f", "too few coefficients");
-      elsif not Finite (F (F'First .. F'First + Output'Length - 1)) then
+      elsif not Finite (F (F'First .. F'First + G'Length - 1)) then
          Result := Bad ("f", "must be finite");
       elsif (How = Reciprocal and then abs F (F'First) <= 0.0)
         or else (How = Logarithm and then F (F'First) <= 0.0)
       then
          Result := Bad ("f", "constant outside the series domain");
       else
-         for I in 0 .. Output'Length - 1 loop
-            V := Term (F, Output, I, How);
+         for I in 0 .. G'Length - 1 loop
+            V := Term (F, G, I, How);
             if not Math.Is_Finite (V) then
                Result := Missing ("nonfinite series coefficient");
                return;
             end if;
-            Output (Output'First + I) := V;
+            G (G'First + I) := V;
          end loop;
          Result := (Success, No_Value, 0, 0, 0.0);
       end if;
