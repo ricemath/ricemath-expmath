@@ -21,3 +21,4 @@ WebAssembly and example checks passed. Python ctypes tests passed (204 tests, th
 All 91 PyO3 tests passed and the wheel built. The gate continues with fresh-install replay and the final bindings.
 Fresh-wheel tests and MATLAB lint, build and replay passed with zero differences. The gate is running Excel checks.
 The second gate reached Excel but /usr/bin/node lacks TypeScript support. Verified /usr/local/bin/node supports strip-types; rerun with /usr/local/bin:/usr/bin first to keep that Node and system find. No project change is needed.
+The final rerun passed ARM64 and host checks with the corrected tool selection. Cached binding checks are continuing.
