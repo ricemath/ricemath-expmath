@@ -6,11 +6,17 @@ use ricemath_expmath::batch::series_reciprocal_batch;
 use ricemath_expmath::pade::series_reciprocal;
 use ricemath_expmath::{BatchError, Error, Float, batch_kernel, pade_eval, pade_eval_batch};
 
-fn same<T: Float>(a: Result<T, Error>, b: Result<T, Error>) {
-    assert_eq!(
-        a.map(|v| v.to_f64().to_bits()),
-        b.map(|v| v.to_f64().to_bits())
-    );
+fn bits<T: Float>(v: T) -> u64 {
+    v.to_f64().to_bits()
+}
+
+fn eval_lanes<T: Float>(num: &[T], den: &[T], x: &[T]) -> Vec<Result<T, Error>> {
+    let mut out = vec![Ok(T::ZERO); x.len()];
+    pade_eval_batch(num, den, x, &mut out).unwrap();
+    for (&point, &got) in x.iter().zip(&out) {
+        assert_eq!(got.map(bits), pade_eval(num, den, point).map(bits));
+    }
+    out
 }
 
 fn eval<T: Float>(c: &Case) -> Result<Vec<Out>, Error> {
@@ -19,37 +25,37 @@ fn eval<T: Float>(c: &Case) -> Result<Vec<Out>, Error> {
     let den = c.floats::<T>(3 + l, 4 + l + m);
     let x = c.arg::<T>(4 + l + m);
     for n in [0, 1, 63, 64, 65, 200] {
-        let mut out = vec![Ok(T::ZERO); n];
-        pade_eval_batch(&num, &den, &vec![x; n], &mut out).unwrap();
-        for &value in &out {
-            same(value, pade_eval(&num, &den, x));
-        }
+        eval_lanes(&num, &den, &vec![x; n]);
     }
-    let mut out = [Ok(T::ZERO)];
-    pade_eval_batch(&num, &den, &[x], &mut out).unwrap();
-    Ok(vec![fl(out[0]?)])
+    Ok(vec![fl(eval_lanes(&num, &den, &[x])[0]?)])
+}
+
+fn reciprocal_lanes<T: Float>(inputs: &[&[T]], n: usize) -> Vec<Result<Vec<T>, Error>> {
+    let mut outputs = vec![vec![T::ZERO; n]; inputs.len()];
+    let mut refs: Vec<_> = outputs.iter_mut().map(Vec::as_mut_slice).collect();
+    let mut status = vec![Ok(()); inputs.len()];
+    series_reciprocal_batch(inputs, &mut refs, &mut status).unwrap();
+    inputs
+        .iter()
+        .zip(outputs)
+        .zip(status)
+        .map(|((&f, values), got)| {
+            let mut expected = vec![T::ZERO; n];
+            assert_eq!(got, series_reciprocal(f, &mut expected));
+            assert_eq!(
+                values.iter().copied().map(bits).collect::<Vec<_>>(),
+                expected.into_iter().map(bits).collect::<Vec<_>>()
+            );
+            got.map(|()| values)
+        })
+        .collect()
 }
 
 fn reciprocal<T: Float>(f: &[T], n: usize) -> Result<Vec<T>, Error> {
     for count in [0, 1, 63, 64, 65, 200] {
-        let mut outputs = vec![vec![T::ZERO; n]; count];
-        let mut refs: Vec<_> = outputs.iter_mut().map(Vec::as_mut_slice).collect();
-        let mut status = vec![Ok(()); count];
-        series_reciprocal_batch(&vec![f; count], &mut refs, &mut status).unwrap();
-        let mut expected = vec![T::ZERO; n];
-        let result = series_reciprocal(f, &mut expected);
-        for (values, &got) in outputs.iter().zip(&status) {
-            assert_eq!(got, result);
-            for (&a, &b) in values.iter().zip(&expected) {
-                same(Ok(a), Ok(b));
-            }
-        }
+        reciprocal_lanes(&vec![f; count], n);
     }
-    let mut values = vec![T::ZERO; n];
-    let mut status = [Ok(())];
-    series_reciprocal_batch(&[f], &mut [&mut values], &mut status).unwrap();
-    status[0]?;
-    Ok(values)
+    reciprocal_lanes(&[f], n).pop().unwrap()
 }
 
 fn series_rows<T: Float>(text: &str) {
@@ -98,26 +104,14 @@ fn fixture_lanes_match_scalar_bits_and_errors() {
 fn isolation<T: Float>() {
     let nan = T::from_f64(f64::NAN);
     let inf = T::from_f64(f64::INFINITY);
-    let x = [T::ZERO, nan, T::ZERO, inf, T::ONE, T::ZERO];
-    let mut out = [Ok(T::ZERO); 6];
-    pade_eval_batch(&[T::ONE], &[T::ONE, -T::ONE], &x, &mut out).unwrap();
-    for (&value, &got) in x.iter().zip(&out) {
-        same(got, pade_eval(&[T::ONE], &[T::ONE, -T::ONE], value));
-    }
+    eval_lanes(
+        &[T::ONE],
+        &[T::ONE, -T::ONE],
+        &[T::ZERO, nan, T::ZERO, inf, T::ONE, T::ZERO],
+    );
     let good = [T::ONE, T::ONE];
     for bad in [[T::ZERO, T::ONE], [nan, T::ONE], [inf, T::ONE]] {
-        let inputs = [&good[..], &bad[..], &good[..]];
-        let mut values = [[T::ZERO; 2]; 3];
-        let mut refs: Vec<_> = values.iter_mut().map(|v| &mut v[..]).collect();
-        let mut status = [Ok(()); 3];
-        series_reciprocal_batch(&inputs, &mut refs, &mut status).unwrap();
-        for ((f, got), actual) in inputs.iter().zip(status).zip(values) {
-            let mut expected = [T::ZERO; 2];
-            assert_eq!(got, series_reciprocal(f, &mut expected));
-            for (a, b) in actual.into_iter().zip(expected) {
-                same(Ok(a), Ok(b));
-            }
-        }
+        reciprocal_lanes(&[&good, &bad, &good], 2);
     }
 }
 
@@ -143,10 +137,7 @@ fn wrong_lengths_write_nothing() {
             "out",
             n,
         );
-        assert!(
-            out.iter()
-                .all(|v| v.map(f64::to_bits) == Ok(7.0_f64.to_bits()))
-        );
+        assert!(out.iter().all(|v| v.map(bits) == Ok(bits(7.0))));
     }
     for n in 0..=3 {
         for results_len in 0..=3 {
@@ -166,12 +157,7 @@ fn wrong_lengths_write_nothing() {
                 name,
                 actual,
             );
-            assert!(
-                values
-                    .iter()
-                    .flatten()
-                    .all(|v| v.to_bits() == 7.0_f64.to_bits())
-            );
+            assert!(values.iter().flatten().all(|&v| bits(v) == bits(7.0)));
             assert_eq!(results, vec![Ok(()); results_len]);
         }
     }
