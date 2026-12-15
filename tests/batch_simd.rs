@@ -1,4 +1,4 @@
-//! The AVX2 kernels give the bits of the scalar functions, and the forced scalar kernel passes.
+//! The SIMD kernels give the bits of the scalar functions, and the forced scalar kernel passes.
 #![cfg(feature = "simd")]
 
 use ricemath_expmath::batch::hook::force_scalar_kernel;
@@ -83,13 +83,15 @@ fn check_reciprocal<T: Float>() {
 }
 
 #[test]
-fn avx2_and_forced_scalar_kernels_have_scalar_bits() {
+fn simd_and_forced_scalar_kernels_have_scalar_bits() {
     // Given the feature, when the batch runs with each kernel, then every result has scalar bits.
     force_scalar_kernel(false);
     let natural = batch_kernel();
     #[cfg(all(target_arch = "x86_64", feature = "std"))]
     assert_eq!(natural == "avx2", is_x86_feature_detected!("avx2"));
-    assert!(["scalar", "avx2"].contains(&natural));
+    #[cfg(target_arch = "aarch64")]
+    assert_eq!(natural, "neon");
+    assert!(["scalar", "avx2", "neon"].contains(&natural));
     check_eval::<f64>();
     check_eval::<f32>();
     check_reciprocal::<f64>();
