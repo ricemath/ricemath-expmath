@@ -27,8 +27,9 @@ is
       Complete : out Boolean;
       Result   : out Outcome)
    is
-      P, Q, A, R : Wide;
-      V          : constant Long_Float := abs Long_Float (X);
+      P, Q, R : Wide;
+      E       : Integer;
+      V       : constant Long_Float := abs Long_Float (X);
    begin
       Count := 0;
       Complete := False;
@@ -45,17 +46,13 @@ is
          return;
       end if;
       --  An unreduced dyadic fits i128 throughout the permitted range.
-      declare
-         E : constant Integer := Real'Exponent (X) - Real'Machine_Mantissa;
-      begin
-         P := Wide (Real'Scaling (Real'Fraction (X), Real'Machine_Mantissa));
-         P := P * 2**Integer'Max (0, E);
-         Q := 2**Integer'Max (0, -E);
-      end;
+      E := Real'Exponent (X) - Real'Machine_Mantissa;
+      P := Wide (Real'Scaling (Real'Fraction (X), Real'Machine_Mantissa));
+      P := P * 2**Integer'Max (0, E);
+      Q := 2**Integer'Max (0, -E);
       for Slot of Terms loop
          R := P mod Q;
-         A := (P - R) / Q;
-         Slot := Integer_64 (A);
+         Slot := Integer_64 ((P - R) / Q);
          Count := Count + 1;
          P := Q;
          Q := R;
@@ -69,12 +66,8 @@ is
          Result := Failed (Unavailable ("a term is outside i64"));
    end Cf_Terms;
    --  Check the product before the sum, as in Rust.
-   function Multiply_Add (A, B, C : Integer_64) return Integer_64;
-   function Multiply_Add (A, B, C : Integer_64) return Integer_64 is
-      Product : constant Integer_64 := A * B;
-   begin
-      return Product + C;
-   end Multiply_Add;
+   function Multiply_Add (A, B, C : Integer_64) return Integer_64
+   is (Integer_64'(A * B) + C);
    procedure Convergents
      (Terms : Integer_Array; P, Q : in out Integer_Array; Result : out Outcome)
    is
@@ -124,14 +117,13 @@ is
          Q := Q / 2;
          Shift := Shift - 1;
       end loop;
-      if Q /= 1 then
-         return F.Nan;
-      end if;
       while P /= 0 and then P rem 2 = 0 loop
          P := P / 2;
          Shift := Shift + 1;
       end loop;
-      if P <= -(2**Real'Machine_Mantissa) or else P >= 2**Real'Machine_Mantissa
+      if Q /= 1
+        or else P <= -(2**Real'Machine_Mantissa)
+        or else P >= 2**Real'Machine_Mantissa
       then
          return F.Nan;
       end if;

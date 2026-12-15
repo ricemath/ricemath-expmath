@@ -28,33 +28,33 @@ is
       package F is new Ricemath_Expmath.Floats (Real);
       procedure Row (Item : Rd.Row);
       procedure Row (Item : Rd.Row) is
-         Fn          : constant String := Rd.Field (Item, 1);
-         Txt         : constant String := Rd.Field (Item, 3);
-         I           : constant Natural := Natural'Value (Rd.Field (Item, 4));
-         Args        : constant Rd.Row :=
+         Fn       : constant String := Rd.Field (Item, 1);
+         Txt      : constant String := Rd.Field (Item, 3);
+         I        : constant Natural := Natural'Value (Rd.Field (Item, 4));
+         Args     : constant Rd.Row :=
            (if Txt = "-"
             then Rd.Field_Vectors.Empty_Vector
             else Rd.Split (Txt, ','));
-         A           : constant Ints :=
+         A        : constant Ints :=
            [for J in 1 .. Natural (Args.Length) =>
               (if Fn = "cf_terms" and J = 1
                then 0
                else I64'Value (Rd.Field (Args, J)))];
-         T           :
+         T        :
            Ints (1 .. (if Fn = "cf_terms" then Natural (A (2)) else 0));
-         P           :
+         P        :
            Ints (1 .. (if Fn = "convergents" then Natural (A (1)) else 0));
-         Q           :
+         Q        :
            Ints (1 .. (if Fn = "convergents" then Natural (A (2)) else 0));
-         R           : C.Outcome := (Success, No_Value, 0, 0);
-         Got         : Rp.Output := (True, 0);
-         N           : Natural;
-         D, Seen, OK : Boolean;
-         X           : Long_Float;
+         R        : C.Outcome := (Success, No_Value, 0, 0);
+         Got      : Rp.Output := (True, 0);
+         N        : Natural;
+         D, S, OK : Boolean;
+         X        : Long_Float;
       begin
          if Fn = "cf_terms" then
-            Rd.Parse_Float (Rd.Field (Args, 1), X, Seen, OK);
-            Assert (Seen and OK, "float input");
+            Rd.Parse_Float (Rd.Field (Args, 1), X, S, OK);
+            Assert (S and OK, "float input");
             C.Cf_Terms (Real (X), T, N, D, R);
             if R.Status = Success then
                Got :=
