@@ -19,7 +19,7 @@ is
       Name_Length   : Name_Size := 0;
       Reason_Length : Reason_Size := 0)
    is new Scalar_Result (Status, Kind, Name_Length, Reason_Length);
-   --  x = [a0; a1, ...] by exact binary Euclid; Count and Complete give its end.
+   --  x = [a0; a1, ...] by exact binary Euclid; Count/Complete mark its end.
    --  Invalid_Input: nonfinite x, then empty terms. No_Value: nonzero |x|
    --  outside [2^-62,2^62), then i64 overflow; earlier entries remain written.
    procedure Cf_Terms

@@ -28,7 +28,6 @@ is
       Result   : out Outcome)
    is
       P, Q, R : Wide;
-      E       : Integer;
       V       : constant Long_Float := abs Long_Float (X);
    begin
       Count := 0;
@@ -46,10 +45,8 @@ is
          return;
       end if;
       --  An unreduced dyadic fits i128 throughout the permitted range.
-      E := Real'Exponent (X) - Real'Machine_Mantissa;
-      P := Wide (Real'Scaling (Real'Fraction (X), Real'Machine_Mantissa));
-      P := P * 2**Integer'Max (0, E);
-      Q := 2**Integer'Max (0, -E);
+      Q := 2**Integer'Max (0, Real'Machine_Mantissa - Real'Exponent (X));
+      P := Wide (X * Real (Q));
       for Slot of Terms loop
          R := P mod Q;
          Slot := Integer_64 ((P - R) / Q);
@@ -127,12 +124,8 @@ is
            and then P > -(2**Real'Machine_Mantissa)
            and then P < 2**Real'Machine_Mantissa
          then
-            return
-              (Success,
-               No_Value,
-               0,
-               0,
-               Real'Scaling (Real (Integer_64 (P)), Shift));
+            V := Real'Scaling (Real (Integer_64 (P)), Shift);
+            return (Success, No_Value, 0, 0, V);
          end if;
       exception
          when Constraint_Error =>
@@ -143,11 +136,8 @@ is
          V := Real (Terms (I)) + 1.0 / V;
       end loop;
       if not F.Is_Finite (V) then
-         declare
-            Fault : constant Error := Unavailable ("the value is not finite");
-         begin
-            return (Failure, Fault.Kind, 0, Fault.Reason_Length, Fault);
-         end;
+         return
+           Scalar_Result (Failed (Unavailable ("the value is not finite")));
       end if;
       return (Success, No_Value, 0, 0, V);
    end Cf_Value;

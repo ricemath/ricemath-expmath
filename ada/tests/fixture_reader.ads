@@ -20,8 +20,7 @@ package Fixture_Reader is
       Rows    : Row_Vectors.Vector;
    end record;
 
-   function Split
-     (Line : String; Sep : Character := ASCII.HT) return Row;
+   function Split (Line : String; Sep : Character := ASCII.HT) return Row;
 
    procedure Parse
      (Text : String; Result : out Table; Error : out Unbounded_String);
