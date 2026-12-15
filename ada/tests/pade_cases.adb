@@ -5,10 +5,7 @@ with Fixture_Replay;
 with Ricemath_Expmath.Pade_Approximants;
 with Ricemath_Expmath.Floats;
 
-package body Pade_Cases
-  with SPARK_Mode => Off
-is
-   --  Floating-point fixture and property tests.
+package body Pade_Cases is
    use AUnit.Assertions;
    use Ada.Strings.Unbounded;
    use Ricemath_Expmath;
@@ -95,12 +92,12 @@ is
    --  Given both precisions, replay every row against O, X and error names.
    procedure Replay (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      Data    : Rd.Table;
-      Message : Unbounded_String;
-      Count   : Natural := 0;
-      Empty   : Vec (1 .. 0);
-      R       : P.Outcome;
-      Suffix  : constant String :=
+      Data                    : Rd.Table;
+      Message                 : Unbounded_String;
+      Count                   : Natural := 0;
+      Empty, Empty_D, Empty_W : Vec (1 .. 0);
+      R                       : P.Outcome;
+      Suffix                  : constant String :=
         (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
    begin
       P.Pade ([], Empty, Empty_D, Empty_W, R);

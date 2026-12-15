@@ -13,15 +13,15 @@ is
       Kind                       : Error_Kind := No_Value;
       Name_Length, Reason_Length : Natural := 0)
    is new Scalar_Result (Status, Kind, Name_Length, Reason_Length);
-   --  Dimensionless P_L/Q_M: Q(0)=1, Q*c-P=O(x^(L+M+1)); L=Num'Length-1, M=Den'Length-1.
+   --  Unitless P_L/Q_M: Q(0)=1, Q*c-P=O(x^(L+M+1)); L,M are output degrees.
    --  Invalid_Input: empty num/den, short/nonfinite used c, short work.
-   --  No_Value: singular/nonfinite output. Increasing powers; extra c/work ignored.
+   --  No_Value: singular/nonfinite output. Extra c/work ignored.
    procedure Pade
      (C              : Real_Array;
       Num, Den, Work : in out Real_Array;
       Result         : out Outcome);
-   --  Dimensionless P(x)/Q(x) by Horner. Invalid_Input: empty/nonfinite num/den or x.
-   --  No_Value: zero/undefined denominator or nonfinite quotient.
+   --  Unitless P(x)/Q(x) by Horner, increasing powers.
+   --  Invalid_Input: empty/nonfinite num/den or x. No_Value: pole/overflow.
    function Pade_Eval (Num, Den : Real_Array; X : Real) return Scalar_Result;
    --  Dimensionless series: Invalid_Input for out length outside 1..32,
    --  short/nonfinite used f, or domain. Extra f is ignored.
