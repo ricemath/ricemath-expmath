@@ -310,6 +310,7 @@ test("setup installs every tool the gate needs and pins Perl::Tidy", () => {
   const image = new Set(["c++", "cc", "g++", "gcc", "cargo", "rustup", "go", "node", "perl", "prove",
     "python3", "nm", "podchecker", "perlcritic"]);
   const provider = {
+    "aarch64-linux-gnu-gcc": "gcc-aarch64-linux-gnu", "qemu-aarch64": "qemu-user",
     perltidy: "Perl::Tidy@", gofumpt: "mvdan.cc/gofumpt@", goimports: "cmd/goimports@",
     staticcheck: "cmd/staticcheck@", "golangci-lint": "cmd/golangci-lint@",
     ruff: "ruff==", mh_lint: "miss_hit==", mh_metric: "miss_hit==", mh_style: "miss_hit==",

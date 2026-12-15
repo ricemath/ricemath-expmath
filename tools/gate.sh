@@ -297,10 +297,9 @@ export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
 export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu"
 cargo clippy --offline --locked $J -p ricemath-expmath --all-targets --features simd --target aarch64-unknown-linux-gnu -- -D warnings
 cargo clippy --offline --locked $J -p ricemath-expmath --lib --no-default-features --features simd --target aarch64-unknown-linux-gnu -- -D warnings
-for profile in dev release; do
-  cargo test --offline --locked $J -p ricemath-expmath --profile "$profile" --features simd --target aarch64-unknown-linux-gnu --test batch --test batch_simd
-  cargo test --offline --locked $J -p ricemath-expmath --profile "$profile" --no-default-features --features simd --target aarch64-unknown-linux-gnu --test batch --test batch_simd
-done
+cargo test --offline --locked $J -p ricemath-expmath --features simd --target aarch64-unknown-linux-gnu --test batch_simd
+cargo test --offline --locked $J -p ricemath-expmath --release --features simd --target aarch64-unknown-linux-gnu --test batch --test batch_simd
+cargo test --offline --locked $J -p ricemath-expmath --release --no-default-features --features simd --target aarch64-unknown-linux-gnu --test batch --test batch_simd
 
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py

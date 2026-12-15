@@ -114,7 +114,7 @@ fn check_edges<T: Float>() {
             let mut want = got.clone();
             let mut outputs: Vec<&mut [T]> = got.iter_mut().map(Vec::as_mut_slice).collect();
             let mut results = [Ok(()); 9];
-            series_reciprocal_batch(&[&f; 9], &mut outputs, &mut results).unwrap();
+            series_reciprocal_batch(&[&f[..]; 9], &mut outputs, &mut results).unwrap();
             for ((g, w), r) in got.iter().zip(&mut want).zip(results) {
                 assert_eq!(r, series_reciprocal(&f, w));
                 assert_eq!(
