@@ -15,3 +15,4 @@ Rust tests, doctests, documentation and no_std checks passed. Go lint is clean; 
 Go tests and cross-builds passed. The full gate has reached Ada strict build, formatting, lint, SPARK and AUnit checks.
 Full gate found that SPARK rejects derived discriminated result types. Replaced the shared-pattern derivation with a direct variant record; keeping SPARK On for this integer-only unit and running focused proof checks.
 - 2026-12-15T10:18:01Z launcher: no commit for 60 s; 544 s elapsed. Files changed so far: ada/src/ricemath_expmath-quadratic.adb, ada/src/ricemath_expmath-quadratic.ads, ada/tests/check_api.adb, ada/tests/quadratic_cases.adb, ada/tests/quadratic_cases.ads, docs/worker-notes/demand-51c4cbc979bc424888593c05bfbfa2ef.md.
+The direct result record passes SPARK legality. Focused silver proof is still running; next changes will address its concrete diagnostics before another full gate.
