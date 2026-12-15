@@ -5,23 +5,37 @@ package body Ricemath_Expmath.Quadratic
 is
    pragma Unsuppress (Overflow_Check);
    type Wide is mod 2**128;
-   function Failed (Fault : Error) return Pair_Result
+   function Failed (Reason : String; Name : String := "") return Pair_Result
    with
      Pre =>
-       Fault.Name_Length <= Name_Size'Last
-       and Fault.Reason_Length <= Reason_Size'Last;
-   function Failed (Fault : Error) return Pair_Result
-   is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
-   function Isqrt (N : Unsigned_64) return Unsigned_64;
+       Name'Length <= Name_Size'Last and Reason'Length <= Reason_Size'Last;
+   function Failed (Reason : String; Name : String := "") return Pair_Result
+   is (if Name = ""
+       then
+         (Failure,
+          No_Value,
+          0,
+          Reason'Length,
+          (No_Value, 0, Reason'Length, Reason))
+       else
+         (Failure,
+          Invalid_Input,
+          Name'Length,
+          Reason'Length,
+          (Invalid_Input, Name'Length, Reason'Length, Reason, Name)));
+   function Isqrt (N : Unsigned_64) return Unsigned_64
+   with Post => Isqrt'Result < 2**32;
    procedure Step (N, Root : Wide; M, D, A : in out Wide);
    function Convergent
-     (N : Unsigned_64; Count : Unsigned_64) return Pair_Result;
+     (N, Sqrt_N : Unsigned_64; Count : Unsigned_64) return Pair_Result;
    function Isqrt (N : Unsigned_64) return Unsigned_64 is
       Low  : Wide := 0;
       High : Wide := 2**32;
       Mid  : Wide;
    begin
       while High - Low > 1 loop
+         pragma Loop_Invariant (Low < High and High <= 2**32);
+         pragma Loop_Variant (Decreases => High - Low);
          Mid := (Low + High) / 2;
          if Mid * Mid <= Wide (N) then
             Low := Mid;
@@ -60,19 +74,20 @@ is
          return;
       end if;
       A := Wide (Root);
-      loop
+      --  Quadratic periods fit u64; a finite loop also exposes termination.
+      for Index in Unsigned_64 range 0 .. Unsigned_64'Last - 1 loop
          Step (Wide (N), Wide (Root), M, D, A);
-         if Period < Unsigned_64 (Terms'Length) then
-            Terms (Terms'First + Natural (Period)) := Unsigned_64 (A);
+         if Index < Unsigned_64 (Terms'Length) then
+            Terms (Terms'First + Natural (Index)) := Unsigned_64 (A mod 2**64);
          end if;
-         Period := Period + 1;
+         Period := Index + 1;
          exit when A = 2 * Wide (Root);
       end loop;
    end Sqrt_Cf;
    function Convergent
-     (N : Unsigned_64; Count : Unsigned_64) return Pair_Result
+     (N, Sqrt_N : Unsigned_64; Count : Unsigned_64) return Pair_Result
    is
-      Root      : constant Wide := Wide (Isqrt (N));
+      Root      : constant Wide := Wide (Sqrt_N);
       M, P2, Q1 : Wide := 0;
       D, Q2, P1 : Wide := 1;
       A         : Wide := Root;
@@ -84,9 +99,9 @@ is
          P := A * P1 + P2;
          Q := A * Q1 + Q2;
          if P > Wide (Unsigned_64'Last) then
-            return Failed (Unavailable ("x is outside u64"));
+            return Failed ("x is outside u64");
          elsif Q > Wide (Unsigned_64'Last) then
-            return Failed (Unavailable ("y is outside u64"));
+            return Failed ("y is outside u64");
          end if;
          P2 := P1;
          Q2 := Q1;
@@ -99,12 +114,15 @@ is
    function Pell (N : Unsigned_64) return Pair_Result is
       Root   : Unsigned_64 := Isqrt (N);
       Period : Unsigned_64;
-      Empty  : Unsigned_Array (1 .. 0);
+      Empty  : Unsigned_Array (1 .. 0) := [others => 0];
    begin
       if Root * Root = N then
-         return Failed (Invalid ("n", "must not be a perfect square"));
+         return Failed ("must not be a perfect square", "n");
       end if;
       Sqrt_Cf (N, Empty, Root, Period);
-      return Convergent (N, (if Period mod 2 = 0 then Period else 2 * Period));
+      pragma Assert (Empty = Unsigned_Array'(1 .. 0 => 0));
+      return
+        Convergent
+          (N, Root, (if Period mod 2 = 0 then Period else 2 * Period));
    end Pell;
 end Ricemath_Expmath.Quadratic;
