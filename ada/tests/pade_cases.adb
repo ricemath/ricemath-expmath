@@ -23,6 +23,8 @@ is
    procedure Row (Item : Rd.Row);
    procedure File (Path : String; Expected : Natural);
    procedure Residual (C : Vec; N, D : Positive);
+   procedure Evaluation_Checks;
+   procedure Cross_Types;
 
    procedure Series
      (Fn : String; Input : Vec; Output : in out Vec; R : out P.Outcome) is
@@ -128,7 +130,7 @@ is
          end if;
       end loop;
       Assert (Count = Expected, "all fixture rows: " & Count'Image);
-      Assert (Errors = (if Expected = 101 then 8 else 24), "error rows");
+      Assert (Errors = (if Expected = 101 then 8 else 30), "error rows");
    end File;
 
    --  Given both fixture sets, when replayed, then all O and X bounds pass.
@@ -189,6 +191,7 @@ is
       for K in 1 .. 6 loop
          C (K) := C (K - 1) / Real (K);
       end loop;
+      Cross_Types;
       Residual (C, 5, 1);
       Residual ([1.0, 1.0], 1, 2);
       Residual (C, 4, 4);
@@ -231,6 +234,67 @@ is
       end loop;
    end Properties;
 
+   procedure Evaluation_Checks is
+      R : P.Outcome;
+   begin
+      for K in 1 .. 8 loop
+         R :=
+           P.Outcome
+             ((case K is
+                 when 1      => P.Pade_Eval ([], [], F.Nan),
+                 when 2      => P.Pade_Eval ([0 => F.Nan], [], F.Nan),
+                 when 3      => P.Pade_Eval ([0 => 1.0], [], F.Nan),
+                 when 4      =>
+                   P.Pade_Eval ([0 => 1.0], [0 => F.Infinity], F.Nan),
+                 when 5      => P.Pade_Eval ([0 => 1.0], [0 => 1.0], F.Nan),
+                 when 6      => P.Pade_Eval ([0 => 1.0], [1.0, -1.0], 1.0),
+                 when 7      => P.Pade_Eval ([0 => 1.0], [0 => -0.0], 0.0),
+                 when others =>
+                   P.Pade_Eval ([Real'Last, Real'Last], [0 => 1.0], 2.0)));
+         Assert
+           (R.Status = Failure
+            and then (if K > 5
+                      then R.Kind = No_Value
+                      else
+                        R.Kind = Invalid_Input
+                        and then R.Fault.Name
+                                 = (if K < 3
+                                    then "num"
+                                    elsif K < 5
+                                    then "den"
+                                    else "x")),
+            "evaluation checks");
+      end loop;
+   end Evaluation_Checks;
+
+   procedure Cross_Types is
+      package D is new Ricemath_Expmath.Pade_Approximants (Long_Float);
+      C      : constant D.Real_Array := [0.0, 1.0, -0.5, 1.0 / 3.0, -0.25];
+      Input  : constant Vec := [for V of C => Real (V)];
+      N, Q   : Vec (0 .. 2);
+      W      : Vec (1 .. 6);
+      ND, QD : D.Real_Array (0 .. 2);
+      WD     : D.Real_Array (1 .. 6);
+      R      : P.Outcome;
+      RD     : D.Outcome;
+      A, B   : Long_Float;
+   begin
+      D.Pade (C, ND, QD, WD, RD);
+      P.Pade (Input, N, Q, W, R);
+      Assert (R.Status = Success and RD.Status = Success, "log1p build");
+      for J in N'Range loop
+         Assert
+           (abs (Long_Float (N (J)) - ND (J)) <= 1.0E-5 * abs ND (J)
+            and abs (Long_Float (Q (J)) - QD (J)) <= 1.0E-5 * abs QD (J),
+            "log1p coefficient types agree");
+      end loop;
+      for X of Vec'([-0.25, 0.125, 0.5]) loop
+         A := D.Pade_Eval (ND, QD, Long_Float (X)).Value;
+         B := Long_Float (P.Pade_Eval (N, Q, X).Value);
+         Assert (abs (A - B) <= 1.0E-5 * abs A, "log1p value types agree");
+      end loop;
+   end Cross_Types;
+
    --  Given invalid inputs, when called, then errors precede output writes.
    procedure Validation (Test : in out Fixture) is
       pragma Unreferenced (Test);
@@ -272,34 +336,7 @@ is
       end loop;
       P.Pade ([1.0, 0.0, -0.5], Num, Den, Work, R);
       Assert (R.Status = Failure and R.Kind = No_Value, "singular");
-      for K in 1 .. 8 loop
-         R :=
-           P.Outcome
-             ((case K is
-                 when 1      => P.Pade_Eval ([], [], F.Nan),
-                 when 2      => P.Pade_Eval ([0 => F.Nan], [], F.Nan),
-                 when 3      => P.Pade_Eval ([0 => 1.0], [], F.Nan),
-                 when 4      =>
-                   P.Pade_Eval ([0 => 1.0], [0 => F.Infinity], F.Nan),
-                 when 5      => P.Pade_Eval ([0 => 1.0], [0 => 1.0], F.Nan),
-                 when 6      => P.Pade_Eval ([0 => 1.0], [1.0, -1.0], 1.0),
-                 when 7      => P.Pade_Eval ([0 => 1.0], [0 => -0.0], 0.0),
-                 when others =>
-                   P.Pade_Eval ([Real'Last, Real'Last], [0 => 1.0], 2.0)));
-         Assert
-           (R.Status = Failure
-            and then (if K > 5
-                      then R.Kind = No_Value
-                      else
-                        R.Kind = Invalid_Input
-                        and then R.Fault.Name
-                                 = (if K < 3
-                                    then "num"
-                                    elsif K < 5
-                                    then "den"
-                                    else "x")),
-            "evaluation checks");
-      end loop;
+      Evaluation_Checks;
       P.Pade
         ([Real (2.0**(Real'Machine_Emin - 1)), Real'Last],
          Num (0 .. 0),
