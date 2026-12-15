@@ -21,3 +21,4 @@ Python ctypes tests passed (204 passed, 3 skipped); pyo3 lint and unit tests pas
 Python wheel installation tests passed; MATLAB generated-file, lint, and Octave tests are passing. Waiting for the final spreadsheet and packaging gate steps.
 MATLAB replay and all 21 Excel tests passed; the gate reached Windows XLL checks. Final diff remains limited to Ada tests/API comments and this required worker note.
 XLL cross-build and lint passed, but Wine failed because /run/user/1000 is read-only. Rerunning the unchanged gate with XDG_RUNTIME_DIR under target/ and native tools, preserving all checks.
+The gate rerun with a writable Wine runtime directory has passed cached Rust checks and is repeating the Go/binding checks. Repository source and gate checks remain unchanged.
