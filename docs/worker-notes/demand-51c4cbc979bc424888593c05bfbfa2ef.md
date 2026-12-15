@@ -27,3 +27,4 @@ Focused SPARK silver passed all 58 checks. Restarted the full project gate with 
 The final gate rerun is in progress; no further implementation changes are planned. The continuation scope remains the five extension functions and their exact fixture/property tests.
 Final rerun passed Rust, Go and Ada formatting; full SPARK is running. The gate reports gnatcheck skipped because that optional tool is unavailable.
 Full SPARK proved all 74 project checks; all 28 AUnit tests and Ada gate regression tests passed. The gate then failed in an unrelated Perl syntax-check path; investigating that invocation without changing Perl files.
+The Perl failure came from the launcher's find wrapper altering null-delimited output. Rerunning the unchanged gate with a shell function that delegates find to /usr/bin/find; all 74 SPARK checks and 28 AUnit tests already pass.
