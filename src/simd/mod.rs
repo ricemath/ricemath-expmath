@@ -5,6 +5,12 @@ use core::sync::atomic::{AtomicBool, Ordering};
 
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
+#[cfg(target_arch = "x86_64")]
+use x86_64 as arch;
+#[cfg(target_arch = "aarch64")]
+mod aarch64;
+#[cfg(target_arch = "aarch64")]
+use aarch64 as arch;
 
 static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);
 
@@ -18,18 +24,30 @@ fn active() -> bool {
     !FORCE_SCALAR.load(Ordering::Relaxed) && x86_64::detected()
 }
 
-#[cfg(not(target_arch = "x86_64"))]
+#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 fn active() -> bool {
     false
 }
 
+#[cfg(target_arch = "aarch64")]
+fn active() -> bool {
+    !FORCE_SCALAR.load(Ordering::Relaxed)
+}
+
 /// The name of the kernel that the batch functions use now.
 pub(crate) fn kernel_name() -> &'static str {
-    if active() { "avx2" } else { "scalar" }
+    if !active() {
+        return "scalar";
+    }
+    if cfg!(target_arch = "aarch64") {
+        "neon"
+    } else {
+        "avx2"
+    }
 }
 
 /// Runs the vector kernel for `pade_eval_batch`. Returns `false` when it did nothing.
-#[cfg(target_arch = "x86_64")]
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 pub(crate) fn evaluate<T: Float>(
     num: &[T],
     den: &[T],
@@ -40,15 +58,15 @@ pub(crate) fn evaluate<T: Float>(
         return false;
     }
     match size_of::<T>() {
-        8 => x86_64::lanes_f64::evaluate(num, den, x, out),
-        4 => x86_64::lanes_f32::evaluate(num, den, x, out),
+        8 => arch::lanes_f64::evaluate(num, den, x, out),
+        4 => arch::lanes_f32::evaluate(num, den, x, out),
         _ => return false,
     }
     true
 }
 
 /// Runs the vector kernel for `series_reciprocal_batch`. Returns `false` when it did nothing.
-#[cfg(target_arch = "x86_64")]
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 pub(crate) fn reciprocal<T: Float>(
     f: &[&[T]],
     out: &mut [&mut [T]],
@@ -58,15 +76,15 @@ pub(crate) fn reciprocal<T: Float>(
         return false;
     }
     match size_of::<T>() {
-        8 => x86_64::lanes_f64::reciprocal(f, out, results),
-        4 => x86_64::lanes_f32::reciprocal(f, out, results),
+        8 => arch::lanes_f64::reciprocal(f, out, results),
+        4 => arch::lanes_f32::reciprocal(f, out, results),
         _ => return false,
     }
     true
 }
 
 /// No vector kernel exists for this target.
-#[cfg(not(target_arch = "x86_64"))]
+#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 pub(crate) fn evaluate<T: Float>(
     _num: &[T],
     _den: &[T],
@@ -77,7 +95,7 @@ pub(crate) fn evaluate<T: Float>(
 }
 
 /// No vector kernel exists for this target.
-#[cfg(not(target_arch = "x86_64"))]
+#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 pub(crate) fn reciprocal<T: Float>(
     _f: &[&[T]],
     _out: &mut [&mut [T]],
