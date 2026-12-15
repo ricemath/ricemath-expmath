@@ -4,6 +4,7 @@ with Ada.Strings.Unbounded;
 --  Reader for the tab-separated fixture files of tests/fixtures/. Comment
 --  lines start with "#". The first other line holds the column names.
 --  A bad row is an error value that names the line.
+
 package Fixture_Reader is
    use Ada.Strings.Unbounded;
 
@@ -13,12 +14,17 @@ package Fixture_Reader is
 
    package Row_Vectors is new
      Ada.Containers.Vectors
-       (Positive, Field_Vectors.Vector, "=" => Field_Vectors."=");
+       (Positive,
+        Field_Vectors.Vector,
+        "=" => Field_Vectors."=");
 
    type Table is record
       Columns : Row;
       Rows    : Row_Vectors.Vector;
    end record;
+
+   function Split
+     (Line : String; Separator : Character := ASCII.HT) return Row;
 
    procedure Parse
      (Text : String; Result : out Table; Error : out Unbounded_String);

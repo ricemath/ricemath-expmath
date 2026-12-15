@@ -13,22 +13,15 @@ is
    function Failed (Fault : Error) return Outcome
    is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
 
-   function Check_Terms (Terms : Integer_Array) return Outcome;
-   function Check_Terms (Terms : Integer_Array) return Outcome is
-   begin
-      if Terms'Length = 0 then
-         return Failed (Invalid ("terms", "must hold at least one term"));
-      end if;
-      for I in Terms'First + 1 .. Terms'Last loop
-         if Terms (I) < 1 then
-            return
-              Failed
-                (Invalid
-                   ("terms", "each term after the first must be at least 1"));
-         end if;
-      end loop;
-      return Good;
-   end Check_Terms;
+   function Check_Terms (Terms : Integer_Array) return Outcome
+   is (if Terms'Length = 0
+       then Failed (Invalid ("terms", "must hold at least one term"))
+       elsif (for some I in Terms'First .. Terms'Last =>
+                I > Terms'First and then Terms (I) < 1)
+       then
+         Failed
+           (Invalid ("terms", "each term after the first must be at least 1"))
+       else Good);
 
    procedure Cf_Terms
      (X        : Real;
@@ -63,17 +56,10 @@ is
          Q := 2**Integer'Max (0, -E);
       end;
       for Slot of Terms loop
-         A := P / Q;
-         if P rem Q < 0 then
-            A := A - 1;
-         end if;
-         if A < Wide (Integer_64'First) or else A > Wide (Integer_64'Last) then
-            Result := Failed (Unavailable ("a term is outside i64"));
-            return;
-         end if;
+         R := P mod Q;
+         A := (P - R) / Q;
          Slot := Integer_64 (A);
          Count := Count + 1;
-         R := P - A * Q;
          P := Q;
          Q := R;
          if Q = 0 then
@@ -81,6 +67,9 @@ is
             return;
          end if;
       end loop;
+   exception
+      when Constraint_Error =>
+         Result := Failed (Unavailable ("a term is outside i64"));
    end Cf_Terms;
 
    --  Check the product before the sum, as in Rust.
@@ -94,10 +83,8 @@ is
    procedure Convergents
      (Terms : Integer_Array; P, Q : in out Integer_Array; Result : out Outcome)
    is
-      P2     : Integer_64 := 0;
-      Q2     : Integer_64 := 1;
-      P1     : Integer_64 := 1;
-      Q1     : Integer_64 := 0;
+      P2, Q1 : Integer_64 := 0;
+      Q2, P1 : Integer_64 := 1;
       PN, QN : Integer_64;
    begin
       Result := Check_Terms (Terms);
@@ -127,7 +114,7 @@ is
 
    procedure Exact_Value
      (Terms : Integer_Array; Value : out Real; Found : out Boolean);
-   --  Checked backward integers; only exactly representable dyadics succeed.
+   --  R backward integers; only exactly representable dyadics succeed.
    procedure Exact_Value
      (Terms : Integer_Array; Value : out Real; Found : out Boolean)
    is
@@ -167,17 +154,12 @@ is
    end Exact_Value;
 
    function Cf_Value (Terms : Integer_Array) return Scalar_Result is
-      Checked : constant Outcome := Check_Terms (Terms);
-      V       : Real;
-      Found   : Boolean;
+      R     : constant Outcome := Check_Terms (Terms);
+      V     : Real;
+      Found : Boolean;
    begin
-      if Checked.Status = Failure then
-         return
-           (Failure,
-            Checked.Kind,
-            Checked.Name_Length,
-            Checked.Reason_Length,
-            Checked.Fault);
+      if R.Status = Failure then
+         return (Failure, R.Kind, R.Name_Length, R.Reason_Length, R.Fault);
       end if;
       Exact_Value (Terms, V, Found);
       if not Found then

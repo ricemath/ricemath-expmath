@@ -7,14 +7,13 @@ package body Fixture_Reader is
    use type Ada.Containers.Count_Type;
    package FD is new Ricemath_Expmath.Floats (Long_Float);
 
-   function Split (Line : String) return Row;
-
-   function Split (Line : String) return Row is
+   function Split (Line : String; Separator : Character := ASCII.HT) return Row
+   is
       Result : Row;
       First  : Positive := Line'First;
    begin
       for I in Line'Range loop
-         if Line (I) = Ada.Characters.Latin_1.HT then
+         if Line (I) = Separator then
             Result.Append (To_Unbounded_String (Line (First .. I - 1)));
             First := I + 1;
          end if;

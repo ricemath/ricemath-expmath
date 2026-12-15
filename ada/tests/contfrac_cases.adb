@@ -32,23 +32,16 @@ is
          Text                 : constant String := Rd.Field (Item, 3);
          I                    : constant Natural :=
            Natural'Value (Rd.Field (Item, 4));
-         Args                 : Rd.Row;
-         First                : Positive := Text'First;
+         Args                 : constant Rd.Row :=
+           (if Text = "-"
+            then Rd.Field_Vectors.Empty_Vector
+            else Rd.Split (Text, ','));
          Status               : C.Outcome := (Success, No_Value, 0, 0);
          Value                : Rp.Output := (True, 0);
          N                    : Natural;
          Done, Present, Valid : Boolean;
          X                    : Long_Float;
       begin
-         if Text /= "-" then
-            for J in Text'Range loop
-               if Text (J) = ',' then
-                  Args.Append (To_Unbounded_String (Text (First .. J - 1)));
-                  First := J + 1;
-               end if;
-            end loop;
-            Args.Append (To_Unbounded_String (Text (First .. Text'Last)));
-         end if;
          declare
             A : C.Integer_Array (1 .. Natural (Args.Length)) := [others => 0];
          begin
