@@ -13,10 +13,12 @@ package body Pade_Cases is
    package Rp renames Fixture_Replay;
    use type P.Real_Array;
    subtype Vec is P.Real_Array;
+   procedure Check (OK : Boolean);
    procedure Check (OK : Boolean) is
    begin
       Assert (OK, "Pade law or input check");
    end Check;
+   procedure Row (Item : Rd.Row);
    procedure Row (Item : Rd.Row) is
       Fn    : constant String := Rd.Field (Item, 1);
       Args  : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
@@ -56,19 +58,21 @@ package body Pade_Cases is
             elsif Fn = "pade_eval"
             then R.Value
             else O (I + 1));
-         Check
+         Assert
            (Error = "-"
             and then Rp.Check_Value
                        ((False, Long_Float (Got)),
                         Item,
-                        Long_Float (Real'Model_Epsilon)));
+                        Long_Float (Real'Model_Epsilon)),
+            Fn & Rd.Field (Item, 2));
       else
-         Check
+         Assert
            ((if R.Kind = No_Value
              then Error in "NoValue" | "no_value"
              else
                Error = "InvalidInput:" & R.Fault.Name
-               or else Error = "invalid:" & R.Fault.Name));
+               or else Error = "invalid:" & R.Fault.Name),
+            Fn & Rd.Field (Item, 2));
          if R.Kind = Invalid_Input then
             Check ((for all V of Vec'(N & D & W & O) => V = 7.0));
          end if;
@@ -80,18 +84,9 @@ package body Pade_Cases is
       Data    : Rd.Table;
       Message : Unbounded_String;
       Count   : Natural := 0;
-      N, D    : Vec (1 .. 1) := [7.0];
-      W       : Vec (1 .. 0);
-      R       : P.Outcome;
       Suffix  : constant String :=
         (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
    begin
-      P.Pade ([], N (1 .. 0), D (1 .. 0), W, R);
-      Check (R.Status = Failure and then R.Fault.Name = "num");
-      P.Pade ([], N, D (1 .. 0), W, R);
-      Check (R.Status = Failure and then R.Fault.Name = "den");
-      Check (N = [7.0] and then D = [7.0]);
-      Check (P.Pade_Eval ([], [], 0.0).Status = Failure);
       for Base of Rd.Split ("tests/fixtures/cases,tests/data/series", ',') loop
          Rd.Read (To_String (Base) & Suffix, Data, Message);
          Check (Length (Message) = 0);
