@@ -42,9 +42,12 @@ fn reciprocal_lanes<T: Float>(inputs: &[&[T]], n: usize) -> Vec<Result<Vec<T>, E
         .map(|((&f, values), got)| {
             let mut expected = vec![T::ZERO; n];
             assert_eq!(got, series_reciprocal(f, &mut expected));
-            assert_eq!(
-                values.iter().copied().map(bits).collect::<Vec<_>>(),
-                expected.into_iter().map(bits).collect::<Vec<_>>()
+            assert!(
+                values
+                    .iter()
+                    .copied()
+                    .map(bits)
+                    .eq(expected.into_iter().map(bits))
             );
             got.map(|()| values)
         })
@@ -132,11 +135,8 @@ fn wrong_lengths_write_nothing() {
     // Given each length mismatch, when called, then its typed error precedes every write.
     for n in [0, 1, 3] {
         let mut out = vec![Ok(7.0_f64); n];
-        wrong_length(
-            pade_eval_batch(&[1.0], &[1.0], &[0.0; 2], &mut out),
-            "out",
-            n,
-        );
+        let result = pade_eval_batch(&[1.0], &[1.0], &[0.0; 2], &mut out);
+        wrong_length(result, "out", n);
         assert!(out.iter().all(|v| v.map(bits) == Ok(bits(7.0))));
     }
     for n in 0..=3 {
@@ -147,16 +147,13 @@ fn wrong_lengths_write_nothing() {
             let mut values = vec![[7.0_f64; 2]; n];
             let mut refs: Vec<_> = values.iter_mut().map(|v| &mut v[..]).collect();
             let mut results = vec![Ok(()); results_len];
-            let (name, actual) = if n == 2 {
+            let result = series_reciprocal_batch(&[&[1.0; 2][..]; 2], &mut refs, &mut results);
+            let error = if n == 2 {
                 ("results", results_len)
             } else {
                 ("out", n)
             };
-            wrong_length(
-                series_reciprocal_batch(&[&[1.0; 2][..]; 2], &mut refs, &mut results),
-                name,
-                actual,
-            );
+            wrong_length(result, error.0, error.1);
             assert!(values.iter().flatten().all(|&v| bits(v) == bits(7.0)));
             assert_eq!(results, vec![Ok(()); results_len]);
         }

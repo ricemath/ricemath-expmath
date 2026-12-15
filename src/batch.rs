@@ -26,11 +26,12 @@ impl core::fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 
 fn length(name: &'static str, expected: usize, actual: usize) -> Result<(), BatchError> {
-    (expected == actual).then_some(()).ok_or(BatchError {
+    let error = BatchError {
         name,
         expected,
         actual,
-    })
+    };
+    (expected == actual).then_some(()).ok_or(error)
 }
 
 /// Reports the active batch implementation.
@@ -51,14 +52,13 @@ pub fn batch_kernel() -> &'static str {
 /// # Usage
 /// Coefficients are in increasing powers; `out.len()` must equal `x.len()`.
 /// # Errors
-/// Returns [`BatchError`] before writes for a wrong `out` length. Scalar errors
-/// are stored per lane. Empty batches do not check shared coefficients.
+/// Returns [`BatchError`] before writes for a wrong `out` length; scalar errors go per lane.
+/// Empty batches do not check shared coefficients.
 /// # Examples
 /// ```
-/// let mut out = [Ok(0.0_f64); 2];
-/// ricemath_expmath::pade_eval_batch(&[1.0], &[1.0, -1.0], &[0.0, 1.0], &mut out)?;
+/// let mut out = [Ok(0.0_f64)];
+/// ricemath_expmath::pade_eval_batch(&[1.0], &[1.0], &[0.0], &mut out)?;
 /// assert_eq!(out[0].unwrap().to_bits(), 1.0_f64.to_bits());
-/// assert!(out[1].is_err());
 /// # Ok::<(), ricemath_expmath::BatchError>(())
 /// ```
 /// # See also
