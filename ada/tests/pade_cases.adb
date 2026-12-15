@@ -5,7 +5,9 @@ with Fixture_Replay;
 with Ricemath_Expmath.Pade;
 with Ricemath_Expmath.Floats;
 
-package body Pade_Cases with SPARK_Mode => Off is
+package body Pade_Cases
+  with SPARK_Mode => Off
+is
    --  Floating-point fixture and property tests.
    use AUnit.Assertions;
    use Ada.Strings.Unbounded;
@@ -14,6 +16,7 @@ package body Pade_Cases with SPARK_Mode => Off is
    package F is new Ricemath_Expmath.Floats (Real);
    package Rd renames Fixture_Reader;
    subtype Vec is P.Real_Array;
+   type Natural_Array is array (Positive range <>) of Natural;
    procedure Series
      (Fn : String; Input : Vec; Output : in out Vec; R : out P.Outcome);
    procedure Row (Item : Rd.Row);
@@ -33,15 +36,15 @@ package body Pade_Cases with SPARK_Mode => Off is
    end Series;
 
    procedure Row (Item : Rd.Row) is
-      Fn : constant String := Rd.Field (Item, 1);
-      Args : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
-      A : Vec (0 .. Natural (Args.Length) - 1);
-      R : P.Outcome;
-      Got : Real := 0.0;
-      X : Long_Float;
+      Fn             : constant String := Rd.Field (Item, 1);
+      Args           : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
+      A              : Vec (0 .. Natural (Args.Length) - 1);
+      R              : P.Outcome;
+      Got            : Real := 0.0;
+      X              : Long_Float;
       Present, Valid : Boolean;
-      I : constant Natural := Natural'Value (Rd.Field (Item, 4));
-      Expected : constant String := Rd.Field (Item, 5);
+      I              : constant Natural := Natural'Value (Rd.Field (Item, 4));
+      Expected       : constant String := Rd.Field (Item, 5);
    begin
       for J in A'Range loop
          Rd.Parse_Float (Rd.Field (Args, J + 1), X, Present, Valid);
@@ -64,9 +67,10 @@ package body Pade_Cases with SPARK_Mode => Off is
             L : constant Natural := Natural (A (0));
             M : constant Natural := Natural (A (1));
          begin
-            R := P.Outcome
-              (P.Pade_Eval (A (2 .. 2 + L), A (3 + L .. 3 + L + M),
-                            A (4 + L + M)));
+            R :=
+              P.Outcome
+                (P.Pade_Eval
+                   (A (2 .. 2 + L), A (3 + L .. 3 + L + M), A (4 + L + M)));
             if R.Status = Success then
                Got := R.Value;
             end if;
@@ -82,28 +86,38 @@ package body Pade_Cases with SPARK_Mode => Off is
          end;
       end if;
       if R.Status = Success then
-         Assert (Expected = "-" and then Fixture_Replay.Check_Value
-           ((False, Long_Float (Got)), Item, Long_Float (Real'Model_Epsilon)),
-           Fn & " " & Rd.Field (Item, 2) & " " & I'Image);
+         Assert
+           (Expected = "-"
+            and then Fixture_Replay.Check_Value
+                       ((False, Long_Float (Got)),
+                        Item,
+                        Long_Float (Real'Model_Epsilon)),
+            Fn & " " & Rd.Field (Item, 2) & " " & I'Image);
       else
-         Assert ((if R.Kind = No_Value then
-                    Expected in "NoValue" | "no_value"
-                  else Expected = "InvalidInput:" & R.Fault.Name
-                    or else Expected = "invalid:" & R.Fault.Name),
-                 Fn & " " & Rd.Field (Item, 2) & " " & Display (R.Fault));
+         Assert
+           ((if R.Kind = No_Value
+             then Expected in "NoValue" | "no_value"
+             else
+               Expected = "InvalidInput:" & R.Fault.Name
+               or else Expected = "invalid:" & R.Fault.Name),
+            Fn & " " & Rd.Field (Item, 2) & " " & Display (R.Fault));
       end if;
    end Row;
 
    procedure File (Path : String; Expected : Natural) is
-      Data : Rd.Table;
-      Message : Unbounded_String;
+      Data          : Rd.Table;
+      Message       : Unbounded_String;
       Count, Errors : Natural := 0;
    begin
       Rd.Read (Path, Data, Message);
       Assert (Length (Message) = 0, To_String (Message));
       for Item of Data.Rows loop
-         if Rd.Field (Item, 1) in "pade" | "pade_eval" |
-           "series_reciprocal" | "series_exp" | "series_log"
+         if Rd.Field (Item, 1)
+            in "pade"
+             | "pade_eval"
+             | "series_reciprocal"
+             | "series_exp"
+             | "series_log"
          then
             Row (Item);
             Count := Count + 1;
@@ -127,12 +141,12 @@ package body Pade_Cases with SPARK_Mode => Off is
    end Replay;
 
    procedure Residual (C : Vec; N, D : Positive) is
-      Num : Vec (3 .. N + 2) := [others => 0.0];
-      Den : Vec (7 .. D + 6) := [others => 0.0];
+      Num  : Vec (3 .. N + 2) := [others => 0.0];
+      Den  : Vec (7 .. D + 6) := [others => 0.0];
       Size : constant Natural := (D - 1) * D;
       Work : Vec (0 .. Size + 1) := [others => F.Nan];
-      R : P.Outcome;
-      Sum : Real;
+      R    : P.Outcome;
+      Sum  : Real;
    begin
       P.Pade (C, Num, Den, Work, R);
       Assert (R.Status = Success, "construct");
@@ -146,26 +160,29 @@ package body Pade_Cases with SPARK_Mode => Off is
          end if;
          Assert (abs Sum < 64.0 * Real'Model_Epsilon, "series residual");
       end loop;
-      Assert (F.Is_Nan (Work (Size)) and F.Is_Nan (Work (Size + 1)),
-              "unused work");
+      Assert
+        (F.Is_Nan (Work (Size)) and F.Is_Nan (Work (Size + 1)), "unused work");
       if D = 1 then
-         Assert (Num = C (C'First .. C'First + N - 1)
-                 and Den (7) = 1.0, "polynomial");
+         Assert
+           (Num = C (C'First .. C'First + N - 1) and Den (7) = 1.0,
+            "polynomial");
       elsif D = 2 then
          Assert (Num (3) = 1.0 and Den = [1.0, -1.0], "geometric");
       elsif D = 4 then
-         Assert (abs (P.Pade_Eval (Num, Den, 0.1).Value - F.Exp (0.1))
-                 < Real'Max (1.0E-9, 4.0 * Real'Model_Epsilon), "exp value");
+         Assert
+           (abs (P.Pade_Eval (Num, Den, 0.1).Value - F.Exp (0.1))
+            < Real'Max (1.0E-9, 4.0 * Real'Model_Epsilon),
+            "exp value");
       end if;
    end Residual;
 
    --  Given series, when approximated, then defining identities hold.
    procedure Properties (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      C : Vec (0 .. 6) := [others => 1.0];
-      R : P.Outcome;
-      Num : Vec (0 .. 1);
-      Den : Vec (0 .. 2);
+      C    : Vec (0 .. 6) := [others => 1.0];
+      R    : P.Outcome;
+      Num  : Vec (0 .. 1);
+      Den  : Vec (0 .. 2);
       Work : Vec (0 .. 5);
    begin
       for K in 1 .. 6 loop
@@ -176,13 +193,17 @@ package body Pade_Cases with SPARK_Mode => Off is
       Residual (C, 4, 4);
       Residual ([1.0, 0.0, 1.0, 2.0, 3.0, F.Nan], 3, 3);
       P.Pade ([1.0, 1.0, 2.0, 3.0], Num, Den, Work, R);
-      Assert (R.Status = Success and Num = [1.0, 0.0]
-              and Den = [1.0, -1.0, -1.0]
-              and Work = [2.0, 1.0, -3.0, 0.0, 0.5, -0.5], "pivot swap");
+      Assert
+        (R.Status = Success
+         and Num = [1.0, 0.0]
+         and Den = [1.0, -1.0, -1.0]
+         and Work = [2.0, 1.0, -3.0, 0.0, 0.5, -0.5],
+         "pivot swap");
       P.Pade ([2.0, 1.0, 1.0, 3.0], Num, Den, Work, R);
-      Assert (R.Status = Success
-              and Work = [1.0, 2.0, -1.0, 0.0, -1.0, -2.0], "pivot tie");
-      for N of [1, 8, 16, 32] loop
+      Assert
+        (R.Status = Success and Work = [1.0, 2.0, -1.0, 0.0, -1.0, -2.0],
+         "pivot tie");
+      for N of Natural_Array'([1, 8, 16, 32]) loop
          declare
             Input, Output : Vec (1 .. N) := [others => 0.0];
          begin
@@ -191,16 +212,20 @@ package body Pade_Cases with SPARK_Mode => Off is
                Input (2) := -1.0;
             end if;
             P.Series_Reciprocal (Input, Output, R);
-            Assert (R.Status = Success and
-                      (for all V of Output => V = 1.0), "reciprocal");
+            Assert
+              (R.Status = Success and (for all V of Output => V = 1.0),
+               "reciprocal");
             Input := [others => 0.0];
             P.Series_Exp (Input, Output, R);
-            Assert (R.Status = Success and Output (1) = 1.0
-                    and (for all J in 2 .. N => Output (J) = 0.0), "exp");
+            Assert
+              (R.Status = Success
+               and Output (1) = 1.0
+               and (for all J in 2 .. N => Output (J) = 0.0),
+               "exp");
             Input (1) := 1.0;
             P.Series_Log (Input, Output, R);
-            Assert (R.Status = Success and
-                      (for all V of Output => V = 0.0), "log");
+            Assert
+              (R.Status = Success and (for all V of Output => V = 0.0), "log");
          end;
       end loop;
    end Properties;
@@ -208,53 +233,88 @@ package body Pade_Cases with SPARK_Mode => Off is
    --  Given invalid inputs, when called, then errors precede output writes.
    procedure Validation (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      Num : Vec (0 .. 1) := [others => 7.0];
-      Den : Vec (0 .. 1) := [others => 8.0];
+      Num  : Vec (0 .. 1) := [others => 7.0];
+      Den  : Vec (0 .. 1) := [others => 8.0];
       Work : Vec (0 .. 1) := [others => 9.0];
-      R : P.Outcome;
+      R    : P.Outcome;
    begin
       for K in 1 .. 5 loop
          case K is
-            when 1 => P.Pade ([], Num (1 .. 0), Den (1 .. 0), Work, R);
-            when 2 => P.Pade ([], Num, Den (1 .. 0), Work, R);
-            when 3 => P.Pade ([F.Nan], Num, Den, Work (1 .. 0), R);
-            when 4 => P.Pade ([1.0, F.Infinity, 1.0], Num, Den, Work, R);
-            when 5 => P.Pade ([1.0, 1.0, 0.5], Num, Den, Work (0 .. 0), R);
+            when 1 =>
+               P.Pade ([], Num (1 .. 0), Den (1 .. 0), Work, R);
+
+            when 2 =>
+               P.Pade ([], Num, Den (1 .. 0), Work, R);
+
+            when 3 =>
+               P.Pade ([F.Nan], Num, Den, Work (1 .. 0), R);
+
+            when 4 =>
+               P.Pade ([1.0, F.Infinity, 1.0], Num, Den, Work, R);
+
+            when 5 =>
+               P.Pade ([1.0, 1.0, 0.5], Num, Den, Work (0 .. 0), R);
          end case;
-         Assert (R.Status = Failure and then R.Kind = Invalid_Input
-           and then R.Fault.Name = (case K is
-             when 1 => "num", when 2 => "den", when 5 => "work",
-             when others => "c"), "check order");
-         Assert (Num = [7.0, 7.0] and Den = [8.0, 8.0]
-                 and Work = [9.0, 9.0], "unchanged outputs");
+         Assert
+           (R.Status = Failure
+            and then R.Kind = Invalid_Input
+            and then R.Fault.Name
+                     = (case K is
+                          when 1      => "num",
+                          when 2      => "den",
+                          when 5      => "work",
+                          when others => "c"),
+            "check order");
+         Assert
+           (Num = [7.0, 7.0] and Den = [8.0, 8.0] and Work = [9.0, 9.0],
+            "unchanged outputs");
       end loop;
       P.Pade ([1.0, 0.0, -0.5], Num, Den, Work, R);
       Assert (R.Status = Failure and R.Kind = No_Value, "singular");
       for K in 1 .. 8 loop
-         R := P.Outcome ((case K is
-           when 1 => P.Pade_Eval ([], [], F.Nan),
-           when 2 => P.Pade_Eval ([0 => F.Nan], [], F.Nan),
-           when 3 => P.Pade_Eval ([0 => 1.0], [], F.Nan),
-           when 4 => P.Pade_Eval ([0 => 1.0], [0 => F.Infinity], F.Nan),
-           when 5 => P.Pade_Eval ([0 => 1.0], [0 => 1.0], F.Nan),
-           when 6 => P.Pade_Eval ([0 => 1.0], [1.0, -1.0], 1.0),
-           when 7 => P.Pade_Eval ([0 => 1.0], [0 => -0.0], 0.0),
-           when others => P.Pade_Eval ([Real'Last, Real'Last],
-                                      [0 => 1.0], 2.0)));
-         Assert (R.Status = Failure and then
-           (if K > 5 then R.Kind = No_Value else R.Kind = Invalid_Input
-             and then R.Fault.Name = (if K < 3 then "num"
-                                     elsif K < 5 then "den" else "x")),
-           "evaluation checks");
+         R :=
+           P.Outcome
+             ((case K is
+                 when 1      => P.Pade_Eval ([], [], F.Nan),
+                 when 2      => P.Pade_Eval ([0 => F.Nan], [], F.Nan),
+                 when 3      => P.Pade_Eval ([0 => 1.0], [], F.Nan),
+                 when 4      =>
+                   P.Pade_Eval ([0 => 1.0], [0 => F.Infinity], F.Nan),
+                 when 5      => P.Pade_Eval ([0 => 1.0], [0 => 1.0], F.Nan),
+                 when 6      => P.Pade_Eval ([0 => 1.0], [1.0, -1.0], 1.0),
+                 when 7      => P.Pade_Eval ([0 => 1.0], [0 => -0.0], 0.0),
+                 when others =>
+                   P.Pade_Eval ([Real'Last, Real'Last], [0 => 1.0], 2.0)));
+         Assert
+           (R.Status = Failure
+            and then (if K > 5
+                      then R.Kind = No_Value
+                      else
+                        R.Kind = Invalid_Input
+                        and then R.Fault.Name
+                                 = (if K < 3
+                                    then "num"
+                                    elsif K < 5
+                                    then "den"
+                                    else "x")),
+            "evaluation checks");
       end loop;
-      P.Pade ([Real (2.0**(Real'Machine_Emin - 1)), Real'Last],
-              Num (0 .. 0), Den, Work, R);
-      Assert (R.Status = Failure and R.Kind = No_Value, "coefficient overflow");
+      P.Pade
+        ([Real (2.0**(Real'Machine_Emin - 1)), Real'Last],
+         Num (0 .. 0),
+         Den,
+         Work,
+         R);
+      Assert
+        (R.Status = Failure and R.Kind = No_Value, "coefficient overflow");
       for Fn of Rd.Split ("series_reciprocal,series_exp,series_log", ',') loop
          Num := [others => 7.0];
          Series (To_String (Fn), [1.0, F.Nan], Num, R);
-         Assert (R.Status = Failure and then R.Fault.Name = "f"
-                 and then Num = [7.0, 7.0], "series validation");
+         Assert
+           (R.Status = Failure
+            and then R.Fault.Name = "f"
+            and then Num = [7.0, 7.0],
+            "series validation");
          Series (To_String (Fn), [1.0, 0.0, F.Nan], Num, R);
          Assert (R.Status = Success, "series unused input");
          Series (To_String (Fn), [0 => 1.0], Den (0 .. 0), R);

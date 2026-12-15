@@ -170,8 +170,10 @@ procedure Check_API is
            ("Hermite properties", Lll_Cases.Hermite_Properties'Access));
       Result.Add_Test
         (LC.Create ("matrix boundaries", Lll_Cases.Boundaries'Access));
-      Result.Add_Test (PS.Create ("pade f32 replay", Single_Pade.Replay'Access));
-      Result.Add_Test (PD.Create ("pade f64 replay", Double_Pade.Replay'Access));
+      Result.Add_Test
+        (PS.Create ("pade f32 replay", Single_Pade.Replay'Access));
+      Result.Add_Test
+        (PD.Create ("pade f64 replay", Double_Pade.Replay'Access));
       Result.Add_Test
         (PS.Create ("pade f32 properties", Single_Pade.Properties'Access));
       Result.Add_Test
