@@ -7,6 +7,7 @@ package body Fixture_Reader is
    use type Ada.Containers.Count_Type;
    package FD is new Ricemath_Expmath.Floats (Long_Float);
 
+   function Split (Line : String) return Row;
    function Split (Line : String) return Row is
       Result : Row;
       First  : Positive := Line'First;
@@ -67,7 +68,8 @@ package body Fixture_Reader is
    begin
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
-         Append (Text, Ada.Text_IO.Get_Line (File) & Ada.Characters.Latin_1.LF);
+         Append (Text, Ada.Text_IO.Get_Line (File));
+         Append (Text, Ada.Characters.Latin_1.LF);
       end loop;
       Ada.Text_IO.Close (File);
       Parse (To_String (Text), Result, Error);
