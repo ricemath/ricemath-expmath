@@ -32,7 +32,8 @@ is
    function Done (Count : Natural) return Outcome
    is (Success, No_Value, 0, 0, Count);
 
-   procedure Fail (Reason : String) with No_Return;
+   procedure Fail (Reason : String)
+   with No_Return;
    procedure Fail (Reason : String) is
    begin
       raise No_Value_Error with Reason;
@@ -113,7 +114,7 @@ is
             Bn := Bn + V (T) * V (T);
          end loop;
          for T in 0 .. Dim - 1 loop
-            Own := Own + Long_Float (Rd (B, Base + T)) ** 2;
+            Own := Own + Long_Float (Rd (B, Base + T))**2;
          end loop;
          if Bn /= Bn or else Bn <= Tiny * Own then
             Fail ("dependent vectors");
@@ -212,7 +213,7 @@ is
       then
          Result :=
            Failed (Invalid ("basis", "length must be dim times 1..=8"));
-      elsif (for some X of Basis => abs X > Limit) then
+      elsif (for some X of Basis => X < -Limit or else X > Limit) then
          Result := Failed (Invalid ("basis", "entry above 2^20"));
       else
          Reduce (Basis, Dim, Basis'Length / Dim, Swaps);
@@ -305,7 +306,7 @@ is
       elsif A'Length mod Cols /= 0 or else A'Length / Cols not in 1 .. Max_N
       then
          Result := Failed (Invalid ("a", "length must be cols times 1..=8"));
-      elsif (for some X of A => abs X > Limit) then
+      elsif (for some X of A => X < -Limit or else X > Limit) then
          Result := Failed (Invalid ("a", "entry above 2^20"));
       else
          Rows := A'Length / Cols;
@@ -537,7 +538,7 @@ is
       then
          Result :=
            Failed (Invalid ("a", "requires rows >= 1 and rows + cols <= 8"));
-      elsif (for some X of A => abs X > Limit) then
+      elsif (for some X of A => X < -Limit or else X > Limit) then
          Result := Failed (Invalid ("a", "entry above 2^20"));
       end if;
    end Check_System;
@@ -687,7 +688,9 @@ is
       Check_System (A, Cols, Rows, Result);
       if Result.Status = Failure then
          return;
-      elsif B'Length /= Rows or else (for some V of B => abs V > Limit) then
+      elsif B'Length /= Rows
+        or else (for some V of B => V < -Limit or else V > Limit)
+      then
          Result := Failed (Invalid ("b", "wrong length or entry above 2^20"));
          return;
       elsif X'Length < Cols then

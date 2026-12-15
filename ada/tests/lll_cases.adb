@@ -38,14 +38,12 @@ is
       L.Lll_Reduce (B, Natural (A (A'First)), R);
       if R.Status = Success then
          Got :=
-           (True,
-            (if Idx = 0 then I64 (R.Value) else B (B'First + Idx - 1)));
+           (True, (if Idx = 0 then I64 (R.Value) else B (B'First + Idx - 1)));
       end if;
       Assert
         ((if R.Status = Success
           then
-            Rd.Field (Item, 5) = "-"
-            and then Rp.Check_Value (Got, Item, 0.0)
+            Rd.Field (Item, 5) = "-" and then Rp.Check_Value (Got, Item, 0.0)
           else Kind_Text (R) = Rd.Field (Item, 5)),
          "lll_reduce " & Rd.Field (Item, 2) & " " & Rd.Field (Item, 4));
    end Row;
@@ -129,7 +127,8 @@ is
         (if Dim = 2
          then B (F) * B (F + 3) - B (F + 1) * B (F + 2)
          else
-           B (F) * (B (F + 4) * B (F + 8) - B (F + 5) * B (F + 7))
+           B (F)
+           * (B (F + 4) * B (F + 8) - B (F + 5) * B (F + 7))
            - B (F + 1) * (B (F + 3) * B (F + 8) - B (F + 5) * B (F + 6))
            + B (F + 2) * (B (F + 3) * B (F + 7) - B (F + 4) * B (F + 6)));
    begin
@@ -207,15 +206,184 @@ is
       Assert (R.Status = Success, "large entries reduce");
    end Errors;
 
+   function Parse_Ints (Text : String) return Ints;
+   function Parse_Ints (Text : String) return Ints is
+      Fields : constant Rd.Row := Rd.Split (Text, ',');
+   begin
+      if Text = "-" or else Text = "" then
+         return [];
+      end if;
+      return
+        [for J in 1 .. Natural (Fields.Length) =>
+           I64'Value (Rd.Field (Fields, J))];
+   end Parse_Ints;
+
+   --  Given a successful kernel row, then residuals, row permutation,
+   --  translations and a constructed solution agree (tests/kernel.rs).
+   procedure Kernel_Properties (A : Ints; Cols, D : Natural; K : Ints);
+   procedure Kernel_Properties (A : Ints; Cols, D : Natural; K : Ints) is
+      Rows  : constant Natural := A'Length / Cols;
+      Rev   : Ints (A'Range);
+      Other : Ints (K'Range) := [others => 99];
+      B     : Ints (0 .. Rows - 1) := [others => 0];
+      X     : Ints (0 .. Cols + 1) := [others => 99];
+      R     : L.Outcome;
+      Sum   : I64;
+   begin
+      for I in 0 .. Rows - 1 loop
+         for J in 0 .. Cols - 1 loop
+            Rev (Rev'First + I * Cols + J) :=
+              A (A'First + (Rows - I - 1) * Cols + J);
+            B (I) := B (I) + A (A'First + I * Cols + J) * (I64 (J) - 2);
+         end loop;
+         for V in 0 .. D - 1 loop
+            Sum := 0;
+            for J in 0 .. Cols - 1 loop
+               Sum :=
+                 Sum + A (A'First + I * Cols + J) * K (K'First + V * Cols + J);
+            end loop;
+            Assert (Sum = 0, "kernel residual");
+         end loop;
+      end loop;
+      Assert
+        ((for all I in D * Cols .. K'Length - 1 => K (K'First + I) = 0),
+         "kernel tail");
+      L.Integer_Kernel (Rev, Cols, Other, R);
+      Assert
+        (R.Status = Success and then R.Value = D and then Other = K,
+         "kernel row permutation");
+      if (for some V of B => abs V > 2**20) then
+         return;
+      end if;
+      L.Solve_Integer (A, Cols, B, X, R);
+      Assert (R.Status = Success, "constructed solution");
+      Assert (X (Cols) = 0 and X (Cols + 1) = 0, "solution tail");
+      for V in 0 .. D loop
+         for I in 0 .. Rows - 1 loop
+            Sum := 0;
+            for J in 0 .. Cols - 1 loop
+               Sum :=
+                 Sum
+                 + A (A'First + I * Cols + J)
+                   * (X (J)
+                      + (if V = D then 0 else K (K'First + V * Cols + J)));
+            end loop;
+            Assert (Sum = B (I), "solution and kernel translations");
+         end loop;
+      end loop;
+   end Kernel_Properties;
+
+   --  Replay the five-column exact-integer files used by the Rust tests.
+   procedure Exact_Row (Item : Rd.Row);
+   procedure Exact_Row (Item : Rd.Row) is
+      Name       : constant String := Rd.Field (Item, 1);
+      Label_Text : constant String := Name & " " & Rd.Field (Item, 2);
+      Args       : constant Ints := Parse_Ints (Rd.Field (Item, 3));
+      Expected   : constant Ints := Parse_Ints (Rd.Field (Item, 5));
+      Cols       : constant Natural :=
+        Natural (I64'Min (Args (1), I64 (Natural'Last)));
+      System     : constant Boolean :=
+        Name = "integer_kernel" or Name = "solve_integer";
+      Start      : constant Natural := (if System then 4 else 2);
+      Last       : constant Natural :=
+        (if System
+         then Natural'Min (3 + Natural (Args (2)) * Cols, Args'Last)
+         else Args'Last);
+      A          : Ints := Args (Start .. Last);
+      Rows       : constant Natural :=
+        (if Cols = 0 then 0 else A'Length / Cols);
+      Len        : constant Natural :=
+        (if System
+         then Natural (Args (3))
+         else
+           Natural'Min (Rows, Cols)
+           - (if Rd.Field (Item, 2) = "diag_short" then 1 else 0));
+      Out_Data   : Ints (1 .. Len) := [others => 99];
+      R          : L.Outcome;
+      Offset     : constant Natural :=
+        (if Name = "solve_integer" then 0 else 1);
+   begin
+      if Name = "hermite_normal_form" then
+         L.Hermite_Normal_Form (A, Cols, R);
+      elsif Name = "smith_normal_form" then
+         L.Smith_Normal_Form (A, Cols, Out_Data, R);
+      elsif Name = "integer_kernel" then
+         L.Integer_Kernel (A, Cols, Out_Data, R);
+      else
+         L.Solve_Integer (A, Cols, Args (Last + 1 .. Args'Last), Out_Data, R);
+      end if;
+      if R.Status = Failure then
+         Assert
+           ((if R.Kind = No_Value
+             then "no_value"
+             else "invalid:" & R.Fault.Name)
+            = Rd.Field (Item, 4),
+            Label_Text);
+         return;
+      end if;
+      Assert (Rd.Field (Item, 4) = "-", Label_Text & " expected error");
+      if Offset = 1 then
+         Assert (I64 (R.Value) = Expected (1), Label_Text & " count");
+      end if;
+      Assert
+        ((if Name = "hermite_normal_form" then A else Out_Data)
+         = Expected (Expected'First + Offset .. Expected'Last),
+         Label_Text);
+      if Name = "integer_kernel" then
+         Kernel_Properties (A, Cols, R.Value, Out_Data);
+      end if;
+   end Exact_Row;
+
+   procedure Exact_Replay (Path : String; Minimum : Natural);
+   procedure Exact_Replay (Path : String; Minimum : Natural) is
+      Data    : Rd.Table;
+      Message : Unbounded_String;
+   begin
+      Rd.Read (Path, Data, Message);
+      Assert (Length (Message) = 0, To_String (Message));
+      Assert (Natural (Data.Rows.Length) >= Minimum, "exact row count");
+      for Item of Data.Rows loop
+         Exact_Row (Item);
+      end loop;
+   end Exact_Replay;
+
+   procedure Matrix_Replay (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+   begin
+      Exact_Replay ("tests/data/normal_forms.tsv", 80);
+      Exact_Replay ("tests/data/kernel.tsv", 50);
+   end Matrix_Replay;
+
+   --  Given extreme inputs, when validated, then input errors precede
+   --  output checks and no arithmetic exception changes the error kind.
+   procedure Validation (Test : in out Fixture) is
+      pragma Unreferenced (Test);
+      A        : Ints := [I64'First];
+      Out_Data : Ints (1 .. 1) := [99];
+      R        : L.Outcome;
+   begin
+      L.Lll_Reduce (A, 1, R);
+      Assert (Kind_Text (R) = "InvalidInput:basis", "minimum i64 basis");
+      L.Hermite_Normal_Form (A, 1, R);
+      Assert (Kind_Text (R) = "InvalidInput:a", "minimum i64 matrix");
+      L.Smith_Normal_Form (A, 1, Out_Data, R);
+      Assert (Kind_Text (R) = "InvalidInput:a", "minimum i64 Smith input");
+      L.Integer_Kernel (A, 1, Out_Data, R);
+      Assert (Kind_Text (R) = "InvalidInput:a", "minimum i64 kernel input");
+      L.Solve_Integer ([1], 1, A, Out_Data, R);
+      Assert (Kind_Text (R) = "InvalidInput:b", "minimum i64 rhs");
+      Assert (Out_Data = [99], "invalid inputs preserve output");
+   end Validation;
+
    procedure Forms (Test : in out Fixture) is
       pragma Unreferenced (Test);
-      H    : Ints := [2, 4, 4, -6];
-      S    : Ints := [2, 4, 4, -6];
-      D    : Ints (1 .. 2) := [0, 0];
-      K    : Ints (1 .. 4) := [others => 7];
-      X    : Ints (1 .. 2) := [0, 0];
-      Bad  : Ints (1 .. 1) := [0];
-      R    : L.Outcome;
+      H   : Ints := [2, 4, 4, -6];
+      S   : Ints := [2, 4, 4, -6];
+      D   : Ints (1 .. 2) := [0, 0];
+      K   : Ints (1 .. 4) := [others => 7];
+      X   : Ints (1 .. 2) := [0, 0];
+      Bad : Ints (1 .. 1) := [0];
+      R   : L.Outcome;
    begin
       L.Hermite_Normal_Form (H, 2, R);
       Assert (R.Status = Success and then R.Value = 2, "hnf rank");

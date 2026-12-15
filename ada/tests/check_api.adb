@@ -153,6 +153,10 @@ procedure Check_API is
         (LC.Create ("lll identity", Lll_Cases.Identity_Idempotent'Access));
       Result.Add_Test (LC.Create ("lll errors", Lll_Cases.Errors'Access));
       Result.Add_Test (LC.Create ("lll forms", Lll_Cases.Forms'Access));
+      Result.Add_Test
+        (LC.Create ("matrix replay", Lll_Cases.Matrix_Replay'Access));
+      Result.Add_Test
+        (LC.Create ("matrix validation", Lll_Cases.Validation'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

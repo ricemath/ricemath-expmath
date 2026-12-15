@@ -2,6 +2,7 @@ with AUnit.Test_Fixtures;
 
 --  Replay of the lll_reduce fixture rows and ports of the Rust tests of
 --  src/lll.rs and tests/lll.rs.
+
 package Lll_Cases
   with SPARK_Mode => Off  --  Floating-point property tests.
 is
@@ -19,4 +20,8 @@ is
    procedure Errors (Test : in out Fixture);
    --  Given the doc examples of the other functions, then results match.
    procedure Forms (Test : in out Fixture);
+   --  Given all integer matrix fixture rows, then exact results match.
+   procedure Matrix_Replay (Test : in out Fixture);
+   --  Given extreme integers, then input validation returns Rust errors.
+   procedure Validation (Test : in out Fixture);
 end Lll_Cases;
