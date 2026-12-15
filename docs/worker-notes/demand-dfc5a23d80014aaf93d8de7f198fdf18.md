@@ -7,3 +7,4 @@ Removing helper declarations failed GNAT style checks; I restored them. The redu
 Both precisions pass 524 fixture rows; all 23 retained AUnit tests and formatting checks pass. The full project gate is running.
 The gate passed Ada and C checks, then failed in the unchanged Perl file loop because its filename stream contains a truncation marker. I am checking the tool environment.
 System find replaces the truncating wrapper for this gate invocation only. Continuation: add polynomial/geometric, residual/pivot/tail, cross-precision, error-order/pole/overflow, and series identity tests from tests/pade.rs and tests/series.rs.
+The gate rerun has passed Rust and Go checks; it continues with the other language checks. No project gate logic was changed in this attempt.
