@@ -31,6 +31,11 @@ package body Rational_Cases is
        and then R.Value.Numerator = P
        and then R.Value.Denominator = D);
 
+   --  B is A with the numerator negated.
+   function Mirror (A, B : Fraction_Result) return Boolean
+   is (A.Status = Success
+       and then Is_Fraction (B, -A.Value.Numerator, A.Value.Denominator));
+
    function Is_No_Value (R : Fraction_Result) return Boolean
    is (R.Status = Failure and then R.Kind = No_Value);
 
@@ -39,13 +44,11 @@ package body Rational_Cases is
       Args     : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
       X        : constant Real := Real (Rp.Number (Rd.Field (Args, 1)));
       Expected : constant String := Rd.Field (Item, 5);
-      R        : Fraction_Result;
+      R        : constant Fraction_Result :=
+        (if Rd.Field (Item, 1) = "best_rational"
+         then Best_Rational (X, I64'Value (Rd.Field (Args, 2)))
+         else Rational_Within (X, Real (Rp.Number (Rd.Field (Args, 2)))));
    begin
-      if Rd.Field (Item, 1) = "best_rational" then
-         R := Best_Rational (X, I64'Value (Rd.Field (Args, 2)));
-      else
-         R := Rational_Within (X, Real (Rp.Number (Rd.Field (Args, 2))));
-      end if;
       if R.Status = Failure then
          Assert
            ((if R.Kind = No_Value
@@ -150,9 +153,8 @@ package body Rational_Cases is
    procedure Ported (Test : in out Fixture) is
       pragma Unreferenced (Test);
       Pi    : constant Real := Real (3.141592653589793238);
-      R, S  : Fraction_Result;
       Min   : constant Real := Real (2.0**(-30));
-      Pair  : Pair_Result;
+      Pair  : constant Pair_Result := Farey_Neighbors (2, 5, 10);
       type Real_List is array (Positive range <>) of Real;
       Bad_Tols  : constant Real_List :=
         [0.0, -1.0, FF.Infinity, FF.Nan, Min / 4.0];
@@ -166,12 +168,12 @@ package body Rational_Cases is
       Assert (Is_Fraction (Best_Rational (-0.25, 2), 0, 1), "neg quarter 2");
       Assert (Is_Fraction (Best_Rational (Min, 2**30), 1, 2**30), "minimum");
       Assert (Is_Fraction (Best_Rational (Pi, 1000), 355, 113), "pi 1000");
-      R := Best_Rational (2.5, 1000);
-      S := Best_Rational (-2.5, 1000);
       Assert
-        (R.Status = Success
-         and then Is_Fraction (S, -R.Value.Numerator, R.Value.Denominator),
+        (Mirror (Best_Rational (2.5, 1000), Best_Rational (-2.5, 1000)),
          "symmetry");
+      Assert
+        (Mirror (Best_Rational (Pi, 1000), Best_Rational (-Pi, 1000)),
+         "pi symmetry");
       --  Ties and endpoints of the tolerance form.
       Assert (Is_Fraction (Rational_Within (0.0, 1.0), 0, 1), "within zero");
       Assert (Is_Fraction (Rational_Within (1.5, 0.5), 1, 1), "within 1.5");
@@ -194,29 +196,28 @@ package body Rational_Cases is
       Assert (Is_No_Value (Rational_Within (2.0**30, 1.0)), "within high");
       --  Smallest denominator within a tolerance.
       for Tol of Good_Tols loop
-         R := Rational_Within (Pi, Tol);
-         Assert (R.Status = Success, "within pi");
-         for D in 1 .. R.Value.Denominator - 1 loop
-            Assert
-              (Long_Float'Ceiling ((Long_Float (Pi) - Long_Float (Tol))
-                                   * Long_Float (D))
-               > Long_Float'Floor ((Long_Float (Pi) + Long_Float (Tol))
-                                   * Long_Float (D)),
-               "smaller denominator");
-         end loop;
+         declare
+            R : constant Fraction_Result := Rational_Within (Pi, Tol);
+         begin
+            Assert (R.Status = Success, "within pi");
+            for D in 1 .. R.Value.Denominator - 1 loop
+               Assert
+                 (Long_Float'Ceiling
+                    ((Long_Float (Pi) - Long_Float (Tol)) * Long_Float (D))
+                  > Long_Float'Floor
+                      ((Long_Float (Pi) + Long_Float (Tol)) * Long_Float (D)),
+                  "smaller denominator");
+            end loop;
+         end;
       end loop;
       --  Farey and simplest-between values and argument order.
       Assert (Is_Fraction (Simplest_Between (1, 3, 1, 2), 2, 5), "2/5");
       Assert (Is_Fraction (Simplest_Between (-1, 3, 1, 4), 0, 1), "zero in");
       Assert (Is_Fraction (Simplest_Between (3, 2, 2, 1), 5, 3), "5/3");
       Assert (Is_Fraction (Simplest_Between (1, 3, 2, 3), 1, 2), "1/2");
-      R := Simplest_Between (2, 7, 1, 2);
-      S := Simplest_Between (-1, 2, -2, 7);
       Assert
-        (R.Status = Success
-         and then Is_Fraction (S, -R.Value.Numerator, R.Value.Denominator),
+        (Mirror (Simplest_Between (2, 7, 1, 2), Simplest_Between (-1, 2, -2, 7)),
          "interval symmetry");
-      Pair := Farey_Neighbors (2, 5, 10);
       Assert
         (Pair.Status = Success
          and then Pair.Value.Left = (3, 8)
