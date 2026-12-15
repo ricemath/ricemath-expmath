@@ -450,15 +450,28 @@ test('Given crate metadata, when versions and license are read, then Ada matches
   assert.match(alire, /^licenses = "MIT OR Apache-2.0"$/m);
 });
 
+function checkAdaPaths(files) {
+  assert.ok(files.length > 0, 'Ada files are present');
+  for (const file of files) {
+    assert.doesNotMatch(file, /\.(?:o|ali|a|bexch|lexch|cgpr|spark|stdout|stderr)$/);
+  }
+}
+
+test('Given added Ada sources, when paths are inspected, then source growth is accepted', () => {
+  checkAdaPaths(['ada/src/new_package.ads', 'ada/src/new_package.adb']);
+});
+
+test('Given an Ada build artifact, when paths are inspected, then it is rejected', () => {
+  for (const extension of ['o', 'ali', 'a', 'bexch', 'lexch', 'cgpr', 'spark', 'stdout', 'stderr']) {
+    assert.throws(() => checkAdaPaths(['ada/src/unit.' + extension]), assert.AssertionError);
+  }
+});
+
 test('Given a gate run, when Ada paths are inspected, then no build files exist', () => {
   const files = readdirSync('ada', { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
     .map(entry => entry.parentPath + '/' + entry.name);
-  const units = new Set(files.map(file => file.replace(/\.ad[bs]$/, '.ada')));
-  assert.equal(units.size, 20, 'twenty logical Ada files; spec/body pairs count once');
-  for (const file of files) {
-    assert.doesNotMatch(file, /\.(?:o|ali|a|bexch|lexch|cgpr|spark|stdout|stderr)$/);
-  }
+  checkAdaPaths(files);
 });
 ADA_TESTS
 
