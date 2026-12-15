@@ -33,16 +33,43 @@ fn length(name: &'static str, expected: usize, actual: usize) -> Result<(), Batc
 
 /// Reports the active batch implementation.
 /// # Usage
-/// Returns `"scalar"` on every target.
+/// Returns `"scalar"`, or `"avx2"` when the feature `simd` is on and the processor has AVX2.
 /// # Examples
 /// ```
-/// assert_eq!(ricemath_expmath::batch_kernel(), "scalar");
+/// assert!(["scalar", "avx2"].contains(&ricemath_expmath::batch_kernel()));
 /// ```
 /// # See also
 /// [`pade_eval_batch`], [`series_reciprocal_batch`].
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    "scalar"
+    #[cfg(feature = "simd")]
+    {
+        crate::simd::kernel_name()
+    }
+    #[cfg(not(feature = "simd"))]
+    {
+        "scalar"
+    }
+}
+
+/// Test hook for the kernel choice.
+#[cfg(feature = "simd")]
+#[doc(hidden)]
+pub mod hook {
+    /// Forces the scalar kernel when `on` is true.
+    /// # Usage
+    /// Call it from tests only; the batch results keep the same bits.
+    /// # Examples
+    /// ```
+    /// ricemath_expmath::batch::hook::force_scalar_kernel(true);
+    /// assert_eq!(ricemath_expmath::batch_kernel(), "scalar");
+    /// ricemath_expmath::batch::hook::force_scalar_kernel(false);
+    /// ```
+    /// # See also
+    /// [`crate::batch_kernel`].
+    pub fn force_scalar_kernel(on: bool) {
+        crate::simd::force_scalar(on);
+    }
 }
 
 /// Evaluates shared rational polynomial coefficients at each input point.

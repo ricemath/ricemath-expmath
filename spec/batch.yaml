@@ -9,7 +9,7 @@ signatures: |
   pub fn series_reciprocal_batch<T: Float>(f: &[&[T]], out: &mut [&mut [T]], results: &mut [Result<(), Error>]) -> Result<(), BatchError>
 summary: "Caller-owned scalar batches with independent lane results and typed outer length errors."
 fixture: cases.tsv pade_eval
-formula: "Each lane calls its scalar function. batch_kernel returns scalar. Groups contain at most 64 lanes. No allocation or arithmetic reordering."
+formula: "Each lane calls its scalar function. batch_kernel returns avx2 with the simd feature and AVX2, else scalar. Groups contain at most 64 lanes. No allocation or arithmetic reordering."
 range_note: "Outer output lengths must match the input lane count. Check out before results. Length errors write nothing. Empty batches succeed. Scalar lane validation and partial writes are preserved."
 citations:
   - source: "The scalar methods specified by spec/pade.yaml and spec/series.yaml; no outside source text was read."
