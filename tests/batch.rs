@@ -181,7 +181,7 @@ fn wrong_lengths_write_nothing() {
 fn batch_spec_references_reject_missing_evidence() {
     // Given scalar references, when evidence is missing, then the spec checker rejects them.
     let result = std::process::Command::new("python3")
-        .args(["-I", "-c", r#"
+        .args(["-I", "-c", r"
 import pathlib
 import runpy
 from unittest.mock import patch
@@ -200,7 +200,7 @@ with patch.dict(check.__globals__, keys_of=lambda f: set() if f == '../data/seri
 read = pathlib.Path.read_text
 with patch.object(pathlib.Path, 'read_text', lambda p, **kw: '' if p.name == 'batch.rs' else read(p, **kw)):
     assert 'exact scalar assertion' in check(where, parts, ['batch_kernel'], set())[0]
-"#])
+"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
