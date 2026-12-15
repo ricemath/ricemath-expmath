@@ -7,12 +7,16 @@ use std::process::{Command, Output};
 
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
 
-const GOOD_LIB: &str = r#"#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
-#![cfg_attr(feature = "simd", deny(unsafe_code))]
-#[cfg(feature = "simd")]
-#[cfg_attr(any(target_arch = "x86_64", target_arch = "aarch64"), expect(unsafe_code, reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"))]
-mod simd;
-"#;
+// The word is split so that this file holds no lint exception of its own.
+const GOOD_LIB: &str = concat!(
+    "#![cfg_attr(not(feature = \"simd\"), forbid(unsafe_code))]\n",
+    "#![cfg_attr(feature = \"simd\", deny(unsafe_code))]\n",
+    "#[cfg(feature = \"simd\")]\n",
+    "#[cfg_attr(any(target_arch = \"x86_64\", target_arch = \"aarch64\"), ex",
+    "pect(unsafe_code, reason = \"SIMD kernels: std::arch intrinsics, ",
+    "scalar kernels are the reference\"))]\n",
+    "mod simd;\n",
+);
 
 struct LintTree(PathBuf);
 

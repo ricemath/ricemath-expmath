@@ -199,20 +199,22 @@ def check_unsafe_policy(root: Path, fault: list[str]) -> None:
         return re.sub(r"\s+", "", text)
 
     lib = squash((root / "src" / "lib.rs").read_text(encoding="utf-8"))
-    for want in UNSAFE_LINES:
-        if lib.count(squash(want)) != 1:
-            fault.append(f"check_lints: src/lib.rs: needs exactly one {want}")
+    fault.extend(
+        f"check_lints: src/lib.rs: needs exactly one {want}"
+        for want in UNSAFE_LINES
+        if lib.count(squash(want)) != 1
+    )
     if "#![deny(unsafe_code)]" in lib or "#![forbid(unsafe_code)]" in lib:
-        fault.append("check_lints: src/lib.rs: a bare unsafe_code crate attribute is not allowed")
-    if lib.count(squash("".join(SIMD_MODULE))) != 1:
-        fault.append("check_lints: src/lib.rs: needs the three lines of the simd module declaration")
+        fault.append("check_lints: src/lib.rs: a bare unsafe_code attribute is not allowed")
+    if lib.count(squash(SIMD_MODULE)) != 1:
+        fault.append("check_lints: src/lib.rs: needs the three lines of the simd module")
     hits = [
         path.relative_to(root).as_posix()
         for path in sorted((root / "src").rglob("*.rs"))
         for _ in range(squash(path.read_text(encoding="utf-8")).count("expect(unsafe_code,"))
     ]
     if hits != ["src/lib.rs"]:
-        fault.append("check_lints: src/: exactly one expect(unsafe_code, ...), in src/lib.rs on mod simd")
+        fault.append("check_lints: src/: needs exactly one expect(unsafe_code, ...), on mod simd")
 
 
 def check_texts(root: Path, fault: list[str]) -> None:
