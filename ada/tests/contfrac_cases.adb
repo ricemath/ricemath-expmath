@@ -233,7 +233,8 @@ package body Contfrac_Cases is
       Round_Trip (-0.0);
    end Check_Properties;
 
-   --  Given exact dyadics and long fractions, when evaluated, then Rust properties hold.
+   --  Given dyadics and long fractions, when evaluated,
+   --  then exact round trips and the backward recurrence hold.
    procedure Properties (Test : in out Fixture) is
       pragma Unreferenced (Test);
       procedure Single is new Check_Properties (Float);
