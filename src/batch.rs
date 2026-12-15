@@ -79,8 +79,7 @@ pub fn pade_eval_batch<T: Float>(
 /// on mismatch. Scalar errors, including inner length errors, go in `results`.
 /// # Examples
 /// ```
-/// let mut coefficients = [0.0_f32; 2];
-/// let mut results = [Ok(())];
+/// let (mut coefficients, mut results) = ([0.0_f32; 2], [Ok(())]);
 /// ricemath_expmath::series_reciprocal_batch(&[&[1.0, -1.0]], &mut [&mut coefficients], &mut results)?;
 /// assert_eq!(results, [Ok(())]);
 /// assert_eq!(coefficients.map(f32::to_bits), [1.0_f32.to_bits(); 2]);

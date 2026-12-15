@@ -99,8 +99,7 @@ fn fixture_and_exceptional_lanes_match_scalar_bits_and_errors() {
 }
 
 fn isolation<T: Float>() {
-    let nan = T::from_f64(f64::NAN);
-    let inf = T::from_f64(f64::INFINITY);
+    let (nan, inf) = (T::from_f64(f64::NAN), T::from_f64(f64::INFINITY));
     eval_lanes(
         &[T::ONE],
         &[T::ONE, -T::ONE],
