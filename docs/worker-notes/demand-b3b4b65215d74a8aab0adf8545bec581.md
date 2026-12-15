@@ -14,3 +14,4 @@ Cross builds, Ada proof and C smoke checks passed. Existing Ada steps skipped un
 The first gate stopped at Perl because PATH selected a launcher find shim that truncated the NUL-delimited file list. Rerun with /usr/bin first on PATH to use system find; leave the project gate and source unchanged.
 The rerun with system tools passed prerequisites and all ARM64 checks again and is progressing through cached host tests. Source files remain unchanged.
 System find fixed the Perl file scan. Perl syntax and POD checks passed; the gate is running Perl lint and distribution checks.
+Perl lint and formatting passed; the test suite is running. No new failure or source correction.
