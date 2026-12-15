@@ -120,6 +120,7 @@ with Pade_Cases;
 with Pslq_Cases;
 with Quadratic_Cases;
 with Rational_Cases;
+with Doc_Cases;
 
 procedure Check_API is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
