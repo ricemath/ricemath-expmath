@@ -3,9 +3,6 @@ with Ada.Strings.Fixed;
 package body Fixture_Replay is
    use Fixture_Reader;
 
-   function Number (Text : String) return Long_Float;
-   function Is_Integer_Text (Text : String) return Boolean;
-
    function Number (Text : String) return Long_Float is
       Value          : Long_Float;
       Present, Valid : Boolean;
@@ -36,18 +33,15 @@ package body Fixture_Replay is
    end Is_Integer_Text;
 
    function Check_Value
-     (Got     : Output;
-      Item    : Fixture_Reader.Row;
-      Eps     : Long_Float;
-      Summary : in out Report) return Boolean
+     (Got : Output; Item : Fixture_Reader.Row; Eps : Long_Float)
+      return Boolean
    is
       Text  : constant String := Field (Item, 6);
       O     : constant Long_Float := Number (Text);
       Scale : constant Long_Float := Number (Field (Item, 7));
       K     : constant Long_Float := Number (Field (Item, 8));
       X     : constant String := Field (Item, 9);
-      Unit  : constant Long_Float := Eps * Scale;
-      Bound : constant Long_Float := K * Unit;
+      Bound : constant Long_Float := K * Eps * Scale;
       Delta_O : Long_Float;
       Pass    : Boolean;
    begin
@@ -60,12 +54,8 @@ package body Fixture_Replay is
          return False;
       end if;
       Delta_O := abs (Got.F - O);
-      if Unit > 0.0 and then Delta_O / Unit > Summary.Worst then
-         Summary.Worst := Delta_O / Unit;
-      end if;
       Pass := (if Scale = 0.0 then Got.F = O else Delta_O <= Bound);
       if X /= "-" then
-         Summary.X_Rows := Summary.X_Rows + 1;
          Pass :=
            Pass
            and then abs (Got.F - Number (X)) <= Bound + abs (Number (X) - O);

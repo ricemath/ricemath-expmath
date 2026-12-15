@@ -6,11 +6,6 @@ with Fixture_Reader;
 --  Float row: |y - o| <= k * eps * scale; scale 0 means exact.
 --  Route X (x is not "-"): |y - x| <= k * eps * scale + |x - o|.
 package Fixture_Replay is
-   type Report is record
-      Rows, Error_Rows, X_Rows : Natural := 0;
-      Worst                    : Long_Float := 0.0;
-   end record;
-
    type Output (Is_Integer : Boolean := False) is record
       case Is_Integer is
          when True =>
@@ -22,8 +17,8 @@ package Fixture_Replay is
    end record;
 
    function Check_Value
-     (Got : Output; Item : Fixture_Reader.Row; Eps : Long_Float;
-      Summary : in out Report) return Boolean;
+     (Got : Output; Item : Fixture_Reader.Row; Eps : Long_Float)
+      return Boolean;
 
    --  Number of rows of one function in a table.
    function Count

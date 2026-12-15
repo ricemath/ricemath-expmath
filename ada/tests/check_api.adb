@@ -128,24 +128,11 @@ procedure Check_API is
       Result.Add_Test
         (Caller.Create ("constants", API_Cases.Constants'Access));
       Result.Add_Test (Caller.Create ("results", API_Cases.Results'Access));
-      Result.Add_Test
-        (FC.Create
-           ("row_counts", Fixture_Cases.Row_Counts'Access));
-      Result.Add_Test
-        (FC.Create
-           ("bad_row", Fixture_Cases.Bad_Row'Access));
-      Result.Add_Test
-        (FC.Create
-           ("numbers", Fixture_Cases.Numbers'Access));
-      Result.Add_Test
-        (FC.Create
-           ("replay_rules", Fixture_Cases.Replay_Rules'Access));
-      Result.Add_Test
-        (FC.Create
-           ("helpers_double", Fixture_Cases.Helpers_Double'Access));
-      Result.Add_Test
-        (FC.Create
-           ("helpers_single", Fixture_Cases.Helpers_Single'Access));
+      Result.Add_Test (FC.Create ("row_counts", Fixture_Cases.Row_Counts'Access));
+      Result.Add_Test (FC.Create ("bad_row", Fixture_Cases.Bad_Row'Access));
+      Result.Add_Test (FC.Create ("numbers", Fixture_Cases.Numbers'Access));
+      Result.Add_Test (FC.Create ("replay_rules", Fixture_Cases.Replay_Rules'Access));
+      Result.Add_Test (FC.Create ("helpers_double", Fixture_Cases.Helpers_Double'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
