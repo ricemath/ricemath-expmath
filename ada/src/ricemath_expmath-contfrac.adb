@@ -13,6 +13,7 @@ is
    function Failed (Fault : Error) return Outcome
    is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
 
+   function Check_Terms (Terms : Integer_Array) return Outcome;
    function Check_Terms (Terms : Integer_Array) return Outcome is
    begin
       if Terms'Length = 0 then
@@ -83,6 +84,7 @@ is
    end Cf_Terms;
 
    --  Check the product before the sum, as in Rust.
+   function Multiply_Add (A, B, C : Integer_64) return Integer_64;
    function Multiply_Add (A, B, C : Integer_64) return Integer_64 is
       Product : constant Integer_64 := A * B;
    begin
@@ -123,6 +125,8 @@ is
          Result := Failed (Unavailable ("an integer result is outside i64"));
    end Convergents;
 
+   procedure Exact_Value
+     (Terms : Integer_Array; Value : out Real; Found : out Boolean);
    --  Checked backward integers; only exactly representable dyadics succeed.
    procedure Exact_Value
      (Terms : Integer_Array; Value : out Real; Found : out Boolean)

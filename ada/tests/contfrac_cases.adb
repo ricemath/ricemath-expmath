@@ -2,6 +2,7 @@ with Ada.Strings.Unbounded;
 with AUnit.Assertions;
 with Fixture_Reader;
 with Fixture_Replay;
+with Ricemath_Expmath.Contfrac;
 with Ricemath_Expmath.Contfrac_Double;
 with Ricemath_Expmath.Contfrac_Single;
 with Ricemath_Expmath.Floats;
@@ -16,14 +17,16 @@ is
    package Rd renames Fixture_Reader;
    package Rp renames Fixture_Replay;
    generic
-      with package C is new Ricemath_Expmath.Contfrac (<>);
+      type Real is digits <>;
+      with package C is new Ricemath_Expmath.Contfrac (Real);
    package Checks is
       procedure Run (Path : String; Expected : Natural);
    end Checks;
    package body Checks is
-      package F is new Ricemath_Expmath.Floats (C.Real);
-      use type C.Real;
+      package F is new Ricemath_Expmath.Floats (Real);
+      use type Real;
       use type C.Integer_Array;
+      procedure Row (Item : Rd.Row);
       procedure Row (Item : Rd.Row) is
          Name                 : constant String := Rd.Field (Item, 1);
          Text                 : constant String := Rd.Field (Item, 3);
@@ -56,7 +59,7 @@ is
                   T :
                     C.Integer_Array (1 .. Natural'Value (Rd.Field (Args, 2)));
                begin
-                  C.Cf_Terms (C.Real (X), T, N, Done, Status);
+                  C.Cf_Terms (Real (X), T, N, Done, Status);
                   if Status.Status = Success then
                      Value :=
                        (True,
@@ -106,7 +109,7 @@ is
          if Rd.Field (Item, 5) = "-" then
             Assert (Status.Status = Success, "success");
             Assert
-              (Rp.Check_Value (Value, Item, Long_Float (C.Real'Model_Epsilon)),
+              (Rp.Check_Value (Value, Item, Long_Float (Real'Model_Epsilon)),
                Name & Rd.Field (Item, 2));
          else
             Assert (Status.Status = Failure, "failure");
@@ -118,7 +121,8 @@ is
                "error kind and name");
          end if;
       end Row;
-      procedure Round_Trip (X : C.Real) is
+      procedure Round_Trip (X : Real);
+      procedure Round_Trip (X : Real) is
          type Wide is range -(2**127) .. 2**127 - 1;
          T, U   : C.Integer_Array (1 .. 128) := [others => 0];
          N, M   : Natural;
@@ -134,7 +138,7 @@ is
          begin
             C.Convergents (T (1 .. N), P, Q, Status);
             Assert (Status.Status = Success, "convergents");
-            Assert (C.Real (P (N)) / C.Real (Q (N)) = X, "last convergent");
+            Assert (Real (P (N)) / Real (Q (N)) = X, "last convergent");
             for J in 2 .. N loop
                Assert
                  (Wide (P (J))
@@ -151,9 +155,9 @@ is
          Data    : Rd.Table;
          Message : Unbounded_String;
          Count   : Natural := 0;
-         type Samples is array (Positive range <>) of C.Real;
+         type Samples is array (Positive range <>) of Real;
          Ones    : constant C.Integer_Array (1 .. 256) := [others => 1];
-         V       : C.Real := 1.0;
+         V       : Real := 1.0;
       begin
          Rd.Read (Path, Data, Message);
          Assert (Length (Message) = 0, To_String (Message));
@@ -169,20 +173,20 @@ is
             for Mantissa of
               Samples'
                 ([1.0,
-                  1.0 + C.Real'Model_Epsilon,
-                  C.Real (Long_Float'(4.0 / 3.0)),
-                  2.0 - 2.0 * C.Real'Model_Epsilon,
-                  2.0 - C.Real'Model_Epsilon])
+                  1.0 + Real'Model_Epsilon,
+                  Real (Long_Float'(4.0 / 3.0)),
+                  2.0 - 2.0 * Real'Model_Epsilon,
+                  2.0 - Real'Model_Epsilon])
             loop
-               Round_Trip (C.Real'Scaling (Mantissa, E));
-               Round_Trip (-C.Real'Scaling (Mantissa, E));
+               Round_Trip (Real'Scaling (Mantissa, E));
+               Round_Trip (-Real'Scaling (Mantissa, E));
             end loop;
          end loop;
          for X of
            Samples'
-             ([C.Real (Long_Float'(3.141592653589793)),
-               C.Real (Long_Float'(2.718281828459045)),
-               C.Real (Long_Float'(1.4142135623730951)),
+             ([Real (Long_Float'(3.141592653589793)),
+               Real (Long_Float'(2.718281828459045)),
+               Real (Long_Float'(1.4142135623730951)),
                0.1,
                -0.3,
                123_456.789,
@@ -202,8 +206,8 @@ is
             "sqrt approximation");
       end Run;
    end Checks;
-   package Single is new Checks (Ricemath_Expmath.Contfrac_Single);
-   package Double is new Checks (Ricemath_Expmath.Contfrac_Double);
+   package Single is new Checks (Float, Ricemath_Expmath.Contfrac_Single);
+   package Double is new Checks (Long_Float, Ricemath_Expmath.Contfrac_Double);
    --  Given both fixture sets, when replayed, then all rows and properties pass.
    procedure Replay (Test : in out Fixture) is
       pragma Unreferenced (Test);
