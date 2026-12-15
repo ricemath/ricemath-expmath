@@ -17,6 +17,15 @@ is
    is ((A - A mod B) / B)
    with Pre => B > 0;
 
+   function Output (P, Q : Wide) return Fraction_Result;
+   function Gcd (A0, B0 : Wide) return Wide;
+   procedure Bezout_Left (P, Q : Wide; A, B : out Wide);
+   function Simplest_Open (Lo, Ld, Hi, Hd : Wide) return Fraction_Result;
+   function Simplest_Cf (Lo, Ld, Hi, Hd : Wide) return Fraction_Result;
+   procedure Decompose (V : Long_Float; M : out Wide; S : out Natural);
+   function Exact_X (X : Real; M : out Wide; S : out Natural) return Boolean;
+   function Simplest (Lo0, Ld0, Hi0, Hd0 : Wide) return Fraction_Result;
+
    --  Convert an exact result to the public integer types.
    function Output (P, Q : Wide) return Fraction_Result is
    begin
@@ -287,14 +296,14 @@ is
       Q0        : Wide := 1;
       P1        : Wide := 1;
       Q1        : Wide := 0;
-      Fl, Rem_, T, A : Wide;
+      Fl, Rest, T, A : Wide;
       Done      : Boolean;
    begin
       loop
          Fl := Floor_Div (Lo, Ld);
-         Rem_ := Lo mod Ld;
+         Rest := Lo mod Ld;
          Done := True;
-         if Rem_ = 0 then
+         if Rest = 0 then
             A := Fl;
          elsif Fl < Floor_Div (Hi, Hd) then
             A := Fl + 1;
@@ -314,7 +323,7 @@ is
          Hi := Ld;
          Lo := Hd;
          Ld := T;
-         Hd := Rem_;
+         Hd := Rest;
       end loop;
    end Simplest;
 
