@@ -32,3 +32,4 @@ Final gate continues with native find output. No repository gate, fixture, Rust,
 - 2026-12-15T10:29:38Z launcher: no commit for 60 s; 1241 s elapsed. Files changed so far: ada/src/ricemath_expmath-quadratic.adb, ada/src/ricemath_expmath-quadratic.ads, ada/tests/check_api.adb, ada/tests/quadratic_cases.adb, ada/tests/quadratic_cases.ads, docs/worker-notes/demand-51c4cbc979bc424888593c05bfbfa2ef.md.
 Native find resolved the gate failure. Ada and C checks passed again; Perl syntax checks now pass and lint is running.
 - 2026-12-15T10:31:08Z launcher: no commit for 60 s; 1331 s elapsed. Files changed so far: ada/src/ricemath_expmath-quadratic.adb, ada/src/ricemath_expmath-quadratic.ads, ada/tests/check_api.adb, ada/tests/quadratic_cases.adb, ada/tests/quadratic_cases.ads, docs/worker-notes/demand-51c4cbc979bc424888593c05bfbfa2ef.md.
+All 4209 Perl tests passed; the standalone package and remaining bindings are next. The authorized continuation boundary is unchanged.
