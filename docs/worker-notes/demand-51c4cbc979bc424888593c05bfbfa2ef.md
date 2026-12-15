@@ -21,3 +21,5 @@ The revised package builds and all 28 AUnit tests still pass. Running focused si
 Focused proof is still running; AUnit remains green. The private recurrence preserves reachable nonsquare operations and defines unreachable zero states without exceptions.
 Short-timeout proof identified missing loop variants, conversion bounds, and flow contracts. Added an integer-square-root invariant, bounded period iteration, and direct error construction; rerunning focused proof.
 A proof retry hit a stale Why3 socket after interruption. Restarted proof with its own build and temporary directories under target/ada; no gate settings changed.
+Focused proof has narrowed the remaining issue to the square-root loop variant. Switched binary-search bounds to signed integers while keeping the square product in u128.
+Focused SPARK silver passed all 58 checks. Restarted the full project gate with isolated temporary files under target/ada.
