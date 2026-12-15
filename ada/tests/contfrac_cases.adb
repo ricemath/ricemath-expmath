@@ -340,12 +340,13 @@ package body Contfrac_Cases is
       Done, Other : Boolean;
       RS          : S.Outcome;
       RD          : D.Outcome;
-      X32         : Float := 0.1;
+      X32         : Float;
       pragma Volatile (X32);
    begin
       Single.Properties;
       Double.Properties;
-      S.Cf_Terms (0.1, A, N, Done, RS);
+      X32 := 0.1;
+      S.Cf_Terms (X32, A, N, Done, RS);
       D.Cf_Terms (Long_Float (X32), B, M, Other, RD);
       Assert
         (RS.Status = Success
