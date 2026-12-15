@@ -15,12 +15,11 @@ package body Ricemath_Expmath.Pade_Approximants is
    function Finite (A : Real_Array) return Boolean
    is (for all V of A => Math.Is_Finite (V));
    function Check (A : Real_Array; Name : String) return Outcome
-   is (if A'Length > 0 and then Finite (A)
-       then (Success, No_Value, 0, 0, 0.0)
-       else
-         Bad
-           (Name,
-            (if A'Length = 0 then "must not be empty" else "must be finite")));
+   is (if A'Length = 0
+       then Bad (Name, "must not be empty")
+       elsif not Finite (A)
+       then Bad (Name, "must be finite")
+       else (Success, No_Value, 0, 0, 0.0));
    function Inputs (C, Num, Den, Work : Real_Array; M : Natural) return Outcome
    is (if Num'Length = 0
        then Bad ("num", "must not be empty")
@@ -30,7 +29,7 @@ package body Ricemath_Expmath.Pade_Approximants is
        then Bad ("c", "required length overflows")
        elsif C'Length < Num'Length + M
        then Bad ("c", "too few coefficients")
-       elsif not Finite (C (C'First .. C'First + Num'Length + M - 1))
+       elsif not Finite (C (C'First .. C'First + (Num'Length + M - 1)))
        then Bad ("c", "must be finite")
        elsif M > Natural'Last / Den'Length
        then Bad ("work", "required length overflows")
@@ -73,7 +72,7 @@ package body Ricemath_Expmath.Pade_Approximants is
       E := (Success, No_Value, 0, 0, 0.0);
    end Eliminate;
    procedure Pade
-     (C : Real_Array; Num, Den, Work : in out Real_Array; R : out Outcome)
+     (C : Real_Array; Num, Den, Work : in out Real_Array; Result : out Outcome)
    is
       L : constant Natural := Natural'Max (1, Num'Length) - 1;
       M : constant Natural := Natural'Max (1, Den'Length) - 1;
@@ -81,8 +80,8 @@ package body Ricemath_Expmath.Pade_Approximants is
       S : Real;
       A : Real_Array renames Work;
    begin
-      R := Inputs (C, Num, Den, Work, M);
-      if R.Status = Failure then
+      Result := Inputs (C, Num, Den, Work, M);
+      if Result.Status = Failure then
          return;
       end if;
       for I in 0 .. Integer (M) - 1 loop
@@ -92,8 +91,8 @@ package body Ricemath_Expmath.Pade_Approximants is
          end loop;
          A (A'First + I * W + M) := -C (C'First + L + I + 1);
       end loop;
-      Eliminate (A, M, R);
-      if R.Status = Failure then
+      Eliminate (A, M, Result);
+      if Result.Status = Failure then
          return;
       end if;
       for I in reverse 0 .. Integer (M) - 1 loop
@@ -112,7 +111,7 @@ package body Ricemath_Expmath.Pade_Approximants is
          Num (Num'First + I) := S;
       end loop;
       if not Finite (Num) or else not Finite (Den) then
-         R := Missing ("nonfinite output coefficient");
+         Result := Missing ("nonfinite output coefficient");
       end if;
    end Pade;
    function Horner (A : Real_Array; X : Real) return Real is
@@ -184,7 +183,7 @@ package body Ricemath_Expmath.Pade_Approximants is
          R := Bad ("out", "length must be in 1..=32");
       elsif F'Length < G'Length then
          R := Bad ("f", "too few coefficients");
-      elsif not Finite (F (F'First .. F'First + G'Length - 1)) then
+      elsif not Finite (F (F'First .. F'First + (G'Length - 1))) then
          R := Bad ("f", "must be finite");
       elsif (How = Reciprocal and then abs F (F'First) <= 0.0)
         or else (How = Logarithm and then F (F'First) <= 0.0)
@@ -203,18 +202,18 @@ package body Ricemath_Expmath.Pade_Approximants is
       end if;
    end Series;
    procedure Series_Reciprocal
-     (F : Real_Array; Output : in out Real_Array; R : out Outcome) is
+     (F : Real_Array; Output : in out Real_Array; Result : out Outcome) is
    begin
-      Series (F, Output, Reciprocal, R);
+      Series (F, Output, Reciprocal, Result);
    end Series_Reciprocal;
    procedure Series_Exp
-     (F : Real_Array; Output : in out Real_Array; R : out Outcome) is
+     (F : Real_Array; Output : in out Real_Array; Result : out Outcome) is
    begin
-      Series (F, Output, Exponential, R);
+      Series (F, Output, Exponential, Result);
    end Series_Exp;
    procedure Series_Log
-     (F : Real_Array; Output : in out Real_Array; R : out Outcome) is
+     (F : Real_Array; Output : in out Real_Array; Result : out Outcome) is
    begin
-      Series (F, Output, Logarithm, R);
+      Series (F, Output, Logarithm, Result);
    end Series_Log;
 end Ricemath_Expmath.Pade_Approximants;
