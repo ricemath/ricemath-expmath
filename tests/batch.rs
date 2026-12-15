@@ -30,35 +30,34 @@ fn eval<T: Float>(c: &Case) -> Result<Vec<Out>, Error> {
     Ok(vec![fl(eval_lanes(&num, &den, &[x])[0]?)])
 }
 
-fn reciprocal_lanes<T: Float>(inputs: &[&[T]], n: usize) -> Vec<Result<Vec<T>, Error>> {
+fn reciprocal_lanes<T: Float>(inputs: &[&[T]], n: usize) -> Result<Vec<T>, Error> {
     let mut outputs = vec![vec![T::ZERO; n]; inputs.len()];
     let mut refs: Vec<_> = outputs.iter_mut().map(Vec::as_mut_slice).collect();
     let mut status = vec![Ok(()); inputs.len()];
     series_reciprocal_batch(inputs, &mut refs, &mut status).unwrap();
-    inputs
-        .iter()
+    for ((&f, values), &got) in inputs.iter().zip(&outputs).zip(&status) {
+        let mut expected = vec![T::ZERO; n];
+        assert_eq!(got, series_reciprocal(f, &mut expected));
+        assert!(
+            values
+                .iter()
+                .copied()
+                .map(bits)
+                .eq(expected.into_iter().map(bits))
+        );
+    }
+    status
+        .into_iter()
         .zip(outputs)
-        .zip(status)
-        .map(|((&f, values), got)| {
-            let mut expected = vec![T::ZERO; n];
-            assert_eq!(got, series_reciprocal(f, &mut expected));
-            assert!(
-                values
-                    .iter()
-                    .copied()
-                    .map(bits)
-                    .eq(expected.into_iter().map(bits))
-            );
-            got.map(|()| values)
-        })
-        .collect()
+        .next()
+        .map_or(Ok(Vec::new()), |(r, v)| r.map(|()| v))
 }
 
 fn reciprocal<T: Float>(f: &[T], n: usize) -> Result<Vec<T>, Error> {
     for count in [0, 1, 63, 64, 65, 200] {
-        reciprocal_lanes(&vec![f; count], n);
+        let _ = reciprocal_lanes(&vec![f; count], n);
     }
-    reciprocal_lanes(&[f], n).pop().unwrap()
+    reciprocal_lanes(&[f], n)
 }
 
 fn series_rows<T: Float>(text: &str) {
@@ -114,7 +113,7 @@ fn isolation<T: Float>() {
     );
     let good = [T::ONE, T::ONE];
     for bad in [[T::ZERO, T::ONE], [nan, T::ONE], [inf, T::ONE]] {
-        reciprocal_lanes(&[&good, &bad, &good], 2);
+        reciprocal_lanes(&[&good, &bad, &good], 2).unwrap();
     }
 }
 
@@ -125,9 +124,14 @@ fn exceptional_lanes_are_independent() {
     isolation::<f32>();
 }
 
-fn wrong_length(result: Result<(), BatchError>, name: &'static str, actual: usize) {
+fn wrong_length(result: Result<(), BatchError>, out: usize, results: usize) {
     let e = result.unwrap_err();
-    assert_eq!((e.name, e.expected, e.actual), (name, 2, actual));
+    let expected = if out == 2 {
+        ("results", results)
+    } else {
+        ("out", out)
+    };
+    assert_eq!((e.name, e.expected, e.actual), (expected.0, 2, expected.1));
 }
 
 #[test]
@@ -136,7 +140,7 @@ fn wrong_lengths_write_nothing() {
     for n in [0, 1, 3] {
         let mut out = vec![Ok(7.0_f64); n];
         let result = pade_eval_batch(&[1.0], &[1.0], &[0.0; 2], &mut out);
-        wrong_length(result, "out", n);
+        wrong_length(result, n, 2);
         assert!(out.iter().all(|v| v.map(bits) == Ok(bits(7.0))));
     }
     for n in 0..=3 {
@@ -148,12 +152,7 @@ fn wrong_lengths_write_nothing() {
             let mut refs: Vec<_> = values.iter_mut().map(|v| &mut v[..]).collect();
             let mut results = vec![Ok(()); results_len];
             let result = series_reciprocal_batch(&[&[1.0; 2][..]; 2], &mut refs, &mut results);
-            let error = if n == 2 {
-                ("results", results_len)
-            } else {
-                ("out", n)
-            };
-            wrong_length(result, error.0, error.1);
+            wrong_length(result, n, results_len);
             assert!(values.iter().flatten().all(|&v| bits(v) == bits(7.0)));
             assert_eq!(results, vec![Ok(()); results_len]);
         }
