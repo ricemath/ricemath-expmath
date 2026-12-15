@@ -26,48 +26,47 @@ is
       package F is new Ricemath_Expmath.Floats (Real);
       procedure Row (Item : Rd.Row);
       procedure Row (Item : Rd.Row) is
-         Name                 : constant String := Rd.Field (Item, 1);
-         Text                 : constant String := Rd.Field (Item, 3);
-         I                    : constant Natural :=
-           Natural'Value (Rd.Field (Item, 4));
-         Args                 : constant Rd.Row :=
-           (if Text = "-"
+         Fn          : constant String := Rd.Field (Item, 1);
+         Txt         : constant String := Rd.Field (Item, 3);
+         I           : constant Natural := Natural'Value (Rd.Field (Item, 4));
+         Args        : constant Rd.Row :=
+           (if Txt = "-"
             then Rd.Field_Vectors.Empty_Vector
-            else Rd.Split (Text, ','));
-         A                    : constant C.Integer_Array :=
+            else Rd.Split (Txt, ','));
+         A           : constant C.Integer_Array :=
            [for J in 1 .. Natural (Args.Length) =>
-              (if Name = "cf_terms" and J = 1
+              (if Fn = "cf_terms" and J = 1
                then 0
                else Long_Long_Integer'Value (Rd.Field (Args, J)))];
-         T                    :
+         T           :
            C.Integer_Array
-             (1 .. (if Name = "cf_terms" then Natural (A (2)) else 0));
-         P                    :
+             (1 .. (if Fn = "cf_terms" then Natural (A (2)) else 0));
+         P           :
            C.Integer_Array
-             (1 .. (if Name = "convergents" then Natural (A (1)) else 0));
-         Q                    :
+             (1 .. (if Fn = "convergents" then Natural (A (1)) else 0));
+         Q           :
            C.Integer_Array
-             (1 .. (if Name = "convergents" then Natural (A (2)) else 0));
-         R                    : C.Outcome := (Success, No_Value, 0, 0);
-         Got                  : Rp.Output := (True, 0);
-         N                    : Natural;
-         Done, Present, Valid : Boolean;
-         X                    : Long_Float;
+             (1 .. (if Fn = "convergents" then Natural (A (2)) else 0));
+         R           : C.Outcome := (Success, No_Value, 0, 0);
+         Got         : Rp.Output := (True, 0);
+         N           : Natural;
+         D, Seen, OK : Boolean;
+         X           : Long_Float;
       begin
-         if Name = "cf_terms" then
-            Rd.Parse_Float (Rd.Field (Args, 1), X, Present, Valid);
-            Assert (Present and Valid, "float input");
-            C.Cf_Terms (Real (X), T, N, Done, R);
+         if Fn = "cf_terms" then
+            Rd.Parse_Float (Rd.Field (Args, 1), X, Seen, OK);
+            Assert (Seen and OK, "float input");
+            C.Cf_Terms (Real (X), T, N, D, R);
             if R.Status = Success then
                Got :=
                  (True,
                   (if I = 0
                    then Long_Long_Integer (N)
                    elsif I = 1
-                   then Boolean'Pos (Done)
+                   then Boolean'Pos (D)
                    else T (I - 1)));
             end if;
-         elsif Name = "convergents" then
+         elsif Fn = "convergents" then
             C.Convergents (A (3 .. A'Last), P, Q, R);
             if R.Status = Success then
                Got :=
@@ -86,20 +85,18 @@ is
                end if;
             end;
          end if;
-         if Rd.Field (Item, 5) = "-" then
-            Assert (R.Status = Success, "success");
-            Assert
-              (Rp.Check_Value (Got, Item, Long_Float (Real'Model_Epsilon)),
-               Name & Rd.Field (Item, 2));
-         else
-            Assert (R.Status = Failure, "failure");
-            Assert
-              ((if R.Kind = No_Value
+         Assert
+           ((if R.Status = Success
+             then
+               Rd.Field (Item, 5) = "-"
+               and then Rp.Check_Value
+                          (Got, Item, Long_Float (Real'Model_Epsilon))
+             else
+               (if R.Kind = No_Value
                 then "NoValue"
                 else "InvalidInput:" & R.Fault.Name)
-               = Rd.Field (Item, 5),
-               "error kind/name");
-         end if;
+               = Rd.Field (Item, 5)),
+            Fn & Rd.Field (Item, 2));
       end Row;
       procedure Round_Trip (X : Real);
       procedure Round_Trip (X : Real) is
@@ -119,14 +116,13 @@ is
             C.Convergents (T (1 .. N), P, Q, R);
             Assert (R.Status = Success, "convergents");
             Assert (Real (P (N)) / Real (Q (N)) = X, "last convergent");
-            for J in 2 .. N loop
-               Assert
-                 (Wide (P (J))
+            Assert
+              ((for all J in 2 .. N =>
+                  Wide (P (J))
                   * Wide (Q (J - 1))
                   - Wide (P (J - 1)) * Wide (Q (J))
-                  = (if J mod 2 = 0 then 1 else -1),
-                  "determinant");
-            end loop;
+                  = (if J mod 2 = 0 then 1 else -1)),
+               "determinant");
          end;
          C.Cf_Terms (X, U (1 .. 1), M, Done, R);
          Assert (M = 1 and U (1) = T (1) and Done = (N = 1), "prefix");
@@ -181,8 +177,7 @@ is
          end loop;
          Assert (C.Cf_Value (Ones).Value = V, "overflow fallback");
          Assert
-           (abs (C.Cf_Value ([1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]).Value
-                 - F.Sqrt (2.0))
+           (abs (C.Cf_Value ([1, for J in 1 .. 11 => 2]).Value - F.Sqrt (2.0))
             < 1.0E-6,
             "sqrt approximation");
       end Run;

@@ -106,19 +106,14 @@ is
       when Constraint_Error =>
          Result := Failed (Unavailable ("an integer result is outside i64"));
    end Convergents;
-   procedure Exact_Value
-     (Terms : Integer_Array; Value : out Real; Found : out Boolean);
+   function Exact_Value (Terms : Integer_Array) return Real;
    --  Checked backward integers; only exactly representable dyadics succeed.
-   procedure Exact_Value
-     (Terms : Integer_Array; Value : out Real; Found : out Boolean)
-   is
+   function Exact_Value (Terms : Integer_Array) return Real is
       P     : Wide := 1;
       Q     : Wide := 0;
       Next  : Wide;
       Shift : Integer := 0;
    begin
-      Found := False;
-      Value := 0.0;
       for A of reverse Terms loop
          Next := Wide (A) * P;
          Next := Next + Q;
@@ -130,7 +125,7 @@ is
          Shift := Shift - 1;
       end loop;
       if Q /= 1 then
-         return;
+         return F.Nan;
       end if;
       while P /= 0 and then P rem 2 = 0 loop
          P := P / 2;
@@ -138,24 +133,22 @@ is
       end loop;
       if P <= -(2**Real'Machine_Mantissa) or else P >= 2**Real'Machine_Mantissa
       then
-         return;
+         return F.Nan;
       end if;
-      Value := Real'Scaling (Real (Integer_64 (P)), Shift);
-      Found := True;
+      return Real'Scaling (Real (Integer_64 (P)), Shift);
    exception
       when Constraint_Error =>
-         null;  --  Defer integer overflow to the floating recurrence.
+         return F.Nan;  --  Use the floating recurrence on integer overflow.
    end Exact_Value;
    function Cf_Value (Terms : Integer_Array) return Scalar_Result is
-      R     : constant Outcome := Check_Terms (Terms);
-      V     : Real;
-      Found : Boolean;
+      R : constant Outcome := Check_Terms (Terms);
+      V : Real;
    begin
       if R.Status = Failure then
          return (Failure, R.Kind, R.Name_Length, R.Reason_Length, R.Fault);
       end if;
-      Exact_Value (Terms, V, Found);
-      if not Found then
+      V := Exact_Value (Terms);
+      if F.Is_Nan (V) then
          V := Real (Terms (Terms'Last));
          for I in reverse Terms'First .. Terms'Last - 1 loop
             V := Real (Terms (I)) + 1.0 / V;
