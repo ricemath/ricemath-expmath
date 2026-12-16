@@ -34,10 +34,10 @@ func readmeRun(t *testing.T, dir, source string) string {
 		t.Fatal(err)
 	}
 	mod := "module snippet\n\ngo 1.24\n\nrequire ricemath.com/expmath v0.0.0\n\nreplace ricemath.com/expmath => " + root + "\n"
-	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o600); err != nil {
+	if err = os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o600); err != nil {
+	if err = os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("go", "run", ".")
