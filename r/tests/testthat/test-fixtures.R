@@ -87,6 +87,8 @@ replay <- function(rows) {
   for (i in seq_len(nrow(rows))) {
     row <- rows[i, ]
     key <- paste(row$`function`, row$case)
+    # The package does not take whole numbers above 2^53: an R double cannot hold them all.
+    if (row$`function` %in% c("sqrt_cf", "pell") && parse_args(row$args)[1] > 2^53) next
     if (is.null(seen[[key]])) {
       a <- parse_args(row$args)
       if (row$`function` == "pslq" && startsWith(row$error, "InvalidInput:rel")) {
