@@ -9,7 +9,7 @@ B = "https://github.com/ricemath/ricemath-expmath/blob/main/"
 U = "docs/pages/under-construction.md#"
 _LINKS = (
     "Rust|README.md;Go|go/README.md;Python|python/README.md;"
-    "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R (under construction)|!r;"
+    "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|r/README.md;"
     "Perl|docs/perl.md;Java (under construction)|!java;Ada (under construction)|!ada;"
     "Kotlin (under construction)|!kotlin;Fortran (under construction)|!fortran;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET (under construction)|!csharp;"
@@ -33,7 +33,7 @@ _BAN = (
 )
 BANNED = _BAN.split("|")
 TECH = "\n## Technical notes"
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
+PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md"]
 NAMES = ("rafter_length", "other_fn")
 FN = "docs/pages/functions.md"
 
