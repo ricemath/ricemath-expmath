@@ -493,19 +493,19 @@ fn next_marker(text: &str, from: usize, needles: &[&str], tail: &str) -> Option<
     let mut best = None;
     for needle in needles {
         if let Some(pos) = rest.find(needle) {
-            best = earlier(best, from + pos, needle.len());
+            best = Some(earlier(best, from + pos, needle.len()));
         }
     }
     if let Some((pos, len)) = go_nolint(rest, tail) {
-        best = earlier(best, from + pos, len);
+        best = Some(earlier(best, from + pos, len));
     }
     best
 }
 
-fn earlier(best: Option<(usize, usize)>, at: usize, len: usize) -> Option<(usize, usize)> {
+fn earlier(best: Option<(usize, usize)>, at: usize, len: usize) -> (usize, usize) {
     match best {
-        Some((pos, have)) if pos < at || (pos == at && have >= len) => Some((pos, have)),
-        _ => Some((at, len)),
+        Some((pos, have)) if pos < at || (pos == at && have >= len) => (pos, have),
+        _ => (at, len),
     }
 }
 
