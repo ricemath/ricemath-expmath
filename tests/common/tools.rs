@@ -5,7 +5,7 @@ use std::io::Write as _;
 use std::process::Command;
 
 /// True when `program --version` runs. Otherwise it prints the reason of the skip.
-pub fn present(program: &str) -> bool {
+pub(crate) fn present(program: &str) -> bool {
     let found = Command::new(program)
         .arg("--version")
         .output()

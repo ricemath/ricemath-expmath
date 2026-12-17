@@ -1,5 +1,7 @@
 //! Batch fixture replay and scalar lane equivalence.
 mod common;
+#[path = "common/tools.rs"]
+mod tools;
 
 use common::{Case, Out, fl};
 use ricemath_expmath::batch::series_reciprocal_batch;
