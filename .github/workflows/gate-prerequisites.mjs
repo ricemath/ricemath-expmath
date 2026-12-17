@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const tools = "c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy podchecker prove python3 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc".split(" ");
-const targets = ["thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
+const tools = "aarch64-linux-gnu-gcc qemu-aarch64 c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc".split(" ");
+const targets = ["aarch64-unknown-linux-gnu", "thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
 
 function run({ missingTool, missingTarget, rustupFails, workflow, missingModule, missingComponent, missingPackage } = {}) {
@@ -76,6 +76,9 @@ for (const [tool, module] of [["perl", "Test2::V0"], ["python3", "pytest"]]) {
     rejected({ missingModule: tool }, `required ${tool === "perl" ? "Perl" : "Python"} module ${module} is missing`);
   });
 }
+test("Given missing testthat, when the gate runs, then it reports the R package", () => {
+  rejected({ missingModule: "Rscript" }, "required R package testthat is missing");
+});
 for (const [component, name] of [["fmt", "rustfmt"], ["clippy", "clippy"]]) {
   test(`Given missing ${name}, when the gate runs, then it reports the component`, () => {
     rejected({ missingComponent: component }, `required Rust component ${name} is not installed`);
@@ -257,33 +260,51 @@ test("Given a failing cargo, when the crates.io step runs, then it fails", () =>
   assert.match(result.stderr, /cargo package --list failed/);
 });
 
-test("Given the release workflow, when inspected, then it publishes only from a tag with the organization token", () => {
-  const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+function checkReleaseWorkflow(workflow) {
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\n(?! )/m);
   assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches/);
   assert.match(workflow, /^permissions:\n  contents: read\n/m);
-  assert.deepEqual(workflow.match(/secrets\.\w+/g), ["secrets.CARGO_REGISTRY_TOKEN"]);
-  assert.doesNotMatch(workflow, /id-token|crates-io-auth-action|has never run/);
+  assert.doesNotMatch(workflow, /id-token|crates-io-auth-action/);
+  assert.equal(workflow.match(/secrets\./g)?.length, 1);
   for (const line of workflow.split("\n").filter((line) => line.includes("uses:"))) {
     assert.match(line, /uses: [\w/-]+@[a-f0-9]{40} # v\S+$/);
   }
   const [check, publish] = workflow.split(/^  publish-crate:$/m);
   assert.ok(publish, "job publish-crate must exist");
   assert.match(check, /^  check:$/m);
-  assert.doesNotMatch(check, /secrets\./);
   assert.match(publish, /^    needs: check$/m);
   assert.match(publish, /^    environment: crates-io$/m);
   for (const text of ["bash .github/workflows/gate-setup.sh", "nice -n 10 tools/gate.sh",
     'test "${GITHUB_REF_NAME}" = "v${v}"', "cargo publish --dry-run --locked"]) {
     assert.ok(check.includes(text), text);
   }
-  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
+  const step = "      - run: cargo publish --locked\n        if: steps.exists.outputs.found == 'false'\n" +
+    "        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n";
+  assert.ok(publish.includes(step), "the cargo publish step must hold the only secret");
+  assert.equal(publish.match(/secrets\./g)?.length, 1);
   assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 1);
+}
+
+test("Given the release workflow, when inspected, then it publishes only from a tag with the organisation token", () => {
+  const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+  checkReleaseWorkflow(workflow);
+  const check = workflow.split(/^  publish-crate:$/m)[0];
   const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
   for (const line of ci.split("\n").filter((line) => line.includes("uses:"))) {
     assert.ok(check.includes(line.trim()), line);
   }
+});
+
+test("Given the token at job level or in a second step, when the release workflow is checked, then it fails", () => {
+  const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+  const token = "secrets.CARGO_REGISTRY_TOKEN";
+  const job = workflow.replace("    environment: crates-io\n",
+    "    environment: crates-io\n    env:\n      T: ${{ " + token + " }}\n");
+  assert.throws(() => checkReleaseWorkflow(job));
+  const second = workflow.replace("      - run: cargo publish --locked\n",
+    "      - run: echo hi\n        env:\n          T: ${{ " + token + " }}\n      - run: cargo publish --locked\n");
+  assert.throws(() => checkReleaseWorkflow(second));
 });
 
 test("setup installs every tool the gate needs and pins Perl::Tidy", () => {
@@ -292,11 +313,13 @@ test("setup installs every tool the gate needs and pins Perl::Tidy", () => {
   const image = new Set(["c++", "cc", "g++", "gcc", "cargo", "rustup", "go", "node", "perl", "prove",
     "python3", "nm", "podchecker", "perlcritic"]);
   const provider = {
+    "aarch64-linux-gnu-gcc": "gcc-aarch64-linux-gnu", "qemu-aarch64": "qemu-user",
     perltidy: "Perl::Tidy@", gofumpt: "mvdan.cc/gofumpt@", goimports: "cmd/goimports@",
     staticcheck: "cmd/staticcheck@", "golangci-lint": "cmd/golangci-lint@",
     ruff: "ruff==", mh_lint: "miss_hit==", mh_metric: "miss_hit==", mh_style: "miss_hit==",
     tsc: "typescript@", "clang-tidy": "clang-tidy", cppcheck: "cppcheck", mkoctfile: "octave-dev",
     octave: "octave", wine: "wine", "x86_64-w64-mingw32-gcc": "gcc-mingw-w64-x86-64",
+    R: "r-base-core", Rscript: "r-base-core",
   };
   for (const tool of tools) {
     if (image.has(tool)) continue;

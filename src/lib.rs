@@ -47,11 +47,22 @@
 //! assert_eq!((p[3], q[3]), (355, 113));
 //! ```
 #![cfg_attr(not(feature = "std"), no_std)]
-#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
+#![cfg_attr(feature = "simd", deny(unsafe_code))]
 
 mod error;
 mod float;
+#[cfg(feature = "simd")]
+#[cfg_attr(
+    any(target_arch = "x86_64", target_arch = "aarch64"),
+    expect(
+        unsafe_code,
+        reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"
+    )
+)]
+mod simd;
 
+pub mod batch;
 pub mod constants;
 pub mod contfrac;
 pub mod identify;
@@ -65,6 +76,7 @@ pub use error::Error;
 pub use float::Float;
 
 // Root-level re-exports of the main functions, and of `Constant` (design point E4).
+pub use batch::{BatchError, batch_kernel, pade_eval_batch, series_reciprocal_batch};
 pub use constants::{Constant, constant, constant_dd};
 pub use contfrac::{cf_terms, cf_value, convergents};
 pub use identify::{find_poly, identify_linear};

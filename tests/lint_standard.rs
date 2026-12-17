@@ -7,6 +7,17 @@ use std::process::{Command, Output};
 
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
 
+// The word is split so that this file holds no lint exception of its own.
+const GOOD_LIB: &str = concat!(
+    "#![cfg_attr(not(feature = \"simd\"), forbid(unsafe_code))]\n",
+    "#![cfg_attr(feature = \"simd\", deny(unsafe_code))]\n",
+    "#[cfg(feature = \"simd\")]\n",
+    "#[cfg_attr(any(target_arch = \"x86_64\", target_arch = \"aarch64\"), ex",
+    "pect(unsafe_code, reason = \"SIMD kernels: std::arch intrinsics, ",
+    "scalar kernels are the reference\"))]\n",
+    "mod simd;\n",
+);
+
 struct LintTree(PathBuf);
 
 impl LintTree {
@@ -35,8 +46,8 @@ impl LintTree {
             "Cargo.toml",
             &cargo.replace("members = [\"capi\"]", "members = []"),
         );
-        tree.write("src/lib.rs", "#![forbid(unsafe_code)]\n");
-        tree.write("tools/lint/baseline.txt", "# Only shrinks.\n");
+        tree.write("src/lib.rs", GOOD_LIB);
+        tree.write("tools/lint/baseline.txt", "# Only shrinks.\nsrc/lib.rs 1\n");
         tree.write(
             "tools/lint/ruff-baseline.toml",
             "extend = \"ruff.toml\"\n[lint.extend-per-file-ignores]\n",
@@ -101,6 +112,27 @@ fn weakened_workspace_and_package_lints_fail() {
 }
 
 #[test]
+fn unsafe_policy_changes_fail() {
+    // Given a changed unsafe policy, when checked, then R1 rejects it.
+    let tree = LintTree::new();
+    let expect_line = GOOD_LIB.lines().nth(3).expect("expect line");
+    tree.write("src/other.rs", &format!("{expect_line}\nfn probe() {{}}\n"));
+    tree.rejects("exactly one expect(unsafe_code");
+    tree.write("src/other.rs", "");
+    tree.write("src/lib.rs", "#![deny(unsafe_code)]\n");
+    tree.rejects("a bare unsafe_code attribute");
+    tree.write(
+        "src/lib.rs",
+        &GOOD_LIB.replace("#[cfg(feature = \"simd\")]\n#[", "#["),
+    );
+    tree.rejects("needs the three lines of the simd module declaration");
+    let without_deny =
+        GOOD_LIB.replace("#![cfg_attr(feature = \"simd\", deny(unsafe_code))]\n", "");
+    tree.write("src/lib.rs", &without_deny);
+    tree.rejects("needs exactly one #![cfg_attr(feature = \"simd\", deny(unsafe_code))]");
+}
+
+#[test]
 fn changed_configuration_fails() {
     // Given changed canonical texts or compiler options, when checked, then R2 rejects them.
     let tree = LintTree::new();
@@ -159,13 +191,13 @@ fn baseline_counts_every_lint_and_marker() {
     tree.write("src/probe.go", &format!("//{}:unused // probe\n", "nolint"));
     tree.write(
         "tools/lint/baseline.txt",
-        "src/probe.rs 2\nsrc/probe.c 3\nsrc/probe.go 1\n",
+        "src/lib.rs 1\nsrc/probe.rs 2\nsrc/probe.c 3\nsrc/probe.go 1\n",
     );
     let output = tree.check();
     assert!(output.status.success(), "{output:?}");
     tree.write(
         "tools/lint/baseline.txt",
-        "src/probe.rs 1\nsrc/probe.c 3\nsrc/probe.go 1\n",
+        "src/lib.rs 1\nsrc/probe.rs 1\nsrc/probe.c 3\nsrc/probe.go 1\n",
     );
     tree.rejects("src/probe.rs: 2 lint exceptions, baseline.txt says 1");
 }
