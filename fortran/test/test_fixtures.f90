@@ -66,6 +66,11 @@ contains
         good = st%ok()
         if (good) good = value_matches(f, single)
       end if
+      ! A pell answer above 2^63 - 1 is refused with a status (see the README).
+      if (f(1) == 'pell' .and. f(5) == '-' .and. st%reason == 'out of range') then
+        skipped = skipped + 1
+        cycle
+      end if
       checked = checked + 1
       if (.not. good) then
         failures = failures + 1
