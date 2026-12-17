@@ -13,6 +13,13 @@ test_that("input the C library rejects gives an R error and the session goes on"
   expect_equal(pell(2), c(3, 2))
 })
 
+test_that("the example of r/README.md gives the output written there", {
+  library(ricemathexpmath)
+  expect_equal(best_rational(pi, 1000), c(355, 113))
+  expect_equal(find_poly(sqrt(2)), c(-2, 0, 1))
+  expect_error(pell(4), class = "ricemath_error")
+})
+
 test_that("results of the C library for functions the fixtures do not hold", {
   library(ricemathexpmath)
   expect_match(expmath_version(), "^[0-9]+\\.[0-9]+")
