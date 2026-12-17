@@ -5,6 +5,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+#[path = "common/tools.rs"]
+mod tools;
+
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
 
 // The word is split so that this file holds no lint exception of its own.
@@ -83,6 +86,9 @@ impl Drop for LintTree {
 
 #[test]
 fn standard_configuration_passes() {
+    if !tools::present("python3") {
+        return;
+    }
     // Given the v1 configuration, when checked, then the checker succeeds.
     let output = LintTree::new().check();
     assert!(output.status.success(), "{output:?}");
@@ -90,6 +96,9 @@ fn standard_configuration_passes() {
 
 #[test]
 fn weakened_workspace_and_package_lints_fail() {
+    if !tools::present("python3") {
+        return;
+    }
     // Given weakened workspace or local package lints, when checked, then R1 rejects them.
     let tree = LintTree::new();
     let original = fs::read_to_string(tree.0.join("Cargo.toml")).expect("read manifest");
@@ -113,6 +122,9 @@ fn weakened_workspace_and_package_lints_fail() {
 
 #[test]
 fn unsafe_policy_changes_fail() {
+    if !tools::present("python3") {
+        return;
+    }
     // Given a changed unsafe policy, when checked, then R1 rejects it.
     let tree = LintTree::new();
     let expect_line = GOOD_LIB.lines().nth(3).expect("expect line");
@@ -134,6 +146,9 @@ fn unsafe_policy_changes_fail() {
 
 #[test]
 fn changed_configuration_fails() {
+    if !tools::present("python3") {
+        return;
+    }
     // Given changed canonical texts or compiler options, when checked, then R2 rejects them.
     let tree = LintTree::new();
     tree.write(
@@ -150,6 +165,9 @@ fn changed_configuration_fails() {
 
 #[test]
 fn forbidden_attributes_and_missing_reasons_fail() {
+    if !tools::present("python3") {
+        return;
+    }
     // Given forbidden attributes including cfg_attr, when checked, then R3 rejects them.
     let tree = LintTree::new();
     for attribute in [
@@ -171,6 +189,9 @@ fn forbidden_attributes_and_missing_reasons_fail() {
 
 #[test]
 fn baseline_counts_every_lint_and_marker() {
+    if !tools::present("python3") {
+        return;
+    }
     // Given two expected lints and suppression markers, when checked, then R4 requires exact counts.
     let tree = LintTree::new();
     tree.write(
@@ -204,6 +225,9 @@ fn baseline_counts_every_lint_and_marker() {
 
 #[test]
 fn absent_javascript_has_a_skip_reason() {
+    if !tools::present("bash") {
+        return;
+    }
     // Given no JavaScript files, when the gate lint step runs, then it explains the skip.
     let tree = LintTree::new();
     let output = javascript_step(&tree, "");
@@ -228,6 +252,9 @@ fn javascript_step(tree: &LintTree, setup: &str) -> Output {
 
 #[test]
 fn missing_node_fails_the_step() {
+    if !tools::present("bash") {
+        return;
+    }
     // Given JavaScript files and no Node, when the step runs, then it fails and prints no SKIPPED.
     let tree = LintTree::new();
     tree.write("tools/probe.js", "const value = 1;\n");
@@ -242,6 +269,9 @@ fn missing_node_fails_the_step() {
 
 #[test]
 fn javascript_syntax_failure_stops_the_gate() {
+    if !tools::present("bash") {
+        return;
+    }
     // Given a failing Node syntax check, when the step runs, then its failure stops the gate.
     let tree = LintTree::new();
     tree.write("tools/probe.js", "const = ;\n");

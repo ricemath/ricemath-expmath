@@ -150,6 +150,9 @@ fn wrong_lengths_write_nothing() {
 
 #[test]
 fn batch_spec_references_reject_missing_evidence() {
+    if !tools::present("python3") {
+        return;
+    }
     // Given scalar references, when evidence is missing, then the spec checker rejects them.
     let result = std::process::Command::new("python3")
         .args(["-I", "-c", r"
