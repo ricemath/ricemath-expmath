@@ -1,0 +1,2 @@
+# Text files have LF line ends on every system, also on Windows. The repository has no binary files.
+* text=auto eol=lf
