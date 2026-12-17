@@ -287,7 +287,11 @@ fn baseline_rows(text: &str) -> Vec<(String, usize)> {
         }
         let mut parts = line.split_whitespace();
         let path = parts.next().expect("baseline path").to_owned();
-        let count = parts.next().expect("baseline count").parse().expect("baseline number");
+        let count = parts
+            .next()
+            .expect("baseline count")
+            .parse()
+            .expect("baseline number");
         assert!(parts.next().is_none(), "{line}");
         rows.push((path, count));
     }
@@ -375,7 +379,11 @@ fn next_expect_inner<'a>(body: &'a str, from: &mut usize) -> Option<&'a str> {
     let bytes = body.as_bytes();
     while *from + 6 < bytes.len() {
         let start = *from;
-        if word_boundary(bytes, start) && body.get(start..).is_some_and(|rest| rest.starts_with("expect")) {
+        if word_boundary(bytes, start)
+            && body
+                .get(start..)
+                .is_some_and(|rest| rest.starts_with("expect"))
+        {
             let mut j = start + 6;
             while bytes.get(j).is_some_and(u8::is_ascii_whitespace) {
                 j += 1;
@@ -391,7 +399,10 @@ fn next_expect_inner<'a>(body: &'a str, from: &mut usize) -> Option<&'a str> {
 }
 
 fn word_boundary(bytes: &[u8], start: usize) -> bool {
-    start == 0 || bytes.get(start - 1).is_none_or(|byte| !is_ident_byte(*byte))
+    start == 0
+        || bytes
+            .get(start - 1)
+            .is_none_or(|byte| !is_ident_byte(*byte))
 }
 
 fn is_ident_byte(byte: u8) -> bool {
@@ -444,7 +455,9 @@ fn is_name_continue(bytes: &[u8], index: usize) -> bool {
     }
     bytes.get(index) == Some(&b':')
         && bytes.get(index + 1) == Some(&b':')
-        && bytes.get(index + 2).is_some_and(|byte| is_ident_start(*byte))
+        && bytes
+            .get(index + 2)
+            .is_some_and(|byte| is_ident_start(*byte))
 }
 
 /// Marker spellings are built at run time so this file's text contains none of them.
@@ -504,8 +517,14 @@ fn go_nolint(rest: &str, tail: &str) -> Option<(usize, usize)> {
         };
         let at = offset + pos;
         let after = rest.get(at + 2..).unwrap_or("");
-        let spaces = after.bytes().take_while(|byte| *byte == b' ' || *byte == b'\t').count();
-        if after.get(spaces..).is_some_and(|spaced| spaced.starts_with(tail)) {
+        let spaces = after
+            .bytes()
+            .take_while(|byte| *byte == b' ' || *byte == b'\t')
+            .count();
+        if after
+            .get(spaces..)
+            .is_some_and(|spaced| spaced.starts_with(tail))
+        {
             return Some((at, 2 + spaces + tail.len()));
         }
         offset = at + 2;
@@ -531,5 +550,8 @@ fn marker_reason(after: &str) -> String {
 }
 
 fn marker_separator(text: &str) -> Option<usize> {
-    [text.find(':'), text.find(';'), text.find("//")].into_iter().flatten().min()
+    [text.find(':'), text.find(';'), text.find("//")]
+        .into_iter()
+        .flatten()
+        .min()
 }
