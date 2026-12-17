@@ -3,3 +3,4 @@
 Clear counted lint exceptions (`#[expect]`, NOLINT, cppcheck-suppress, `//nolint`) by fixing code, then shrink `tools/lint/baseline.txt`. Keep an exception only when the code cannot satisfy the lint, with a specific reason at the site. Behaviour and public API stay the same; `tools/lint/check_lints.py` and `tools/gate.sh` must pass.
 
 Baseline currently lists only `src/lib.rs 1` (the required SIMD `unsafe_code` expect). Next: run the checker, inventory every counted marker, and fix any that are not required.
+- 2026-12-17T15:24:50Z launcher: no commit for 61 s; 122 s elapsed. Files changed so far: docs/worker-notes/demand-e24cc64f8d6043eca5b0915adafafe74.md.
