@@ -39,8 +39,9 @@ call_row <- function(fn, a) {
       c(r$num, r$den)
     },
     pade_eval = {
-      nl <- a[1]
-      dl <- a[2]
+      # The row gives the degrees; a polynomial of degree d has d + 1 factors.
+      nl <- a[1] + 1
+      dl <- a[2] + 1
       pade_eval(a[2 + seq_len(nl)], a[2 + nl + seq_len(dl)], a[length(a)])
     },
     pslq = {
@@ -50,9 +51,9 @@ call_row <- function(fn, a) {
     },
     lll_reduce = {
       r <- lll_reduce(a[-1], a[1])
-      c(r$basis, r$swaps)
+      c(r$swaps, r$basis)
     },
-    find_poly = find_poly(a[4], a[1], a[2], a[3]),
+    find_poly = find_poly(a[4], a[1], a[2], a[3] + 1),
     identify_linear = identify_linear(a[4], a[-(1:4)], a[1], a[2], a[3]),
     constant = constant(a[1]),
     constant_dd = constant_dd(a[1])
@@ -62,7 +63,8 @@ call_row <- function(fn, a) {
 check_number <- function(got, row) {
   o <- row$o
   if (grepl("^-?[0-9]+$", o)) {
-    return(identical(sprintf("%.0f", got), o))
+    # R holds every number as a double, so compare with the nearest double.
+    return(identical(as.double(got), as.numeric(o)))
   }
   want <- parse_number(o)
   scale <- parse_number(row$scale)
@@ -102,7 +104,9 @@ replay <- function(rows) {
     index <- as.integer(row$index) + 1L
     ok <- if (row$error != "-") {
       parts <- strsplit(row$error, ":", fixed = TRUE)[[1]]
-      inherits(res, "ricemath_error") && identical(res$kind, parts[1]) &&
+      # The fixtures write InvalidInput; the C library writes invalid_input.
+      kind <- tolower(gsub("([a-z])([A-Z])", "\\1_\\2", parts[1]))
+      inherits(res, "ricemath_error") && identical(res$kind, kind) &&
         (length(parts) < 2L || identical(res$field, parts[2]))
     } else if (inherits(res, "error")) {
       FALSE

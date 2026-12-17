@@ -40,7 +40,7 @@ test_that("results of the C library for functions the fixtures do not hold", {
   expect_equal(s, c(3, 4))
   h <- hermite_normal_form(c(2, 4, 6, 8), 2)
   expect_equal(h$rank, 2)
-  k <- integer_kernel(c(1, 1), 2, 2)
+  k <- integer_kernel(c(1, 1), 2)
   expect_equal(k$count, 1)
   sn <- smith_normal_form(c(2, 0, 0, 3), 2, 2)
   expect_equal(sn$rank, 2)
