@@ -1,0 +1,142 @@
+--  Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
+with Ricemath_Expmath.Floats;
+
+package body Ricemath_Expmath.Contfrac
+  with SPARK_Mode => Off  --  Float conversion and exact dyadic reconstruction.
+is
+   pragma Unsuppress (Overflow_Check);
+   type Wide is range -(2**127) .. 2**127 - 1;
+   package F is new Ricemath_Expmath.Floats (Real);
+   Good : constant Outcome := (Success, No_Value, 0, 0, 0.0);
+   function Failed (Fault : Error) return Outcome
+   is (Failure, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
+   function Check_Terms (Terms : Integer_Array) return Outcome
+   is (if Terms'Length = 0
+       then Failed (Invalid ("terms", "must hold at least one term"))
+       elsif (for some I in Terms'First .. Terms'Last =>
+                I > Terms'First and then Terms (I) < 1)
+       then
+         Failed
+           (Invalid ("terms", "each term after the first must be at least 1"))
+       else Good);
+   procedure Cf_Terms
+     (X        : Real;
+      Terms    : in out Integer_Array;
+      Count    : out Natural;
+      Complete : out Boolean;
+      Result   : out Outcome)
+   is
+      P, Q, R : Wide;
+      V       : constant Long_Float := abs Long_Float (X);
+   begin
+      Count := 0;
+      Complete := False;
+      Result := Good;
+      if not F.Is_Finite (X) then
+         Result := Failed (Invalid ("x", "must be finite"));
+         return;
+      elsif Terms'Length = 0 then
+         Result := Failed (Invalid ("terms", "must hold at least one term"));
+         return;
+      elsif V > 0.0 and then (V < 2.0**(-62) or else V >= 2.0**62) then
+         Result :=
+           Failed (Unavailable ("x is outside the range 2^-62 <= |x| < 2^62"));
+         return;
+      end if;
+      Q := 2**Integer'Max (0, Real'Machine_Mantissa - Real'Exponent (X));
+      P := Wide (X * Real (Q));
+      for Slot of Terms loop
+         R := P mod Q;
+         Slot := Integer_64 ((P - R) / Q);
+         Count := Count + 1;
+         P := Q;
+         Q := R;
+         if Q = 0 then
+            Complete := True;
+            return;
+         end if;
+      end loop;
+   exception
+      when Constraint_Error =>
+         Result := Failed (Unavailable ("a term is outside i64"));
+   end Cf_Terms;
+   procedure Convergents
+     (Terms : Integer_Array; P, Q : in out Integer_Array; Result : out Outcome)
+   is
+      P2, Q1 : Integer_64 := 0;
+      Q2, P1 : Integer_64 := 1;
+      PN, QN : Integer_64;
+   begin
+      Result := Check_Terms (Terms);
+      if Result.Status = Failure then
+         return;
+      elsif P'Length /= Terms'Length then
+         Result := Failed (Invalid ("p", "must have one entry for each term"));
+         return;
+      elsif Q'Length /= Terms'Length then
+         Result := Failed (Invalid ("q", "must have one entry for each term"));
+         return;
+      end if;
+      for I in Terms'Range loop
+         PN := Integer_64'(Terms (I) * P1) + P2;
+         QN := Integer_64'(Terms (I) * Q1) + Q2;
+         P (P'First + (I - Terms'First)) := PN;
+         Q (Q'First + (I - Terms'First)) := QN;
+         P2 := P1;
+         Q2 := Q1;
+         P1 := PN;
+         Q1 := QN;
+      end loop;
+   exception
+      when Constraint_Error =>
+         Result := Failed (Unavailable ("an integer result is outside i64"));
+   end Convergents;
+   function Cf_Value (Terms : Integer_Array) return Scalar_Result is
+      R : constant Outcome := Check_Terms (Terms);
+      V : Real;
+   begin
+      if R.Status = Failure then
+         return Scalar_Result (R);
+      end if;
+      declare
+         P     : Wide := 1;
+         Q     : Wide := 0;
+         Next  : Wide;
+         Shift : Integer := 0;
+      begin
+         for A of reverse Terms loop
+            Next := Wide (A) * P;
+            Next := Next + Q;
+            Q := P;
+            P := Next;
+         end loop;
+         while Q > 1 and then Q rem 2 = 0 loop
+            Q := Q / 2;
+            Shift := Shift - 1;
+         end loop;
+         while P /= 0 and then P rem 2 = 0 loop
+            P := P / 2;
+            Shift := Shift + 1;
+         end loop;
+         if Q = 1
+           and then P > -(2**Real'Machine_Mantissa)
+           and then P < 2**Real'Machine_Mantissa
+         then
+            V := Real'Scaling (Real (Integer_64 (P)), Shift);
+            return (Success, No_Value, 0, 0, V);
+         end if;
+      exception
+         when Constraint_Error =>
+            null;  --  Use the floating recurrence on integer overflow.
+      end;
+      V := Real (Terms (Terms'Last));
+      for I in reverse Terms'First .. Terms'Last - 1 loop
+         V := Real (Terms (I)) + 1.0 / V;
+      end loop;
+      if not F.Is_Finite (V) then
+         return
+           Scalar_Result (Failed (Unavailable ("the value is not finite")));
+      end if;
+      return (Success, No_Value, 0, 0, V);
+   end Cf_Value;
+end Ricemath_Expmath.Contfrac;

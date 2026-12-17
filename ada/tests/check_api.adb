@@ -113,10 +113,38 @@ with AUnit.Test_Caller;
 with AUnit.Test_Suites;
 
 with API_Cases;
+with Fixture_Cases;
+with Contfrac_Cases;
+with Lll_Cases;
+with Pade_Cases;
+with Pslq_Cases;
+with Quadratic_Cases;
+with Rational_Cases;
+with Doc_Cases;
 
 procedure Check_API is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
+   package QC is new AUnit.Test_Caller (Quadratic_Cases.Fixture);
+   package DocC is new AUnit.Test_Caller (Doc_Cases.Fixture);
    package Caller is new AUnit.Test_Caller (API_Cases.Fixture);
+   package FC is new AUnit.Test_Caller (Fixture_Cases.Fixture);
+   package Single_CF is new Contfrac_Cases (Float);
+   package Double_CF is new Contfrac_Cases (Long_Float);
+   package Single_Pade is new Pade_Cases (Float);
+   package Double_Pade is new Pade_Cases (Long_Float);
+   package Single_Pslq is new Pslq_Cases (Float);
+   package Double_Pslq is new Pslq_Cases (Long_Float);
+   package Single_Rat is new Rational_Cases (Float);
+   package Double_Rat is new Rational_Cases (Long_Float);
+   package RS is new AUnit.Test_Caller (Single_Rat.Fixture);
+   package RD is new AUnit.Test_Caller (Double_Rat.Fixture);
+   package QS is new AUnit.Test_Caller (Single_Pslq.Fixture);
+   package QD is new AUnit.Test_Caller (Double_Pslq.Fixture);
+   package PS is new AUnit.Test_Caller (Single_Pade.Fixture);
+   package PD is new AUnit.Test_Caller (Double_Pade.Fixture);
+   package LC is new AUnit.Test_Caller (Lll_Cases.Fixture);
+   package SC is new AUnit.Test_Caller (Single_CF.Fixture);
+   package DC is new AUnit.Test_Caller (Double_CF.Fixture);
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
@@ -126,6 +154,68 @@ procedure Check_API is
       Result.Add_Test
         (Caller.Create ("constants", API_Cases.Constants'Access));
       Result.Add_Test (Caller.Create ("results", API_Cases.Results'Access));
+      Result.Add_Test (FC.Create ("rows", Fixture_Cases.Row_Counts'Access));
+      Result.Add_Test (FC.Create ("bad_row", Fixture_Cases.Bad_Row'Access));
+      Result.Add_Test
+        (FC.Create ("replay_rules", Fixture_Cases.Replay_Rules'Access));
+      Result.Add_Test
+        (FC.Create ("helpers_double", Fixture_Cases.Helpers_Double'Access));
+      Result.Add_Test (SC.Create ("contfrac single", Single_CF.Replay'Access));
+      Result.Add_Test (DC.Create ("contfrac double", Double_CF.Replay'Access));
+      Result.Add_Test
+        (LC.Create ("lll f64 replay", Lll_Cases.Replay_Double'Access));
+      Result.Add_Test
+        (LC.Create ("lll f32 replay", Lll_Cases.Replay_Single'Access));
+      Result.Add_Test
+        (LC.Create ("lll reduced", Lll_Cases.Reduced_And_Det'Access));
+      Result.Add_Test
+        (LC.Create ("lll identity", Lll_Cases.Identity_Idempotent'Access));
+      Result.Add_Test (LC.Create ("lll errors", Lll_Cases.Errors'Access));
+      Result.Add_Test (LC.Create ("lll forms", Lll_Cases.Forms'Access));
+      Result.Add_Test
+        (LC.Create ("matrix replay", Lll_Cases.Matrix_Replay'Access));
+      Result.Add_Test
+        (LC.Create ("matrix validation", Lll_Cases.Validation'Access));
+      Result.Add_Test
+        (LC.Create
+           ("matrix determinants", Lll_Cases.Square_Properties'Access));
+      Result.Add_Test
+        (LC.Create
+           ("Hermite properties", Lll_Cases.Hermite_Properties'Access));
+      Result.Add_Test
+        (LC.Create ("matrix boundaries", Lll_Cases.Boundaries'Access));
+      Result.Add_Test
+        (PS.Create ("pade f32 replay", Single_Pade.Replay'Access));
+      Result.Add_Test
+        (PD.Create ("pade f64 replay", Double_Pade.Replay'Access));
+      Result.Add_Test
+        (QS.Create ("pslq f32 replay", Single_Pslq.Replay'Access));
+      Result.Add_Test
+        (QD.Create ("pslq f64 replay", Double_Pslq.Replay'Access));
+      Result.Add_Test
+        (QC.Create ("quadratic replay", Quadratic_Cases.Replay'Access));
+      Result.Add_Test
+        (QC.Create
+           ("quadratic properties", Quadratic_Cases.Properties'Access));
+      Result.Add_Test
+        (QC.Create
+           ("quadratic boundaries", Quadratic_Cases.Boundaries'Access));
+      Result.Add_Test
+        (RS.Create ("rational f32 replay", Single_Rat.Replay'Access));
+      Result.Add_Test
+        (RD.Create ("rational f64 replay", Double_Rat.Replay'Access));
+      Result.Add_Test
+        (RS.Create ("rational f32 ported", Single_Rat.Ported'Access));
+      Result.Add_Test
+        (RD.Create ("rational f64 ported", Double_Rat.Ported'Access));
+      Result.Add_Test
+        (RD.Create ("farey replay", Double_Rat.Farey_Replay'Access));
+      Result.Add_Test (DocC.Create ("doc example", Doc_Cases.Example'Access));
+      Result.Add_Test
+        (DocC.Create ("doc changed line", Doc_Cases.Changed_Line'Access));
+      Result.Add_Test
+        (DocC.Create ("doc functions", Doc_Cases.Functions'Access));
+      Result.Add_Test (DocC.Create ("alire fields", Doc_Cases.Alire'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

@@ -1,0 +1,41 @@
+--  Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
+--  Exact integer functions; the API is independent of float precision.
+with Interfaces;
+
+package Ricemath_Expmath.Quadratic
+  with SPARK_Mode => On
+is
+   type Unsigned_64 is new Interfaces.Unsigned_64;
+   type Unsigned_Array is array (Natural range <>) of Unsigned_64;
+   type Pair is record
+      X, Y : Unsigned_64;
+   end record;
+   subtype Name_Size is Natural range 0 .. 32;
+   subtype Reason_Size is Natural range 0 .. 128;
+   type Pair_Result
+     (Status        : Status_Kind := Success;
+      Kind          : Error_Kind := No_Value;
+      Name_Length   : Name_Size := 0;
+      Reason_Length : Reason_Size := 0)
+   is record
+      case Status is
+         when Success =>
+            Value : Pair;
+
+         when Failure =>
+            Fault : Error (Kind, Name_Length, Reason_Length);
+      end case;
+   end record;
+   --  sqrt(n) = [Root; Terms], dimensionless. No errors for any u64 n.
+   --  Return the full period; write only the prefix that fits, excluding Root.
+   --  Squares have period zero; unused slots stay unchanged.
+   procedure Sqrt_Cf
+     (N      : Unsigned_64;
+      Terms  : in out Unsigned_Array;
+      Root   : out Unsigned_64;
+      Period : out Unsigned_64);
+   --  Fundamental positive x^2 - n*y^2 = 1, dimensionless integers.
+   --  Convergents use one even period or two odd periods.
+   --  Invalid_Input n: square. No_Value: x, then y, outside u64.
+   function Pell (N : Unsigned_64) return Pair_Result;
+end Ricemath_Expmath.Quadratic;
