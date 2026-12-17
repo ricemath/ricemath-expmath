@@ -35,7 +35,7 @@ $1
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
   mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy \
   podchecker prove python3 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc \
-  eslint prettier aarch64-linux-gnu-gcc qemu-aarch64; do
+  eslint prettier aarch64-linux-gnu-gcc qemu-aarch64 gfortran fpm; do
   require_tool "$tool"
 done
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -662,6 +662,28 @@ RICEMATH_EXPMATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gu
 step "R: build the package against the C library and run testthat (r/)"
 cargo build --offline --locked $J --release -p ricemath-expmath-capi
 bash tools/r_check.sh
+
+step "Fortran: build the module with fpm, run its tests and the README example (fortran/)"
+cargo build --offline --locked $J --release -p ricemath-expmath-capi
+cmp LICENSE-MIT fortran/LICENSE-MIT
+cmp LICENSE-APACHE fortran/LICENSE-APACHE
+mkdir -p target/fortran
+(
+  cd fortran
+  export LD_LIBRARY_PATH="$PWD/../target/release"
+  fpm test --flag "-std=f2018 -Wall -fcheck=bounds" --link-flag "-L$LD_LIBRARY_PATH"
+  # Build first, so that the output of the run holds the example's lines only.
+  fpm build --link-flag "-L$LD_LIBRARY_PATH"
+  fpm run --example quickstart --link-flag "-L$LD_LIBRARY_PATH" >../target/fortran/example.actual
+)
+awk '
+  $0 == "<!-- expected output of fortran/example/quickstart.f90 -->" { marked = 1; next }
+  marked && $0 == "```text" { block = 1; marked = 0; next }
+  block && $0 == "```" { exit }
+  block { print }
+' fortran/README.md >target/fortran/example.expected
+test -s target/fortran/example.expected
+diff -u target/fortran/example.expected target/fortran/example.actual
 
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then

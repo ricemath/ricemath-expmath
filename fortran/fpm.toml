@@ -1,0 +1,13 @@
+name = "ricemath_expmath"
+version = "0.1.1"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+copyright = "Copyright (c) 2026 Kevin J. Rice"
+description = "Fortran binding of ricemath-expmath over its C library"
+
+[build]
+link = "ricemath_expmath_capi"
+
+[fortran]
+implicit-typing = false
+implicit-external = false
