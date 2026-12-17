@@ -1,0 +1,13 @@
+Package: ricemathexpmath
+Type: Package
+Title: Continued Fractions, Pell Equations, Pade Approximants and Integer Relations
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"))
+Description: Calls the ricemath-expmath C library: continued fractions, fractions
+    that fit a number, Pell equations, Pade approximants, integer relations and
+    constants.
+License: MIT + file LICENSE
+Encoding: UTF-8
+SystemRequirements: the C library of ricemath-expmath (capi/)
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3

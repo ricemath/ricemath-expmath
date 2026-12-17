@@ -1,0 +1,3 @@
+# The caller sets RICEMATH_CAPI_INCLUDE and RICEMATH_CAPI_LIB (absolute paths).
+PKG_CPPFLAGS = -I$(RICEMATH_CAPI_INCLUDE)
+PKG_LIBS = $(RICEMATH_CAPI_LIB) -ldl -lpthread -lm
