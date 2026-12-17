@@ -4,9 +4,6 @@ import (
 	"fmt"
 	"math"
 	"math/big"
-	"os"
-	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -168,6 +165,7 @@ func TestBestRationalBoundedBestAgainstBruteForceAndRationalWithinSmallestDenomi
 	}
 }
 
+// The keys are the Rust names. tests/go_ports.rs compares them with the Rust sources.
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	ports := map[string]any{
 		"cf_terms": CfTerms[float64], "convergents": Convergents, "cf_value": CfValue[float64],
@@ -177,19 +175,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"sqrt_cf": SqrtCf, "pell": Pell, "quadratic_cf": QuadraticCf, "pell_negative": PellNegative, "pell_nth": PellNth, "pell_general": PellGeneral, "pell_general_next": PellGeneralNext,
 		"farey_neighbors": FareyNeighbors, "simplest_between": SimplestBetween, "best_rational": BestRational[float64], "rational_within": RationalWithin[float64],
 	}
-	seen := map[string]bool{}
-	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z_]+)`)
-	for _, module := range []string{"contfrac", "identify", "lll", "pade", "pslq", "quadratic", "rational"} {
-		data, err := os.ReadFile(filepath.Clean(filepath.Join("..", "src", module+".rs")))
-		require(t, err == nil, err)
-		text := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
-		for _, match := range pattern.FindAllStringSubmatch(text, -1) {
-			name := match[1]
-			require(t, ports[name] != nil && !seen[name], name)
-			seen[name] = true
-		}
-	}
-	require(t, len(ports) == 27 && len(seen) == len(ports), len(seen), len(ports))
+	require(t, len(ports) == 27, len(ports))
 }
 
 func rationalTestU32(t *testing.T, v int64) uint32 {
