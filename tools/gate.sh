@@ -661,10 +661,7 @@ RICEMATH_EXPMATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gu
 
 step "R: build the package against the C library and run testthat (r/)"
 cargo build --offline --locked $J --release -p ricemath-expmath-capi
-mkdir -p target/r/src target/r/lib
-cp -R r/. target/r/src/
-RICEMATH_CAPI_INCLUDE="$PWD/capi/include" RICEMATH_CAPI_LIB="$PWD/target/release/libricemath_expmath_capi.a" R CMD INSTALL --preclean --library=target/r/lib target/r/src
-RICEMATH_FIXTURES="$PWD/tests/fixtures" R_LIBS="$PWD/target/r/lib" Rscript -e 'library(testthat); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
+bash tools/r_check.sh
 
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
