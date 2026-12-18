@@ -187,7 +187,7 @@ func pellMultiply(n, x, y, x1, y1 uint64, overflow string) (outX, outY uint64, f
 // PellNth returns dimensionless (x1 + y1*sqrt(n))^k, the kth positive Pell solution.
 // Errors: InvalidInput n for squares, then k for zero; NoValue for uint64 overflow.
 func PellNth(n uint64, k uint32) (x, y uint64, err error) {
-	if err = quadraticN(n, false); err != nil {
+	if err := quadraticN(n, false); err != nil {
 		return 0, 0, err
 	}
 	if k == 0 {
@@ -254,7 +254,7 @@ func PellGeneral(n uint64, c int64, out [][2]uint64) (int, error) {
 // multiplying by the fundamental Pell unit without checking the input residual or primitivity.
 // Errors: InvalidInput n (nonsquare >= 2), then y (positive); NoValue for uint64 overflow.
 func PellGeneralNext(n, x, y uint64) (nx, ny uint64, err error) {
-	if err = quadraticN(n, true); err != nil {
+	if err := quadraticN(n, true); err != nil {
 		return 0, 0, err
 	}
 	if y == 0 {
