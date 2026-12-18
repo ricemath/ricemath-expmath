@@ -50,7 +50,8 @@ func quadraticN(n uint64, general bool) error {
 // Pell returns the fundamental dimensionless positive solution of x² - n*y² = 1.
 // Errors: InvalidInput n for squares; NoValue for a solution outside uint64.
 func Pell(n uint64) (x, y uint64, err error) {
-	if err := quadraticN(n, false); err != nil {
+	err = quadraticN(n, false)
+	if err != nil {
 		return 0, 0, err
 	}
 	_, period := SqrtCf(n, nil)
@@ -166,7 +167,8 @@ func QuadraticCf(p, q int64, d uint64, terms []int64) (pre, per int, failure err
 // PellNegative returns the fundamental dimensionless solution of x² - n*y² = -1.
 // Errors: InvalidInput n for squares; NoValue for even periods or uint64 overflow.
 func PellNegative(n uint64) (x, y uint64, err error) {
-	if err := quadraticN(n, false); err != nil {
+	err = quadraticN(n, false)
+	if err != nil {
 		return 0, 0, err
 	}
 	_, period := SqrtCf(n, nil)
@@ -187,7 +189,8 @@ func pellMultiply(n, x, y, x1, y1 uint64, overflow string) (outX, outY uint64, f
 // PellNth returns dimensionless (x1 + y1*sqrt(n))^k, the kth positive Pell solution.
 // Errors: InvalidInput n for squares, then k for zero; NoValue for uint64 overflow.
 func PellNth(n uint64, k uint32) (x, y uint64, err error) {
-	if err := quadraticN(n, false); err != nil {
+	err = quadraticN(n, false)
+	if err != nil {
 		return 0, 0, err
 	}
 	if k == 0 {
@@ -213,7 +216,8 @@ func PellNth(n uint64, k uint32) (x, y uint64, err error) {
 // Errors: InvalidInput n (nonsquare >= 2), then c (0 < c*c < n);
 // NoValue for a fundamental solution or intermediate residual outside its integer range.
 func PellGeneral(n uint64, c int64, out [][2]uint64) (int, error) {
-	if err := quadraticN(n, true); err != nil {
+	err = quadraticN(n, true)
+	if err != nil {
 		return 0, err
 	}
 	magnitude := big.NewInt(c)
@@ -254,7 +258,8 @@ func PellGeneral(n uint64, c int64, out [][2]uint64) (int, error) {
 // multiplying by the fundamental Pell unit without checking the input residual or primitivity.
 // Errors: InvalidInput n (nonsquare >= 2), then y (positive); NoValue for uint64 overflow.
 func PellGeneralNext(n, x, y uint64) (nx, ny uint64, err error) {
-	if err := quadraticN(n, true); err != nil {
+	err = quadraticN(n, true)
+	if err != nil {
 		return 0, 0, err
 	}
 	if y == 0 {
