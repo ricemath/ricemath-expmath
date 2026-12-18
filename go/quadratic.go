@@ -50,8 +50,7 @@ func quadraticN(n uint64, general bool) error {
 // Pell returns the fundamental dimensionless positive solution of x² - n*y² = 1.
 // Errors: InvalidInput n for squares; NoValue for a solution outside uint64.
 func Pell(n uint64) (x, y uint64, err error) {
-	err = quadraticN(n, false)
-	if err != nil {
+	if err := quadraticN(n, false); err != nil {
 		return 0, 0, err
 	}
 	_, period := SqrtCf(n, nil)
@@ -167,8 +166,7 @@ func QuadraticCf(p, q int64, d uint64, terms []int64) (pre, per int, failure err
 // PellNegative returns the fundamental dimensionless solution of x² - n*y² = -1.
 // Errors: InvalidInput n for squares; NoValue for even periods or uint64 overflow.
 func PellNegative(n uint64) (x, y uint64, err error) {
-	err = quadraticN(n, false)
-	if err != nil {
+	if err := quadraticN(n, false); err != nil {
 		return 0, 0, err
 	}
 	_, period := SqrtCf(n, nil)
@@ -216,8 +214,7 @@ func PellNth(n uint64, k uint32) (x, y uint64, err error) {
 // Errors: InvalidInput n (nonsquare >= 2), then c (0 < c*c < n);
 // NoValue for a fundamental solution or intermediate residual outside its integer range.
 func PellGeneral(n uint64, c int64, out [][2]uint64) (int, error) {
-	err = quadraticN(n, true)
-	if err != nil {
+	if err := quadraticN(n, true); err != nil {
 		return 0, err
 	}
 	magnitude := big.NewInt(c)
