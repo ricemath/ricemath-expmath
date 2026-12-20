@@ -9,3 +9,4 @@ Focused release-note checks now pass; metadata/scope verification confirms exact
 - 2026-12-20T18:02:01Z launcher: no commit for 60 s; 242 s elapsed. Files changed so far: CHANGELOG.md, CITATION.cff, Cargo.lock, Cargo.toml, README.md, capi/Cargo.toml, docs/c-api.md, docs/matlab.md, docs/worker-notes/demand-a1c25e804c4649a7bef49e3f2e1be94b.md, excel/manifest.xml, excel/package.json, go/CHANGELOG.md.
 Repository gate continues; monitoring its direct output without changing implementation or release scope.
 Repository gate continues; monitoring its direct output without changing implementation or release scope.
+Repository gate continues; monitoring its direct output without changing implementation or release scope.
