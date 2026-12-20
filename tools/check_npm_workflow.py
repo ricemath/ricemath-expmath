@@ -18,7 +18,7 @@ import re
 import sys
 import tempfile
 
-CHECKOUT_SHA = "11bd71901bbe5b1630ceea73d27597364c9af683"
+CHECKOUT_SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 JOB = re.compile(r"^  ([A-Za-z_][\w-]*):\s*$")
 STEP_START = "      - "
 USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(\S+)")
@@ -136,7 +136,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@CHECKOUT_SHA # v4.2.2
+      - uses: actions/checkout@CHECKOUT_SHA # v7.0.1
       - name: Tag matches the package version
         if: github.ref_type == 'tag'
         env:
