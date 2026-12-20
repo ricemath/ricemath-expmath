@@ -135,5 +135,6 @@ def test_page_footer_and_release_notes() -> None:
         assert banned not in README
     assert "justanyone.com" in README
     assert "Copyright (c) 2026 Kevin J. Rice" in README
+    assert "0.1.2 (2026-12-14)" in README
     assert "0.1.1 (2026-12-11)" in README
     assert "Not in this language: constant, constant_dd" in README

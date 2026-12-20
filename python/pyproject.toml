@@ -6,7 +6,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathexpmath"
-version = "0.1.1"
+version = "0.1.2"
 description = "Find simple fractions, number patterns and whole-number solutions to equations in Python."
 keywords = ["mathematics", "fractions", "number-theory", "integer-relations", "approximation", "PSLQ", "LLL"]
 license = "MIT OR Apache-2.0"

@@ -233,7 +233,7 @@ printf("%s\n", rm_expmath_version());
 ```
 
 ```text
-0.1.1
+0.1.2
 ```
 
 **Method:** It returns the core version string.
