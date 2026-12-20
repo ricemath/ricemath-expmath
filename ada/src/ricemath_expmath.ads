@@ -3,7 +3,7 @@
 package Ricemath_Expmath
   with SPARK_Mode => On
 is
-   Version : constant String := "0.1.1";
+   Version : constant String := "0.1.2";
 
    type Error_Kind is (Invalid_Input, No_Value);
    type Error
