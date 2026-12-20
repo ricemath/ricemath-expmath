@@ -13,3 +13,4 @@ Repository gate continues; monitoring its direct output without changing impleme
 Repository gate continues; monitoring its direct output without changing implementation or release scope.
 Repository gate continues; monitoring its direct output without changing implementation or release scope.
 Gate stopped at tools/gate.sh:452: Ada metadata remains 0.1.1 in ada/alire.toml:4, outside the exhaustive allowed release edits. All requested edits are written; full Python README tests pass (36/36) with the gate import setup. Preparing the required owner scope question.
+Stopped with all enumerated release edits complete, Rust README 6/6, Python README 36/36 and Perl distribution 4/4 passing. Gate fails on unlisted Ada metadata; owner scope decision recorded in NEEDS_OWNER.json. No unlisted release metadata changed.
