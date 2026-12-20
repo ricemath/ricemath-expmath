@@ -557,10 +557,10 @@ cp -R perl/. "$cpan_src/"
   perl Makefile.PL >/dev/null
   make distcheck
   make dist >/dev/null
-  tar -xzf Math-RiceMath-Expmath-v0.1.1.tar.gz -C "$cpan_out"
+  tar -xzf Math-RiceMath-Expmath-v0.1.2.tar.gz -C "$cpan_out"
 )
 (
-  cd "$cpan_out/Math-RiceMath-Expmath-v0.1.1"
+  cd "$cpan_out/Math-RiceMath-Expmath-v0.1.2"
   perl Makefile.PL >/dev/null
   make test
 )
@@ -614,7 +614,7 @@ find target/wheels -maxdepth 1 -name 'pyrmathexpmath-*.whl' -delete
 mkdir -p python/pyrmathexpmath/_lib
 cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so python/pyrmathexpmath/_lib/
 (cd python && PYTHONDONTWRITEBYTECODE=1 maturin build --quiet --release --offline --locked $J -o ../target/wheels)
-wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.1-cp311-abi3-*.whl')"
+wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.2-cp311-abi3-*.whl')"
 test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmathexpmath abi3 wheel: $wheels"; exit 1; }
 # List the wheel once: piping the listing into `grep -q` closes the pipe early, and the
 # BrokenPipeError of python3 -m zipfile then fails the step under pipefail.

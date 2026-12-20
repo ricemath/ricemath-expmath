@@ -886,7 +886,7 @@ The [notice](https://github.com/ricemath/ricemath-expmath/blob/main/NOTICE) give
 
 The newest release is first. The [full changelog](https://github.com/ricemath/ricemath-expmath/blob/main/CHANGELOG.md) has more detail.
 
-- **Not released yet:** plain-language text for the library and for each function, in this page and in the [function pages](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/functions.md).
+- **0.1.2 (2026-12-14):** new pages. Each function has a section in plain words with its inputs, its result, its errors and an example. See the [function pages](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/functions.md). No change to the functions or their results.
 - **0.1.1 (2026-12-08):** the crate is on [crates.io](https://crates.io/crates/ricemath-expmath). It followed 0.1.0 on the same day. The changelog lists no other change to the Rust API.
 - **0.1.0 (2026-12-08):** the first release. It has these 15 functions at the crate root: `cf_terms`, `convergents`, `cf_value`, `best_rational`, `rational_within`, `sqrt_cf`, `pell`, `pade`, `pade_eval`, `pslq`, `lll_reduce`, `constant`, `constant_dd`, `find_poly` and `identify_linear`. It also has the `Constant` enum, the sealed `Float` trait and `Error`. It is `no_std`, allocates nothing and has no unsafe code. `libm` is the only dependency. Tests compare the results with exact integer values and high-precision values, in `f64` and `f32`.
 

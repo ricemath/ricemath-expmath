@@ -4,9 +4,9 @@ Scalar Rust batches: rational polynomial evaluation and reciprocal power series,
 
 Release notes for users of `ricemath-expmath`. The newest release is first.
 
-## Unreleased
+## 0.1.2 (2026-12-14)
 
-Changes after the last release:
+The Rust crate `ricemath-expmath` 0.1.2 and the Python package `pyrmathexpmath` 0.1.2.
 
 - ARM64 NEON batch kernels with the `simd` feature. Results keep the scalar bits. The gate requires ARM64 tools and tests both float types under QEMU.
 

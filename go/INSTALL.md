@@ -11,7 +11,7 @@
 go get ricemath.com/expmath@latest
 ```
 
-For a fixed version, use `go get ricemath.com/expmath@v0.1.1`.
+For a fixed version, use `go get ricemath.com/expmath@v0.1.2`.
 
 Import the package:
 

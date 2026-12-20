@@ -130,7 +130,7 @@ console.log(loaded.version);
 ```
 
 ```text
-0.1.1
+0.1.2
 ```
 
 **Method:** It compiles and instantiates a WebAssembly module without host imports.

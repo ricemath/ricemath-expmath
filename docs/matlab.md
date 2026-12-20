@@ -1257,7 +1257,7 @@ None. The function takes no argument.
 r = ricemath.expmath.version()
 ```
 ```text
-r = 0.1.1
+r = 0.1.2
 ```
 
 - **Method:** It reads a text that the C library holds.
