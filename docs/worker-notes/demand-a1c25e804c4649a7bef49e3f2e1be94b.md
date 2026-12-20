@@ -5,3 +5,4 @@ Record any existing test expectations or gate limitations without expanding the 
 Both new release-note assertions failed before the release edits; all enumerated edits are now applied at their current text locations.
 Rust README tests pass (6/6). Direct Python examples need the package build/import setup; their six static checks pass. Gate is running and its prerequisite/version checks pass.
 Focused release-note checks now pass; metadata/scope verification confirms exactly the 27 listed files plus required notes, and other publish guards remain. Gate is testing ARM64.
+- 2026-12-20T18:01:00Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: CHANGELOG.md, CITATION.cff, Cargo.lock, Cargo.toml, README.md, capi/Cargo.toml, docs/c-api.md, docs/matlab.md, docs/worker-notes/demand-a1c25e804c4649a7bef49e3f2e1be94b.md, excel/manifest.xml, excel/package.json, go/CHANGELOG.md.
