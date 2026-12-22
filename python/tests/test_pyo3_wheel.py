@@ -14,7 +14,17 @@ import pytest
 import test_replay
 
 ROOT = Path(__file__).resolve().parents[2]
-PLATFORMS = {"linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "windows-amd64"}
+PLATFORMS = {
+    "linux-x86_64",
+    "linux-aarch64",
+    "linux-i686",
+    "musllinux-x86_64",
+    "musllinux-aarch64",
+    "macos-x86_64",
+    "macos-arm64",
+    "windows-x64",
+    "windows-arm64",
+}
 CTYPES_FILES = {"__init__.py", "_errors.py", "_functions.py", "_native.py", "_notfound.py"}
 installed = pytest.mark.skipif(
     "site-packages" not in rm.__file__, reason="runs against the installed wheel only"
@@ -97,12 +107,12 @@ def test_wheel_holds_both_layers() -> None:
 
 
 def test_wheel_workflow_builds_without_publishing() -> None:
-    """Given wheels.yml, when it is read, then maturin-action builds all platforms.
+    """Given wheels.yml, when it is read, then the maturin module builds all platforms.
 
     The only upload is the publish job's trusted publishing step.
     """
     text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
-    assert "uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b" in text
+    assert "python -m maturin build --release --locked" in text
     assert set(re.findall(r"name: ([\w-]+), os:", text)) == PLATFORMS
     assert "secrets" not in text
     lowered = text.lower()
