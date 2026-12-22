@@ -117,6 +117,13 @@ or the lint tables.
     followed by `Exempt_Off` for the same rule. Give a specific reason for recursion.
     Each subprogram has at most 80 lines.
 
+14. Java rows edit only `java/`, `tools/gate.sh`, and the named user pages and page checker.
+    Use Java 22 FFM, no JNI and no third-party dependency. Compile with `--release 22`,
+    `-Xlint:all -Werror`, and check Javadoc with `-Xdoclint:all -Werror`.
+    Each call closes its confined arena. Keep the Java gate green.
+    A restricted FFM warning may be suppressed on the smallest private method with
+    `@SuppressWarnings("restricted")` and a one-line reason.
+
 ## 7. Where things are
 
 | Path | Content |

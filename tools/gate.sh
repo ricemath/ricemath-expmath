@@ -507,6 +507,14 @@ LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
 
+step "Java: required JDK tools, Java 22 FFM binding, replay, and documentation"
+for tool in javac java javadoc; do require_tool "$tool"; done
+mkdir -p target/java target/java-doc
+javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/expmath/*.java java/src/test/java/com/ricemath/expmath/*.java
+cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/java-replay.tsv
+java --enable-native-access=ALL-UNNAMED -Dricemath.expmath.lib="$PWD/target/release/libricemath_expmath_capi.so" -cp target/java com.ricemath.expmath.BindingTest
+javadoc -quiet -Xdoclint:all -Werror -d target/java-doc java/src/main/java/com/ricemath/expmath/*.java
+
 step "Perl: perl -c and podchecker (perl/)"
 while IFS= read -r -d '' f; do
   perl -Iperl/lib -c "$f"
