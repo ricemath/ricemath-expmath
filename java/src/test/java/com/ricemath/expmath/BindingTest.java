@@ -219,6 +219,113 @@ public final class BindingTest {
         require(ended && covered.size()==NAMES.length,"incomplete replay");
         System.out.println("Java fixture replay passed: "+count+" rows");
     }
+    /** Given constant rows, when called at each precision, then the stored bits agree. */
+    static void constants() throws Exception {
+        int count=0;
+        for (boolean f32 : new boolean[] {false,true}) {
+            Path file=Path.of("tests/fixtures/"+(f32?"cases_f32.tsv":"cases.tsv"));
+            for(String line:Files.readAllLines(file)) {
+                if(!line.startsWith("constant\t")&&!line.startsWith("constant_dd\t")) continue;
+                String[] row=line.split("\t");
+                int c=Integer.parseInt(row[2]);
+                double actual;
+                if(row[0].equals("constant_dd")) {
+                    var dd=Expmath.constantDd(c);
+                    actual=row[3].equals("0")?dd.hi():dd.lo();
+                } else if(f32) actual=Expmath.constantF32(c);
+                else actual=Expmath.constant(c);
+                double expected=Double.parseDouble(row[5]);
+                if(f32&&row[0].equals("constant")) expected=(float)expected;
+                require(Double.doubleToRawLongBits(actual)==Double.doubleToRawLongBits(expected),"constant "+line);
+                count++;
+            }
+        }
+        require(count>=48,"missing constant rows");
+        System.out.println("Java constants passed: "+count+" rows");
+    }
+
+    private static String child(String classpath, String property, String env, String search, String mode) throws Exception {
+        List<String> command=new ArrayList<>();
+        command.add(Path.of(System.getProperty("java.home"),"bin","java").toString());
+        command.add("--enable-native-access=ALL-UNNAMED");
+        command.add("-Djava.library.path="+search);
+        if(property!=null) command.add("-Dricemath.expmath.lib="+property);
+        command.add("-cp"); command.add(classpath);
+        command.add(BindingTest.class.getName());command.add(mode);
+        ProcessBuilder builder=new ProcessBuilder(command).redirectErrorStream(true);
+        builder.environment().remove("RICEMATH_EXPMATH_LIB");
+        if(env!=null) builder.environment().put("RICEMATH_EXPMATH_LIB",env);
+        Process process=builder.start();
+        if(!process.waitFor(10,TimeUnit.SECONDS)) {
+            process.destroyForcibly(); throw new AssertionError("loader child timed out");
+        }
+        String output=new String(process.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+        require(process.exitValue()==0,"loader child failed: "+output);
+        return output;
+    }
+
+    /** Given all loader locations, when selected, then the library loads or reports its expected name. */
+    static void loader() throws Exception {
+        String library=Path.of(System.getProperty("ricemath.expmath.lib")).toAbsolutePath().toString();
+        String classes=Path.of("target/java").toAbsolutePath().toString();
+        Path dir=Files.createTempDirectory("expmath-java-test-");
+        String absent=dir.resolve("absent").toString();
+        try {
+            require(child(classes,library,absent,absent,"--load").contains("LOADED"),"property precedence");
+            require(child(classes,absent,library,absent,"--load").contains("LOADED"),"environment fallback");
+            require(child(classes,null,null,Path.of(library).getParent().toString(),"--load").contains("LOADED"),"system path");
+            require(child(classes,absent,null,absent,"--missing").contains("MISSING"),"missing message");
+            Path jar=dir.resolve("binding.jar");
+            try(var output=new java.util.jar.JarOutputStream(Files.newOutputStream(jar));
+                var paths=Files.walk(Path.of(classes))) {
+                for(Path file:paths.filter(Files::isRegularFile).toList()) {
+                    output.putNextEntry(new java.util.jar.JarEntry(Path.of(classes).relativize(file).toString().replace('\\','/')));
+                    Files.copy(file,output);output.closeEntry();
+                }
+                output.putNextEntry(new java.util.jar.JarEntry("native/"+System.mapLibraryName("ricemath_expmath_capi")));
+                Files.copy(Path.of(library),output);output.closeEntry();
+            }
+            require(child(jar.toString(),null,null,absent,"--load").contains("LOADED"),"jar resource");
+        } finally {
+            try(var paths=Files.walk(dir)) {
+                for(Path path:paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
+        }
+        System.out.println("Java loader contract passed");
+    }
+
+    /** Given the user example, when compiled and run, then its documented output agrees. */
+    static void page() throws Exception {
+        String readme=Files.readString(Path.of("java/README.md"));
+        var source=Pattern.compile("```java\n(.*?)\n```",Pattern.DOTALL).matcher(readme);
+        var expected=Pattern.compile("Output:\n\n```text\n(.*?)\n```",Pattern.DOTALL).matcher(readme);
+        require(source.find()&&expected.find(),"complete example missing");
+        Path dir=Files.createTempDirectory("expmath-java-example-");
+        try {
+            Path file=dir.resolve("Example.java");Files.writeString(file,source.group(1));
+            int status=javax.tools.ToolProvider.getSystemJavaCompiler().run(null,null,null,
+                "--release","22","-Xlint:all","-Werror","-cp",System.getProperty("java.class.path"),
+                "-d",dir.toString(),file.toString());
+            require(status==0,"example did not compile");
+            try(var loader=new java.net.URLClassLoader(new java.net.URL[] {dir.toUri().toURL()},BindingTest.class.getClassLoader())) {
+                var bytes=new java.io.ByteArrayOutputStream();
+                java.io.PrintStream previous=System.out;
+                try(var output=new java.io.PrintStream(bytes,true,java.nio.charset.StandardCharsets.UTF_8)) {
+                    try {
+                        System.setOut(output);
+                        loader.loadClass("Example").getMethod("main",String[].class).invoke(null,(Object)new String[0]);
+                    } finally {System.setOut(previous);}
+                }
+                require(bytes.toString(java.nio.charset.StandardCharsets.UTF_8).replace("\r\n","\n").strip().equals(expected.group(1)),"example output differs");
+            }
+        } finally {
+            try(var paths=Files.walk(dir)) {
+                for(Path path:paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
+        }
+        System.out.println("Java page example passed");
+    }
+
     /** Given invalid inputs, when called, then errors retain details and later calls succeed. */
     static void errors() {
         try { Expmath.bestRational(Double.NaN,113);throw new AssertionError("NaN accepted"); }
@@ -264,7 +371,17 @@ public final class BindingTest {
      * @throws Exception on any failed contract
      */
     public static void main(String[] args) throws Exception {
-        coverage(); replay(); errors(); threads();
+        if(args.length>0) {
+            if(args[0].equals("--load")) {require(!Expmath.version().isEmpty(),"version");System.out.println("LOADED");return;}
+            if(args[0].equals("--missing")) {
+                try {Expmath.version();throw new AssertionError("missing library loaded");}
+                catch(UnsatisfiedLinkError e) {
+                    require(e.getMessage().contains("ricemath.expmath.lib")&&e.getMessage().contains(System.mapLibraryName("ricemath_expmath_capi")),"missing library message");
+                    System.out.println("MISSING");return;
+                }
+            }
+        }
+        coverage(); replay(); constants(); errors(); threads(); loader(); page();
         require(!Expmath.version().isBlank(),"version");
     }
 }
