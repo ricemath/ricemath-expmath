@@ -49,3 +49,4 @@ The specs in `spec/` record these citations. The Read column says what was read.
 | numpy 2.5.5 | Reference values for the tests | not applicable | none (called for values; source not read) |
 | scipy 1.18.1 | Reference values for the tests | not applicable | none (called for values; source not read) |
 | Python fractions | Reference values for the tests | not applicable | none (called for values; source not read) |
+| https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/docs/ci-template.md | 2026-12-22 | fd27fba2d1f377fa133f9e04ce338f3efc3375f7e29fa2ee2d6e354e838ae625 | docs/sources/ci-template/ci-template.md |
