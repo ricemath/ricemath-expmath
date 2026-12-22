@@ -219,6 +219,56 @@ public final class BindingTest {
         require(ended && covered.size()==NAMES.length,"incomplete replay");
         System.out.println("Java fixture replay passed: "+count+" rows");
     }
+    /** Given rows with variable output sizes, when called directly, then their fixture errors agree. */
+    static void supplementary() throws Exception {
+        int count=0;
+        for(String line:Files.readAllLines(Path.of("target/java-replay.tsv"))) {
+            if(!line.startsWith("S\t")) continue;
+            String[] skip=line.split("\t");
+            if(skip[2].equals("constant")||skip[2].equals("constant_dd")) continue;
+            String[] locator=skip[1].split(":");
+            String[] row=Files.readAllLines(Path.of("tests",locator[0])).get(Integer.parseInt(locator[1])-1).split("\t");
+            String name=row[0];
+            boolean f32=locator[0].contains("f32");
+            String[] raw=row[2].split(",");
+            Object[] args;
+            if(name.startsWith("series_")) {
+                Number[] coefficients=new Number[raw.length-1];
+                for(int j=1;j<raw.length;j++) coefficients[j-1]=Double.valueOf(raw[j]);
+                args=new Object[] {floatArray(coefficients,0,coefficients.length,f32),zeros(Integer.parseInt(raw[0]),f32)};
+            } else if(name.equals("convergents")) {
+                long[] terms=new long[raw.length-2];
+                for(int j=2;j<raw.length;j++) terms[j-2]=Long.parseLong(raw[j]);
+                args=new Object[] {terms,new long[Integer.parseInt(raw[0])],new long[Integer.parseInt(raw[1])]};
+            } else if(name.equals("pslq")) {
+                Number[] values=new Number[raw.length-2];
+                for(int j=2;j<raw.length;j++) values[j-2]=Double.valueOf(raw[j]);
+                args=new Object[] {floatArray(values,0,values.length,f32),Long.valueOf(raw[0]),Long.valueOf(raw[1]),new long[values.length-1]};
+            } else if(name.equals("identify_linear")) {
+                Number[] basis=new Number[raw.length-4];
+                for(int j=4;j<raw.length;j++) basis[j-4]=Double.valueOf(raw[j]);
+                args=new Object[] {floating(Double.parseDouble(raw[3]),f32),floatArray(basis,0,basis.length,f32),Long.valueOf(raw[0]),Long.valueOf(raw[1]),new long[basis.length]};
+            } else if(name.equals("integer_kernel")) {
+                args=new Object[] {new long[0],Long.valueOf(raw[0]),new long[0]};
+            } else if(name.equals("solve_integer")) {
+                args=new Object[] {new long[0],Long.valueOf(raw[0]),new long[0],new long[0]};
+            } else throw new AssertionError("unhandled supplemental row: "+line);
+            String error=row[row.length==5?3:4];
+            String field=error.substring(error.indexOf(':')+1);
+            try {
+                method(methodName(name,f32),args).invoke(null,args);
+                throw new AssertionError("expected fixture error: "+line);
+            } catch(InvocationTargetException failure) {
+                require(failure.getCause() instanceof ExpmathException,"unexpected exception "+failure.getCause());
+                ExpmathException e=(ExpmathException)failure.getCause();
+                require(e.kind==ExpmathException.Kind.INVALID_INPUT && e.field.equals(field),"supplemental error: "+line+" "+e);
+            }
+            count++;
+        }
+        require(count>0,"missing supplemental cases");
+        System.out.println("Java variable-buffer fixture errors passed: "+count+" rows");
+    }
+
     /** Given constant rows, when called at each precision, then the stored bits agree. */
     static void constants() throws Exception {
         int count=0;
@@ -381,7 +431,7 @@ public final class BindingTest {
                 }
             }
         }
-        coverage(); replay(); constants(); errors(); threads(); loader(); page();
+        coverage(); replay(); supplementary(); constants(); errors(); threads(); loader(); page();
         require(!Expmath.version().isBlank(),"version");
     }
 }
