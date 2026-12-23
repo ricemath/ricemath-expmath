@@ -1,0 +1,182 @@
+name: nuget
+
+# Builds the C library on real runners, packs RiceMath.Expmath with the library of each platform,
+# replays the recorded results from the package on each platform, and publishes on a v* tag.
+# A manual run (workflow_dispatch) builds and tests only.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '2'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: nuget-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            rid: linux-x64
+            file: libricemath_expmath_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            rid: linux-arm64
+            file: libricemath_expmath_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            rid: osx-x64
+            file: libricemath_expmath_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            rid: osx-arm64
+            file: libricemath_expmath_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            rid: win-x64
+            file: ricemath_expmath_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "${{ matrix.target }}"
+      - name: Build the C library
+        run: cargo build --offline --locked --release --target "${{ matrix.target }}" -p ricemath-expmath-capi
+      - name: Stage the library under runtimes/<rid>/native
+        run: |
+          mkdir -p "native/${{ matrix.rid }}/native"
+          cp "target/${{ matrix.target }}/release/${{ matrix.file }}" "native/${{ matrix.rid }}/native/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: native/
+          if-no-files-found: error
+
+  pack:
+    needs: build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: native
+      - name: Pack with the library of every platform
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            test "${GITHUB_REF_NAME}" = "v${version}"
+          fi
+          for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64; do
+            test -d "native/$rid/native"
+          done
+          dotnet pack csharp/src/RiceMath.Expmath.csproj -nologo -c Release \
+            -p:ExpmathVersion="$version" -p:NativeDir="$PWD/native" -o nupkg
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nupkg
+          path: nupkg/*.nupkg
+          if-no-files-found: error
+
+  replay:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+          - os: ubuntu-24.04-arm
+          - os: macos-15-intel
+          - os: macos-15
+          - os: windows-2025
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nupkg
+          path: nupkg
+      - name: Replay the recorded results from the package only
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          cargo run --locked --quiet -p ricemath-expmath-wasm --example fixture_results > replay.tsv
+          mkdir consumer
+          printf '<configuration><packageSources><clear /><add key="local" value="%s" /></packageSources></configuration>\n' "$PWD/nupkg" > consumer/nuget.config
+          cp csharp/tests/Program.cs consumer/Program.cs
+          cat > consumer/Consumer.csproj <<EOF
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net10.0</TargetFramework>
+              <Nullable>enable</Nullable>
+              <ImplicitUsings>enable</ImplicitUsings>
+              <RestorePackagesPath>$PWD/packages</RestorePackagesPath>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="RiceMath.Expmath" Version="$version" />
+            </ItemGroup>
+          </Project>
+          EOF
+          dotnet build consumer/Consumer.csproj --configfile consumer/nuget.config -nologo -v q -o consumer/out
+          unset RICEMATH_EXPMATH_LIB
+          dotnet consumer/out/Consumer.dll replay.tsv
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    environment: nuget
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nupkg
+          path: nupkg
+      - name: Push to NuGet unless the version is already there
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "ERROR: the secret NUGET_API_KEY is not set in the environment nuget; nothing was published." >&2
+            exit 1
+          fi
+          version="${GITHUB_REF_NAME#v}"
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://api.nuget.org/v3-flatcontainer/ricemath.expmath/${version}/ricemath.expmath.nuspec")
+          if [ "$status" = 200 ]; then
+            echo "RiceMath.Expmath ${version} is already on NuGet; nothing to do."
+            exit 0
+          fi
+          dotnet nuget push "nupkg/RiceMath.Expmath.${version}.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
