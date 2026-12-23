@@ -12,7 +12,7 @@ public readonly record struct Rational(long P, uint Q);
 public readonly record struct SquareRoot(ulong A0, long Period);
 
 /// <summary>A solution X, Y of a Pell equation.</summary>
-public readonly record struct Pell(ulong X, ulong Y);
+public readonly record struct PellSolution(ulong X, ulong Y);
 
 /// <summary>The prefix length and the period length of a quadratic irrational.</summary>
 public readonly record struct Quadratic(long PrefixLength, long PeriodLength);
@@ -55,10 +55,9 @@ public static class Expmath
         int kind = Native.ErrorKind(status);
         ErrorKind known = kind is >= 1 and <= 5 ? (ErrorKind)kind : ErrorKind.UnknownError;
         int position = status >= 256 ? (status >> 8) - 1 : -1;
-        ReadOnlySpan<byte> field = System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan(
-            in System.Runtime.CompilerServices.Unsafe.As<Field32, byte>(ref System.Runtime.CompilerServices.Unsafe.AsRef(in d.Field)), 32);
-        ReadOnlySpan<byte> reason = System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan(
-            in System.Runtime.CompilerServices.Unsafe.As<Reason128, byte>(ref System.Runtime.CompilerServices.Unsafe.AsRef(in d.Reason)), 128);
+        Detail c = d;
+        ReadOnlySpan<byte> field = c.Field;
+        ReadOnlySpan<byte> reason = c.Reason;
         throw new ExpmathException(known, position, d.Set, d.Expected, d.Found, d.Index, d.ExpectedValue,
             d.FoundValue, ExpmathException.Text(field), ExpmathException.Text(reason));
     }
@@ -173,59 +172,59 @@ public static class Expmath
     }
 
     /// <summary>Return the fundamental positive solution of x^2 - n y^2 = 1.</summary>
-    public static Pell Pell(ulong n)
+    public static PellSolution Pell(ulong n)
     {
         Detail d = default;
         Check(Native.Pell(n, out ulong x, out ulong y, ref d), in d);
-        return new Pell(x, y);
+        return new PellSolution(x, y);
     }
 
     /// <summary>Return the fundamental solution of x^2 - n y^2 = -1.</summary>
-    public static Pell PellNegative(ulong n)
+    public static PellSolution PellNegative(ulong n)
     {
         Detail d = default;
         Check(Native.PellNegative(n, out ulong x, out ulong y, ref d), in d);
-        return new Pell(x, y);
+        return new PellSolution(x, y);
     }
 
     /// <summary>Return the fundamental solution of x^2 - n y^2 = -1 (the f32 entry point).</summary>
-    public static Pell PellNegativeF32(ulong n)
+    public static PellSolution PellNegativeF32(ulong n)
     {
         Detail d = default;
         Check(Native.PellNegativeF32(n, out ulong x, out ulong y, ref d), in d);
-        return new Pell(x, y);
+        return new PellSolution(x, y);
     }
 
     /// <summary>Return the k-th solution of x^2 - n y^2 = 1.</summary>
-    public static Pell PellNth(ulong n, uint k)
+    public static PellSolution PellNth(ulong n, uint k)
     {
         Detail d = default;
         Check(Native.PellNth(n, k, out ulong x, out ulong y, ref d), in d);
-        return new Pell(x, y);
+        return new PellSolution(x, y);
     }
 
     /// <summary>Return the k-th solution of x^2 - n y^2 = 1 (the f32 entry point).</summary>
-    public static Pell PellNthF32(ulong n, uint k)
+    public static PellSolution PellNthF32(ulong n, uint k)
     {
         Detail d = default;
         Check(Native.PellNthF32(n, k, out ulong x, out ulong y, ref d), in d);
-        return new Pell(x, y);
+        return new PellSolution(x, y);
     }
 
     /// <summary>Return the solution that follows (x, y) of a Pell equation.</summary>
-    public static Pell PellGeneralNext(ulong n, ulong x, ulong y)
+    public static PellSolution PellGeneralNext(ulong n, ulong x, ulong y)
     {
         Detail d = default;
         Check(Native.PellGeneralNext(n, x, y, out ulong ox, out ulong oy, ref d), in d);
-        return new Pell(ox, oy);
+        return new PellSolution(ox, oy);
     }
 
     /// <summary>Return the solution that follows (x, y) of a Pell equation (the f32 entry point).</summary>
-    public static Pell PellGeneralNextF32(ulong n, ulong x, ulong y)
+    public static PellSolution PellGeneralNextF32(ulong n, ulong x, ulong y)
     {
         Detail d = default;
         Check(Native.PellGeneralNextF32(n, x, y, out ulong ox, out ulong oy, ref d), in d);
-        return new Pell(ox, oy);
+        return new PellSolution(ox, oy);
     }
 
     /// <summary>Write interleaved x, y pairs of x^2 - n y^2 = c; the buffer length counts pairs twice. Return the full count of pairs.</summary>

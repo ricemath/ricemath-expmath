@@ -163,8 +163,8 @@ internal static partial class Native
     internal static partial int QuadraticCfF32(long p, long q, ulong d, ref long terms, nuint terms_len, out nuint out_k, out nuint out_period, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_pell_general")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int PellGeneral(ulong n, long c, ref ulong out, nuint out_len, out nuint out_count, ref Detail detail);
+    internal static partial int PellGeneral(ulong n, long c, ref ulong output, nuint out_len, out nuint out_count, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_pell_general_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int PellGeneralF32(ulong n, long c, ref ulong out, nuint out_len, out nuint out_count, ref Detail detail);
+    internal static partial int PellGeneralF32(ulong n, long c, ref ulong output, nuint out_len, out nuint out_count, ref Detail detail);
 }

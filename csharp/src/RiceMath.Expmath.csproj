@@ -6,7 +6,5 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>RiceMath.Expmath</AssemblyName>
     <RootNamespace>RiceMath.Expmath</RootNamespace>
-    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../target/csharp/obj/src/</BaseIntermediateOutputPath>
-    <OutputPath>$(MSBuildThisFileDirectory)../../target/csharp/bin/src/</OutputPath>
   </PropertyGroup>
 </Project>
