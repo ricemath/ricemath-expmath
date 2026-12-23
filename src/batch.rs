@@ -38,6 +38,8 @@ fn length(name: &'static str, expected: usize, actual: usize) -> Result<(), Batc
 /// ```
 /// assert!(["scalar", "avx2", "neon"].contains(&ricemath_expmath::batch_kernel()));
 /// ```
+/// # How it fits
+/// It reports on [`pade_eval_batch`] and [`series_reciprocal_batch`]. It never changes a result.
 /// # See also
 /// [`pade_eval_batch`], [`series_reciprocal_batch`].
 #[must_use]
@@ -72,6 +74,10 @@ pub mod hook {
     }
 }
 
+/// Evaluates a rational polynomial at many points in one call. Pass shared numerator and
+/// denominator coefficients, input points, and one result slot per point. Each slot has the same
+/// value bits or error as `pade_eval`. A wrong output length returns `BatchError` before writes.
+///
 /// Evaluates shared rational polynomial coefficients at each input point.
 /// # Usage
 /// Coefficients are in increasing powers; `out.len()` must equal `x.len()`.
@@ -85,6 +91,9 @@ pub mod hook {
 /// assert_eq!(out[0].unwrap().to_bits(), 1.0_f64.to_bits());
 /// # Ok::<(), ricemath_expmath::BatchError>(())
 /// ```
+/// # How it fits
+/// Build the shared coefficients with [`pade`](crate::pade::pade). Use
+/// [`pade_eval`](crate::pade::pade_eval) for one point.
 /// # See also
 /// [`crate::pade_eval`], [`series_reciprocal_batch`].
 pub fn pade_eval_batch<T: Float>(
@@ -98,6 +107,11 @@ pub fn pade_eval_batch<T: Float>(
     Ok(())
 }
 
+/// Computes the reciprocal of each input power series in one call. Pass input series, mutable
+/// output series, and one result slot per series. Each lane follows `pade::series_reciprocal`,
+/// including partial writes on overflow. Wrong outer lengths return `BatchError` before writes.
+/// Output series contain 1 to 32 coefficients.
+///
 /// Computes the reciprocal series for each input series.
 /// # Usage
 /// `out` and `results` have one entry per input series; scalar length and partial write rules apply.
@@ -112,6 +126,10 @@ pub fn pade_eval_batch<T: Float>(
 /// assert_eq!(coefficients.map(f32::to_bits), [1.0_f32.to_bits(); 2]);
 /// # Ok::<(), ricemath_expmath::BatchError>(())
 /// ```
+/// # How it fits
+/// Use [`series_reciprocal`](crate::pade::series_reciprocal) for one series. The input series can
+/// come from [`series_exp`](crate::pade::series_exp) or [`series_log`](crate::pade::series_log),
+/// and the output goes to [`pade`](crate::pade::pade).
 /// # See also
 /// [`crate::pade::series_reciprocal`], [`pade_eval_batch`].
 pub fn series_reciprocal_batch<T: Float>(

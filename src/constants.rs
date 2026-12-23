@@ -202,6 +202,12 @@ impl Constant {
 /// assert_eq!(pi.to_bits(), core::f64::consts::PI.to_bits());
 /// ```
 ///
+/// # How it fits
+///
+/// [`constant_dd`] gives about twice the digits. Pass a result as one of the known numbers in
+/// `basis` of [`identify_linear`](crate::identify::identify_linear). Method: [Mathematical
+/// constant](https://en.wikipedia.org/wiki/Mathematical_constant).
+///
 /// # See also
 ///
 /// - [`constant_dd`]: the same constant as a double-double pair `(hi, lo)`.
@@ -240,6 +246,12 @@ pub fn constant<T: Float>(c: Constant) -> T {
 /// assert_eq!(hi.to_bits(), core::f64::consts::E.to_bits());
 /// assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0);
 /// ```
+///
+/// # How it fits
+///
+/// [`constant`] gives the nearest single value. There is no `f32` pair. Use the pair for work that
+/// needs more than the 15 digits of one `f64`. Method: [Double-double
+/// arithmetic](https://en.wikipedia.org/wiki/Double-double_arithmetic).
 ///
 /// # See also
 ///

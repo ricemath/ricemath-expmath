@@ -145,6 +145,10 @@ fn round_mu(m: f64) -> Result<i64, Error> {
     <f64 as Float>::round_to_i64(m).ok_or_else(|| no_value("overflow"))
 }
 
+/// Makes the vectors of a lattice short and nearly at right angles, and it keeps the same lattice.
+/// Use it when you have a list of whole-number vectors and you want a simpler list that gives the
+/// same points.
+///
 /// LLL reduction (`delta = 3/4`) of `n <= 8` integer vectors of length `dim`, in place.
 ///
 /// Size reduction uses `q = round(mu_(k,k-1))`; vectors are swapped when
@@ -177,6 +181,13 @@ fn round_mu(m: f64) -> Result<i64, Error> {
 ///     Ok(())
 /// }
 /// ```
+///
+/// # How it fits
+///
+/// [`hermite_normal_form`] and [`smith_normal_form`] give two other standard forms for whole-number
+/// matrices. [`pslq`](crate::pslq::pslq) works on floats, and this function works on exact whole
+/// numbers. Method: [LLL lattice basis
+/// reduction](https://en.wikipedia.org/wiki/Lenstra%E2%80%93Lenstra%E2%80%93Lov%C3%A1sz_lattice_basis_reduction_algorithm).
 ///
 /// # See also
 ///
@@ -320,6 +331,9 @@ fn min_in_col(
     Ok(best.map(|(r, _)| r))
 }
 
+/// Puts a whole-number matrix in a standard row form. Use it to compare the sets of points made by
+/// its rows.
+///
 /// Hermite normal form `H = U A` of a small integer matrix, in place; returns the rank.
 ///
 /// `a` is row-major with `cols` columns and `rows = a.len() / cols`. The result is a row echelon
@@ -349,6 +363,12 @@ fn min_in_col(
 /// assert_eq!(hermite_normal_form(&mut a, 2), Ok(2));
 /// assert_eq!(a, [2, 4, 0, 14]);
 /// ```
+///
+/// # How it fits
+///
+/// [`smith_normal_form`] gives the diagonal factors of the same matrix. [`integer_kernel`] and
+/// [`solve_integer`] build on this form. [`lll_reduce`] finds short vectors of a lattice. Method:
+/// [Euclidean algorithm](https://en.wikipedia.org/wiki/Euclidean_algorithm).
 ///
 /// # See also
 ///
@@ -442,6 +462,9 @@ fn bad_row(a: &[i64], cols: usize, t: usize) -> Result<Option<usize>, Error> {
     Ok(None)
 }
 
+/// Finds the whole-number factors that describe a matrix in diagonal form. Each nonzero factor
+/// divides the next one.
+///
 /// Smith normal form diagonal of a small integer matrix; returns the rank.
 ///
 /// `a` is row-major with `cols` columns and is used as work space. `diag` receives
@@ -472,6 +495,12 @@ fn bad_row(a: &[i64], cols: usize, t: usize) -> Result<Option<usize>, Error> {
 /// assert_eq!(smith_normal_form(&mut a, 2, &mut d), Ok(2));
 /// assert_eq!(d, [2, 14]);
 /// ```
+///
+/// # How it fits
+///
+/// [`hermite_normal_form`] gives a row form of the same matrix. [`integer_kernel`] and
+/// [`solve_integer`] work with the same kind of whole-number matrix. Method: [Euclidean
+/// algorithm](https://en.wikipedia.org/wiki/Euclidean_algorithm).
 ///
 /// # See also
 ///
@@ -539,6 +568,9 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
     Ok((m, rank))
 }
 
+/// Finds whole-number vectors that a matrix sends to zero. Use these vectors to describe all
+/// whole-number solutions of the zero equation.
+///
 /// Return a canonical row basis of the integer kernel of `a`.
 /// # Usage
 /// Row-major `a`: `cols >= 1`, `rows >= 1`, `rows + cols <= 8`, magnitudes <= `2^20`.
@@ -553,6 +585,10 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
 /// assert_eq!(integer_kernel(&[2, 3], 2, &mut k), Ok(1));
 /// assert_eq!(2 * k[0] + 3 * k[1], 0);
 /// ```
+/// # How it fits
+/// [`solve_integer`] uses the same idea to find one solution. Add any whole-number multiple of a
+/// kernel vector to a solution, and you get another solution. [`hermite_normal_form`] is the step
+/// underneath. Method: [Hermite normal form](https://en.wikipedia.org/wiki/Hermite_normal_form).
 /// # See also
 /// [`solve_integer`], [`hermite_normal_form`].
 pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usize, Error> {
@@ -571,6 +607,9 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
     Ok(cols - rank)
 }
 
+/// Finds one whole-number vector that solves a matrix equation. Use it when each unknown must be a
+/// whole number.
+///
 /// Find one canonical integer solution of `A x = b`.
 /// # Usage
 /// `a` has the shape and bounds of [`integer_kernel`]; `b` has `rows` entries bounded
@@ -587,6 +626,10 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 /// solve_integer(&[2, 3], 2, &[1], &mut x).unwrap();
 /// assert_eq!(2 * x[0] + 3 * x[1], 1);
 /// ```
+/// # How it fits
+/// Use [`integer_kernel`] to get all the other solutions: add any combination of its vectors.
+/// [`hermite_normal_form`] is the step underneath. Method: [Hermite normal
+/// form](https://en.wikipedia.org/wiki/Hermite_normal_form).
 /// # See also
 /// [`integer_kernel`], [`hermite_normal_form`].
 pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result<(), Error> {

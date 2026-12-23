@@ -50,6 +50,10 @@ pub(crate) fn binary_fraction(v: f64) -> Option<(i128, u32)> {
     }
 }
 
+/// Writes a number as a continued fraction, a list of whole numbers. Use it when you want to see
+/// the best simple fractions hidden in a number. It reads the exact value that the computer stores,
+/// not the decimal that you typed.
+///
 /// The terms of the simple continued fraction of the exact value of `x`.
 ///
 /// Writes the terms `a0, a1, ...` into `terms` (from the start) and returns `(n, complete)`:
@@ -90,6 +94,12 @@ pub(crate) fn binary_fraction(v: f64) -> Option<(i128, u32)> {
 /// }
 /// ```
 ///
+/// # How it fits
+///
+/// Give the terms to [`convergents`] for the fractions, or to [`cf_value`] to go back to a number.
+/// [`best_rational`](crate::rational::best_rational) uses the same idea when you want one good
+/// fraction only. Method: [Euclidean algorithm](https://en.wikipedia.org/wiki/Euclidean_algorithm).
+///
 /// # See also
 ///
 /// - [`cf_value`]: the value of a list of terms (inverse).
@@ -122,6 +132,9 @@ pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Erro
     Ok((n, false))
 }
 
+/// Turns a list of continued-fraction terms into the simple fractions that they give. Use it when
+/// you want the numerators and denominators as exact whole numbers.
+///
 /// The convergents `p_k / q_k` of the continued fraction `[a0; a1, ..., a_n]`.
 ///
 /// `p_k = a_k p_(k-1) + p_(k-2)`, `q_k = a_k q_(k-1) + q_(k-2)` with `p_(-1) = 1`,
@@ -156,6 +169,12 @@ pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Erro
 /// }
 /// ```
 ///
+/// # How it fits
+///
+/// Take the terms from [`cf_terms`]. Use [`cf_value`] when you want only the final value as a
+/// float. Use [`best_rational`](crate::rational::best_rational) when you have a limit for the
+/// denominator. Method: [Continued fraction](https://en.wikipedia.org/wiki/Continued_fraction).
+///
 /// # See also
 ///
 /// - [`cf_terms`]: the terms of a float.
@@ -179,6 +198,9 @@ pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Er
     Ok(())
 }
 
+/// Gives the number that a list of continued-fraction terms stands for. Use it to go back from the
+/// terms to a normal number.
+///
 /// The value of the continued fraction `[a0; a1, ..., a_n]` in the type `T`.
 ///
 /// Method: reconstruct the exact fraction backward in checked `i128` arithmetic.
@@ -212,6 +234,12 @@ pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Er
 ///     Ok(())
 /// }
 /// ```
+///
+/// # How it fits
+///
+/// Pass `&terms[..n]` from [`cf_terms`], not the unused zeros after them. Use [`convergents`] when
+/// you need the exact numerator and denominator. Method: [Continued
+/// fraction](https://en.wikipedia.org/wiki/Continued_fraction).
 ///
 /// # See also
 ///

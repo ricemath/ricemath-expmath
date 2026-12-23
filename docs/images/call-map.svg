@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 580" width="800" height="580" role="img" font-family="sans-serif" font-size="14" fill="currentColor">
+<title>How the functions of ricemath-expmath fit together</title>
+<desc>A map of seven function groups. Continued fractions and rational approximations share the same idea. Square roots lead to the Pell functions. Series functions feed pade, and pade_eval evaluates the result. find_poly and identify_linear call pslq. constant and constant_dd give known numbers to identify_linear. lll_reduce and the integer matrix functions are separate tools for whole-number lattices.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="20" y="20" width="240" height="110" rx="8" fill="none" stroke="#1c7ed6" stroke-width="2.5"/>
+<text x="140.0" y="44" text-anchor="middle" font-weight="bold" fill="#1c7ed6">Continued fractions</text>
+<text x="140.0" y="68" text-anchor="middle">cf_terms, then</text>
+<text x="140.0" y="88" text-anchor="middle">convergents or cf_value</text>
+<rect x="280" y="20" width="240" height="110" rx="8" fill="none" stroke="#2f9e44" stroke-width="2.5"/>
+<text x="400.0" y="44" text-anchor="middle" font-weight="bold" fill="#2f9e44">Rational approximations</text>
+<text x="400.0" y="68" text-anchor="middle">best_rational, rational_within,</text>
+<text x="400.0" y="88" text-anchor="middle">farey_neighbors,</text>
+<text x="400.0" y="108" text-anchor="middle">simplest_between</text>
+<rect x="540" y="20" width="240" height="110" rx="8" fill="none" stroke="#d9480f" stroke-width="2.5"/>
+<text x="660.0" y="44" text-anchor="middle" font-weight="bold" fill="#d9480f">Square roots and Pell</text>
+<text x="660.0" y="68" text-anchor="middle">sqrt_cf, quadratic_cf,</text>
+<text x="660.0" y="88" text-anchor="middle">then pell and its relatives</text>
+<rect x="20" y="220" width="240" height="120" rx="8" fill="none" stroke="#9c36b5" stroke-width="2.5"/>
+<text x="140.0" y="244" text-anchor="middle" font-weight="bold" fill="#9c36b5">Series and Pade</text>
+<text x="140.0" y="268" text-anchor="middle">series_reciprocal, series_exp,</text>
+<text x="140.0" y="288" text-anchor="middle">series_log, then pade,</text>
+<text x="140.0" y="308" text-anchor="middle">then pade_eval</text>
+<rect x="280" y="220" width="240" height="120" rx="8" fill="none" stroke="#e8590c" stroke-width="2.5"/>
+<text x="400.0" y="244" text-anchor="middle" font-weight="bold" fill="#e8590c">Integer relations</text>
+<text x="400.0" y="268" text-anchor="middle">pslq (any list of floats)</text>
+<text x="400.0" y="288" text-anchor="middle">lll_reduce, hermite, smith,</text>
+<text x="400.0" y="308" text-anchor="middle">integer_kernel, solve_integer</text>
+<rect x="540" y="220" width="240" height="120" rx="8" fill="none" stroke="#0c8599" stroke-width="2.5"/>
+<text x="660.0" y="244" text-anchor="middle" font-weight="bold" fill="#0c8599">Recognizing constants</text>
+<text x="660.0" y="268" text-anchor="middle">find_poly (powers of x)</text>
+<text x="660.0" y="288" text-anchor="middle">identify_linear (known</text>
+<text x="660.0" y="308" text-anchor="middle">numbers); both call pslq</text>
+<rect x="540" y="430" width="240" height="100" rx="8" fill="none" stroke="#5c940d" stroke-width="2.5"/>
+<text x="660.0" y="454" text-anchor="middle" font-weight="bold" fill="#5c940d">Constants</text>
+<text x="660.0" y="478" text-anchor="middle">constant (f32 or f64)</text>
+<text x="660.0" y="498" text-anchor="middle">constant_dd (double-double)</text>
+<line x1="540" y1="280" x2="522" y2="280" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="660" y1="430" x2="660" y2="342" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+<text x="735" y="392" text-anchor="middle">known numbers</text>
+<line x1="262" y1="75" x2="278" y2="75" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+<text x="400" y="570" text-anchor="middle">Arrows show which group feeds or calls which. Illustration, not to scale.</text>
+</svg>

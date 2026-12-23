@@ -51,6 +51,9 @@ use crate::float::Float;
 type Fraction = (i64, u32);
 type FareyPair = (Fraction, Fraction);
 
+/// Finds the fractions on each side of a reduced fraction in a Farey sequence. This sequence
+/// contains all reduced fractions with a bottom number at most n.
+///
 /// Left and right neighbors of reduced `p / q` among fractions with denominator at most `n`.
 ///
 /// # Usage
@@ -66,6 +69,11 @@ type FareyPair = (Fraction, Fraction);
 /// use ricemath_expmath::rational::farey_neighbors;
 /// assert_eq!(farey_neighbors(2, 5, 10), Ok(((3, 8), (3, 7))));
 /// ```
+///
+/// # How it fits
+///
+/// [`simplest_between`] finds the simplest fraction in a range. [`best_rational`] finds the closest
+/// fraction to a float. Method: [Farey sequence](https://en.wikipedia.org/wiki/Farey_sequence).
 ///
 /// # See also
 ///
@@ -92,6 +100,9 @@ pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
     Ok((left, right))
 }
 
+/// Finds a fraction strictly between two fractions with the smallest possible bottom number. Use it
+/// to choose a simple value inside an open interval.
+///
 /// Simplest reduced fraction strictly between two fractions; minimizes denominator.
 /// For an interval containing integers, chooses integer nearest zero.
 ///
@@ -108,6 +119,12 @@ pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
 /// use ricemath_expmath::rational::simplest_between;
 /// assert_eq!(simplest_between(1, 3, 1, 2), Ok((2, 5)));
 /// ```
+///
+/// # How it fits
+///
+/// [`rational_within`] does the same for a range around a float. [`farey_neighbors`] gives the
+/// fractions next to a given fraction. Method: [Continued
+/// fraction](https://en.wikipedia.org/wiki/Continued_fraction).
 ///
 /// # See also
 ///
@@ -171,6 +188,10 @@ fn bezout_right(p: i64, q: u32) -> (i128, i128) {
 /// The upper magnitude bound, `2^30`, exactly representable in both float types.
 const LIMIT: f64 = 1_073_741_824.0;
 
+/// Finds the fraction that is closest to a number when the bottom of the fraction may not be too
+/// big. Use it when you want a simple fraction, such as 22/7 for pi, and you know the largest
+/// bottom number that you accept.
+///
 /// The reduced fraction `p / q` nearest to the exact binary value of `x`, with
 /// `1 <= q <= max_den`. Ties choose the smaller denominator, then numerator.
 ///
@@ -197,6 +218,13 @@ const LIMIT: f64 = 1_073_741_824.0;
 ///     Ok(())
 /// }
 /// ```
+///
+/// # How it fits
+///
+/// Use [`rational_within`] when you know an error limit instead of a denominator limit.
+/// [`cf_terms`](crate::contfrac::cf_terms) and [`convergents`](crate::contfrac::convergents) show
+/// the steps in the middle. [`farey_neighbors`] lists the fractions next to a result. Method:
+/// [Diophantine approximation](https://en.wikipedia.org/wiki/Diophantine_approximation).
 ///
 /// # See also
 ///
@@ -235,6 +263,9 @@ pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error> 
     }
 }
 
+/// Finds the fraction with the smallest bottom number that is still close enough to a number. Use
+/// it when you know how much error you accept, and you want the simplest fraction.
+///
 /// The reduced fraction with the smallest denominator in the exact closed
 /// interval `[x - tol, x + tol]`. For denominator one, choose the integer
 /// nearest `x`, breaking a tie toward the smaller integer.
@@ -263,6 +294,12 @@ pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error> 
 ///     Ok(())
 /// }
 /// ```
+///
+/// # How it fits
+///
+/// Use [`best_rational`] when you limit the denominator instead. [`simplest_between`] does the same
+/// job for a range between two fractions. Method: [Continued
+/// fraction](https://en.wikipedia.org/wiki/Continued_fraction).
 ///
 /// # See also
 ///
