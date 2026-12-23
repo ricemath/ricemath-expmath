@@ -10,10 +10,10 @@ internal static partial class Native
     internal static partial int ErrorKind(int code);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_constant")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int Constant(int c, out double out, ref Detail detail);
+    internal static partial int Constant(int c, out double result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_constant_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int ConstantF32(int c, out float out, ref Detail detail);
+    internal static partial int ConstantF32(int c, out float result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_constant_dd")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int ConstantDd(int c, out double out_hi, out double out_lo, ref Detail detail);
@@ -28,10 +28,10 @@ internal static partial class Native
     internal static partial int Convergents(in long terms, nuint terms_len, ref long p, nuint p_len, ref long q, nuint q_len, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_cf_value")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int CfValue(in long terms, nuint terms_len, out double out, ref Detail detail);
+    internal static partial int CfValue(in long terms, nuint terms_len, out double result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_cf_value_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int CfValueF32(in long terms, nuint terms_len, out float out, ref Detail detail);
+    internal static partial int CfValueF32(in long terms, nuint terms_len, out float result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_best_rational")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int BestRational(double x, uint max_den, out long out_p, out uint out_q, ref Detail detail);
@@ -58,19 +58,19 @@ internal static partial class Native
     internal static partial int PadeF32(in float c, nuint c_len, ref float num, nuint num_len, ref float den, nuint den_len, ref float work, nuint work_len, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_pade_eval")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int PadeEval(in double num, nuint num_len, in double den, nuint den_len, double x, out double out, ref Detail detail);
+    internal static partial int PadeEval(in double num, nuint num_len, in double den, nuint den_len, double x, out double result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_pade_eval_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int PadeEvalF32(in float num, nuint num_len, in float den, nuint den_len, float x, out float out, ref Detail detail);
+    internal static partial int PadeEvalF32(in float num, nuint num_len, in float den, nuint den_len, float x, out float result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_pslq")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int Pslq(in double x, nuint x_len, long max_coeff, uint max_iter, ref long rel, nuint rel_len, out uint out, ref Detail detail);
+    internal static partial int Pslq(in double x, nuint x_len, long max_coeff, uint max_iter, ref long rel, nuint rel_len, out uint result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_pslq_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int PslqF32(in float x, nuint x_len, long max_coeff, uint max_iter, ref long rel, nuint rel_len, out uint out, ref Detail detail);
+    internal static partial int PslqF32(in float x, nuint x_len, long max_coeff, uint max_iter, ref long rel, nuint rel_len, out uint result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_lll_reduce")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int LllReduce(ref long basis, nuint basis_len, nuint dim, out uint out, ref Detail detail);
+    internal static partial int LllReduce(ref long basis, nuint basis_len, nuint dim, out uint result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_find_poly")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int FindPoly(double x, long max_coeff, uint max_iter, ref long coeffs, nuint coeffs_len, ref Detail detail);
@@ -85,40 +85,40 @@ internal static partial class Native
     internal static partial int IdentifyLinearF32(float x, in float basis, nuint basis_len, long max_coeff, uint max_iter, ref long coeffs, nuint coeffs_len, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_series_reciprocal")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int SeriesReciprocal(in double f, nuint f_len, ref double out, nuint out_len, ref Detail detail);
+    internal static partial int SeriesReciprocal(in double f, nuint f_len, ref double result, nuint out_len, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_series_reciprocal_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int SeriesReciprocalF32(in float f, nuint f_len, ref float out, nuint out_len, ref Detail detail);
+    internal static partial int SeriesReciprocalF32(in float f, nuint f_len, ref float result, nuint out_len, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_series_exp")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int SeriesExp(in double f, nuint f_len, ref double out, nuint out_len, ref Detail detail);
+    internal static partial int SeriesExp(in double f, nuint f_len, ref double result, nuint out_len, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_series_exp_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int SeriesExpF32(in float f, nuint f_len, ref float out, nuint out_len, ref Detail detail);
+    internal static partial int SeriesExpF32(in float f, nuint f_len, ref float result, nuint out_len, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_series_log")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int SeriesLog(in double f, nuint f_len, ref double out, nuint out_len, ref Detail detail);
+    internal static partial int SeriesLog(in double f, nuint f_len, ref double result, nuint out_len, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_series_log_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int SeriesLogF32(in float f, nuint f_len, ref float out, nuint out_len, ref Detail detail);
+    internal static partial int SeriesLogF32(in float f, nuint f_len, ref float result, nuint out_len, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_hermite_normal_form")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int HermiteNormalForm(ref long a, nuint a_len, nuint cols, out nuint out, ref Detail detail);
+    internal static partial int HermiteNormalForm(ref long a, nuint a_len, nuint cols, out nuint result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_hermite_normal_form_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int HermiteNormalFormF32(ref long a, nuint a_len, nuint cols, out nuint out, ref Detail detail);
+    internal static partial int HermiteNormalFormF32(ref long a, nuint a_len, nuint cols, out nuint result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_smith_normal_form")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int SmithNormalForm(ref long a, nuint a_len, nuint cols, ref long diag, nuint diag_len, out nuint out, ref Detail detail);
+    internal static partial int SmithNormalForm(ref long a, nuint a_len, nuint cols, ref long diag, nuint diag_len, out nuint result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_smith_normal_form_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int SmithNormalFormF32(ref long a, nuint a_len, nuint cols, ref long diag, nuint diag_len, out nuint out, ref Detail detail);
+    internal static partial int SmithNormalFormF32(ref long a, nuint a_len, nuint cols, ref long diag, nuint diag_len, out nuint result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_integer_kernel")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int IntegerKernel(in long a, nuint a_len, nuint cols, ref long kernel, nuint kernel_len, out nuint out, ref Detail detail);
+    internal static partial int IntegerKernel(in long a, nuint a_len, nuint cols, ref long kernel, nuint kernel_len, out nuint result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_integer_kernel_f32")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-    internal static partial int IntegerKernelF32(in long a, nuint a_len, nuint cols, ref long kernel, nuint kernel_len, out nuint out, ref Detail detail);
+    internal static partial int IntegerKernelF32(in long a, nuint a_len, nuint cols, ref long kernel, nuint kernel_len, out nuint result, ref Detail detail);
     [LibraryImport(Lib, EntryPoint = "rm_expmath_solve_integer")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int SolveInteger(in long a, nuint a_len, nuint cols, in long b, nuint b_len, ref long x, nuint x_len, ref Detail detail);
