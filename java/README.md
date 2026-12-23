@@ -10,31 +10,62 @@ engineering and scientific calculations.
 ## Install
 
 Use a JDK version 22 or later. There are no third-party Java dependencies.
-You need the C library for your operating system and processor.
-Get the [Java package](https://github.com/ricemath/ricemath-expmath/tree/main/java)
-and the [C library](https://github.com/ricemath/ricemath-expmath/blob/main/docs/c-api.md).
-Compile the Java sources, then place the classes on your class path:
+The jar includes the C library, so you do not need a separate C installation.
+After the owner publishes version 0.1.2 to Maven Central, add this dependency:
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-expmath</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+repositories { mavenCentral() }
+dependencies { implementation 'com.ricemath:ricemath-expmath:0.1.2' }
+```
+
+Run with `--enable-native-access=ALL-UNNAMED`. For example, with the jar on disk:
 
 ```sh
-javac --release 22 -d classes java/src/main/java/com/ricemath/expmath/*.java
-javac --release 22 -cp classes -d classes Example.java
-java --enable-native-access=ALL-UNNAMED \
-  -Dricemath.expmath.lib=/path/to/libricemath_expmath_capi.so -cp classes Example
+javac --release 22 -cp ricemath-expmath-0.1.2.jar Example.java
+java --enable-native-access=ALL-UNNAMED -cp .:ricemath-expmath-0.1.2.jar Example
 ```
+
+On Windows, use `;` instead of `:` in the class path.
+
+| Operating system | Process architecture | Jar resource folder |
+| --- | --- | --- |
+| Linux (glibc, Ubuntu 24.04 or compatible) | x86_64 | `native/linux-x86_64` |
+| Linux (glibc, Ubuntu 24.04 or compatible) | aarch64 | `native/linux-aarch64` |
+| macOS | x86_64 | `native/macos-x86_64` |
+| macOS | aarch64 | `native/macos-aarch64` |
+| Windows | x86_64 | `native/windows-x86_64` |
+
+The release matrix matches the C archives. Windows aarch64 is not bundled.
+The loader recognizes `amd64`, `x64`, and `x86_64` as x86_64, and `arm64`
+and `aarch64` as aarch64. macOS names include `Mac OS X` and `Darwin`.
+It extracts the matching library into a private process temporary folder,
+closes the native lookup at JVM shutdown, and removes the library and folder.
+Abrupt termination can prevent shutdown cleanup.
 
 The loader tries these locations in order:
 
 1. The file set by the system property `ricemath.expmath.lib`.
 2. The file set by the environment variable `RICEMATH_EXPMATH_LIB`.
-3. A jar resource at `/native/<os>-<arch>/<filename>`, then `/native/<filename>`.
+3. A jar resource at `/native/<os>-<arch>/<filename>`, then legacy `/native/<filename>`.
 4. The system library path (`java.library.path`).
 
 The file name is `libricemath_expmath_capi.so` on Linux,
 `libricemath_expmath_capi.dylib` on macOS, or `ricemath_expmath_capi.dll` on Windows.
-For jar resources, `<os>` is `os.name` in lower case with punctuation and spaces
-removed. `<arch>` is `os.arch`. For example, Linux on x86_64 uses `linux-amd64`.
-Each candidate must load successfully before the loader uses it. If none loads,
-the error names the property and the expected file name.
+If loading fails, the error names the normalized platform and the override property.
+For an unbundled platform, build the C library and pass
+`-Dricemath.expmath.lib=/absolute/path/to/library`.
 
 ## Complete example
 

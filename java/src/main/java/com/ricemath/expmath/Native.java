@@ -41,18 +41,11 @@ final class Native {
             try { return SymbolLookup.libraryLookup(Path.of(candidate).toAbsolutePath(), Arena.global()); }
             catch (IllegalArgumentException | UnsatisfiedLinkError e) { cause = e; }
         }
-        // Packaging can place a native library at /native/<os>-<arch>/<filename>.
-        String platform = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT)
-            .replaceAll("[^a-z0-9]", "") + "-" + System.getProperty("os.arch");
+        String platform = platform();
         for (String resource : new String[] {"/native/" + platform + "/" + filename, "/native/" + filename}) {
-            try (InputStream input = Native.class.getResourceAsStream(resource)) {
-                if (input == null) continue;
-                Path dir = Files.createTempDirectory("ricemath-expmath-");
-                Path library = dir.resolve(filename);
-                dir.toFile().deleteOnExit();
-                library.toFile().deleteOnExit();
-                Files.copy(input, library);
-                return SymbolLookup.libraryLookup(library, Arena.global());
+            try {
+                SymbolLookup lookup = bundled(resource, filename);
+                if (lookup != null) return lookup;
             } catch (IOException | IllegalArgumentException | UnsatisfiedLinkError e) { cause = e; }
         }
         try {
@@ -60,10 +53,56 @@ final class Native {
             return SymbolLookup.loaderLookup();
         } catch (UnsatisfiedLinkError e) { cause = e; }
         UnsatisfiedLinkError failure = new UnsatisfiedLinkError(
-            "Cannot load " + filename + "; set -Dricemath.expmath.lib=/path/to/" + filename
+            "Cannot load " + filename + " for platform " + platform + "; set -Dricemath.expmath.lib=/path/to/" + filename
             + " or RICEMATH_EXPMATH_LIB (also searched jar resources and java.library.path)");
         failure.initCause(cause);
         throw failure;
+    }
+
+    private static String platform() {
+        String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
+        if (os.startsWith("linux")) os = "linux";
+        else if (os.startsWith("mac") || os.equals("darwin")) os = "macos";
+        else if (os.startsWith("windows")) os = "windows";
+        else os = os.replaceAll("[^a-z0-9]", "");
+        String arch = System.getProperty("os.arch").toLowerCase(java.util.Locale.ROOT);
+        arch = switch (arch) {
+            case "amd64", "x86_64", "x64" -> "x86_64";
+            case "arm64", "aarch64" -> "aarch64";
+            default -> arch.replaceAll("[^a-z0-9_]", "");
+        };
+        return os + "-" + arch;
+    }
+
+    // Closing the lookup arena before deleting also releases the DLL on Windows.
+    @SuppressWarnings("restricted")
+    private static SymbolLookup bundled(String resource, String filename) throws IOException {
+        try (InputStream input = Native.class.getResourceAsStream(resource)) {
+            if (input == null) return null;
+            Path directory = Files.createTempDirectory("ricemath-expmath-");
+            Path library = directory.resolve(filename);
+            Arena arena = Arena.ofShared();
+            boolean loaded = false;
+            try {
+                Files.copy(input, library);
+                SymbolLookup lookup = SymbolLookup.libraryLookup(library, arena);
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                    try { arena.close(); }
+                    finally {
+                        try { Files.deleteIfExists(library); Files.deleteIfExists(directory); }
+                        catch (IOException ignored) { /* Shutdown cannot report an I/O error to the caller. */ }
+                    }
+                }, "ricemath-expmath-cleanup"));
+                loaded = true;
+                return lookup;
+            } finally {
+                if (!loaded) {
+                    arena.close();
+                    Files.deleteIfExists(library);
+                    Files.deleteIfExists(directory);
+                }
+            }
+        }
     }
 
     static Object size(long value) {

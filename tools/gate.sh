@@ -508,12 +508,33 @@ diff -u target/capi/example.expected target/capi/example-shared.actual
 
 
 step "Java: required JDK tools, Java 22 FFM binding, replay, and documentation"
-for tool in javac java javadoc; do require_tool "$tool"; done
+for tool in javac java javadoc jar; do require_tool "$tool"; done
 mkdir -p target/java target/java-doc
 javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/expmath/*.java java/src/test/java/com/ricemath/expmath/*.java
 cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/java-replay.tsv
 java --enable-native-access=ALL-UNNAMED -Dricemath.expmath.lib="$PWD/target/release/libricemath_expmath_capi.so" -cp target/java com.ricemath.expmath.BindingTest
 javadoc -quiet -Xdoclint:all -Werror -d target/java-doc java/src/main/java/com/ricemath/expmath/*.java
+
+step "Java: bundled jar replay, platform diagnostic, cleanup, and Maven metadata"
+node --test java/check-package.mjs
+case "$(uname -m)" in
+  x86_64|amd64) java_arch=x86_64 ;;
+  aarch64|arm64) java_arch=aarch64 ;;
+  *) fail "unsupported Java gate architecture $(uname -m)" ;;
+esac
+java_resources="target/java-resources/native/linux-$java_arch"
+mkdir -p "$java_resources" target/java-jar-test
+cp target/release/libricemath_expmath_capi.so "$java_resources/"
+# Recompile main classes separately so the tested distribution contains only the API.
+mkdir -p target/java-main
+javac --release 22 -Xlint:all -Werror -d target/java-main java/src/main/java/com/ricemath/expmath/*.java
+jar --create --file target/ricemath-expmath.jar -C target/java-main . -C target/java-resources native
+javac --release 22 -Xlint:all -Werror -cp target/ricemath-expmath.jar -d target/java-jar-test java/src/test/java/com/ricemath/expmath/*.java
+(
+  unset RICEMATH_EXPMATH_LIB JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+  java --enable-native-access=ALL-UNNAMED -cp target/ricemath-expmath.jar:target/java-jar-test com.ricemath.expmath.BindingTest --replay
+  java --enable-native-access=ALL-UNNAMED -cp target/ricemath-expmath.jar:target/java-jar-test com.ricemath.expmath.PackagingTest
+)
 
 step "Perl: perl -c and podchecker (perl/)"
 while IFS= read -r -d '' f; do
