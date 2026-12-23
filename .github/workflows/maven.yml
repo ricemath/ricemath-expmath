@@ -1,0 +1,248 @@
+name: Java Maven Central
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_TERM_COLOR: never
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+# Every native build and replay runs on its actual platform, as in c-release.yml.
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            platform: linux-x86_64
+            file: libricemath_expmath_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            file: libricemath_expmath_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            platform: macos-x86_64
+            file: libricemath_expmath_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            platform: macos-aarch64
+            file: libricemath_expmath_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            platform: windows-x86_64
+            file: ricemath_expmath_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Build the platform C library
+        run: |
+          cargo fetch --locked --target '${{ matrix.target }}'
+          cargo build --offline --locked --release -j 2 --target '${{ matrix.target }}' -p ricemath-expmath-capi
+          mkdir -p 'stage/native/${{ matrix.platform }}'
+          cp 'target/${{ matrix.target }}/release/${{ matrix.file }}' 'stage/native/${{ matrix.platform }}/'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-native-${{ matrix.platform }}
+          path: stage/native/
+          if-no-files-found: error
+
+  package:
+    needs: build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select an installed JDK 22 or later
+        run: |
+          python - <<'PY_JDK'
+          import os
+          import pathlib
+          import re
+          import subprocess
+          candidates = []
+          for key, home in os.environ.items():
+              if key == 'JAVA_HOME' or key.startswith('JAVA_HOME_'):
+                  javac = pathlib.Path(home) / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
+                  if javac.is_file():
+                      result = subprocess.run([str(javac), '--version'], check=True, capture_output=True, text=True)
+                      match = re.search(r'javac (\d+)', result.stdout)
+                      if match and int(match.group(1)) >= 22:
+                          candidates.append((int(match.group(1)), home))
+          if not candidates:
+              raise SystemExit('This runner must provide an installed JDK 22 or later')
+          home = max(candidates)[1]
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
+              output.write('JAVA_HOME=' + home + '\n')
+          with open(os.environ['GITHUB_PATH'], 'a', encoding='utf-8') as output:
+              output.write(str(pathlib.Path(home) / 'bin') + '\n')
+          PY_JDK
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: java-native-*
+          merge-multiple: true
+          path: java/src/main/resources/native
+      - name: Check metadata and build all Maven artifacts
+        run: |
+          mkdir -p target/java-test
+          javac --release 22 -Xlint:all -Werror -d target/java-test java/src/main/java/com/ricemath/expmath/*.java java/src/test/java/com/ricemath/expmath/*.java
+          java -cp target/java-test com.ricemath.expmath.PackagingTest --pom
+          mvn --batch-mode --no-transfer-progress -f java/pom.xml package
+          version=$(sed -n 's/^version = "\([^"]*\)"//p' Cargo.toml)
+          mkdir -p dist
+          cp "java/target/ricemath-expmath-${version}"{,-sources,-javadoc}.jar dist/
+          cp java/pom.xml "dist/ricemath-expmath-${version}.pom"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-maven-artifacts
+          path: dist/*
+          if-no-files-found: error
+
+  replay:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            platform: linux-x86_64
+            file: libricemath_expmath_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            file: libricemath_expmath_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            platform: macos-x86_64
+            file: libricemath_expmath_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            platform: macos-aarch64
+            file: libricemath_expmath_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            platform: windows-x86_64
+            file: ricemath_expmath_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Select an installed JDK 22 or later
+        run: |
+          python - <<'PY_JDK'
+          import os
+          import pathlib
+          import re
+          import subprocess
+          candidates = []
+          for key, home in os.environ.items():
+              if key == 'JAVA_HOME' or key.startswith('JAVA_HOME_'):
+                  javac = pathlib.Path(home) / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
+                  if javac.is_file():
+                      result = subprocess.run([str(javac), '--version'], check=True, capture_output=True, text=True)
+                      match = re.search(r'javac (\d+)', result.stdout)
+                      if match and int(match.group(1)) >= 22:
+                          candidates.append((int(match.group(1)), home))
+          if not candidates:
+              raise SystemExit('This runner must provide an installed JDK 22 or later')
+          home = max(candidates)[1]
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
+              output.write('JAVA_HOME=' + home + '\n')
+          with open(os.environ['GITHUB_PATH'], 'a', encoding='utf-8') as output:
+              output.write(str(pathlib.Path(home) / 'bin') + '\n')
+          PY_JDK
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-maven-artifacts
+          path: dist
+      - name: Replay from the assembled jar without a native library override
+        run: |
+          cargo fetch --locked --target '${{ matrix.target }}'
+          mkdir -p target/java-test
+          cargo run --offline --locked -j 2 --quiet -p ricemath-expmath-wasm --example fixture_results > target/java-replay.tsv
+          version=$(sed -n 's/^version = "\([^"]*\)"//p' Cargo.toml)
+          jar="dist/ricemath-expmath-${version}.jar"
+          javac --release 22 -Xlint:all -Werror -cp "$jar" -d target/java-test java/src/test/java/com/ricemath/expmath/*.java
+          separator=:
+          if [[ "$RUNNER_OS" == Windows ]]; then separator=';'; fi
+          classpath="$jar${separator}target/java-test"
+          unset RICEMATH_EXPMATH_LIB JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+          java --enable-native-access=ALL-UNNAMED -cp "$classpath" com.ricemath.expmath.BindingTest --replay
+          java --enable-native-access=ALL-UNNAMED -cp "$classpath" com.ricemath.expmath.PackagingTest
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select an installed JDK 22 or later
+        run: |
+          python - <<'PY_JDK'
+          import os
+          import pathlib
+          import re
+          import subprocess
+          candidates = []
+          for key, home in os.environ.items():
+              if key == 'JAVA_HOME' or key.startswith('JAVA_HOME_'):
+                  javac = pathlib.Path(home) / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
+                  if javac.is_file():
+                      result = subprocess.run([str(javac), '--version'], check=True, capture_output=True, text=True)
+                      match = re.search(r'javac (\d+)', result.stdout)
+                      if match and int(match.group(1)) >= 22:
+                          candidates.append((int(match.group(1)), home))
+          if not candidates:
+              raise SystemExit('This runner must provide an installed JDK 22 or later')
+          home = max(candidates)[1]
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
+              output.write('JAVA_HOME=' + home + '\n')
+          with open(os.environ['GITHUB_PATH'], 'a', encoding='utf-8') as output:
+              output.write(str(pathlib.Path(home) / 'bin') + '\n')
+          PY_JDK
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-maven-artifacts
+          path: dist
+      - name: Publish the verified version unless Central already has it
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: node java/publish.mjs --publish

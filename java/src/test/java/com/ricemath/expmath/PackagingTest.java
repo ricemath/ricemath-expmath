@@ -96,7 +96,8 @@ public final class PackagingTest {
      */
     public static void main(String[] args) throws Exception {
         if (args.length > 0) {
-            if (args[0].equals("--missing")) missing();
+            if (args[0].equals("--pom")) pom();
+            else if (args[0].equals("--missing")) missing();
             else require(!Expmath.version().isBlank(), "bundled version");
             return;
         }
