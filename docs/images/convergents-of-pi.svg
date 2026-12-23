@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" font-family="sans-serif" font-size="14" fill="currentColor">
+<title>Convergents of pi close in on pi from both sides</title>
+<desc>A number line with pi in the middle. The continued fraction terms 3, 7, 15, 1 give the fractions 3, 22/7, 333/106 and 355/113. They sit alternately below and above pi, and each one is closer than the one before. Illustration, not to scale.</desc>
+<line x1="30" y1="150" x2="730" y2="150" stroke="currentColor" stroke-width="2"/>
+<line x1="380" y1="120" x2="380" y2="180" stroke="#2f9e44" stroke-width="3"/>
+<text x="380" y="108" text-anchor="middle" font-weight="bold" fill="#2f9e44">pi = 3.14159265...</text>
+<circle cx="80" cy="150" r="7" fill="#d9480f"/>
+<text x="80" y="200" text-anchor="middle">3</text>
+<text x="80" y="220" text-anchor="middle">terms: 3</text>
+<circle cx="640" cy="150" r="7" fill="#1c7ed6"/>
+<text x="640" y="200" text-anchor="middle">22/7 = 3.142857</text>
+<text x="640" y="220" text-anchor="middle">terms: 3, 7</text>
+<circle cx="260" cy="150" r="7" fill="#d9480f"/>
+<text x="260" y="200" text-anchor="middle">333/106 = 3.141509</text>
+<text x="260" y="220" text-anchor="middle">terms: 3, 7, 15</text>
+<circle cx="440" cy="150" r="7" fill="#1c7ed6"/>
+<text x="440" y="90" text-anchor="middle">355/113 = 3.141593</text>
+<text x="440" y="70" text-anchor="middle">terms: 3, 7, 15, 1</text>
+<text x="80" y="130" text-anchor="middle" fill="#d9480f">below pi</text>
+<text x="640" y="130" text-anchor="middle" fill="#1c7ed6">above pi</text>
+<text x="380" y="262" text-anchor="middle">Each new term gives a fraction on the other side of pi, closer than the last one.</text>
+<text x="380" y="284" text-anchor="middle">Illustration, not to scale. Terms from the cf_terms example.</text>
+</svg>

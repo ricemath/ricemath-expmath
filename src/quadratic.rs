@@ -4,6 +4,10 @@
 
 use crate::error::{Error, invalid, no_value};
 
+/// Gives the continued fraction of the square root of a whole number. The terms repeat after a
+/// while. Use it to see the pattern of a square root, or as the first step to solve a Pell
+/// equation.
+///
 /// The periodic continued fraction `sqrt(n) = [a0; a1, a2, ...]`.
 /// # Usage
 /// Returns `(a0, period)` for every `u64`. Writes at most one period, excluding `a0`.
@@ -16,6 +20,10 @@ use crate::error::{Error, invalid, no_value};
 /// assert_eq!(sqrt_cf(7, &mut terms), (2, 4));
 /// assert_eq!(terms, [1, 1, 1, 4]);
 /// ```
+/// # How it fits
+/// [`pell`] uses the same expansion to solve its equation. [`quadratic_cf`] handles the more
+/// general numbers (p + square root of d) / q, with smaller limits. Method: [Periodic continued
+/// fraction](https://en.wikipedia.org/wiki/Periodic_continued_fraction).
 /// # See also
 /// [`pell`] gives the Pell solution; [`quadratic_cf`] accepts general quadratic irrationals.
 pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
@@ -41,6 +49,9 @@ pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
     }
 }
 
+/// Solves the Pell equation: it finds the smallest whole numbers x and y with x times x minus n
+/// times y times y equal to 1. Use it when you need whole-number solutions of this equation.
+///
 /// The fundamental positive integer solution `(x, y)` of `x^2 - n*y^2 = 1`.
 /// # Usage
 /// Uses the convergent preceding the final term of one square-root period when even,
@@ -52,6 +63,11 @@ pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
 /// use ricemath_expmath::pell;
 /// assert_eq!(pell(61), Ok((1_766_319_049, 226_153_980)));
 /// ```
+/// # How it fits
+/// [`sqrt_cf`] shows the repeat that this function uses. [`pell_nth`] gives later solutions.
+/// [`pell_negative`] solves the same equation with -1 on the right. [`pell_general`] solves it with
+/// other numbers on the right. Method: [Pell's
+/// equation](https://en.wikipedia.org/wiki/Pell%27s_equation).
 /// # See also
 /// [`sqrt_cf`] gives the period; [`pell_negative`] solves the negative equation.
 pub fn pell(n: u64) -> Result<(u64, u64), Error> {
@@ -91,6 +107,9 @@ fn pell_pair(x: u128, y: u128) -> Result<(u64, u64), Error> {
     ))
 }
 
+/// Writes a number of the form (p plus the square root of d) divided by q as a continued fraction.
+/// It gives the first terms and the part that repeats.
+///
 /// Expand `(p + sqrt(d)) / q`, returning `(preperiod, period)`.
 /// # Usage
 /// Writes one preperiod and period including `a_0`, truncated to the slice length.
@@ -107,6 +126,10 @@ fn pell_pair(x: u128, y: u128) -> Result<(u64, u64), Error> {
 /// assert_eq!(quadratic_cf(0, 1, 2, &mut terms), Ok((1, 1)));
 /// assert_eq!(terms, [1, 2]);
 /// ```
+/// # How it fits
+/// [`sqrt_cf`] is the special case with p = 0 and q = 1, and it covers all of `u64`. [`pell`] uses
+/// the same kind of expansion. Method: [Quadratic irrational
+/// number](https://en.wikipedia.org/wiki/Quadratic_irrational_number).
 /// # See also
 /// [`sqrt_cf`] expands square roots over the full `u64` range.
 pub fn quadratic_cf(p: i64, q: i64, d: u64, terms: &mut [i64]) -> Result<(usize, usize), Error> {
@@ -166,6 +189,9 @@ fn quadratic_step((p, q): (i128, i128), d: i128, s: i128) -> (i128, (i128, i128)
     (a, (p, (d - p * p) / q))
 }
 
+/// Finds the smallest positive whole-number solution of x times x minus n times y times y equal to
+/// minus 1. Some values of n have no solution.
+///
 /// The fundamental positive solution of `x^2 - n*y^2 = -1`.
 /// # Usage
 /// An odd square-root period gives the convergent preceding its final term.
@@ -177,6 +203,10 @@ fn quadratic_step((p, q): (i128, i128), d: i128, s: i128) -> (i128, (i128, i128)
 /// use ricemath_expmath::quadratic::pell_negative;
 /// assert_eq!(pell_negative(2), Ok((1, 1)));
 /// ```
+/// # How it fits
+/// [`pell`] solves the equation with +1 on the right. [`pell_nth`] gives later solutions of the +1
+/// equation. [`sqrt_cf`] shows the repeat. Method: [Pell's
+/// equation](https://en.wikipedia.org/wiki/Pell%27s_equation).
 /// # See also
 /// [`pell`] solves the positive equation; [`pell_nth`] gives its powers.
 pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
@@ -191,6 +221,9 @@ pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
     pell_convergent(n, period)
 }
 
+/// Finds a later positive Pell solution. Use k to choose which power of the smallest solution you
+/// need.
+///
 /// The `k`-th positive Pell solution, `(x1 + y1 sqrt(n))^k`.
 /// # Usage
 /// Multiplies the fundamental solution using checked `u128`; stops above `u64`.
@@ -202,6 +235,10 @@ pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
 /// use ricemath_expmath::quadratic::pell_nth;
 /// assert_eq!(pell_nth(2, 2), Ok((17, 12)));
 /// ```
+/// # How it fits
+/// [`pell`] gives the smallest solution, which is the case k = 1. [`pell_negative`] and
+/// [`pell_general`] solve other right-hand sides. Method: [Exponentiation by
+/// squaring](https://en.wikipedia.org/wiki/Exponentiation_by_squaring).
 /// # See also
 /// [`pell`] gives the fundamental solution; [`pell_negative`] solves the negative equation.
 pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
@@ -231,6 +268,9 @@ pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
     pell_pair(x, y)
 }
 
+/// Finds primitive representatives for x times x minus n times y times y equal to c. Primitive
+/// means that x and y have no common factor above 1.
+///
 /// Primitive positive solutions of `x^2 - n*y^2 = c` up to the fundamental Pell denominator.
 /// # Usage
 /// Requires nonsquare `n >= 2` and `0 < c*c < n`. Returns the full solution count,
@@ -247,6 +287,10 @@ pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
 /// assert_eq!(pell_general(13, -3, &mut pairs), Ok(2));
 /// assert_eq!(pairs, [(7, 2), (137, 38)]);
 /// ```
+/// # How it fits
+/// [`pell_general_next`] moves a solution on to the next one of its class. [`pell_negative`] is the
+/// case c = -1. [`pell`] is the case c = 1. Method: [Pell's
+/// equation](https://en.wikipedia.org/wiki/Pell%27s_equation).
 /// # See also
 /// [`pell_general_next`] advances a solution class; [`pell_negative`] solves `c = -1`.
 pub fn pell_general(n: u64, c: i64, out: &mut [(u64, u64)]) -> Result<usize, Error> {
@@ -285,6 +329,9 @@ pub fn pell_general(n: u64, c: i64, out: &mut [(u64, u64)]) -> Result<usize, Err
     }
 }
 
+/// Advances one solution of a generalized Pell equation to the next solution in its class. The new
+/// solution has the same value of x times x minus n times y times y.
+///
 /// Multiply `(x + y sqrt(n))` by the fundamental positive Pell unit.
 /// # Usage
 /// Returns `(x*x1 + n*y*y1, x*y1 + y*x1)` where `(x1, y1) = pell(n)`.
@@ -300,6 +347,9 @@ pub fn pell_general(n: u64, c: i64, out: &mut [(u64, u64)]) -> Result<usize, Err
 /// use ricemath_expmath::quadratic::pell_general_next;
 /// assert_eq!(pell_general_next(2, 1, 1), Ok((7, 5)));
 /// ```
+/// # How it fits
+/// [`pell_general`] gives the first pairs of each class. [`pell_nth`] does the same step for the
+/// plain equation. Method: [Pell's equation](https://en.wikipedia.org/wiki/Pell%27s_equation).
 /// # See also
 /// [`pell_general`] lists primitive representatives; [`pell_nth`] gives Pell powers.
 pub fn pell_general_next(n: u64, x: u64, y: u64) -> Result<(u64, u64), Error> {

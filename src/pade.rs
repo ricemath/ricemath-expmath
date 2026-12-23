@@ -40,6 +40,9 @@
 use crate::error::{check_finite, invalid, no_value};
 use crate::{Error, Float};
 
+/// Turns the first terms of a power series into a fraction of two short polynomials. Use it when a
+/// long sum of powers is slow or poor, and you want a short formula that matches it.
+///
 /// Builds `P_L / Q_M` with `Q_M(0) = 1` and `Q_M c - P_L = O(x^(L+M+1))`.
 ///
 /// Coefficients use increasing powers. Checks, in order: nonempty `num`, nonempty
@@ -75,6 +78,12 @@ use crate::{Error, Float};
 ///     Ok(())
 /// }
 /// ```
+///
+/// # How it fits
+///
+/// Build the input series with [`series_reciprocal`], [`series_exp`] or [`series_log`] when you
+/// need them. Then call [`pade_eval`] to get values of the fraction. Method: [Gaussian
+/// elimination](https://en.wikipedia.org/wiki/Gaussian_elimination).
 ///
 /// # See also
 ///
@@ -188,6 +197,9 @@ fn eliminate<T: Float>(matrix: &mut [T], m: usize, width: usize) -> Result<(), E
     Ok(())
 }
 
+/// Gives the value of a fraction of two polynomials at one point. Use it to check or use the result
+/// of `pade`.
+///
 /// Evaluates `P(x) / Q(x)` by Horner's rule, with coefficients in increasing powers.
 ///
 /// Checks nonempty finite `num`, nonempty finite `den`, then finite `x`.
@@ -216,6 +228,12 @@ fn eliminate<T: Float>(matrix: &mut [T], m: usize, width: usize) -> Result<(), E
 ///     Ok(())
 /// }
 /// ```
+///
+/// # How it fits
+///
+/// Take `num` and `den` from [`pade`]. To evaluate at many points in one call, use
+/// [`pade_eval_batch`](crate::batch::pade_eval_batch). Method: [Horner's
+/// method](https://en.wikipedia.org/wiki/Horner%27s_method).
 ///
 /// # See also
 ///
@@ -249,6 +267,9 @@ fn horner<T: Float>(coefficients: &[T], x: T) -> T {
     values.fold(first, |s, a| s * x + a)
 }
 
+/// Finds the first power-series factors of one divided by a series. Use it to divide series without
+/// choosing a value of x.
+///
 /// Computes the first `out.len()` coefficients of `1 / f`, in increasing powers.
 /// # Usage
 /// Give Taylor coefficients and 1 through 32 output entries for [`pade`]; extra inputs are ignored.
@@ -266,12 +287,19 @@ fn horner<T: Float>(coefficients: &[T], x: T) -> T {
 /// assert_eq!(out, [1.0; 3]);
 /// # Ok::<(), ricemath_expmath::Error>(())
 /// ```
+/// # How it fits
+/// Use it to prepare a series for [`pade`]. [`series_exp`] and [`series_log`] are the siblings.
+/// [`series_reciprocal_batch`](crate::batch::series_reciprocal_batch) does many series in one call.
+/// Method: [Recurrence relation](https://en.wikipedia.org/wiki/Recurrence_relation).
 /// # See also
 /// [`series_exp`], [`series_log`], [`pade`].
 pub fn series_reciprocal<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
     series(f, out, Series::Reciprocal)
 }
 
+/// Finds the first power-series factors of the exponential of a series. Use it to build a series
+/// for exp(f(x)).
+///
 /// Computes the first `out.len()` coefficients of `exp(f)`, in increasing powers.
 /// # Usage
 /// Give Taylor coefficients and 1 through 32 output entries. Extra inputs are
@@ -289,12 +317,19 @@ pub fn series_reciprocal<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> 
 /// assert_eq!(out, [1.0, 1.0, 0.5]);
 /// # Ok::<(), ricemath_expmath::Error>(())
 /// ```
+/// # How it fits
+/// Use it to prepare a series for [`pade`]. [`series_log`] undoes it, and [`series_reciprocal`] is
+/// the sibling for 1/f. Method: [Recurrence
+/// relation](https://en.wikipedia.org/wiki/Recurrence_relation).
 /// # See also
 /// [`series_log`], [`series_reciprocal`], [`pade`].
 pub fn series_exp<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
     series(f, out, Series::Exp)
 }
 
+/// Finds the first power-series factors of the natural logarithm of a series. Use it to build a
+/// series for ln(f(x)).
+///
 /// Computes the first `out.len()` coefficients of `log(f)`, in increasing powers.
 /// # Usage
 /// Give 1 through 32 output entries and Taylor inputs with positive constant; extras are ignored.
@@ -313,6 +348,10 @@ pub fn series_exp<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
 /// assert_eq!(out, [0.0, 1.0, -0.5]);
 /// # Ok::<(), ricemath_expmath::Error>(())
 /// ```
+/// # How it fits
+/// Use it to prepare a series for [`pade`]. [`series_exp`] undoes it, and [`series_reciprocal`] is
+/// the sibling for 1/f. Method: [Recurrence
+/// relation](https://en.wikipedia.org/wiki/Recurrence_relation).
 /// # See also
 /// [`series_exp`], [`series_reciprocal`], [`pade`].
 pub fn series_log<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {

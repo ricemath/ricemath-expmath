@@ -241,6 +241,10 @@ impl<T: Float> State<T> {
     }
 }
 
+/// Looks for whole numbers that combine a list of numbers into zero. Use it when you think that
+/// numbers such as ln 2, ln 3 and ln 6 are tied by a simple rule. A result is a strong hint, not a
+/// proof.
+///
 /// Finds integers `m_i` with `sum(m_i * x_i)` approximately zero by PSLQ.
 ///
 /// Writes a primitive relation to `rel`, with each coefficient bounded by `max_coeff`
@@ -278,6 +282,13 @@ impl<T: Float> State<T> {
 ///     Ok(())
 /// }
 /// ```
+///
+/// # How it fits
+///
+/// [`find_poly`](crate::identify::find_poly) and
+/// [`identify_linear`](crate::identify::identify_linear) call this function for two common cases.
+/// [`lll_reduce`](crate::lll::lll_reduce) is a related tool for exact whole-number vectors. Method:
+/// [Integer relation algorithm](https://en.wikipedia.org/wiki/Integer_relation_algorithm).
 ///
 /// # See also
 ///

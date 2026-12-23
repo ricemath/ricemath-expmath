@@ -93,6 +93,10 @@ fn positive_last(coeffs: &mut [i64]) -> Result<(), Error> {
     Ok(())
 }
 
+/// Looks for a polynomial with whole-number factors that has your number as a root. Use it when you
+/// suspect that a number is an algebraic number, such as the square root of 2. A result is a
+/// candidate, not a proof.
+///
 /// Writes the integer polynomial of degree `coeffs.len() - 1` with root `x`.
 ///
 /// The entries are `c_0, ..., c_d` with `c_0 + c_1 x + ... + c_d x^d = 0` to the precision
@@ -130,6 +134,12 @@ fn positive_last(coeffs: &mut [i64]) -> Result<(), Error> {
 /// }
 /// ```
 ///
+/// # How it fits
+///
+/// [`identify_linear`] is the sibling for a mix of known constants. [`pslq`](crate::pslq::pslq) is
+/// the search that runs underneath. Method: [Minimal
+/// polynomial](https://en.wikipedia.org/wiki/Minimal_polynomial_(field_theory)).
+///
 /// # See also
 ///
 /// - [`identify_linear`]: `x` as a rational combination of constants.
@@ -153,6 +163,10 @@ pub fn find_poly<T: Float>(
     positive_last(coeffs)
 }
 
+/// Looks for a simple rule that ties your number to known numbers, such as pi. Use it when you
+/// think that your number is a fraction-sized mix of constants. A result is a candidate, not a
+/// proof.
+///
 /// Writes `c_0, ..., c_k` with `c_0 x + c_1 b_1 + ... + c_k b_k = 0` and `c_0 > 0`.
 ///
 /// `k = basis.len()` and `b_i` is `basis[i - 1]`, so
@@ -191,6 +205,12 @@ pub fn find_poly<T: Float>(
 ///     Ok(())
 /// }
 /// ```
+///
+/// # How it fits
+///
+/// Take the known numbers from [`constant`](crate::constants::constant). [`find_poly`] is the
+/// sibling for powers of one number. [`pslq`](crate::pslq::pslq) finds a relation among any list.
+/// Method: [Integer relation algorithm](https://en.wikipedia.org/wiki/Integer_relation_algorithm).
 ///
 /// # See also
 ///
