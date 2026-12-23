@@ -97,6 +97,9 @@ fn nuget_workflow_publishes_only_from_a_v_tag_with_pinned_actions() {
         assert!(!spec.starts_with("ricemath/"), "{line}");
         let sha = spec.split('@').nth(1).unwrap_or("");
         let sha = sha.split_whitespace().next().unwrap_or("");
-        assert!(sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit()), "{line}");
+        assert!(
+            sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit()),
+            "{line}"
+        );
     }
 }
