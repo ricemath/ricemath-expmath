@@ -536,6 +536,15 @@ javac --release 22 -Xlint:all -Werror -cp target/ricemath-expmath.jar -d target/
   java --enable-native-access=ALL-UNNAMED -cp target/ricemath-expmath.jar:target/java-jar-test com.ricemath.expmath.PackagingTest
 )
 
+step "C#: required .NET SDK, build without a package source, format, and replay (csharp/)"
+require_tool dotnet
+mkdir -p target/csharp
+printf '<configuration><packageSources><clear /></packageSources></configuration>\n' > target/csharp/nuget.config
+dotnet build csharp/tests/RiceMath.Expmath.Tests.csproj --configfile target/csharp/nuget.config -nologo -v q -warnaserror
+dotnet format csharp/tests/RiceMath.Expmath.Tests.csproj --verify-no-changes --no-restore
+cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/csharp-replay.tsv
+RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" dotnet target/csharp/bin/RiceMath.Expmath.Tests/Debug/net10.0/RiceMath.Expmath.Tests.dll target/csharp-replay.tsv
+
 step "Perl: perl -c and podchecker (perl/)"
 while IFS= read -r -d '' f; do
   perl -Iperl/lib -c "$f"

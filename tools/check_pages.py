@@ -12,7 +12,7 @@ _LINKS = (
     "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|r/README.md;"
     "Perl|docs/perl.md;Java|java/README.md;Ada (under construction)|!ada;"
     "Kotlin (under construction)|!kotlin;Fortran|fortran/README.md;"
-    "MATLAB and Octave|docs/matlab.md;C# and .NET (under construction)|!csharp;"
+    "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;"
     "Excel|docs/excel.md;PHP (under construction)|!php;Swift (under construction)|!swift;"
     "Visual Basic (under construction)|!vb"
 )
@@ -34,7 +34,7 @@ _BAN = (
 BANNED = _BAN.split("|")
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
-         "fortran/README.md", "java/README.md"]
+         "fortran/README.md", "java/README.md", "csharp/README.md"]
 NAMES = ("rafter_length", "other_fn")
 FN = "docs/pages/functions.md"
 
