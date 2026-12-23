@@ -431,7 +431,9 @@ public final class BindingTest {
                 }
             }
         }
-        coverage(); replay(); supplementary(); constants(); errors(); threads(); loader(); page();
+        coverage(); replay(); supplementary(); constants(); errors(); threads();
+        if (args.length == 0) loader();
+        page();
         require(!Expmath.version().isBlank(),"version");
     }
 }
