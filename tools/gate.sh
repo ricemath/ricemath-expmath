@@ -574,7 +574,7 @@ assert tag("version") == version, (tag("version"), version)
 assert re.search(r'<license type="expression">MIT OR Apache-2\.0</license>', spec), "licence"
 assert re.search(r"<readme>README\.md</readme>", spec), "readme"
 assert re.search(r'<repository [^>]*url="https://github\.com/ricemath/ricemath-expmath"', spec), "repository"
-assert tag("projectUrl") == "https://ricemath.com", tag("projectUrl")
+assert tag("projectUrl") in ("https://ricemath.com", "https://ricemath.com/"), tag("projectUrl")
 assert "<dependency " not in spec, "the package has a dependency"
 assert f"runtimes/{rid}/native/libricemath_expmath_capi.so" in names, names
 assert any(n.endswith("RiceMath.Expmath.xml") for n in names), "xml documentation"
