@@ -899,7 +899,7 @@ Report a fault or ask a question on the [issues page](https://github.com/ricemat
 The batch functions are in the Rust library only. They use scalar kernels and caller-owned output slices.
 
 ### batch_kernel
-**In plain words:** Reports the active implementation. Returns `"scalar"` on every target; takes no input and cannot fail.
+**In plain words:** Reports the active implementation. Returns `"scalar"` when the optional `simd` feature is off; with the feature on, returns `"avx2"` on a supported x86-64 processor, `"neon"` on a supported ARM64 processor, and `"scalar"` on any other processor. It takes no input and cannot fail.
 
 ### pade_eval_batch
 **In plain words:** Evaluates a rational polynomial at many points in one call. Pass shared numerator and denominator coefficients, input points, and one result slot per point. Each slot has the same value bits or error as `pade_eval`. A wrong output length returns `BatchError` before writes.

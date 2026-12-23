@@ -446,9 +446,9 @@ The library never allocates. You give it output lists that it fills. A function 
 The batch functions are in the Rust library only. They use scalar kernels and caller-owned output slices.
 
 ### batch_kernel
-**In plain words:** Reports the active implementation. Returns `"scalar"` on every target; takes no input and cannot fail.
+**In plain words:** Reports the active implementation. Returns `"scalar"` when the optional `simd` feature is off; with the feature on, returns `"avx2"` on a supported x86-64 processor, `"neon"` on a supported ARM64 processor, and `"scalar"` on any other processor. It takes no input and cannot fail.
 
-**More detail:** The batch functions can run on plain code or, with the optional `simd` feature, on <abbr title="single instruction, multiple data: one processor step on several numbers at once">SIMD</abbr> code. This function tells you which one is active. Without the `simd` feature it always returns `"scalar"`. With the feature it can return `"avx2"` on supported x86-64 processors or `"neon"` on ARM64. The results of the batch functions keep the same bits in every case.
+**More detail:** The batch functions can run on plain code or, with the optional `simd` feature, on <abbr title="single instruction, multiple data: one processor step on several numbers at once">SIMD</abbr> code. This function tells you which one is active. Without the `simd` feature it always returns `"scalar"`. With the feature it returns `"avx2"` on supported x86-64 processors, `"neon"` on ARM64, and `"scalar"` when the processor has neither. The results of the batch functions keep the same bits in every case.
 
 **How it fits:** It reports on [pade_eval_batch](#pade_eval_batch) and [series_reciprocal_batch](#series_reciprocal_batch). It never changes a result.
 
