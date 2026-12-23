@@ -545,6 +545,63 @@ dotnet format csharp/tests/RiceMath.Expmath.Tests.csproj --verify-no-changes --n
 cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/csharp-replay.tsv
 RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" dotnet target/csharp/bin/RiceMath.Expmath.Tests/Debug/net10.0/RiceMath.Expmath.Tests.dll target/csharp-replay.tsv
 
+step "C#: pack the NuGet package, check its metadata, replay against the local package only (csharp/)"
+cs_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+case "$(uname -m)" in aarch64|arm64) cs_rid=linux-arm64 ;; *) cs_rid=linux-x64 ;; esac
+rm -rf target/csharp-native target/csharp-nupkg target/csharp-consumer target/csharp-packages
+mkdir -p "target/csharp-native/$cs_rid/native" target/csharp-nupkg target/csharp-consumer
+cp target/release/libricemath_expmath_capi.so "target/csharp-native/$cs_rid/native/"
+dotnet pack csharp/src/RiceMath.Expmath.csproj --configfile target/csharp/nuget.config -nologo -v q -c Release \
+  -p:ExpmathVersion="$cs_version" -p:NativeDir="$PWD/target/csharp-native" -o target/csharp-nupkg
+python3 -I - "$cs_version" "$cs_rid" <<'PY'
+import re
+import sys
+import zipfile
+
+version, rid = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(f"target/csharp-nupkg/RiceMath.Expmath.{version}.nupkg") as z:
+    names = z.namelist()
+    spec = z.read("RiceMath.Expmath.nuspec").decode()
+
+
+def tag(name):
+    m = re.search(rf"<{name}(?: [^>]*)?>([^<]*)</{name}>", spec)
+    return m.group(1) if m else None
+
+
+assert tag("id") == "RiceMath.Expmath", tag("id")
+assert tag("version") == version, (tag("version"), version)
+assert re.search(r'<license type="expression">MIT OR Apache-2\.0</license>', spec), "licence"
+assert re.search(r"<readme>README\.md</readme>", spec), "readme"
+assert re.search(r'<repository [^>]*url="https://github\.com/ricemath/ricemath-expmath"', spec), "repository"
+assert tag("projectUrl") in ("https://ricemath.com", "https://ricemath.com/"), tag("projectUrl")
+assert "<dependency " not in spec, "the package has a dependency"
+assert f"runtimes/{rid}/native/libricemath_expmath_capi.so" in names, names
+assert any(n.endswith("RiceMath.Expmath.xml") for n in names), "xml documentation"
+PY
+printf '<configuration><packageSources><clear /><add key="local" value="%s" /></packageSources></configuration>\n' "$PWD/target/csharp-nupkg" > target/csharp-consumer/nuget.config
+cp csharp/tests/Program.cs target/csharp-consumer/Program.cs
+cat > target/csharp-consumer/Consumer.csproj <<EOF
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RestorePackagesPath>$PWD/target/csharp-packages</RestorePackagesPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RiceMath.Expmath" Version="$cs_version" />
+  </ItemGroup>
+</Project>
+EOF
+dotnet build target/csharp-consumer/Consumer.csproj --configfile target/csharp-consumer/nuget.config -nologo -v q -warnaserror -o target/csharp-consumer/out
+(
+  unset RICEMATH_EXPMATH_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+  dotnet target/csharp-consumer/out/Consumer.dll target/csharp-replay.tsv
+)
+
 step "Perl: perl -c and podchecker (perl/)"
 while IFS= read -r -d '' f; do
   perl -Iperl/lib -c "$f"

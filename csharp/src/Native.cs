@@ -51,6 +51,13 @@ internal static partial class Native
         return OperatingSystem.IsMacOS() ? "lib" + Lib + ".dylib" : "lib" + Lib + ".so";
     }
 
+    private static string PortableRid()
+    {
+        string os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
+        string cpu = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
+        return os + "-" + cpu;
+    }
+
     private static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? path)
     {
         if (name != Lib)
@@ -71,11 +78,13 @@ internal static partial class Native
                 + "; the expected file name is " + file);
         }
 
-        string packaged = Path.Combine(AppContext.BaseDirectory, "runtimes",
-            RuntimeInformation.RuntimeIdentifier, "native", file);
-        if (File.Exists(packaged) && NativeLibrary.TryLoad(packaged, out IntPtr own))
+        foreach (string rid in new[] { PortableRid(), RuntimeInformation.RuntimeIdentifier })
         {
-            return own;
+            string packaged = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", file);
+            if (File.Exists(packaged) && NativeLibrary.TryLoad(packaged, out IntPtr own))
+            {
+                return own;
+            }
         }
 
         if (NativeLibrary.TryLoad(file, assembly, path, out IntPtr system))

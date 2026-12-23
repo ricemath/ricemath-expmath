@@ -84,3 +84,22 @@ fn docs_have_prebuilt_section() {
     assert!(d.contains("ricemath-expmath-capi-<version>-<target>"));
     assert!(d.contains("sha256sum -c SHA256SUMS.txt"));
 }
+
+#[test]
+fn nuget_workflow_publishes_only_from_a_v_tag_with_pinned_actions() {
+    let w = read(".github/workflows/nuget.yml");
+    assert!(w.contains("tags: ['v*']") && w.contains("workflow_dispatch:"));
+    assert!(w.contains("environment: nuget"));
+    let publish = w.split("\n  publish:").nth(1).expect("publish job");
+    assert!(publish.contains("startsWith(github.ref_name, 'v')"));
+    for line in w.lines().filter(|l| l.trim_start().starts_with("- uses:")) {
+        let spec = line.split("uses:").nth(1).unwrap_or("").trim();
+        assert!(!spec.starts_with("ricemath/"), "{line}");
+        let sha = spec.split('@').nth(1).unwrap_or("");
+        let sha = sha.split_whitespace().next().unwrap_or("");
+        assert!(
+            sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit()),
+            "{line}"
+        );
+    }
+}

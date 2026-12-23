@@ -9,10 +9,25 @@ engineering and scientific calculations. You can call it from F# and Visual Basi
 
 ## Install
 
-Use the .NET SDK version 10 or later. The assembly is `RiceMath.Expmath`. It has no
-third-party dependency. It calls the C library `ricemath_expmath_capi`, so the C library
-must be on the computer. Add the assembly to your project with a project reference
-or a reference to `RiceMath.Expmath.dll`:
+Use the .NET SDK version 10 or later. Add the package. It holds the C library, so you
+install no C library, and it has no package dependency:
+
+```sh
+dotnet add package RiceMath.Expmath
+```
+
+The package holds the C library `ricemath_expmath_capi` in `runtimes/<rid>/native/` for
+these platforms:
+
+- `linux-x64`
+- `linux-arm64`
+- `osx-x64`
+- `osx-arm64`
+- `win-x64`
+
+The package has no library for `win-arm64`, because the release workflows do not build
+that platform. On `win-arm64`, build the C library yourself and set `RICEMATH_EXPMATH_LIB`.
+You can also reference the assembly `RiceMath.Expmath` from a source checkout:
 
 ```sh
 dotnet add reference path/to/RiceMath.Expmath.csproj

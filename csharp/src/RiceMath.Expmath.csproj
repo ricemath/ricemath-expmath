@@ -7,5 +7,29 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>RiceMath.Expmath</AssemblyName>
     <RootNamespace>RiceMath.Expmath</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>RiceMath.Expmath</PackageId>
+    <Version>$(ExpmathVersion)</Version>
+    <Description>Continued fractions, rational approximations, Pell equations, power series, integer relations and constants. The package holds the C library for each platform.</Description>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-expmath</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeBuildOutput>true</IncludeBuildOutput>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE-MIT" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE-APACHE" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <!-- NativeDir holds one folder per runtime id with the C library of that platform. -->
+  <ItemGroup Condition="'$(NativeDir)' != ''">
+    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes/" />
+  </ItemGroup>
+  <Target Name="RequireExpmathVersion" BeforeTargets="GenerateNuspec;_GetOutputItemsFromPack" Condition="'$(ExpmathVersion)' == ''">
+    <Error Text="Set ExpmathVersion to the version of Cargo.toml: dotnet pack -p:ExpmathVersion=X.Y.Z" />
+  </Target>
 </Project>
