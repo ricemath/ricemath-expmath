@@ -132,80 +132,80 @@ internal static class Program
         switch (n)
         {
             case 0:
-            {
-                long[] t = new long[I(1)];
-                Terms r = f32 ? Expmath.CfTerms((float)a[0], t) : Expmath.CfTerms(a[0], t);
-                act.Add(D(r.Count));
-                act.Add(D(r.Complete ? 1.0 : 0.0));
-                Add(act, t);
-                break;
-            }
+                {
+                    long[] t = new long[I(1)];
+                    Terms r = f32 ? Expmath.CfTerms((float)a[0], t) : Expmath.CfTerms(a[0], t);
+                    act.Add(D(r.Count));
+                    act.Add(D(r.Complete ? 1.0 : 0.0));
+                    Add(act, t);
+                    break;
+                }
 
             case 1:
-            {
-                long[] p = new long[len];
-                long[] q = new long[len];
-                Expmath.Convergents(Lng(l, 0, len), p, q);
-                Add(act, p);
-                Add(act, q);
-                break;
-            }
+                {
+                    long[] p = new long[len];
+                    long[] q = new long[len];
+                    Expmath.Convergents(Lng(l, 0, len), p, q);
+                    Add(act, p);
+                    Add(act, q);
+                    break;
+                }
 
             case 2:
                 act.Add(D(f32 ? Expmath.CfValueF32(Lng(l, 0, len)) : Expmath.CfValue(Lng(l, 0, len))));
                 break;
             case 3:
-            {
-                long[] b = Lng(l, 1, len);
-                act.Add(D(Expmath.LllReduce(b, l[0])));
-                Add(act, b);
-                break;
-            }
+                {
+                    long[] b = Lng(l, 1, len);
+                    act.Add(D(Expmath.LllReduce(b, l[0])));
+                    Add(act, b);
+                    break;
+                }
 
             case 4:
-            {
-                long[] m = Lng(l, 1, len);
-                act.Add(D(f32 ? Expmath.HermiteNormalFormF32(m, l[0]) : Expmath.HermiteNormalForm(m, l[0])));
-                Add(act, m);
-                break;
-            }
+                {
+                    long[] m = Lng(l, 1, len);
+                    act.Add(D(f32 ? Expmath.HermiteNormalFormF32(m, l[0]) : Expmath.HermiteNormalForm(m, l[0])));
+                    Add(act, m);
+                    break;
+                }
 
             case 5:
-            {
-                long[] m = Lng(l, 2, len);
-                long[] diag = new long[I(1)];
-                act.Add(D(f32 ? Expmath.SmithNormalFormF32(m, l[0], diag) : Expmath.SmithNormalForm(m, l[0], diag)));
-                Add(act, diag);
-                Add(act, m);
-                break;
-            }
+                {
+                    long[] m = Lng(l, 2, len);
+                    long[] diag = new long[I(1)];
+                    act.Add(D(f32 ? Expmath.SmithNormalFormF32(m, l[0], diag) : Expmath.SmithNormalForm(m, l[0], diag)));
+                    Add(act, diag);
+                    Add(act, m);
+                    break;
+                }
 
             case 6:
-            {
-                long[] k = new long[I(1)];
-                long[] m = Lng(l, 2, len);
-                act.Add(D(f32 ? Expmath.IntegerKernelF32(m, l[0], k) : Expmath.IntegerKernel(m, l[0], k)));
-                Add(act, k);
-                break;
-            }
+                {
+                    long[] k = new long[I(1)];
+                    long[] m = Lng(l, 2, len);
+                    act.Add(D(f32 ? Expmath.IntegerKernelF32(m, l[0], k) : Expmath.IntegerKernel(m, l[0], k)));
+                    Add(act, k);
+                    break;
+                }
 
             case 7:
-            {
-                long[] x = new long[I(2)];
-                long[] m = Lng(l, 3, len - I(1));
-                long[] b = Lng(l, len - I(1), len);
-                if (f32)
                 {
-                    Expmath.SolveIntegerF32(m, l[0], b, x);
-                }
-                else
-                {
-                    Expmath.SolveInteger(m, l[0], b, x);
-                }
+                    long[] x = new long[I(2)];
+                    long[] m = Lng(l, 3, len - I(1));
+                    long[] b = Lng(l, len - I(1), len);
+                    if (f32)
+                    {
+                        Expmath.SolveIntegerF32(m, l[0], b, x);
+                    }
+                    else
+                    {
+                        Expmath.SolveInteger(m, l[0], b, x);
+                    }
 
-                Add(act, x);
-                break;
-            }
+                    Add(act, x);
+                    break;
+                }
 
             case 8:
                 if (f32)
@@ -225,13 +225,13 @@ internal static class Program
 
                 break;
             case 9:
-            {
-                int split = 2 + I(1);
-                act.Add(D(f32
-                    ? Expmath.PadeEval(Flt(a, 2, split), Flt(a, split, len), (float)a[0])
-                    : Expmath.PadeEval(Dbl(a, 2, split), Dbl(a, split, len), a[0])));
-                break;
-            }
+                {
+                    int split = 2 + I(1);
+                    act.Add(D(f32
+                        ? Expmath.PadeEval(Flt(a, 2, split), Flt(a, split, len), (float)a[0])
+                        : Expmath.PadeEval(Dbl(a, 2, split), Dbl(a, split, len), a[0])));
+                    break;
+                }
 
             case 10:
             case 11:
@@ -257,56 +257,56 @@ internal static class Program
 
                 break;
             case 13:
-            {
-                long[] rel = new long[len - 2];
-                uint it = f32
-                    ? Expmath.Pslq(Flt(a, 2, len), l[0], (uint)l[1], rel)
-                    : Expmath.Pslq(Dbl(a, 2, len), l[0], (uint)l[1], rel);
-                act.Add(D(it));
-                Add(act, rel);
-                break;
-            }
+                {
+                    long[] rel = new long[len - 2];
+                    uint it = f32
+                        ? Expmath.Pslq(Flt(a, 2, len), l[0], (uint)l[1], rel)
+                        : Expmath.Pslq(Dbl(a, 2, len), l[0], (uint)l[1], rel);
+                    act.Add(D(it));
+                    Add(act, rel);
+                    break;
+                }
 
             case 14:
-            {
-                long[] c = new long[I(3)];
-                if (f32) { Expmath.FindPoly((float)a[0], l[1], (uint)l[2], c); }
-                else { Expmath.FindPoly(a[0], l[1], (uint)l[2], c); }
-                Add(act, c);
-                break;
-            }
+                {
+                    long[] c = new long[I(3)];
+                    if (f32) { Expmath.FindPoly((float)a[0], l[1], (uint)l[2], c); }
+                    else { Expmath.FindPoly(a[0], l[1], (uint)l[2], c); }
+                    Add(act, c);
+                    break;
+                }
 
             case 15:
-            {
-                long[] c = new long[len - 2];
-                if (f32) { Expmath.IdentifyLinear((float)a[0], Flt(a, 3, len), l[1], (uint)l[2], c); }
-                else { Expmath.IdentifyLinear(a[0], Dbl(a, 3, len), l[1], (uint)l[2], c); }
-                Add(act, c);
-                break;
-            }
+                {
+                    long[] c = new long[len - 2];
+                    if (f32) { Expmath.IdentifyLinear((float)a[0], Flt(a, 3, len), l[1], (uint)l[2], c); }
+                    else { Expmath.IdentifyLinear(a[0], Dbl(a, 3, len), l[1], (uint)l[2], c); }
+                    Add(act, c);
+                    break;
+                }
 
             case 16:
-            {
-                ulong[] t = new ulong[I(1)];
-                SquareRoot r = Expmath.SqrtCf((ulong)l[0], t);
-                act.Add(Bits((long)r.A0));
-                act.Add(D(r.Period));
-                Add(act, t);
-                break;
-            }
+                {
+                    ulong[] t = new ulong[I(1)];
+                    SquareRoot r = Expmath.SqrtCf((ulong)l[0], t);
+                    act.Add(Bits((long)r.A0));
+                    act.Add(D(r.Period));
+                    Add(act, t);
+                    break;
+                }
 
             case 17:
                 Pair(act, Expmath.Pell((ulong)l[0]));
                 break;
             case 18:
-            {
-                long[] t = new long[I(3)];
-                Quadratic r = f32 ? Expmath.QuadraticCfF32(l[0], l[1], (ulong)l[2], t) : Expmath.QuadraticCf(l[0], l[1], (ulong)l[2], t);
-                act.Add(D(r.PrefixLength));
-                act.Add(D(r.PeriodLength));
-                Add(act, t);
-                break;
-            }
+                {
+                    long[] t = new long[I(3)];
+                    Quadratic r = f32 ? Expmath.QuadraticCfF32(l[0], l[1], (ulong)l[2], t) : Expmath.QuadraticCf(l[0], l[1], (ulong)l[2], t);
+                    act.Add(D(r.PrefixLength));
+                    act.Add(D(r.PeriodLength));
+                    Add(act, t);
+                    break;
+                }
 
             case 19:
                 Pair(act, f32 ? Expmath.PellNegativeF32((ulong)l[0]) : Expmath.PellNegative((ulong)l[0]));
@@ -315,13 +315,13 @@ internal static class Program
                 Pair(act, f32 ? Expmath.PellNthF32((ulong)l[0], (uint)l[1]) : Expmath.PellNth((ulong)l[0], (uint)l[1]));
                 break;
             case 21:
-            {
-                ulong[] o = new ulong[2 * I(2)];
-                long count = f32 ? Expmath.PellGeneralF32((ulong)l[0], l[1], o) : Expmath.PellGeneral((ulong)l[0], l[1], o);
-                act.Add(D(count));
-                Add(act, o);
-                break;
-            }
+                {
+                    ulong[] o = new ulong[2 * I(2)];
+                    long count = f32 ? Expmath.PellGeneralF32((ulong)l[0], l[1], o) : Expmath.PellGeneral((ulong)l[0], l[1], o);
+                    act.Add(D(count));
+                    Add(act, o);
+                    break;
+                }
 
             case 22:
                 Pair(act, f32
@@ -329,14 +329,14 @@ internal static class Program
                     : Expmath.PellGeneralNext((ulong)l[0], (ulong)l[1], (ulong)l[2]));
                 break;
             case 23:
-            {
-                Neighbors r = f32 ? Expmath.FareyNeighborsF32(l[0], (uint)l[1], (uint)l[2]) : Expmath.FareyNeighbors(l[0], (uint)l[1], (uint)l[2]);
-                act.Add(Bits(r.LeftNum));
-                act.Add(D(r.LeftDen));
-                act.Add(Bits(r.RightNum));
-                act.Add(D(r.RightDen));
-                break;
-            }
+                {
+                    Neighbors r = f32 ? Expmath.FareyNeighborsF32(l[0], (uint)l[1], (uint)l[2]) : Expmath.FareyNeighbors(l[0], (uint)l[1], (uint)l[2]);
+                    act.Add(Bits(r.LeftNum));
+                    act.Add(D(r.LeftDen));
+                    act.Add(Bits(r.RightNum));
+                    act.Add(D(r.RightDen));
+                    break;
+                }
 
             case 24:
                 Frac(act, f32
@@ -543,5 +543,5 @@ internal static class Assert
         throw new InvalidOperationException("no exception");
     }
 
-    public static ExpmathException Throws<T>(Func<T> call) => Throws(() => call());
+    public static ExpmathException Throws<T>(Func<T> call) => Throws(() => { call(); });
 }
