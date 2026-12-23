@@ -101,6 +101,7 @@ A slice is a `ReadOnlySpan<T>` for input and a `Span<T>` for a list that the fun
 A C struct result is a `readonly record struct`.
 The header has no callback parameter, so no delegate is needed.
 You can call the methods from many threads at once. Use separate output spans for each call.
+Not in this language: batch_kernel, pade_eval_batch, series_reciprocal_batch
 
 Every function of the C header has a method, except the two helpers that turn a status
 code into a name. A C# method throws an exception instead of returning a status code, so
