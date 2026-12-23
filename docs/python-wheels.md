@@ -8,15 +8,18 @@ The workflow [`wheels.yml`](../.github/workflows/wheels.yml) builds these wheels
 |---|---|---|---|
 | Linux (glibc) | x86_64 | `manylinux`, `x86_64` | `cp311-abi3` |
 | Linux (glibc) | aarch64 | `manylinux`, `aarch64` | `cp311-abi3` |
+| Linux (glibc) | i686 | `manylinux`, `i686` | `cp311-abi3` |
+| Linux (musl) | x86_64 | `musllinux`, `x86_64` | `cp311-abi3` |
+| Linux (musl) | aarch64 | `musllinux`, `aarch64` | `cp311-abi3` |
 | macOS | x86_64 | `macosx`, `x86_64` | `cp311-abi3` |
 | macOS | arm64 | `macosx`, `arm64` | `cp311-abi3` |
-| Windows | amd64 | `win_amd64` | `cp311-abi3` |
+| Windows | x64 | `win_amd64` | `cp311-abi3` |
+| Windows | arm64 | `win_arm64` | `cp311-abi3` |
 
-- The workflow builds no `musllinux` wheel.
-- The macOS wheels target macOS 11.0 or later (`MACOSX_DEPLOYMENT_TARGET`).
-- The workflow sets `manylinux: auto` and gives no glibc version number.
+- The macOS arm64 wheel targets macOS 11.0 or later. The macOS x86_64 wheel targets 10.12 or later (`MACOSX_DEPLOYMENT_TARGET`).
+- The Linux wheels build in the `manylinux2014` and `musllinux_1_2` images.
 - The file name of each wheel shows its full tag.
-- The release build uses Rust 1.100.1.
+- The release build uses the stable Rust toolchain.
 
 ## Contents of a wheel
 

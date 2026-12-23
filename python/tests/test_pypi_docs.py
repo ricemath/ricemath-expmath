@@ -72,7 +72,7 @@ def test_wheel_table_matches_the_workflow() -> None:
     built = re.findall(r"\{ name: (\w+)-(\w+),", text_of(".github/workflows/wheels.yml"))
     rows = [line for line in text_of(DOCS[1]).splitlines() if "`cp311-abi3`" in line]
     assert len(rows) == len(built) > 0
-    systems = {"linux": "Linux", "macos": "macOS", "windows": "Windows"}
+    systems = {"linux": "Linux", "musllinux": "Linux", "macos": "macOS", "windows": "Windows"}
     for system, cpu in built:
         assert any(systems[system] in row and cpu in row for row in rows), (system, cpu)
 
