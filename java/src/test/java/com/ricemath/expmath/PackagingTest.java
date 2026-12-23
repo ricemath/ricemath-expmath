@@ -30,7 +30,9 @@ public final class PackagingTest {
         for (var field : fields.entrySet()) {
             require(xpath.evaluate(field.getKey(), root).equals(field.getValue()), "POM " + field.getKey());
         }
-        for (String field : List.of("name", "description", "developers/developer/name", "scm/connection", "scm/url")) {
+        for (String field : List.of("name", "description", "developers/developer/id", "developers/developer/name",
+            "scm/connection", "scm/developerConnection", "scm/url",
+            "licenses/license[1]/url", "licenses/license[2]/url")) {
             require(!xpath.evaluate(field, root).isBlank(), "missing POM " + field);
         }
         var version = java.util.regex.Pattern.compile("(?m)^version = \"([^\"]+)\"")
