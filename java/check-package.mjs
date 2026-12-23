@@ -6,6 +6,7 @@ import { alreadyPublished, requiredSecrets } from './publish.mjs';
 const workflow = readFileSync('.github/workflows/maven.yml', 'utf8');
 
 function checkWorkflow(text) {
+  assert.doesNotMatch(text, /[\x00-\x08\x0b\x0c\x0e-\x1f]/, "workflow contains a control character");
   assert.match(text, /tags: \['v\*'\]/);
   assert.match(text, /workflow_dispatch:/);
   const publish = text.split('\n  publish:\n')[1];

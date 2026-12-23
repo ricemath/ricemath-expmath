@@ -58,6 +58,32 @@ public final class PackagingTest {
         System.out.println("Java missing platform passed");
     }
 
+    /** Given supported OS and CPU aliases, when normalized, then resource folder names agree. */
+    private static void aliases() throws Exception {
+        var method = Native.class.getDeclaredMethod("platform");
+        method.setAccessible(true);
+        String originalOs = System.getProperty("os.name");
+        String originalArch = System.getProperty("os.arch");
+        try {
+            for (String[] os : new String[][] {
+                {"Linux", "linux"}, {"Mac OS X", "macos"}, {"macOS", "macos"},
+                {"Darwin", "macos"}, {"Windows 11", "windows"}, {"Unbundled OS", "unbundledos"}
+            }) {
+                for (String[] cpu : new String[][] {
+                    {"amd64", "x86_64"}, {"x86_64", "x86_64"}, {"x64", "x86_64"},
+                    {"aarch64", "aarch64"}, {"arm64", "aarch64"}, {"unbundled_cpu", "unbundled_cpu"}
+                }) {
+                    System.setProperty("os.name", os[0]);
+                    System.setProperty("os.arch", cpu[0]);
+                    require(method.invoke(null).equals(os[1] + "-" + cpu[1]), "platform alias: " + os[0] + " " + cpu[0]);
+                }
+            }
+        } finally {
+            System.setProperty("os.name", originalOs);
+            System.setProperty("os.arch", originalArch);
+        }
+    }
+
     /** Given a bundled library, when its process exits, then extracted files are removed. */
     private static void cleanup() throws Exception {
         Path temporary = Files.createTempDirectory("expmath-packaging-test-");
@@ -98,7 +124,18 @@ public final class PackagingTest {
         if (args.length > 0) {
             if (args[0].equals("--pom")) pom();
             else if (args[0].equals("--missing")) missing();
-            else require(!Expmath.version().isBlank(), "bundled version");
+            else {
+                require(!Expmath.version().isBlank(), "bundled version");
+                require(Expmath.class.getProtectionDomain().getCodeSource().getLocation().getPath().endsWith(".jar"), "API was not loaded from the jar");
+                aliases();
+                try (var paths = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
+                    Path directory = paths.filter(path -> path.getFileName().toString().startsWith("ricemath-expmath-")).findFirst().orElseThrow();
+                    if (Files.getFileStore(directory).supportsFileAttributeView("posix")) {
+                        var permissions = Files.getPosixFilePermissions(directory);
+                        require(permissions.stream().allMatch(permission -> permission.name().startsWith("OWNER_")), "extraction directory is not private");
+                    }
+                }
+            }
             return;
         }
         pom(); cleanup();

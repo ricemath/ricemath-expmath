@@ -112,7 +112,7 @@ jobs:
           javac --release 22 -Xlint:all -Werror -d target/java-test java/src/main/java/com/ricemath/expmath/*.java java/src/test/java/com/ricemath/expmath/*.java
           java -cp target/java-test com.ricemath.expmath.PackagingTest --pom
           mvn --batch-mode --no-transfer-progress -f java/pom.xml package
-          version=$(sed -n 's/^version = "\([^"]*\)"//p' Cargo.toml)
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml)
           mkdir -p dist
           cp "java/target/ricemath-expmath-${version}"{,-sources,-javadoc}.jar dist/
           cp java/pom.xml "dist/ricemath-expmath-${version}.pom"
@@ -191,7 +191,7 @@ jobs:
           cargo fetch --locked --target '${{ matrix.target }}'
           mkdir -p target/java-test
           cargo run --offline --locked -j 2 --quiet -p ricemath-expmath-wasm --example fixture_results > target/java-replay.tsv
-          version=$(sed -n 's/^version = "\([^"]*\)"//p' Cargo.toml)
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml)
           jar="dist/ricemath-expmath-${version}.jar"
           javac --release 22 -Xlint:all -Werror -cp "$jar" -d target/java-test java/src/test/java/com/ricemath/expmath/*.java
           separator=:
