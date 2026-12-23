@@ -23,8 +23,7 @@ function run(command, args, input) {
   if (result.error || result.status !== 0) throw new Error(`${command} failed while preparing the signed Central bundle`);
 }
 
-async function publish() {
-  const env = process.env;
+export async function publish({ env = process.env, fetcher = fetch } = {}) {
   if (env.GITHUB_EVENT_NAME !== 'push' || env.GITHUB_REF_TYPE !== 'tag' || !env.GITHUB_REF?.startsWith('refs/tags/v')) {
     throw new Error('Maven Central publishing requires a push of a v* tag');
   }
@@ -32,7 +31,7 @@ async function publish() {
   const version = pom.match(/<version>([^<]+)<\/version>/)?.[1];
   const cargo = readFileSync('Cargo.toml', 'utf8').match(/^version = "([^"]+)"/m)?.[1];
   if (!version || version !== cargo || env.GITHUB_REF !== `refs/tags/v${version}`) throw new Error('Tag, POM and Cargo versions must agree');
-  if (await alreadyPublished(version)) {
+  if (await alreadyPublished(version, fetcher)) {
     console.log(`Maven Central already has ${version}; nothing to publish`);
     return;
   }
@@ -60,13 +59,13 @@ async function publish() {
     const authorization = `Bearer ${Buffer.from(`${env.MAVEN_CENTRAL_USERNAME}:${env.MAVEN_CENTRAL_PASSWORD}`).toString('base64')}`;
     const form = new FormData();
     form.append('bundle', new Blob([readFileSync(bundle)], { type: 'application/zip' }), 'bundle.zip');
-    const response = await fetch('https://central.sonatype.com/api/v1/publisher/upload?publishingType=AUTOMATIC', {
+    const response = await fetcher('https://central.sonatype.com/api/v1/publisher/upload?publishingType=AUTOMATIC', {
       method: 'POST', headers: { Authorization: authorization }, body: form,
     });
     if (!response.ok) throw new Error(`Maven Central upload failed: HTTP ${response.status}`);
     const id = (await response.text()).trim();
     for (let attempt = 0; attempt < 90; attempt++) {
-      const status = await fetch(`https://central.sonatype.com/api/v1/publisher/status?id=${encodeURIComponent(id)}`, {
+      const status = await fetcher(`https://central.sonatype.com/api/v1/publisher/status?id=${encodeURIComponent(id)}`, {
         method: 'POST', headers: { Authorization: authorization },
       });
       if (!status.ok) throw new Error(`Maven Central status failed: HTTP ${status.status}`);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { alreadyPublished, requiredSecrets } from './publish.mjs';
+import { alreadyPublished, publish, requiredSecrets } from './publish.mjs';
 
 const workflow = readFileSync('.github/workflows/maven.yml', 'utf8');
 
@@ -55,4 +55,20 @@ test('Given Central responses, when checking the version, then only 200 skips an
   }), true);
   assert.equal(await alreadyPublished('0.1.2', async () => ({ status: 404 })), false);
   await assert.rejects(alreadyPublished('0.1.2', async () => ({ status: 503 })), /HTTP 503/);
+});
+
+
+test('Given an existing version, when the publisher runs, then it returns before requiring secrets or signing', async () => {
+  const version = readFileSync('java/pom.xml', 'utf8').match(/<version>([^<]+)<\/version>/)[1];
+  const env = { GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'tag', GITHUB_REF: `refs/tags/v${version}` };
+  await publish({ env, fetcher: async () => ({ status: 200 }) });
+  await assert.rejects(publish({ env, fetcher: async () => ({ status: 404 }) }), /Maven Central secrets are not set/);
+});
+
+test('Given a manual start or wrong version tag, when the publisher runs, then it rejects before any network operation', async () => {
+  const fetcher = async () => { throw new Error('unexpected network operation'); };
+  await assert.rejects(publish({ env: { GITHUB_EVENT_NAME: 'workflow_dispatch' }, fetcher }), /requires a push of a v\* tag/);
+  await assert.rejects(publish({ env: {
+    GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'tag', GITHUB_REF: 'refs/tags/v999.0.0',
+  }, fetcher }), /Tag, POM and Cargo versions must agree/);
 });
