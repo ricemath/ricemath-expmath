@@ -1,0 +1,5 @@
+Plan: COBOL calls the C library directly (CALL "rm_expmath_..."), so the "13 missing functions" are missing CALL wrappers and tests.
+1. Add cobol/test/DATAROWS.cob: replays tests/data/*.tsv for the 13 functions plus one invalid-input case each.
+2. Add cobol/run-tests.sh and a gate.sh step (cobc required, missing = error).
+3. Add cobol/README.md user page, check_pages.py entry, trim under-construction.md, functions.md, CHANGELOG.
+- Read AGENTS.md, FIXTURES.cob, headers, tsv formats. Next: read call patterns, write DATAROWS.cob.
