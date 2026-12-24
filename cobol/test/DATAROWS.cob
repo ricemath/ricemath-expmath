@@ -112,6 +112,7 @@ COPY "RMDETAIL.cpy".
 01 W-KIND BINARY-LONG.
 01 W-FIELD PIC X(64).
 01 SHOW PIC -(17)9.
+01 COLON BINARY-LONG.
 
 PROCEDURE DIVISION.
 MAIN.
@@ -196,6 +197,10 @@ PROCESS-ROW.
             UNSTRING FIXT-REC DELIMITED BY TAB-CH
                 INTO F-FUNC F-CASE F-ARGS F-RES
             MOVE "-" TO F-ERR
+            *> A result of the form error:name is an invalid-input row.
+            IF F-RES(1:6) = "error:"
+                STRING "invalid:" F-RES(7:) DELIMITED BY SIZE INTO F-ERR
+            END-IF
     END-EVALUATE
     IF LAYOUT NOT = "A"
         MOVE LOW-VALUES TO L-FUNC
@@ -379,6 +384,12 @@ SPLIT-ARGS.
         COMPUTE TOK-LEN = FUNCTION LENGTH(FUNCTION TRIM(TOK))
         MOVE 0 TO TOK-CNT
         INSPECT TOK TALLYING TOK-CNT FOR ALL "nan" ALL "inf"
+        *> An exponent with three digits is out of the range of NUMVAL-F.
+        MOVE 0 TO COLON
+        INSPECT TOK TALLYING COLON FOR CHARACTERS BEFORE INITIAL "e"
+        IF COLON < TOK-LEN AND TOK-LEN - COLON > 4
+            ADD 1 TO TOK-CNT
+        END-IF
         IF TOK-CNT > 0
             MOVE "Y" TO BAD-ARG
         ELSE
