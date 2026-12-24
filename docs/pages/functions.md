@@ -247,6 +247,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** two `f64` numbers, `hi` and `lo`. Add them to get the value. `lo` is very small next to `hi`.
 - **It fails when:** it never fails.
 - **Method:** It reads a table of values that were set once. `hi` is the nearest `f64` and `lo` is the rest.
+- **In Go:** `expmath.ConstantDD(expmath.Pi)` returns `hi=3.141592653589793 lo=1.2246467991473532e-16`. It fails only for a `ConstantKind` outside the 12 names (`invalid input c: unknown constant`).
 
 ## Recognizing constants
 ### find_poly
