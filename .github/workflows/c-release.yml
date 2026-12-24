@@ -224,7 +224,8 @@ jobs:
           done
       - name: Write the not-run line for the release text
         if: env.RUN_ARCHIVE == 'no'
-        run: echo "$TARGET $LEVEL: built and not run" > "dist/${PACKAGE}.not-run.txt"
+        run: |
+          printf "%s %s%s\n" "$TARGET" "$LEVEL" ": built and not run" > "dist/${PACKAGE}.not-run.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: c-archive-${{ matrix.target }}-${{ matrix.level }}

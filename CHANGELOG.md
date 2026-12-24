@@ -6,6 +6,7 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased
 
+- C release archives for Windows on ARM64, and for x86-64-v3 and x86-64-v4 on Linux and Windows (each replayed against the baseline results).
 - Perl, Excel add-in and Excel XLL pages name `constant_dd` (and `constant`) as not offered, with the reason.
 
 ## 0.1.2 (2026-12-14)
