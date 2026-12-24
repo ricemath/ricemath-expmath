@@ -154,8 +154,7 @@ is
    begin
       return (Failure, E.Kind, E.Name_Length, E.Reason_Length, E);
    end Lengths_Fail;
-   function Count_Fail (E : Error) return Count_Result
-   with SPARK_Mode => Off
+   function Count_Fail (E : Error) return Count_Result with SPARK_Mode => Off
    is
    begin
       return (Failure, E.Kind, E.Name_Length, E.Reason_Length, E);
@@ -178,9 +177,7 @@ is
       end if;
       R := A + B;
    end Add;
-   function Floor_Div (A, B : Int) return Int
-   with SPARK_Mode => Off
-   is
+   function Floor_Div (A, B : Int) return Int with SPARK_Mode => Off is
       Q : Int := A / B;
    begin
       if A mod B /= 0 and then A < 0 then
@@ -290,12 +287,12 @@ is
    function Pell_Nth (N : Unsigned_64; K : Unsigned_64) return Pair_Result
    with SPARK_Mode => Off
    is
-      Root          : constant Unsigned_64 := Isqrt (N);
-      F             : constant Pair_Result := Pell (N);
-      X1, Y1, X, Y  : Wide;
-      NX, NY, T     : Wide;
-      T1, T2, T3    : Wide;
-      Ok            : Boolean;
+      Root         : constant Unsigned_64 := Isqrt (N);
+      F            : constant Pair_Result := Pell (N);
+      X1, Y1, X, Y : Wide;
+      NX, NY, T    : Wide;
+      T1, T2, T3   : Wide;
+      Ok           : Boolean;
    begin
       if Root * Root = N then
          return Failed ("must not be a perfect square", "n");
@@ -342,15 +339,15 @@ is
       Result : out Count_Result)
    with SPARK_Mode => Off
    is
-      Magnitude         : constant Wide :=
+      Magnitude        : constant Wide :=
         (if C < 0 then Wide (-(C + 1)) + 1 else Wide (C));
-      F                 : constant Pair_Result := Pell (N);
-      M, D, A           : Wide := 0;
-      P2, Q2, P1, Q1    : Wide;
-      P, Q, PP, NQQ, T  : Wide;
-      Ok                : Boolean;
-      Count             : Unsigned_64 := 0;
-      Root              : constant Wide := Wide (Isqrt (N));
+      F                : constant Pair_Result := Pell (N);
+      M, D, A          : Wide := 0;
+      P2, Q2, P1, Q1   : Wide;
+      P, Q, PP, NQQ, T : Wide;
+      Ok               : Boolean;
+      Count            : Unsigned_64 := 0;
+      Root             : constant Wide := Wide (Isqrt (N));
    begin
       if General_N_Bad (N) then
          Result :=
@@ -409,10 +406,10 @@ is
    function Pell_General_Next (N, X, Y : Unsigned_64) return Pair_Result
    with SPARK_Mode => Off
    is
-      F                  : Pair_Result;
-      X1, Y1, NX, NY, T  : Wide;
-      T1, T2             : Wide;
-      Ok                 : Boolean := True;
+      F                 : Pair_Result;
+      X1, Y1, NX, NY, T : Wide;
+      T1, T2            : Wide;
+      Ok                : Boolean := True;
    begin
       if General_N_Bad (N) then
          return Failed ("must be nonsquare and at least two", "n");

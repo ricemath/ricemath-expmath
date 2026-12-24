@@ -196,6 +196,14 @@ procedure Check_API is
         (QC.Create ("quadratic replay", Quadratic_Cases.Replay'Access));
       Result.Add_Test
         (QC.Create
+           ("quadratic extended replay",
+            Quadratic_Cases.Extended_Replay'Access));
+      Result.Add_Test
+        (QC.Create
+           ("quadratic extended errors",
+            Quadratic_Cases.Extended_Errors'Access));
+      Result.Add_Test
+        (QC.Create
            ("quadratic properties", Quadratic_Cases.Properties'Access));
       Result.Add_Test
         (QC.Create
