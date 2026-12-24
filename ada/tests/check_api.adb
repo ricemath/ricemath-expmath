@@ -118,6 +118,8 @@ with Contfrac_Cases;
 with Lll_Cases;
 with Pade_Cases;
 with Pslq_Cases;
+with Identify_Cases;
+with Constant_Cases;
 with Quadratic_Cases;
 with Rational_Cases;
 with Doc_Cases;
@@ -136,6 +138,11 @@ procedure Check_API is
    package Double_Pslq is new Pslq_Cases (Long_Float);
    package Single_Rat is new Rational_Cases (Float);
    package Double_Rat is new Rational_Cases (Long_Float);
+   package Single_Id is new Identify_Cases (Float);
+   package Double_Id is new Identify_Cases (Long_Float);
+   package IS_C is new AUnit.Test_Caller (Single_Id.Fixture);
+   package ID_C is new AUnit.Test_Caller (Double_Id.Fixture);
+   package KC is new AUnit.Test_Caller (Constant_Cases.Fixture);
    package RS is new AUnit.Test_Caller (Single_Rat.Fixture);
    package RD is new AUnit.Test_Caller (Double_Rat.Fixture);
    package QS is new AUnit.Test_Caller (Single_Pslq.Fixture);
@@ -192,6 +199,12 @@ procedure Check_API is
         (QS.Create ("pslq f32 replay", Single_Pslq.Replay'Access));
       Result.Add_Test
         (QD.Create ("pslq f64 replay", Double_Pslq.Replay'Access));
+      Result.Add_Test
+        (IS_C.Create ("identify f32 replay", Single_Id.Replay'Access));
+      Result.Add_Test
+        (ID_C.Create ("identify f64 replay", Double_Id.Replay'Access));
+      Result.Add_Test
+        (KC.Create ("constant_dd replay", Constant_Cases.Replay'Access));
       Result.Add_Test
         (QC.Create ("quadratic replay", Quadratic_Cases.Replay'Access));
       Result.Add_Test
