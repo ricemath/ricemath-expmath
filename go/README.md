@@ -1005,7 +1005,8 @@ fmt.Println(coeffs, err)
 - **Example:**
 
 ```go
-v, err := expmath.Constant[float64](expmath.Pi)
+constant := expmath.Constant[float64]
+v, err := constant(expmath.Pi)
 fmt.Println(v, err)
 ```
 
