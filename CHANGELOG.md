@@ -4,6 +4,10 @@ Scalar Rust batches: rational polynomial evaluation and reciprocal power series,
 
 Release notes for users of `ricemath-expmath`. The newest release is first.
 
+## Unreleased
+
+- Perl, Excel add-in and Excel XLL pages name `constant_dd` (and `constant`) as not offered, with the reason.
+
 ## 0.1.2 (2026-12-14)
 
 The Rust crate `ricemath-expmath` 0.1.2 and the Python package `pyrmathexpmath` 0.1.2.
