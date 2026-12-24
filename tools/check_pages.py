@@ -34,7 +34,7 @@ _BAN = (
 BANNED = _BAN.split("|")
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
-         "fortran/README.md", "java/README.md", "csharp/README.md"]
+         "fortran/README.md", "java/README.md", "csharp/README.md", "cobol/README.md"]
 NAMES = ("rafter_length", "other_fn")
 FN = "docs/pages/functions.md"
 
