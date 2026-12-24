@@ -55,8 +55,8 @@ is
       Coeffs    : in out Integer_Array;
       Result    : out Outcome)
    is
-      N : constant Natural := Basis'Length;
-      V : Real_Array (0 .. 7) := [others => 0.0];
+      N  : constant Natural := Basis'Length;
+      V  : Real_Array (0 .. 7) := [others => 0.0];
       Ok : Boolean := True;
    begin
       for B of Basis loop
