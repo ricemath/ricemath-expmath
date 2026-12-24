@@ -332,7 +332,7 @@ test("setup installs every tool the gate needs and pins Perl::Tidy", () => {
     ruff: "ruff==", mh_lint: "miss_hit==", mh_metric: "miss_hit==", mh_style: "miss_hit==",
     tsc: "typescript@", "clang-tidy": "clang-tidy", cppcheck: "cppcheck", mkoctfile: "octave-dev",
     octave: "octave", wine: "wine", "x86_64-w64-mingw32-gcc": "gcc-mingw-w64-x86-64",
-    R: "r-base-core", Rscript: "r-base-core", gfortran: "gfortran", fpm: "fpm==",
+    R: "r-base-core", Rscript: "r-base-core", gfortran: "gfortran", fpm: "fpm==", cobc: "gnucobol",
   };
   for (const tool of tools) {
     if (image.has(tool)) continue;
