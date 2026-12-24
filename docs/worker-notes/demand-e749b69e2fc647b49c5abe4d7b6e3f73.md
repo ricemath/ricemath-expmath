@@ -1,3 +1,4 @@
 Plan: add constant_dd to perl, excel, excel-xll following constant_f32/constant pattern.
 Decision: constants not offered in perl/excel/xll by design; documented reason.
 - 2026-12-24T19:16:55Z launcher: no commit for 63 s; 125 s elapsed. Files changed so far: CHANGELOG.md, docs/excel-xll.md, docs/excel.md, docs/worker-notes/demand-e749b69e2fc647b49c5abe4d7b6e3f73.md.
+- 2026-12-24T19:17:58Z launcher: no commit for 62 s; 188 s elapsed. Files changed so far: CHANGELOG.md, docs/excel-xll.md, docs/excel.md, docs/worker-notes/demand-e749b69e2fc647b49c5abe4d7b6e3f73.md.
