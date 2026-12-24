@@ -202,14 +202,17 @@ package body Quadratic_Cases is
                Name := To_Unbounded_String (R.Fault.Name);
             end if;
          else
-            Got := To_Unbounded_String (Img (if Index = 0 then R.Value.X else R.Value.Y));
+            Got :=
+              To_Unbounded_String
+                (Img (if Index = 0 then R.Value.X else R.Value.Y));
          end if;
       end Take;
    begin
       if Fn = "quadratic_cf" then
          declare
             Slots : constant Natural := Natural'Value (Rd.Field (Args, 4));
-            Terms : Signed_Array (1 .. Slots) := [others => Long_Long_Integer'First];
+            Terms : Signed_Array (1 .. Slots) :=
+              [others => Long_Long_Integer'First];
             R     : Lengths_Result;
          begin
             Quadratic_Cf
@@ -221,7 +224,9 @@ package body Quadratic_Cases is
             if R.Status = Failure then
                Failed := True;
                Kind := R.Kind;
-               Name := To_Unbounded_String (if Kind = Invalid_Input then R.Fault.Name else "");
+               Name :=
+                 To_Unbounded_String
+                   (if Kind = Invalid_Input then R.Fault.Name else "");
             else
                Assert
                  ((for all J in Terms'Range =>
@@ -230,8 +235,10 @@ package body Quadratic_Cases is
                   "unused slots");
                Got :=
                  To_Unbounded_String
-                   (if Index = 0 then Img (R.Value.Preperiod)
-                    elsif Index = 1 then Img (R.Value.Period)
+                   (if Index = 0
+                    then Img (R.Value.Preperiod)
+                    elsif Index = 1
+                    then Img (R.Value.Period)
                     else Img (Terms (Index - 1)));
             end if;
          end;
@@ -263,7 +270,9 @@ package body Quadratic_Cases is
             if R.Status = Failure then
                Failed := True;
                Kind := R.Kind;
-               Name := To_Unbounded_String (if Kind = Invalid_Input then R.Fault.Name else "");
+               Name :=
+                 To_Unbounded_String
+                   (if Kind = Invalid_Input then R.Fault.Name else "");
             else
                Assert
                  ((for all J in Out_P'Range =>
@@ -272,21 +281,25 @@ package body Quadratic_Cases is
                   "unused slots");
                Got :=
                  To_Unbounded_String
-                   (if Index = 0 then Img (R.Value)
-                    elsif Index mod 2 = 1 then Img (Out_P ((Index + 1) / 2).X)
+                   (if Index = 0
+                    then Img (R.Value)
+                    elsif Index mod 2 = 1
+                    then Img (Out_P ((Index + 1) / 2).X)
                     else Img (Out_P (Index / 2).Y));
             end if;
          end;
       end if;
       if Failed then
          Assert
-           (if Kind = No_Value
-            then Err = "no_value"
-            else Err = "invalid:" & To_String (Name),
+           ((if Kind = No_Value
+             then Err = "no_value"
+             else Err = "invalid:" & To_String (Name)),
             Fn & " " & Rd.Field (Item, 2) & " error");
          Errors := Errors + 1;
       else
-         Assert (Err = "-" and then To_String (Got) = Expected, Fn & " " & Rd.Field (Item, 2));
+         Assert
+           (Err = "-" and then To_String (Got) = Expected,
+            Fn & " " & Rd.Field (Item, 2));
       end if;
    end Data_Row;
    --  Given the reference files, when replayed, then each new function matches.
@@ -297,10 +310,13 @@ package body Quadratic_Cases is
       Errors  : Natural;
       Rows    : Natural;
    begin
-      for File of [To_Unbounded_String ("tests/data/quadratic_cf.tsv"),
-                   To_Unbounded_String ("tests/data/pell_general.tsv")]
-      loop
-         Rd.Read (To_String (File), Data, Message);
+      for Which in 1 .. 2 loop
+         Rd.Read
+           ("tests/data/"
+            & (if Which = 1 then "quadratic_cf" else "pell_general")
+            & ".tsv",
+            Data,
+            Message);
          Assert (Length (Message) = 0, To_String (Message));
          Errors := 0;
          Rows := 0;
@@ -308,7 +324,7 @@ package body Quadratic_Cases is
             Data_Row (Item, Errors);
             Rows := Rows + 1;
          end loop;
-         Assert (Rows > 150 and Errors >= 10, "rows and errors of " & To_String (File));
+         Assert (Rows > 150 and Errors >= 10, "rows and errors");
       end loop;
    end Extended_Replay;
    --  Given invalid input, when called, then the named argument is reported.
@@ -324,9 +340,7 @@ package body Quadratic_Cases is
       Assert (L.Status = Failure and then L.Fault.Name = "d", "square d");
       Quadratic_Cf (0, 1, 2, Terms, L);
       Assert
-        (L.Status = Success
-         and then L.Value = (1, 1)
-         and then Terms = [1, 2],
+        (L.Status = Success and then L.Value = (1, 1) and then Terms = [1, 2],
          "sqrt 2");
       Pell_General (13, -3, Pairs, C);
       Assert (C.Status = Success and then C.Value = 2, "count only");
