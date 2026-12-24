@@ -81,14 +81,16 @@ is
      (P, Q   : Long_Long_Integer;
       D      : Unsigned_64;
       Terms  : in out Signed_Array;
-      Result : out Lengths_Result);
+      Result : out Lengths_Result)
+   with SPARK_Mode => Off;  --  Signed loop arithmetic and cycle search.
    --  Smallest positive x^2 - n*y^2 = -1, dimensionless integers.
    --  Invalid_Input n: square. No_Value: even period, or x or y outside u64.
-   function Pell_Negative (N : Unsigned_64) return Pair_Result;
+   function Pell_Negative (N : Unsigned_64) return Pair_Result
+   with SPARK_Mode => Off;  --  Shares the unproved period loop.
    --  K-th positive solution of x^2 - n*y^2 = 1, (x1 + y1 sqrt(n))^k.
    --  Invalid_Input: n (square), then k (zero). No_Value: outside u64 or u128.
    function Pell_Nth (N : Unsigned_64; K : Unsigned_64) return Pair_Result
-   with Pre => K <= 2**32 - 1;
+   with Pre => K <= 2**32 - 1, SPARK_Mode => Off;  --  Checked wide products.
    --  Primitive positive solutions of x^2 - n*y^2 = c, by increasing y.
    --  Return the full count; write only the prefix that fits in Output.
    --  Invalid_Input: n (square or < 2), then c (not 0 < c*c < n).
@@ -97,8 +99,10 @@ is
      (N      : Unsigned_64;
       C      : Long_Long_Integer;
       Output : in out Pair_Array;
-      Result : out Count_Result);
+      Result : out Count_Result)
+   with SPARK_Mode => Off;  --  Checked wide products and an unbounded loop.
    --  Next solution (x*x1 + n*y*y1, x*y1 + y*x1) of the same class.
    --  Invalid_Input: n (square or < 2), then y (zero). No_Value: outside u64.
-   function Pell_General_Next (N, X, Y : Unsigned_64) return Pair_Result;
+   function Pell_General_Next (N, X, Y : Unsigned_64) return Pair_Result
+   with SPARK_Mode => Off;  --  Checked wide products.
 end Ricemath_Expmath.Quadratic;

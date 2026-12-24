@@ -125,4 +125,275 @@ is
         Convergent
           (N, Root, (if Period mod 2 = 0 then Period else 2 * Period));
    end Pell;
+
+   --  The routines below use checked wide arithmetic and unbounded loops.
+   subtype Int is Long_Long_Integer;
+   U64_Last : constant Wide := Wide (Unsigned_64'Last);
+   function Lengths_Fail (E : Error) return Lengths_Result
+   is (Failure, E.Kind, E.Name_Length, E.Reason_Length, E);
+   function Count_Fail (E : Error) return Count_Result
+   is (Failure, E.Kind, E.Name_Length, E.Reason_Length, E);
+   procedure Mul (A, B : Wide; R : out Wide; Ok : in out Boolean) is
+   begin
+      if A /= 0 and then B > Wide'Last / A then
+         Ok := False;
+      end if;
+      R := A * B;
+   end Mul;
+   procedure Add (A, B : Wide; R : out Wide; Ok : in out Boolean) is
+   begin
+      if B > Wide'Last - A then
+         Ok := False;
+      end if;
+      R := A + B;
+   end Add;
+   function Floor_Div (A, B : Int) return Int is
+      Q : Int := A / B;
+   begin
+      if A mod B /= 0 and then A < 0 then
+         Q := Q - 1;
+      end if;
+      return Q;
+   end Floor_Div;
+   type State is record
+      P, Q : Int;
+   end record;
+   procedure Q_Step (S : State; D, Root : Int; A : out Int; Next : out State)
+   is
+      Num : constant Int := S.P + Root + (if S.Q < 0 then 1 else 0);
+   begin
+      A := (if S.Q > 0 then Floor_Div (Num, S.Q) else Floor_Div (-Num, -S.Q));
+      Next.P := A * S.Q - S.P;
+      Next.Q := (D - Next.P * Next.P) / S.Q;
+   end Q_Step;
+   function Next_State (S : State; D, Root : Int) return State is
+      A : Int;
+      N : State;
+   begin
+      Q_Step (S, D, Root, A, N);
+      return N;
+   end Next_State;
+   procedure Quadratic_Cf
+     (P, Q   : Long_Long_Integer;
+      D      : Unsigned_64;
+      Terms  : in out Signed_Array;
+      Result : out Lengths_Result)
+   is
+      S     : constant Unsigned_64 := Isqrt (D);
+      Start : constant State := (P, Q);
+      Di    : Int;
+      Ri    : Int;
+      Slow  : State;
+      Fast  : State;
+      Pre   : Unsigned_64 := 0;
+      Per   : Unsigned_64 := 1;
+      Cur   : State := Start;
+      A     : Int;
+      Nxt   : State;
+      Count : Natural := 0;
+   begin
+      if S * S = D or else D > 2**40 then
+         Result :=
+           Lengths_Fail (Invalid ("d", "must be nonsquare and at most 2^40"));
+         return;
+      elsif Q = 0 or else abs Q > 2**20 then
+         Result :=
+           Lengths_Fail
+             (Invalid ("q", "must be nonzero with magnitude at most 2^20"));
+         return;
+      elsif abs P > 2**20 then
+         Result :=
+           Lengths_Fail (Invalid ("p", "must have magnitude at most 2^20"));
+         return;
+      end if;
+      Di := Int (D);
+      Ri := Int (S);
+      if (Di - P * P) mod Q /= 0 then
+         Result := Lengths_Fail (Invalid ("q", "must divide d - p*p"));
+         return;
+      end if;
+      Slow := Next_State (Start, Di, Ri);
+      Fast := Next_State (Slow, Di, Ri);
+      while Slow /= Fast loop
+         Slow := Next_State (Slow, Di, Ri);
+         Fast := Next_State (Next_State (Fast, Di, Ri), Di, Ri);
+      end loop;
+      Slow := Start;
+      while Slow /= Fast loop
+         Slow := Next_State (Slow, Di, Ri);
+         Fast := Next_State (Fast, Di, Ri);
+         Pre := Pre + 1;
+      end loop;
+      Fast := Next_State (Slow, Di, Ri);
+      while Slow /= Fast loop
+         Fast := Next_State (Fast, Di, Ri);
+         Per := Per + 1;
+      end loop;
+      while Unsigned_64 (Count) < Pre + Per and then Count < Terms'Length loop
+         Q_Step (Cur, Di, Ri, A, Nxt);
+         Terms (Terms'First + Count) := A;
+         Cur := Nxt;
+         Count := Count + 1;
+      end loop;
+      Result := (Success, No_Value, 0, 0, (Pre, Per));
+   end Quadratic_Cf;
+   function Pell_Negative (N : Unsigned_64) return Pair_Result is
+      Root   : Unsigned_64 := Isqrt (N);
+      Period : Unsigned_64;
+      Empty  : Unsigned_Array (1 .. 0) := [others => 0];
+   begin
+      if Root * Root = N then
+         return Failed ("must not be a perfect square", "n");
+      end if;
+      Sqrt_Cf (N, Empty, Root, Period);
+      if Period mod 2 = 0 then
+         return Failed ("an even period has no negative Pell solution");
+      end if;
+      return Convergent (N, Root, Period);
+   end Pell_Negative;
+   function Pell_Nth (N : Unsigned_64; K : Unsigned_64) return Pair_Result is
+      Root          : constant Unsigned_64 := Isqrt (N);
+      F             : constant Pair_Result := Pell (N);
+      X1, Y1, X, Y  : Wide;
+      NX, NY, T     : Wide;
+      T1, T2, T3    : Wide;
+      Ok            : Boolean;
+   begin
+      if Root * Root = N then
+         return Failed ("must not be a perfect square", "n");
+      elsif K = 0 then
+         return Failed ("must be positive", "k");
+      elsif F.Status = Failure then
+         return F;
+      end if;
+      X1 := Wide (F.Value.X);
+      Y1 := Wide (F.Value.Y);
+      X := 1;
+      Y := 0;
+      for J in 1 .. K loop
+         Ok := True;
+         Mul (Wide (N), Y1, T, Ok);
+         Mul (T, Y, T1, Ok);
+         Mul (X1, X, T2, Ok);
+         Add (T1, T2, NX, Ok);
+         Mul (X1, Y, T1, Ok);
+         Mul (Y1, X, T3, Ok);
+         Add (T1, T3, NY, Ok);
+         if not Ok then
+            return Failed ("a Pell power is outside u128");
+         elsif NX > U64_Last then
+            return Failed ("x is outside u64");
+         elsif NY > U64_Last then
+            return Failed ("y is outside u64");
+         end if;
+         X := NX;
+         Y := NY;
+      end loop;
+      return (Success, No_Value, 0, 0, (Unsigned_64 (X), Unsigned_64 (Y)));
+   end Pell_Nth;
+   function General_N_Bad (N : Unsigned_64) return Boolean
+   is (N < 2 or else Isqrt (N) * Isqrt (N) = N);
+   procedure Pell_General
+     (N      : Unsigned_64;
+      C      : Long_Long_Integer;
+      Output : in out Pair_Array;
+      Result : out Count_Result)
+   is
+      Magnitude         : constant Wide :=
+        (if C < 0 then Wide (-(C + 1)) + 1 else Wide (C));
+      F                 : constant Pair_Result := Pell (N);
+      M, D, A           : Wide := 0;
+      P2, Q2, P1, Q1    : Wide;
+      P, Q, PP, NQQ, T  : Wide;
+      Ok                : Boolean;
+      Count             : Unsigned_64 := 0;
+      Root              : constant Wide := Wide (Isqrt (N));
+   begin
+      if General_N_Bad (N) then
+         Result :=
+           Count_Fail (Invalid ("n", "must be nonsquare and at least two"));
+         return;
+      elsif C = 0 or else Magnitude * Magnitude >= Wide (N) then
+         Result := Count_Fail (Invalid ("c", "requires 0 < c*c < n"));
+         return;
+      elsif F.Status = Failure then
+         Result := Count_Fail (F.Fault);
+         return;
+      end if;
+      D := 1;
+      A := Root;
+      P2 := 0;
+      Q2 := 1;
+      P1 := 1;
+      Q1 := 0;
+      loop
+         P := A * P1 + P2;
+         Q := A * Q1 + Q2;
+         if P > U64_Last then
+            Result := Count_Fail (Unavailable ("x is outside u64"));
+            return;
+         elsif Q > U64_Last then
+            Result := Count_Fail (Unavailable ("y is outside u64"));
+            return;
+         end if;
+         Ok := True;
+         PP := P * P;
+         Mul (Q * Q, Wide (N), NQQ, Ok);
+         if not Ok then
+            Result := Count_Fail (Unavailable ("a residual is outside u128"));
+            return;
+         end if;
+         T := (if PP > NQQ then PP - NQQ else NQQ - PP);
+         if T = Magnitude and then (PP > NQQ) = (C > 0) then
+            if Count < Unsigned_64 (Output'Length) then
+               Output (Output'First + Natural (Count)) :=
+                 (Unsigned_64 (P), Unsigned_64 (Q));
+            end if;
+            Count := Count + 1;
+         end if;
+         if Unsigned_64 (P) = F.Value.X and then Unsigned_64 (Q) = F.Value.Y
+         then
+            Result := (Success, No_Value, 0, 0, Count);
+            return;
+         end if;
+         P2 := P1;
+         Q2 := Q1;
+         P1 := P;
+         Q1 := Q;
+         Step (Wide (N), Root, M, D, A);
+      end loop;
+   end Pell_General;
+   function Pell_General_Next (N, X, Y : Unsigned_64) return Pair_Result is
+      F                  : Pair_Result;
+      X1, Y1, NX, NY, T  : Wide;
+      T1, T2             : Wide;
+      Ok                 : Boolean := True;
+   begin
+      if General_N_Bad (N) then
+         return Failed ("must be nonsquare and at least two", "n");
+      elsif Y = 0 then
+         return Failed ("must be positive", "y");
+      end if;
+      F := Pell (N);
+      if F.Status = Failure then
+         return F;
+      end if;
+      X1 := Wide (F.Value.X);
+      Y1 := Wide (F.Value.Y);
+      Mul (Wide (N), Wide (Y), T, Ok);
+      Mul (T, Y1, T1, Ok);
+      Mul (Wide (X), X1, T2, Ok);
+      Add (T1, T2, NX, Ok);
+      Mul (Wide (X), Y1, T1, Ok);
+      Mul (Wide (Y), X1, T2, Ok);
+      Add (T1, T2, NY, Ok);
+      if not Ok then
+         return Failed ("a generalized Pell successor is outside u128");
+      elsif NX > U64_Last then
+         return Failed ("x is outside u64");
+      elsif NY > U64_Last then
+         return Failed ("y is outside u64");
+      end if;
+      return (Success, No_Value, 0, 0, (Unsigned_64 (NX), Unsigned_64 (NY)));
+   end Pell_General_Next;
 end Ricemath_Expmath.Quadratic;
