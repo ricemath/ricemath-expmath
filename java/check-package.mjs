@@ -20,7 +20,10 @@ function checkWorkflow(text) {
     assert.ok(!line.includes('/.github/workflows/'));
   }
   const c = readFileSync('.github/workflows/c-release.yml', 'utf8');
-  const rows = source => [...source.matchAll(/- target: (\S+)\n\s+os: (\S+)/g)].map(match => `${match[1]} ${match[2]}`).sort();
+  // C release rows: baseline only, unique target+os. Windows ARM64 joins maven.yml in a later task.
+  const rows = source => [...new Set([...source.matchAll(/- target: (\S+)\n\s+os: (\S+)(?:\n\s+(?:shared|static): \S+)*(?:\n\s+level: (\S+))?/g)]
+    .filter(match => (match[3] ?? 'baseline') === 'baseline' && match[1] !== 'aarch64-pc-windows-msvc')
+    .map(match => `${match[1]} ${match[2]}`))].sort();
   assert.deepEqual(rows(text.split('\n  package:')[0]), rows(c), 'build runners differ from C release');
   const replay = text.split('\n  replay:\n')[1]?.split('\n  publish:\n')[0];
   assert.ok(replay, 'platform replay missing');
