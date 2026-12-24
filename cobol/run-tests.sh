@@ -14,7 +14,8 @@ trap 'rm -r "$out"' EXIT
 cd "$root"
 for src in cobol/test/FIXTURES.cob cobol/test/DATAROWS.cob; do
   name="$(basename "$src" .cob)"
-  cobc -x -Wall -free -fstatic-call -I cobol/copy -o "$out/$name" "$src" -L "$lib" -lricemath_expmath_capi
+  # AT is a table name in FIXTURES.cob; -fstatic-call links the C functions into the program.
+  cobc -x -Wall -free -fnot-reserved=AT -fstatic-call -I cobol/copy -o "$out/$name" "$src" -L "$lib" -lricemath_expmath_capi
   echo "== $name"
   LD_LIBRARY_PATH="$lib" "$out/$name"
 done
