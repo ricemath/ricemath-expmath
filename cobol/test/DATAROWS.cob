@@ -355,10 +355,19 @@ MATCH-VALUE.
                 MOVE "Y" TO GOOD
             END-IF
         ELSE
-            COMPUTE DIFF-D = FUNCTION ABS(GOT-D - WANT-D)
-            COMPUTE TOL-D = K-D * EPS-D * SC-D
-            IF DIFF-D <= TOL-D
+            *> An equal pair is accepted at once: the difference is then exactly zero.
+            IF GOT-D = WANT-D
                 MOVE "Y" TO GOOD
+            ELSE
+                IF GOT-D > WANT-D
+                    COMPUTE DIFF-D = GOT-D - WANT-D
+                ELSE
+                    COMPUTE DIFF-D = WANT-D - GOT-D
+                END-IF
+                COMPUTE TOL-D = K-D * EPS-D * SC-D
+                IF DIFF-D <= TOL-D
+                    MOVE "Y" TO GOOD
+                END-IF
             END-IF
         END-IF
     END-IF.
