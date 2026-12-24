@@ -302,7 +302,7 @@ package body Quadratic_Cases is
             Fn & " " & Rd.Field (Item, 2));
       end if;
    end Data_Row;
-   --  Given the reference files, when replayed, then each new function matches.
+   --  Given the reference files, when replayed, then the new functions match.
    procedure Extended_Replay (Test : in out Fixture) is
       pragma Unreferenced (Test);
       Data    : Rd.Table;
