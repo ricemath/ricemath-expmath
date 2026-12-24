@@ -1021,7 +1021,7 @@ The [validation report](https://github.com/ricemath/ricemath-expmath/blob/main/d
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-expmath/blob/main/CHANGELOG.md).
 
 - **Next release:** plain-language pages for the library and for each function.
-- **0.1.1 (2026-12-08):** the version of the Rust crate. The Perl module gives the same functions as the Go package. It is in this repository only. It is not on CPAN.
+- **0.1.1 (2026-12-08):** the version of the Rust crate. The Perl module gives the same functions as the Go package. It is on CPAN: `cpanm Math::RiceMath::Expmath` installs version 0.1.2. To build it from a checkout of this repository, see the install section above.
 - **0.1.0 (2026-12-08):** first release of the Rust crate.
 
 ## Help
