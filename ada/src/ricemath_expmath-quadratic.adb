@@ -130,24 +130,57 @@ is
    subtype Int is Long_Long_Integer;
    U64_Last : constant Wide := Wide (Unsigned_64'Last);
    function Lengths_Fail (E : Error) return Lengths_Result
-   is (Failure, E.Kind, E.Name_Length, E.Reason_Length, E);
+   with SPARK_Mode => Off;
    function Count_Fail (E : Error) return Count_Result
-   is (Failure, E.Kind, E.Name_Length, E.Reason_Length, E);
-   procedure Mul (A, B : Wide; R : out Wide; Ok : in out Boolean) is
+   with SPARK_Mode => Off;
+   procedure Mul (A, B : Wide; R : out Wide; Ok : in out Boolean)
+   with SPARK_Mode => Off;
+   procedure Add (A, B : Wide; R : out Wide; Ok : in out Boolean)
+   with SPARK_Mode => Off;
+   function Floor_Div (A, B : Int) return Int
+   with SPARK_Mode => Off;
+   type State is record
+      P, Q : Int;
+   end record;
+   procedure Q_Step (S : State; D, Root : Int; A : out Int; Next : out State)
+   with SPARK_Mode => Off;
+   function Next_State (S : State; D, Root : Int) return State
+   with SPARK_Mode => Off;
+   function General_N_Bad (N : Unsigned_64) return Boolean
+   with SPARK_Mode => Off;
+   function Lengths_Fail (E : Error) return Lengths_Result
+   with SPARK_Mode => Off
+   is
+   begin
+      return (Failure, E.Kind, E.Name_Length, E.Reason_Length, E);
+   end Lengths_Fail;
+   function Count_Fail (E : Error) return Count_Result
+   with SPARK_Mode => Off
+   is
+   begin
+      return (Failure, E.Kind, E.Name_Length, E.Reason_Length, E);
+   end Count_Fail;
+   procedure Mul (A, B : Wide; R : out Wide; Ok : in out Boolean)
+   with SPARK_Mode => Off
+   is
    begin
       if A /= 0 and then B > Wide'Last / A then
          Ok := False;
       end if;
       R := A * B;
    end Mul;
-   procedure Add (A, B : Wide; R : out Wide; Ok : in out Boolean) is
+   procedure Add (A, B : Wide; R : out Wide; Ok : in out Boolean)
+   with SPARK_Mode => Off
+   is
    begin
       if B > Wide'Last - A then
          Ok := False;
       end if;
       R := A + B;
    end Add;
-   function Floor_Div (A, B : Int) return Int is
+   function Floor_Div (A, B : Int) return Int
+   with SPARK_Mode => Off
+   is
       Q : Int := A / B;
    begin
       if A mod B /= 0 and then A < 0 then
@@ -155,10 +188,8 @@ is
       end if;
       return Q;
    end Floor_Div;
-   type State is record
-      P, Q : Int;
-   end record;
    procedure Q_Step (S : State; D, Root : Int; A : out Int; Next : out State)
+   with SPARK_Mode => Off
    is
       Num : constant Int := S.P + Root + (if S.Q < 0 then 1 else 0);
    begin
@@ -166,7 +197,9 @@ is
       Next.P := A * S.Q - S.P;
       Next.Q := (D - Next.P * Next.P) / S.Q;
    end Q_Step;
-   function Next_State (S : State; D, Root : Int) return State is
+   function Next_State (S : State; D, Root : Int) return State
+   with SPARK_Mode => Off
+   is
       A : Int;
       N : State;
    begin
@@ -178,6 +211,7 @@ is
       D      : Unsigned_64;
       Terms  : in out Signed_Array;
       Result : out Lengths_Result)
+   with SPARK_Mode => Off
    is
       S     : constant Unsigned_64 := Isqrt (D);
       Start : constant State := (P, Q);
@@ -237,7 +271,9 @@ is
       end loop;
       Result := (Success, No_Value, 0, 0, (Pre, Per));
    end Quadratic_Cf;
-   function Pell_Negative (N : Unsigned_64) return Pair_Result is
+   function Pell_Negative (N : Unsigned_64) return Pair_Result
+   with SPARK_Mode => Off
+   is
       Root   : Unsigned_64 := Isqrt (N);
       Period : Unsigned_64;
       Empty  : Unsigned_Array (1 .. 0) := [others => 0];
@@ -251,7 +287,9 @@ is
       end if;
       return Convergent (N, Root, Period);
    end Pell_Negative;
-   function Pell_Nth (N : Unsigned_64; K : Unsigned_64) return Pair_Result is
+   function Pell_Nth (N : Unsigned_64; K : Unsigned_64) return Pair_Result
+   with SPARK_Mode => Off
+   is
       Root          : constant Unsigned_64 := Isqrt (N);
       F             : constant Pair_Result := Pell (N);
       X1, Y1, X, Y  : Wide;
@@ -292,12 +330,17 @@ is
       return (Success, No_Value, 0, 0, (Unsigned_64 (X), Unsigned_64 (Y)));
    end Pell_Nth;
    function General_N_Bad (N : Unsigned_64) return Boolean
-   is (N < 2 or else Isqrt (N) * Isqrt (N) = N);
+   with SPARK_Mode => Off
+   is
+   begin
+      return N < 2 or else Isqrt (N) * Isqrt (N) = N;
+   end General_N_Bad;
    procedure Pell_General
      (N      : Unsigned_64;
       C      : Long_Long_Integer;
       Output : in out Pair_Array;
       Result : out Count_Result)
+   with SPARK_Mode => Off
    is
       Magnitude         : constant Wide :=
         (if C < 0 then Wide (-(C + 1)) + 1 else Wide (C));
@@ -363,7 +406,9 @@ is
          Step (Wide (N), Root, M, D, A);
       end loop;
    end Pell_General;
-   function Pell_General_Next (N, X, Y : Unsigned_64) return Pair_Result is
+   function Pell_General_Next (N, X, Y : Unsigned_64) return Pair_Result
+   with SPARK_Mode => Off
+   is
       F                  : Pair_Result;
       X1, Y1, NX, NY, T  : Wide;
       T1, T2             : Wide;

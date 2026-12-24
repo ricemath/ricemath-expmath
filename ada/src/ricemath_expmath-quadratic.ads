@@ -73,10 +73,10 @@ is
    function Pell (N : Unsigned_64) return Pair_Result;
 
    --  (p + sqrt(d)) / q as a continued fraction, dimensionless integers.
-   --  Return preperiod and period lengths, both including a_0; write only the
-   --  prefix of preperiod + period terms that fits. Unused slots stay unchanged.
-   --  Invalid_Input in this order: d (square or > 2^40), q (zero or |q| > 2^20),
-   --  p (|p| > 2^20), q (does not divide d - p*p).
+   --  Return preperiod and period lengths, both including a_0. Write only
+   --  the prefix of preperiod + period terms that fits; others stay as is.
+   --  Invalid_Input in this order: d (square or > 2^40), q (zero or
+   --  |q| > 2^20), p (|p| > 2^20), q (does not divide d - p*p).
    procedure Quadratic_Cf
      (P, Q   : Long_Long_Integer;
       D      : Unsigned_64;
