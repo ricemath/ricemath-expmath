@@ -6,7 +6,9 @@
 
 Here you call it from Excel, as worksheet functions with the prefix `EXPMATH.`. Type a formula such as `=EXPMATH.PELL(61)` in a cell. The result fills the cell and the cells next to it.
 
-Not in this language: constant, constant_dd. A worksheet function would need the constant enum as an argument, and the add-in has no function with an enum argument. Excel has `PI()` and `EXP(1)`, and a cell can hold a constant typed from a reference table.
+Not in this language: constant, constant_dd
+
+A worksheet function would need the constant enum as an argument, and the add-in has no function with an enum argument. Excel has `PI()` and `EXP(1)`, and a cell can hold a constant typed from a reference table.
 
 The reason: the add-in has no mathematical constants. A worksheet function would need the constant name as a text argument. A cell can hold a constant, and Excel has `PI()` and `EXP(1)`. A double-double pair needs two cells of 15 digits each, which Excel cannot show.
 
