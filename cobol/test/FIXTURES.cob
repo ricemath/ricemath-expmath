@@ -266,13 +266,21 @@ MATCH-VALUE.
             END-IF
             MOVE IV(AT-ROW) TO GOT-D
         END-IF
-        MOVE FUNCTION NUMVAL-F(F-O) TO WANT-D
-        MOVE FUNCTION NUMVAL-F(F-SCALE) TO SC-D
-        MOVE FUNCTION NUMVAL-F(F-K) TO K-D
+        MOVE F-O TO TOK
+        PERFORM STRTOD
+        MOVE PD TO WANT-D
+        MOVE F-SCALE TO TOK
+        PERFORM STRTOD
+        MOVE PD TO SC-D
+        MOVE F-K TO TOK
+        PERFORM STRTOD
+        MOVE PD TO K-D
         IF SINGLE = "Y"
-            COMPUTE EPS-D = 2 ** -23
+            *> 2 ** -23. A power computed here stops the program with SIGFPE after a call into the C library.
+            MOVE 1.1920928955078125E-07 TO EPS-D
         ELSE
-            COMPUTE EPS-D = 2 ** -52
+            *> 2 ** -52
+            MOVE 2.220446049250313E-16 TO EPS-D
         END-IF
         IF SC-D = 0
             IF GOT-D = WANT-D
