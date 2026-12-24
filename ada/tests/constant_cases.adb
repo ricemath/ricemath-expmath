@@ -16,17 +16,19 @@ package body Constant_Cases is
       Message : Unbounded_String;
       Count   : Natural := 0;
    begin
-      for File of [1 => To_Unbounded_String ("tests/fixtures/cases.tsv"),
-                   2 => To_Unbounded_String ("tests/fixtures/cases_f32.tsv")]
-      loop
-         Rd.Read (To_String (File), Data, Message);
+      for F in 1 .. 2 loop
+         Rd.Read
+           ("tests/fixtures/cases" & (if F = 1 then "" else "_f32") & ".tsv",
+            Data,
+            Message);
          Assert (Length (Message) = 0, To_String (Message));
          for Item of Data.Rows loop
             if Rd.Field (Item, 1) = "constant_dd" then
                declare
                   Kind : constant Constant_Kind :=
                     Constant_Kind'Val (Natural'Value (Rd.Field (Item, 3)));
-                  Pair : constant Constants.Pair := Constants.Constant_DD (Kind);
+                  Pair : constant Constants.Pair :=
+                    Constants.Constant_DD (Kind);
                   Got  : constant Long_Float :=
                     (if Rd.Field (Item, 4) = "0" then Pair.Hi else Pair.Lo);
                begin
