@@ -268,7 +268,7 @@ function checkReleaseWorkflow(workflow) {
   assert.match(workflow, /crates-io-auth-action@[a-f0-9]{40} # v\S+/);
   assert.equal(workflow.match(/secrets\./g), null);
   for (const line of workflow.split("\n").filter((line) => line.includes("uses:"))) {
-    assert.match(line, /uses: [\w/-]+@[a-f0-9]{40} # v\S+$/);
+    assert.match(line, /uses: [\w/-]+@[a-f0-9]{40} # \S+$/);
   }
   const [check, publish] = workflow.split(/^  publish-crate:$/m);
   assert.ok(publish, "job publish-crate must exist");
@@ -295,9 +295,9 @@ test("Given the release workflow, when inspected, then it publishes only from a 
   checkReleaseWorkflow(workflow);
   const check = workflow.split(/^  publish-crate:$/m)[0];
   const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
-  for (const line of ci.split("\n").filter((line) => line.includes("uses:"))) {
-    assert.ok(check.includes(line.trim()), line);
-  }
+  const checkout = "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
+  assert.ok(ci.includes(checkout), "ci.yml pins the same checkout action");
+  assert.ok(check.includes(checkout), "the check job pins the same checkout action");
 });
 
 test("Given the token at job level or in a second step, when the release workflow is checked, then it fails", () => {

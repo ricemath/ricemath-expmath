@@ -10,7 +10,13 @@ In Go, the package is `expmath`. It works with `float32` and `float64`. It is pu
 
 ## Install
 
-Go package `ricemath.com/expmath` is not in a package registry today, and `go get` does not work yet. Build it from a checkout of this repository:
+Install the Go package `ricemath.com/expmath` with `go get`. Version v0.1.2 is on the Go module proxy:
+
+```sh
+go get ricemath.com/expmath@v0.1.2
+```
+
+To build it from a checkout of this repository instead, use:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-expmath.git
@@ -1016,7 +1022,7 @@ The [validation report](https://github.com/ricemath/ricemath-expmath/blob/main/d
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-expmath/blob/main/CHANGELOG.md).
 
 - **Next release:** plain-language pages for the library and for each function.
-- **0.1.1 (2026-12-08):** the version of the Rust crate. The Go package gives the same functions: continued fractions, rational approximations, Pell equations, Padé approximants, series, PSLQ, recognition of polynomials and linear relations, LLL, normal forms and integer systems. Go is not released today. Build it from a checkout (see [Install](#install)).
+- **0.1.1 (2026-12-08):** the version of the Rust crate. The Go package gives the same functions: continued fractions, rational approximations, Pell equations, Padé approximants, series, PSLQ, recognition of polynomials and linear relations, LLL, normal forms and integer systems. The Go package is on the Go module proxy: `go get ricemath.com/expmath@v0.1.2`. To build it from a checkout, see [Install](#install).
 - **0.1.0 (2026-12-08):** first release of the Rust crate.
 
 ## Help
