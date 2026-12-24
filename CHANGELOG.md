@@ -6,6 +6,8 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased
 
+- COBOL: a user page at [cobol/README.md](cobol/README.md) with 13 new calls (farey_neighbors, simplest_between, hermite_normal_form, smith_normal_form, solve_integer, pell_negative, pell_nth, pell_general, pell_general_next, quadratic_cf, series_reciprocal, series_exp, series_log). The gate builds and runs the COBOL tests.
+
 - Perl, Excel add-in and Excel XLL pages name `constant_dd` (and `constant`) as not offered, with the reason.
 
 ## 0.1.2 (2026-12-14)
