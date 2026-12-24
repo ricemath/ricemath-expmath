@@ -278,6 +278,7 @@ function checkReleaseWorkflow(workflow) {
   assert.match(publish, /^      id-token: write$/m);
   assert.match(publish, /^    if: startsWith\(github\.ref, 'refs\/tags\/v'\)$/m);
   assert.doesNotMatch(check, /tools\/gate\.sh|gate-setup/);
+  assert.doesNotMatch(check, /id-token/);
   for (const text of ["cargo test --workspace --locked --release",
     'test "${GITHUB_REF_NAME}" = "v${v}"', "cargo package --locked"]) {
     assert.ok(check.includes(text), text);
@@ -309,6 +310,14 @@ test("Given the token at job level or in a second step, when the release workflo
   const second = workflow.replace("      - run: cargo publish --locked\n",
     "      - run: echo hi\n        env:\n          T: ${{ " + token + " }}\n      - run: cargo publish --locked\n");
   assert.throws(() => checkReleaseWorkflow(second));
+});
+
+test("Given id-token in the check job, when the release workflow is checked, then it fails", () => {
+  const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
+  const moved = workflow.replace("    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable\n        with:\n          toolchain: ${{ env.LIB_TOOLCHAIN }}\n          components: clippy, rustfmt\n      - run: cargo fetch --locked",
+    "    runs-on: ubuntu-24.04\n    permissions:\n      id-token: write\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable\n        with:\n          toolchain: ${{ env.LIB_TOOLCHAIN }}\n          components: clippy, rustfmt\n      - run: cargo fetch --locked");
+  assert.notEqual(moved, workflow, "the mutation must change the check job");
+  assert.throws(() => checkReleaseWorkflow(moved));
 });
 
 test("setup installs every tool the gate needs and pins Perl::Tidy", () => {
