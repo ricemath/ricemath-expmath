@@ -5,3 +5,4 @@ Decision: constants not offered in perl/excel/xll by design; documented reason.
 - 2026-12-24T19:19:00Z launcher: no commit for 60 s; 249 s elapsed. Files changed so far: CHANGELOG.md, docs/excel-xll.md, docs/excel.md, docs/worker-notes/demand-e749b69e2fc647b49c5abe4d7b6e3f73.md.
 - 2026-12-24T19:20:01Z launcher: no commit for 60 s; 310 s elapsed. Files changed so far: CHANGELOG.md, docs/excel-xll.md, docs/excel.md, docs/worker-notes/demand-e749b69e2fc647b49c5abe4d7b6e3f73.md.
 - 2026-12-24T19:21:03Z launcher: no commit for 60 s; 372 s elapsed. Files changed so far: CHANGELOG.md, docs/excel-xll.md, docs/excel.md, docs/worker-notes/demand-e749b69e2fc647b49c5abe4d7b6e3f73.md.
+- 2026-12-24T19:22:05Z launcher: no commit for 60 s; 434 s elapsed. Files changed so far: CHANGELOG.md, docs/excel-xll.md, docs/excel.md, docs/worker-notes/demand-e749b69e2fc647b49c5abe4d7b6e3f73.md.
