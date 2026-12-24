@@ -60,6 +60,10 @@ Core domains and smaller dimension limits still apply; see the [specs](../spec/)
 | `EXPMATH.BEST_RATIONAL` | x: finite real, zero or 2^-30 ≤ magnitude < 2^30; max_den: integer denominator bound 1..2^31. | `rm_expmath_best_rational` |
 | `EXPMATH.RATIONAL_WITHIN` | x: finite real, zero or 2^-30 ≤ magnitude < 2^30; tol: finite tolerance 2^-30..2^30. | `rm_expmath_rational_within` |
 
+Not in this language: constant, constant_dd. A worksheet function would need the constant enum as an
+argument, and the XLL has no registered function with an enum argument. Excel has `PI()` and `EXP(1)`,
+and a cell can hold a constant typed from a reference table.
+
 No UDF takes a constant enum or an error-kind enum as an argument. The twelve
 C constant codes (0..11) have no registered XLL function. For interoperability,
 Excel value type numbers used by the declarations are number 1, string 2,
