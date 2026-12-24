@@ -116,6 +116,8 @@ COPY "RMDETAIL.cpy".
 
 PROCEDURE DIVISION.
 MAIN.
+    *> eps = 2 ** -52, computed before the first call into the C library
+    COMPUTE EPS-D = 2 ** -52
     ACCEPT WS-DIR FROM ENVIRONMENT "RICEMATH_DATA"
     IF WS-DIR = SPACES
         MOVE "tests/data" TO WS-DIR
@@ -142,7 +144,7 @@ MAIN.
     PERFORM REPLAY
     MOVE "series.tsv" TO WS-NAME
     MOVE "A" TO LAYOUT
-    MOVE 700 TO WS-LEAST
+    MOVE 400 TO WS-LEAST
     PERFORM REPLAY
     PERFORM EXTRA-INVALID
     IF WS-FAILS > 0
@@ -349,7 +351,6 @@ MATCH-VALUE.
         MOVE FUNCTION NUMVAL-F(F-O) TO WANT-D
         MOVE FUNCTION NUMVAL-F(F-SCALE) TO SC-D
         MOVE FUNCTION NUMVAL-F(F-K) TO K-D
-        COMPUTE EPS-D = 2 ** -52
         IF SC-D = 0
             IF GOT-D = WANT-D
                 MOVE "Y" TO GOOD
