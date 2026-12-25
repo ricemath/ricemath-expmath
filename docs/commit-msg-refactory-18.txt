@@ -1,0 +1,6 @@
+EXPMATH-REFACTORY-18-CONSTANTS-TEST: check errors in go/constants_test.go
+
+Check the strconv.Atoi and fixture.Float errors at 4 sites (errcheck).
+No site left. Behaviour unchanged.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
