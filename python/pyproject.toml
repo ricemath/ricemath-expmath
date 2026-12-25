@@ -48,7 +48,7 @@ manifest-path = "pyo3/Cargo.toml"
 python-source = "."
 python-packages = ["pyrmathexpmath"]
 # abi3: one wheel for CPython 3.11 and later (pyo3 feature abi3-py311 in pyo3/Cargo.toml).
-features = ["pyo3/abi3-py311", "pyo3/extension-module"]
+features = ["pyo3/extension-module"]
 exclude = ["pyrmathexpmath/__pycache__/**"]
 # The ctypes layer's C library and header, staged (gitignored) in pyrmathexpmath/_lib/ before the build.
 include = [{ path = "pyrmathexpmath/_lib/*", format = "wheel" }]
