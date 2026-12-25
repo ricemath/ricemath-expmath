@@ -44,8 +44,11 @@ def test_pyo3_manifest_has_the_required_settings() -> None:
     assert manifest["lib"]["crate-type"] == ["cdylib"]
     pyo3 = manifest["dependencies"]["pyo3"]
     assert re.fullmatch(r"=\d+\.\d+\.\d+", pyo3["version"])
-    assert set(pyo3["features"]) == {"abi3-py311", "extension-module"}
+    assert set(pyo3["features"]) == {"extension-module"}
+    assert manifest["features"]["abi3"] == ["pyo3/abi3-py311"]
+    assert manifest["features"]["default"] == ["abi3"]
     assert manifest["dependencies"]["ricemath-expmath"] == {"path": "../.."}
+    assert manifest["dependencies"]["ricemath-expmath-capi"] == {"path": "../../capi"}
     names = set(manifest["dependencies"]) | set(manifest.get("dev-dependencies", {}))
     assert not any("numpy" in name for name in names)
     assert manifest["lints"] == root["workspace"]["lints"]

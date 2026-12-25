@@ -33,6 +33,14 @@ Read the [install guide](https://github.com/ricemath/ricemath-expmath/blob/main/
 
 Import the package with `import pyrmathexpmath as rm`.
 
+### Where it installs
+
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows with Python 3.11 or later | wheel (one wheel for each system) | built by the wheels workflow |
+| Any other system that has Rust (for example FreeBSD, riscv64 or ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t | wheel built with the free-threaded feature | built on request, not on PyPI yet |
+
 ## Quick start
 
 Get a fraction, solve a Pell equation and fill a list of terms:

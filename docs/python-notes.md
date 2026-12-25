@@ -149,3 +149,9 @@ left, right = rm.farey_neighbors(1, 2, 5)
 assert left == (2, 5)
 assert right == (3, 5)
 ```
+
+## Source package and free-threaded wheels
+
+The source package is built by `maturin sdist` and holds the Rust sources of the root crate, `capi/` and `python/pyo3/`, but no built C library: the module `_native_pyo3` links the C functions in (`python/pyo3/src/keep.rs`, made by `tools/gen_keep.py` from the C header), and the ctypes layer loads them from the module file as its last step.
+The free-threaded wheel is built with `--no-default-features --features free-threaded`, which turns off abi3 and declares the module with `gil_used = false`; it is only for Python 3.14t, because PyO3 has no free-threaded support below 3.14.
+Both are built by the jobs `sdist` and `freethreaded` of `.github/workflows/wheels.yml`; their artifacts are named `extra-...`, so the job `publish` does not take them.

@@ -127,7 +127,17 @@ def check_wheels(text):
     if "publish" not in blocks:
         return "missing job publish"
     publish = "\n".join(blocks["publish"])
-    build_jobs = [name for name in blocks if name != "publish"]
+    # A job whose artifacts are all named extra- feeds no release: publish takes only wheels-*.
+    def extra_only(body):
+        names = re.findall(r"^\s*name:\s*(\S+)\s*$", body, re.M)
+        uploads = [n for n in names if n.startswith(("wheels-", "extra-"))]
+        return bool(uploads) and all(n.startswith("extra-") for n in uploads)
+
+    build_jobs = [
+        name
+        for name in blocks
+        if name != "publish" and not extra_only("\n".join(blocks[name]))
+    ]
     if not build_jobs:
         return "no build job before publish"
     if not re.search(r"^    needs:\s*(\[.*\]|" + "|".join(build_jobs) + r")\s*$", publish, re.M):
@@ -731,6 +741,41 @@ target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "$wheels"
   "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py")
 (cd target/wheel-run && env -u PYTHONPATH "$OLDPWD/target/wheel-venv/bin/python" -c \
   'import pathlib, sys, pyrmathexpmath; n = sys.modules["pyrmathexpmath._native_pyo3"]; assert "site-packages" in str(pathlib.Path(n.__file__)), n.__file__')
+
+step "Python: keep.rs lists every exported C function; header copy equals the C header"
+python3 -I tools/gen_keep.py --check
+cmp capi/include/ricemath_expmath.h python/pyrmathexpmath/ricemath_expmath.h
+
+step "Python: free-threaded feature checks with the normal Python"
+cargo check --offline --locked $J --quiet --no-default-features --features free-threaded --manifest-path python/pyo3/Cargo.toml
+
+step "Python: source package holds the Rust sources and no built library; install it with no C library"
+mkdir -p target/sdist
+find target/sdist -maxdepth 1 -name '*.tar.gz' -delete
+(cd python && PYTHONDONTWRITEBYTECODE=1 maturin sdist --out ../target/sdist)
+python3 -I - target/sdist <<'PY_SDIST'
+import sys
+import tarfile
+from pathlib import Path
+
+archives = sorted(Path(sys.argv[1]).glob("*.tar.gz"))
+if len(archives) != 1:
+    raise SystemExit(f"want exactly one source package in {sys.argv[1]}: {archives}")
+with tarfile.open(archives[0]) as archive:
+    names = [name.split("/", 1)[1] for name in archive.getnames() if "/" in name]
+bad = [n for n in names if n.lower().endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+if bad:
+    raise SystemExit(f"built files in the source package: {bad}")
+need = ["Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs", "capi/Cargo.toml", "capi/src/lib.rs",
+        "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs"]
+missing = [n for n in need if n not in names]
+if missing:
+    raise SystemExit(f"missing from the source package: {missing}")
+for prefix in ("src/", "capi/src/", "python/pyo3/src/"):
+    if not any(n.startswith(prefix) and n.endswith(".rs") for n in names):
+        raise SystemExit(f"no Rust source under {prefix}")
+PY_SDIST
+CARGO_NET_OFFLINE=true bash tools/python/sdist_install_check.sh target/sdist target/python/fixture_results.tsv
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
