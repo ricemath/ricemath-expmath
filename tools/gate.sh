@@ -127,7 +127,17 @@ def check_wheels(text):
     if "publish" not in blocks:
         return "missing job publish"
     publish = "\n".join(blocks["publish"])
-    build_jobs = [name for name in blocks if name != "publish"]
+    # A job whose artifacts are all named extra- feeds no release: publish takes only wheels-*.
+    def extra_only(body):
+        names = re.findall(r"^\s*name:\s*(\S+)\s*$", body, re.M)
+        uploads = [n for n in names if n.startswith(("wheels-", "extra-"))]
+        return bool(uploads) and all(n.startswith("extra-") for n in uploads)
+
+    build_jobs = [
+        name
+        for name in blocks
+        if name != "publish" and not extra_only("\n".join(blocks[name]))
+    ]
     if not build_jobs:
         return "no build job before publish"
     if not re.search(r"^    needs:\s*(\[.*\]|" + "|".join(build_jobs) + r")\s*$", publish, re.M):

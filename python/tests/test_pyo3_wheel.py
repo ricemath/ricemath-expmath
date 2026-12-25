@@ -97,7 +97,10 @@ def test_wheel_holds_both_layers() -> None:
     maturin = project["tool"]["maturin"]
     assert maturin["bindings"] == "pyo3"
     assert maturin["module-name"] == "pyrmathexpmath._native_pyo3"
-    assert "pyo3/abi3-py311" in maturin["features"]
+    crate = tomllib.loads((ROOT / "python/pyo3/Cargo.toml").read_text(encoding="utf-8"))
+    assert crate["features"]["default"] == ["abi3"]
+    assert crate["features"]["abi3"] == ["pyo3/abi3-py311"]
+    assert crate["features"]["free-threaded"] == []
     wheels = sorted((ROOT / "target/wheels").glob("pyrmathexpmath-*-abi3-*.whl"))
     if not wheels:
         pytest.skip("no built wheel in target/wheels")
