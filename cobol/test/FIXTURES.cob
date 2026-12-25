@@ -116,6 +116,11 @@ COPY "RMDETAIL.cpy".
 01 W-FIELD PIC X(64).
 01 COLON BINARY-LONG.
 01 SHOW PIC -(17)9.
+01 PD COMP-2.
+01 SSC-RET BINARY-LONG.
+01 TOKZ PIC X(80).
+01 FMT-LF PIC X(4) VALUE Z"%lf".
+01 SSC-NAME PIC X(7) VALUE Z"sscanf".
 
 PROCEDURE DIVISION.
 MAIN.
@@ -128,7 +133,8 @@ MAIN.
     MOVE "N" TO SINGLE
     PERFORM REPLAY
     MOVE "cases_f32.tsv" TO WS-NAME
-    MOVE 600 TO WS-LEAST
+    *> Six functions have a single-precision form here; 276 rows are checked.
+    MOVE 250 TO WS-LEAST
     MOVE "Y" TO SINGLE
     PERFORM REPLAY
     IF WS-FAILS > 0
@@ -266,13 +272,21 @@ MATCH-VALUE.
             END-IF
             MOVE IV(AT-ROW) TO GOT-D
         END-IF
-        MOVE FUNCTION NUMVAL-F(F-O) TO WANT-D
-        MOVE FUNCTION NUMVAL-F(F-SCALE) TO SC-D
-        MOVE FUNCTION NUMVAL-F(F-K) TO K-D
+        MOVE F-O TO TOK
+        PERFORM STRTOD
+        MOVE PD TO WANT-D
+        MOVE F-SCALE TO TOK
+        PERFORM STRTOD
+        MOVE PD TO SC-D
+        MOVE F-K TO TOK
+        PERFORM STRTOD
+        MOVE PD TO K-D
         IF SINGLE = "Y"
-            COMPUTE EPS-D = 2 ** -23
+            *> 2 ** -23. A power computed here stops the program with SIGFPE after a call into the C library.
+            MOVE 1.1920928955078125E-07 TO EPS-D
         ELSE
-            COMPUTE EPS-D = 2 ** -52
+            *> 2 ** -52
+            MOVE 2.220446049250313E-16 TO EPS-D
         END-IF
         IF SC-D = 0
             IF GOT-D = WANT-D
@@ -286,6 +300,14 @@ MATCH-VALUE.
             END-IF
         END-IF
     END-IF.
+
+STRTOD.
+    *> PD gets the double nearest to the text in TOK. NUMVAL-F is off by one unit in the last place.
+    MOVE SPACES TO TOKZ
+    STRING FUNCTION TRIM(TOK) X"00" DELIMITED BY SIZE INTO TOKZ
+    MOVE 0 TO PD
+    *> RETURNING keeps the count that sscanf gives back out of RETURN-CODE.
+    CALL SSC-NAME USING BY REFERENCE TOKZ FMT-LF PD RETURNING SSC-RET.
 
 SPLIT-ARGS.
     *> Fill AT, AW and NARG from F-ARGS. BAD-ARG is Y for a value the test cannot hold.
@@ -311,7 +333,8 @@ SPLIT-ARGS.
         IF TOK-CNT > 0
             MOVE "Y" TO BAD-ARG
         ELSE
-            MOVE FUNCTION NUMVAL-F(TOK) TO AT(NARG)
+            PERFORM STRTOD
+            MOVE PD TO AT(NARG)
             PERFORM IS-WHOLE-TOK
             IF TOK-CNT = 0
                 IF TOK-LEN > 18

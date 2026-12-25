@@ -1,0 +1,703 @@
+>>SOURCE FREE
+*> Replay of the reference rows of tests/data/ for the integer, series and Pell functions:
+*> farey_neighbors, simplest_between, hermite_normal_form, smith_normal_form, solve_integer,
+*> pell_negative, pell_nth, pell_general, pell_general_next, quadratic_cf, series_reciprocal,
+*> series_exp and series_log. RICEMATH_DATA names the folder; the default is tests/data.
+*> Layout A has nine columns with an index; B has five columns; C has four columns.
+*> An integer row is exact. A real row uses k * eps * scale of the row.
+*> A row with a number of more than 18 digits does not fit a COBOL field and is left out.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. DATAROWS.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT FIXT ASSIGN TO DYNAMIC WS-PATH
+        ORGANIZATION IS LINE SEQUENTIAL
+        FILE STATUS IS WS-FS.
+DATA DIVISION.
+FILE SECTION.
+FD FIXT.
+01 FIXT-REC PIC X(4096).
+WORKING-STORAGE SECTION.
+COPY "RMCODES.cpy".
+COPY "RMDETAIL.cpy".
+01 WS-PATH PIC X(512).
+01 WS-DIR PIC X(480).
+01 WS-FS PIC XX.
+01 AT-END PIC X VALUE "N".
+01 TAB-CH PIC X VALUE X"09".
+01 LAYOUT PIC X VALUE "A".
+01 F-FUNC PIC X(32).
+01 F-CASE PIC X(64).
+01 F-ARGS PIC X(2048).
+01 F-IDX PIC X(16).
+01 F-ERR PIC X(64).
+01 F-O PIC X(64).
+01 F-SCALE PIC X(64).
+01 F-K PIC X(64).
+01 F-X PIC X(64).
+01 F-RES PIC X(2048).
+01 L-FUNC PIC X(32) VALUE LOW-VALUES.
+01 L-CASE PIC X(64) VALUE LOW-VALUES.
+01 L-ARGS PIC X(2048) VALUE LOW-VALUES.
+01 SKIP-CASE PIC X VALUE "N".
+01 IS-REAL PIC X VALUE "N".
+01 BAD-ARG PIC X VALUE "N".
+01 TOK PIC X(64).
+01 TOK-CNT BINARY-LONG.
+01 TOK-LEN BINARY-LONG.
+01 ARGS-LEN BINARY-LONG.
+01 RES-LEN BINARY-LONG.
+01 PTR BINARY-LONG.
+01 NARG BINARY-LONG.
+01 NEV BINARY-LONG.
+01 I BINARY-LONG.
+01 J BINARY-LONG.
+01 AT-ROW BINARY-LONG.
+01 ATG.
+   05 AX COMP-2 OCCURS 128.
+01 AWG.
+   05 AW BINARY-DOUBLE OCCURS 128.
+01 BUFI-G.
+   05 BI BINARY-DOUBLE OCCURS 4096.
+01 BUFJ-G.
+   05 BJ BINARY-DOUBLE OCCURS 4096.
+01 BUFU-G.
+   05 BU BINARY-DOUBLE UNSIGNED OCCURS 8192.
+01 BUFR-G.
+   05 BR COMP-2 OCCURS 4096.
+01 IVG.
+   05 IV BINARY-DOUBLE OCCURS 8192.
+01 EVG.
+   05 EV BINARY-DOUBLE OCCURS 8192.
+01 RVG.
+   05 RV COMP-2 OCCURS 8192.
+01 NIV BINARY-LONG.
+01 NRV BINARY-LONG.
+01 ST-CODE BINARY-LONG.
+01 ST-KIND BINARY-LONG.
+01 FLD-TXT PIC X(32).
+01 LEN-A BINARY-DOUBLE UNSIGNED.
+01 LEN-B BINARY-DOUBLE UNSIGNED.
+01 LEN-C BINARY-DOUBLE UNSIGNED.
+01 LEN-D BINARY-DOUBLE UNSIGNED.
+01 U32A BINARY-LONG UNSIGNED.
+01 U32B BINARY-LONG UNSIGNED.
+01 OUT-N BINARY-DOUBLE UNSIGNED.
+01 OUT-N2 BINARY-DOUBLE UNSIGNED.
+01 OUT-P BINARY-DOUBLE.
+01 OUT-PP REDEFINES OUT-P USAGE POINTER.
+01 OUT-Q BINARY-LONG UNSIGNED.
+01 OUT-U BINARY-LONG UNSIGNED.
+01 OUT-X BINARY-DOUBLE UNSIGNED.
+01 OUT-Y BINARY-DOUBLE UNSIGNED.
+01 ARG-A BINARY-DOUBLE UNSIGNED.
+01 ARG-AP REDEFINES ARG-A USAGE POINTER.
+01 ARG-B BINARY-DOUBLE UNSIGNED.
+01 ARG-BP REDEFINES ARG-B USAGE POINTER.
+01 ARG-C BINARY-DOUBLE UNSIGNED.
+01 ARG-CP REDEFINES ARG-C USAGE POINTER.
+01 ARG-S BINARY-DOUBLE.
+01 ARG-SP REDEFINES ARG-S USAGE POINTER.
+01 ARG-T BINARY-DOUBLE.
+01 ARG-TP REDEFINES ARG-T USAGE POINTER.
+01 WANT-I BINARY-DOUBLE.
+01 WANT-IP REDEFINES WANT-I USAGE POINTER.
+01 WANT-D COMP-2.
+01 SC-D COMP-2.
+01 K-D COMP-2.
+01 EPS-D COMP-2.
+01 GOT-D COMP-2.
+01 DIFF-D COMP-2.
+01 TOL-D COMP-2.
+01 WS-CHECKED BINARY-LONG VALUE 0.
+01 WS-LEFT BINARY-LONG VALUE 0.
+01 WS-FAILS BINARY-LONG VALUE 0.
+01 WS-LEAST BINARY-LONG.
+01 WS-NAME PIC X(24).
+01 GOOD PIC X.
+01 W-KIND BINARY-LONG.
+01 W-FIELD PIC X(64).
+01 SHOW PIC -(17)9.
+01 COLON BINARY-LONG.
+
+PROCEDURE DIVISION.
+MAIN.
+    *> eps = 2 ** -52, computed before the first call into the C library
+    COMPUTE EPS-D = 2 ** -52
+    ACCEPT WS-DIR FROM ENVIRONMENT "RICEMATH_DATA"
+    IF WS-DIR = SPACES
+        MOVE "tests/data" TO WS-DIR
+    END-IF
+    MOVE "farey.tsv" TO WS-NAME
+    MOVE "C" TO LAYOUT
+    MOVE 100 TO WS-LEAST
+    PERFORM REPLAY
+    MOVE "normal_forms.tsv" TO WS-NAME
+    MOVE "B" TO LAYOUT
+    MOVE 60 TO WS-LEAST
+    PERFORM REPLAY
+    MOVE "kernel.tsv" TO WS-NAME
+    MOVE "B" TO LAYOUT
+    MOVE 40 TO WS-LEAST
+    PERFORM REPLAY
+    MOVE "pell_general.tsv" TO WS-NAME
+    MOVE "A" TO LAYOUT
+    MOVE 100 TO WS-LEAST
+    PERFORM REPLAY
+    MOVE "quadratic_cf.tsv" TO WS-NAME
+    MOVE "A" TO LAYOUT
+    MOVE 200 TO WS-LEAST
+    PERFORM REPLAY
+    MOVE "series.tsv" TO WS-NAME
+    MOVE "A" TO LAYOUT
+    MOVE 400 TO WS-LEAST
+    PERFORM REPLAY
+    PERFORM EXTRA-INVALID
+    IF WS-FAILS > 0
+        MOVE WS-FAILS TO SHOW
+        DISPLAY FUNCTION TRIM(SHOW) " data rows failed"
+        MOVE 1 TO RETURN-CODE
+    END-IF
+    STOP RUN.
+
+REPLAY.
+    MOVE 0 TO WS-CHECKED WS-LEFT
+    MOVE LOW-VALUES TO L-FUNC L-CASE L-ARGS
+    MOVE "N" TO AT-END SKIP-CASE
+    MOVE SPACES TO WS-PATH
+    STRING FUNCTION TRIM(WS-DIR) "/" FUNCTION TRIM(WS-NAME) DELIMITED BY SIZE INTO WS-PATH
+    OPEN INPUT FIXT
+    IF WS-FS NOT = "00"
+        DISPLAY "cannot open " FUNCTION TRIM(WS-PATH)
+        MOVE 2 TO RETURN-CODE
+        STOP RUN
+    END-IF
+    PERFORM UNTIL AT-END = "Y"
+        READ FIXT
+            AT END MOVE "Y" TO AT-END
+            NOT AT END PERFORM PROCESS-ROW THRU PROCESS-ROW-EXIT
+        END-READ
+    END-PERFORM
+    CLOSE FIXT
+    MOVE WS-CHECKED TO SHOW
+    DISPLAY FUNCTION TRIM(WS-NAME) ": " FUNCTION TRIM(SHOW) " rows checked, " WITH NO ADVANCING
+    MOVE WS-LEFT TO SHOW
+    DISPLAY FUNCTION TRIM(SHOW) " left out"
+    IF WS-CHECKED < WS-LEAST
+        DISPLAY "too few data rows were checked"
+        MOVE 1 TO RETURN-CODE
+        STOP RUN
+    END-IF.
+
+PROCESS-ROW.
+    IF FIXT-REC(1:1) = "#" OR FIXT-REC(1:8) = "function"
+        GO TO PROCESS-ROW-EXIT
+    END-IF
+    MOVE SPACES TO F-FUNC F-CASE F-ARGS F-IDX F-ERR F-O F-SCALE F-K F-X F-RES
+    EVALUATE LAYOUT
+        WHEN "A"
+            UNSTRING FIXT-REC DELIMITED BY TAB-CH
+                INTO F-FUNC F-CASE F-ARGS F-IDX F-ERR F-O F-SCALE F-K F-X
+        WHEN "B"
+            UNSTRING FIXT-REC DELIMITED BY TAB-CH
+                INTO F-FUNC F-CASE F-ARGS F-ERR F-RES
+        WHEN OTHER
+            UNSTRING FIXT-REC DELIMITED BY TAB-CH
+                INTO F-FUNC F-CASE F-ARGS F-RES
+            MOVE "-" TO F-ERR
+            *> A result of the form error:name is an invalid-input row.
+            IF F-RES(1:6) = "error:"
+                STRING "invalid:" F-RES(7:) DELIMITED BY SIZE INTO F-ERR
+            END-IF
+    END-EVALUATE
+    IF LAYOUT NOT = "A"
+        MOVE LOW-VALUES TO L-FUNC
+    END-IF
+    IF F-FUNC NOT = L-FUNC OR F-CASE NOT = L-CASE OR F-ARGS NOT = L-ARGS
+        MOVE F-FUNC TO L-FUNC
+        MOVE F-CASE TO L-CASE
+        MOVE F-ARGS TO L-ARGS
+        PERFORM RUN-CASE
+    END-IF
+    IF SKIP-CASE = "Y"
+        ADD 1 TO WS-LEFT
+        GO TO PROCESS-ROW-EXIT
+    END-IF
+    IF F-ERR = "-"
+        PERFORM EXPECTED-FITS
+        IF BAD-ARG = "Y"
+            ADD 1 TO WS-LEFT
+            GO TO PROCESS-ROW-EXIT
+        END-IF
+    END-IF
+    ADD 1 TO WS-CHECKED
+    IF F-ERR NOT = "-"
+        PERFORM MATCH-ERROR
+    ELSE
+        IF ST-CODE = 0
+            IF LAYOUT = "A"
+                PERFORM MATCH-VALUE
+            ELSE
+                PERFORM MATCH-LIST
+            END-IF
+        ELSE
+            MOVE "N" TO GOOD
+        END-IF
+    END-IF
+    IF GOOD NOT = "Y"
+        ADD 1 TO WS-FAILS
+        DISPLAY FUNCTION TRIM(WS-NAME) ": " FUNCTION TRIM(F-FUNC) " " FUNCTION TRIM(F-CASE)
+            " index " FUNCTION TRIM(F-IDX) " error " FUNCTION TRIM(F-ERR)
+            " status " ST-CODE " field " FUNCTION TRIM(FLD-TXT)
+    END-IF.
+PROCESS-ROW-EXIT.
+    EXIT.
+
+EXPECTED-FITS.
+    *> BAD-ARG is Y when the expected whole number has more than 18 digits.
+    MOVE "N" TO BAD-ARG
+    IF LAYOUT = "A"
+        MOVE F-O TO TOK
+        PERFORM IS-WHOLE-TOK
+        IF TOK-CNT = 0 AND FUNCTION LENGTH(FUNCTION TRIM(F-O)) > 18
+            MOVE "Y" TO BAD-ARG
+        END-IF
+    ELSE
+        IF F-FUNC = "solve_integer" OR LAYOUT = "C" OR F-FUNC(1:5) = "hermi" OR F-FUNC(1:5) = "smith"
+            PERFORM PARSE-RESULT
+        END-IF
+    END-IF.
+
+PARSE-RESULT.
+    *> Fill EV and NEV from the result column; "/" and a space separate numbers like a comma.
+    MOVE 0 TO NEV
+    IF F-RES(1:1) = "-" AND F-RES(2:1) = SPACE
+        EXIT PARAGRAPH
+    END-IF
+    COMPUTE RES-LEN = FUNCTION LENGTH(FUNCTION TRIM(F-RES TRAILING))
+    INSPECT F-RES(1:RES-LEN) REPLACING ALL "/" BY "," ALL " " BY ","
+    MOVE 1 TO PTR
+    PERFORM UNTIL PTR > RES-LEN
+        MOVE SPACES TO TOK
+        UNSTRING F-RES(1:RES-LEN) DELIMITED BY "," INTO TOK WITH POINTER PTR
+        COMPUTE TOK-LEN = FUNCTION LENGTH(FUNCTION TRIM(TOK))
+        IF TOK-LEN > 18 OR NEV >= 8000
+            MOVE "Y" TO BAD-ARG
+            EXIT PERFORM
+        END-IF
+        ADD 1 TO NEV
+        MOVE FUNCTION NUMVAL(TOK) TO EV(NEV)
+    END-PERFORM.
+
+MATCH-LIST.
+    MOVE "Y" TO GOOD
+    IF NEV NOT = NIV
+        MOVE "N" TO GOOD
+        EXIT PARAGRAPH
+    END-IF
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > NEV
+        IF IV(I) NOT = EV(I)
+            MOVE "N" TO GOOD
+        END-IF
+    END-PERFORM.
+
+MATCH-ERROR.
+    MOVE "N" TO GOOD
+    MOVE SPACES TO W-FIELD
+    MOVE -1 TO W-KIND
+    IF F-ERR(1:8) = "invalid:"
+        MOVE RM-INVALID-INPUT TO W-KIND
+        MOVE F-ERR(9:) TO W-FIELD
+    END-IF
+    IF FUNCTION TRIM(F-ERR) = "no_value"
+        MOVE RM-NO-VALUE TO W-KIND
+    END-IF
+    IF ST-KIND = W-KIND
+        MOVE "Y" TO GOOD
+        IF W-FIELD NOT = SPACES AND FLD-TXT NOT = W-FIELD(1:32)
+            MOVE "N" TO GOOD
+        END-IF
+    END-IF.
+
+IS-WHOLE-TOK.
+    *> TOK-CNT is 0 when TOK holds a whole number.
+    MOVE 0 TO TOK-CNT
+    INSPECT TOK TALLYING TOK-CNT FOR ALL "." ALL "e" ALL "E" ALL "n" ALL "i" ALL "-" BEFORE INITIAL SPACE
+    IF TOK(1:1) = "-" AND TOK(2:1) NOT = SPACE
+        SUBTRACT 1 FROM TOK-CNT
+    END-IF
+    IF TOK = "-" OR TOK = SPACES
+        MOVE 1 TO TOK-CNT
+    END-IF.
+
+MATCH-VALUE.
+    MOVE "N" TO GOOD
+    COMPUTE AT-ROW = FUNCTION NUMVAL(F-IDX) + 1
+    MOVE F-O TO TOK
+    PERFORM IS-WHOLE-TOK
+    IF IS-REAL = "N" AND TOK-CNT = 0
+        IF AT-ROW <= NIV
+            MOVE FUNCTION NUMVAL(F-O) TO WANT-I
+            IF IV(AT-ROW) = WANT-I
+                MOVE "Y" TO GOOD
+            END-IF
+        END-IF
+    ELSE
+        IF IS-REAL = "Y"
+            IF AT-ROW > NRV
+                EXIT PARAGRAPH
+            END-IF
+            MOVE RV(AT-ROW) TO GOT-D
+        ELSE
+            IF AT-ROW > NIV
+                EXIT PARAGRAPH
+            END-IF
+            MOVE IV(AT-ROW) TO GOT-D
+        END-IF
+        INSPECT F-O CONVERTING "e" TO "E"
+        MOVE FUNCTION NUMVAL-F(F-O) TO WANT-D
+        MOVE FUNCTION NUMVAL-F(F-SCALE) TO SC-D
+        MOVE FUNCTION NUMVAL-F(F-K) TO K-D
+        IF SC-D = 0
+            IF GOT-D = WANT-D
+                MOVE "Y" TO GOOD
+            END-IF
+        ELSE
+            *> An equal pair is accepted at once: the difference is then exactly zero.
+            IF GOT-D = WANT-D
+                MOVE "Y" TO GOOD
+            ELSE
+                IF GOT-D > WANT-D
+                    COMPUTE DIFF-D = GOT-D - WANT-D
+                ELSE
+                    COMPUTE DIFF-D = WANT-D - GOT-D
+                END-IF
+                COMPUTE TOL-D = K-D * EPS-D * SC-D
+                IF DIFF-D <= TOL-D
+                    MOVE "Y" TO GOOD
+                END-IF
+            END-IF
+        END-IF
+    END-IF.
+
+SPLIT-ARGS.
+    *> Fill AT, AW and NARG from F-ARGS. BAD-ARG is Y for a value the test cannot hold.
+    MOVE "N" TO BAD-ARG
+    MOVE 0 TO NARG
+    INITIALIZE ATG AWG
+    IF F-ARGS(1:1) = "-" AND F-ARGS(2:1) = SPACE
+        EXIT PARAGRAPH
+    END-IF
+    COMPUTE ARGS-LEN = FUNCTION LENGTH(FUNCTION TRIM(F-ARGS TRAILING))
+    MOVE 1 TO PTR
+    PERFORM UNTIL PTR > ARGS-LEN
+        ADD 1 TO NARG
+        IF NARG > 120
+            MOVE "Y" TO BAD-ARG
+            EXIT PERFORM
+        END-IF
+        MOVE SPACES TO TOK
+        UNSTRING F-ARGS(1:ARGS-LEN) DELIMITED BY "," INTO TOK WITH POINTER PTR
+        COMPUTE TOK-LEN = FUNCTION LENGTH(FUNCTION TRIM(TOK))
+        MOVE 0 TO TOK-CNT
+        INSPECT TOK TALLYING TOK-CNT FOR ALL "nan" ALL "inf"
+        *> An exponent with three digits is out of the range of NUMVAL-F.
+        MOVE 0 TO COLON
+        INSPECT TOK TALLYING COLON FOR CHARACTERS BEFORE INITIAL "e"
+        IF COLON < TOK-LEN AND TOK-LEN - COLON > 4
+            ADD 1 TO TOK-CNT
+        END-IF
+        IF TOK-CNT > 0
+            MOVE "Y" TO BAD-ARG
+        ELSE
+            MOVE FUNCTION NUMVAL-F(TOK) TO AX(NARG)
+            PERFORM IS-WHOLE-TOK
+            IF TOK-CNT = 0
+                IF TOK-LEN > 18
+                    MOVE "Y" TO BAD-ARG
+                ELSE
+                    MOVE FUNCTION NUMVAL(TOK) TO AW(NARG)
+                END-IF
+            END-IF
+        END-IF
+    END-PERFORM.
+
+RUN-CASE.
+    MOVE "N" TO SKIP-CASE
+    MOVE "N" TO IS-REAL
+    MOVE 0 TO NIV NRV ST-CODE ST-KIND
+    MOVE SPACES TO FLD-TXT
+    PERFORM SPLIT-ARGS
+    IF BAD-ARG = "Y"
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    INITIALIZE BUFI-G BUFJ-G BUFU-G BUFR-G IVG RVG RM-DETAIL
+    EVALUATE F-FUNC
+        WHEN "farey_neighbors" PERFORM CALL-FAREY
+        WHEN "simplest_between" PERFORM CALL-SIMPLEST
+        WHEN "hermite_normal_form" PERFORM CALL-HNF
+        WHEN "smith_normal_form" PERFORM CALL-SNF
+        WHEN "solve_integer" PERFORM CALL-SOLVE
+        WHEN "pell_negative" PERFORM CALL-PELL-NEG
+        WHEN "pell_nth" PERFORM CALL-PELL-NTH
+        WHEN "pell_general" PERFORM CALL-PELL-GEN
+        WHEN "pell_general_next" PERFORM CALL-PELL-NEXT
+        WHEN "quadratic_cf" PERFORM CALL-QCF
+        WHEN "series_reciprocal" PERFORM CALL-SERIES
+        WHEN "series_exp" PERFORM CALL-SERIES
+        WHEN "series_log" PERFORM CALL-SERIES
+        WHEN OTHER
+            *> integer_kernel is not one of the functions of this test.
+            MOVE "Y" TO SKIP-CASE
+    END-EVALUATE
+    IF SKIP-CASE = "N"
+        COMPUTE ST-KIND = FUNCTION MOD(ST-CODE, 256)
+        MOVE RM-D-FIELD TO FLD-TXT
+        INSPECT FLD-TXT REPLACING ALL X"00" BY SPACE
+    END-IF.
+
+CALL-FAREY.
+    IF NARG NOT = 3 OR AW(2) < 0 OR AW(2) > 4294967295 OR AW(3) < 0 OR AW(3) > 4294967295
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE AW(1) TO OUT-P
+    MOVE AW(2) TO U32A
+    MOVE AW(3) TO U32B
+    CALL "rm_expmath_farey_neighbors" USING BY VALUE OUT-PP U32A U32B
+        BY REFERENCE BI(1) OUT-U BJ(1) OUT-Q RM-DETAIL RETURNING ST-CODE
+    MOVE BI(1) TO IV(1)
+    MOVE OUT-U TO IV(2)
+    MOVE BJ(1) TO IV(3)
+    MOVE OUT-Q TO IV(4)
+    MOVE 4 TO NIV.
+
+CALL-SIMPLEST.
+    IF NARG NOT = 4 OR AW(2) < 0 OR AW(2) > 4294967295 OR AW(4) < 0 OR AW(4) > 4294967295
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE AW(1) TO OUT-P
+    MOVE AW(2) TO U32A
+    MOVE AW(3) TO WANT-I
+    MOVE AW(4) TO U32B
+    CALL "rm_expmath_simplest_between" USING BY VALUE OUT-PP U32A WANT-IP U32B
+        BY REFERENCE BI(1) OUT-Q RM-DETAIL RETURNING ST-CODE
+    MOVE BI(1) TO IV(1)
+    MOVE OUT-Q TO IV(2)
+    MOVE 2 TO NIV.
+
+CALL-HNF.
+    IF NARG < 1 OR AW(1) < 0
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE AW(1) TO LEN-C
+    COMPUTE LEN-A = NARG - 1
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > LEN-A
+        MOVE AW(I + 1) TO BI(I)
+    END-PERFORM
+    CALL "rm_expmath_hermite_normal_form" USING BY REFERENCE BUFI-G BY VALUE LEN-A LEN-C
+        BY REFERENCE OUT-N RM-DETAIL RETURNING ST-CODE
+    MOVE OUT-N TO IV(1)
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > LEN-A
+        MOVE BI(I) TO IV(I + 1)
+    END-PERFORM
+    COMPUTE NIV = LEN-A + 1.
+
+CALL-SNF.
+    IF NARG < 1 OR AW(1) < 0
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE AW(1) TO LEN-C
+    COMPUTE LEN-A = NARG - 1
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > LEN-A
+        MOVE AW(I + 1) TO BI(I)
+    END-PERFORM
+    *> The diagonal holds min(rows, cols) numbers; the case diag_short gives one less.
+    MOVE 0 TO LEN-B
+    IF LEN-C > 0
+        COMPUTE LEN-B = FUNCTION INTEGER-PART(LEN-A / LEN-C)
+        IF LEN-B > LEN-C
+            MOVE LEN-C TO LEN-B
+        END-IF
+    END-IF
+    IF F-CASE = "diag_short" AND LEN-B > 0
+        SUBTRACT 1 FROM LEN-B
+    END-IF
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > LEN-B
+        MOVE -1 TO BJ(I)
+    END-PERFORM
+    CALL "rm_expmath_smith_normal_form" USING BY REFERENCE BUFI-G BY VALUE LEN-A LEN-C
+        BY REFERENCE BUFJ-G BY VALUE LEN-B BY REFERENCE OUT-N RM-DETAIL RETURNING ST-CODE
+    MOVE OUT-N TO IV(1)
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > LEN-B
+        MOVE BJ(I) TO IV(I + 1)
+    END-PERFORM
+    COMPUTE NIV = LEN-B + 1.
+
+CALL-SOLVE.
+    *> Arguments: cols, rows, length of x, the matrix row by row, then the right side.
+    IF NARG < 3 OR AW(1) < 0 OR AW(2) < 0 OR AW(3) < 0 OR AW(1) > 1000 OR AW(2) > 1000
+        OR AW(3) > 4000
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    COMPUTE I = 3 + AW(1) * AW(2)
+    IF I > NARG
+        MOVE NARG TO I
+    END-IF
+    MOVE AW(1) TO LEN-C
+    COMPUTE LEN-A = I - 3
+    COMPUTE LEN-B = NARG - I
+    MOVE AW(3) TO LEN-D
+    PERFORM VARYING J FROM 1 BY 1 UNTIL J > LEN-A
+        MOVE AW(J + 3) TO BI(J)
+    END-PERFORM
+    PERFORM VARYING J FROM 1 BY 1 UNTIL J > LEN-B
+        MOVE AW(I + J) TO BJ(J)
+    END-PERFORM
+    PERFORM VARYING J FROM 1 BY 1 UNTIL J > LEN-D
+        MOVE 99 TO IV(J)
+    END-PERFORM
+    CALL "rm_expmath_solve_integer" USING BY REFERENCE BUFI-G BY VALUE LEN-A LEN-C
+        BY REFERENCE BUFJ-G BY VALUE LEN-B BY REFERENCE IVG BY VALUE LEN-D
+        BY REFERENCE RM-DETAIL RETURNING ST-CODE
+    MOVE LEN-D TO NIV.
+
+CALL-PELL-NEG.
+    IF NARG NOT = 1 OR AW(1) < 0
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE AW(1) TO ARG-A
+    CALL "rm_expmath_pell_negative" USING BY VALUE ARG-AP
+        BY REFERENCE OUT-X OUT-Y RM-DETAIL RETURNING ST-CODE
+    MOVE OUT-X TO IV(1)
+    MOVE OUT-Y TO IV(2)
+    MOVE 2 TO NIV.
+
+CALL-PELL-NTH.
+    IF NARG NOT = 2 OR AW(1) < 0 OR AW(2) < 0 OR AW(2) > 4294967295
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE AW(1) TO ARG-A
+    MOVE AW(2) TO U32A
+    CALL "rm_expmath_pell_nth" USING BY VALUE ARG-AP U32A
+        BY REFERENCE OUT-X OUT-Y RM-DETAIL RETURNING ST-CODE
+    MOVE OUT-X TO IV(1)
+    MOVE OUT-Y TO IV(2)
+    MOVE 2 TO NIV.
+
+CALL-PELL-NEXT.
+    IF NARG NOT = 3 OR AW(1) < 0 OR AW(2) < 0 OR AW(3) < 0
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE AW(1) TO ARG-A
+    MOVE AW(2) TO ARG-B
+    MOVE AW(3) TO ARG-C
+    CALL "rm_expmath_pell_general_next" USING BY VALUE ARG-AP ARG-BP ARG-CP
+        BY REFERENCE OUT-X OUT-Y RM-DETAIL RETURNING ST-CODE
+    MOVE OUT-X TO IV(1)
+    MOVE OUT-Y TO IV(2)
+    MOVE 2 TO NIV.
+
+CALL-PELL-GEN.
+    *> Arguments: n, c, number of pairs that fit in the buffer. The first value is the count.
+    IF NARG NOT = 3 OR AW(1) < 0 OR AW(3) < 0 OR AW(3) > 2000
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE AW(1) TO ARG-A
+    MOVE AW(2) TO ARG-S
+    COMPUTE LEN-A = 2 * AW(3)
+    CALL "rm_expmath_pell_general" USING BY VALUE ARG-AP ARG-SP
+        BY REFERENCE BUFU-G BY VALUE LEN-A BY REFERENCE OUT-N RM-DETAIL
+        RETURNING ST-CODE
+    MOVE OUT-N TO IV(1)
+    MOVE 1 TO NIV
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 * OUT-N OR I > LEN-A
+        MOVE BU(I) TO IV(I + 1)
+        ADD 1 TO NIV
+    END-PERFORM.
+
+CALL-QCF.
+    *> Arguments: p, q, d, number of slots. Values: prefix length, period, then the terms.
+    IF NARG NOT = 4 OR AW(3) < 0 OR AW(4) < 0 OR AW(4) > 4000
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE AW(1) TO ARG-S
+    MOVE AW(2) TO ARG-T
+    MOVE AW(3) TO ARG-A
+    MOVE AW(4) TO LEN-A
+    CALL "rm_expmath_quadratic_cf" USING BY VALUE ARG-SP ARG-TP ARG-AP
+        BY REFERENCE BUFI-G BY VALUE LEN-A BY REFERENCE OUT-N OUT-N2 RM-DETAIL
+        RETURNING ST-CODE
+    MOVE OUT-N TO IV(1)
+    MOVE OUT-N2 TO IV(2)
+    MOVE 2 TO NIV
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > OUT-N + OUT-N2 OR I > LEN-A
+        MOVE BI(I) TO IV(I + 2)
+        ADD 1 TO NIV
+    END-PERFORM.
+
+CALL-SERIES.
+    *> Arguments: length of the result, then the coefficients in increasing powers.
+    IF NARG < 1 OR AW(1) < 0 OR AW(1) > 4000
+        MOVE "Y" TO SKIP-CASE
+        EXIT PARAGRAPH
+    END-IF
+    MOVE "Y" TO IS-REAL
+    MOVE AW(1) TO LEN-B
+    COMPUTE LEN-A = NARG - 1
+    EVALUATE F-FUNC
+        WHEN "series_reciprocal"
+            CALL "rm_expmath_series_reciprocal" USING BY REFERENCE ATG(9:) BY VALUE LEN-A
+                BY REFERENCE BUFR-G BY VALUE LEN-B BY REFERENCE RM-DETAIL
+                RETURNING ST-CODE
+        WHEN "series_exp"
+            CALL "rm_expmath_series_exp" USING BY REFERENCE ATG(9:) BY VALUE LEN-A
+                BY REFERENCE BUFR-G BY VALUE LEN-B BY REFERENCE RM-DETAIL
+                RETURNING ST-CODE
+        WHEN OTHER
+            CALL "rm_expmath_series_log" USING BY REFERENCE ATG(9:) BY VALUE LEN-A
+                BY REFERENCE BUFR-G BY VALUE LEN-B BY REFERENCE RM-DETAIL
+                RETURNING ST-CODE
+    END-EVALUATE
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > LEN-B
+        MOVE BR(I) TO RV(I)
+    END-PERFORM
+    MOVE LEN-B TO NRV.
+
+EXTRA-INVALID.
+    *> One invalid input for each of the two fraction functions: a zero denominator.
+    MOVE 5 TO ARG-S
+    MOVE 0 TO U32A
+    MOVE 3 TO U32B
+    INITIALIZE RM-DETAIL
+    CALL "rm_expmath_farey_neighbors" USING BY VALUE ARG-SP U32A U32B
+        BY REFERENCE BI(1) OUT-U BJ(1) OUT-Q RM-DETAIL RETURNING ST-CODE
+    COMPUTE ST-KIND = FUNCTION MOD(ST-CODE, 256)
+    IF ST-KIND NOT = RM-INVALID-INPUT
+        ADD 1 TO WS-FAILS
+        DISPLAY "farey_neighbors with denominator 0 gave status " ST-CODE
+    END-IF
+    MOVE 1 TO ARG-S
+    MOVE 0 TO U32A
+    MOVE 2 TO WANT-I
+    MOVE 3 TO U32B
+    INITIALIZE RM-DETAIL
+    CALL "rm_expmath_simplest_between" USING BY VALUE ARG-SP U32A WANT-IP U32B
+        BY REFERENCE BI(1) OUT-Q RM-DETAIL RETURNING ST-CODE
+    COMPUTE ST-KIND = FUNCTION MOD(ST-CODE, 256)
+    IF ST-KIND NOT = RM-INVALID-INPUT
+        ADD 1 TO WS-FAILS
+        DISPLAY "simplest_between with denominator 0 gave status " ST-CODE
+    END-IF
+    DISPLAY "extra invalid-input checks done".

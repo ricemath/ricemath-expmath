@@ -32,7 +32,7 @@ $1
 }
 
 # Check every prerequisite before invoking cargo or starting any build.
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
+for tool in c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint \
   mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy \
   podchecker prove python3 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc \
   eslint prettier aarch64-linux-gnu-gcc qemu-aarch64 gfortran fpm; do
@@ -364,6 +364,11 @@ for f in go/testdata/fixtures/*; do
   cmp -s "$f" "tests/fixtures/$(basename "$f")" || { echo "Go fixture copy $f differs from tests/fixtures/$(basename "$f")"; exit 1; }
 done
 (cd go && go build ./... && go vet -tags ricemath_capi ./...)
+
+step "COBOL: build and run every test of cobol/ (GnuCOBOL 3 or later; a missing cobc is an error)"
+require_tool cobc
+cargo build --offline --locked $J --release -p ricemath-expmath-capi
+bash cobol/run-tests.sh
 
 step "Go: gofumpt -l and goimports -l print nothing"
 for tool in gofumpt goimports; do

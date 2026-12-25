@@ -6,6 +6,7 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased
 
+- COBOL: a user page at [cobol/README.md](cobol/README.md) with 13 new calls (farey_neighbors, simplest_between, hermite_normal_form, smith_normal_form, solve_integer, pell_negative, pell_nth, pell_general, pell_general_next, quadratic_cf, series_reciprocal, series_exp, series_log). The gate builds and runs the COBOL tests.
 - Go README has sections for `Constant` and `ConstantDD`; Ada has `Constant_DD`, `Find_Poly` and `Identify_Linear`, and a user page at `docs/ada.md`. The other Ada functions in the list were there under CamelCase names.
 - C release archives for Windows on ARM64, and for x86-64-v3 and x86-64-v4 on Linux and Windows (each replayed against the baseline results).
 - Perl, Excel add-in and Excel XLL pages name `constant_dd` (and `constant`) as not offered, with the reason.
