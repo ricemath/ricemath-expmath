@@ -5,6 +5,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+mod tool_present;
+use tool_present::tool_present;
+
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
 
 // The word is split so that this file holds no lint exception of its own.
@@ -84,6 +87,9 @@ impl Drop for LintTree {
 #[test]
 fn standard_configuration_passes() {
     // Given the v1 configuration, when checked, then the checker succeeds.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = LintTree::new().check();
     assert!(output.status.success(), "{output:?}");
 }
@@ -91,6 +97,9 @@ fn standard_configuration_passes() {
 #[test]
 fn weakened_workspace_and_package_lints_fail() {
     // Given weakened workspace or local package lints, when checked, then R1 rejects them.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let tree = LintTree::new();
     let original = fs::read_to_string(tree.0.join("Cargo.toml")).expect("read manifest");
     tree.write(
@@ -114,6 +123,9 @@ fn weakened_workspace_and_package_lints_fail() {
 #[test]
 fn unsafe_policy_changes_fail() {
     // Given a changed unsafe policy, when checked, then R1 rejects it.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let tree = LintTree::new();
     let expect_line = GOOD_LIB.lines().nth(3).expect("expect line");
     tree.write("src/other.rs", &format!("{expect_line}\nfn probe() {{}}\n"));
@@ -135,6 +147,9 @@ fn unsafe_policy_changes_fail() {
 #[test]
 fn changed_configuration_fails() {
     // Given changed canonical texts or compiler options, when checked, then R2 rejects them.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let tree = LintTree::new();
     tree.write(
         "tools/lint/clippy.toml",
@@ -151,6 +166,9 @@ fn changed_configuration_fails() {
 #[test]
 fn forbidden_attributes_and_missing_reasons_fail() {
     // Given forbidden attributes including cfg_attr, when checked, then R3 rejects them.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let tree = LintTree::new();
     for attribute in [
         "allow(dead_code)",
@@ -172,6 +190,9 @@ fn forbidden_attributes_and_missing_reasons_fail() {
 #[test]
 fn baseline_counts_every_lint_and_marker() {
     // Given two expected lints and suppression markers, when checked, then R4 requires exact counts.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let tree = LintTree::new();
     tree.write(
         "src/probe.rs",
@@ -203,8 +224,12 @@ fn baseline_counts_every_lint_and_marker() {
 }
 
 #[test]
+#[cfg(unix)]
 fn absent_javascript_has_a_skip_reason() {
     // Given no JavaScript files, when the gate lint step runs, then it explains the skip.
+    if !tool_present("bash", "--version") {
+        return;
+    }
     let tree = LintTree::new();
     let output = javascript_step(&tree, "");
     assert!(output.status.success(), "{output:?}");
@@ -212,6 +237,7 @@ fn absent_javascript_has_a_skip_reason() {
     assert!(text.contains("SKIPPED: no JavaScript files"), "{text}");
 }
 
+#[cfg(unix)]
 fn javascript_step(tree: &LintTree, setup: &str) -> Output {
     let gate = include_str!("../tools/gate.sh");
     let (_, rest) = gate
@@ -227,8 +253,12 @@ fn javascript_step(tree: &LintTree, setup: &str) -> Output {
 }
 
 #[test]
+#[cfg(unix)]
 fn missing_node_fails_the_step() {
     // Given JavaScript files and no Node, when the step runs, then it fails and prints no SKIPPED.
+    if !tool_present("bash", "--version") {
+        return;
+    }
     let tree = LintTree::new();
     tree.write("tools/probe.js", "const value = 1;\n");
     let output = javascript_step(
@@ -241,8 +271,12 @@ fn missing_node_fails_the_step() {
 }
 
 #[test]
+#[cfg(unix)]
 fn javascript_syntax_failure_stops_the_gate() {
     // Given a failing Node syntax check, when the step runs, then its failure stops the gate.
+    if !tool_present("bash", "--version") {
+        return;
+    }
     let tree = LintTree::new();
     tree.write("tools/probe.js", "const = ;\n");
     let output = javascript_step(&tree, "node() { echo \"$*\"; return 23; }");

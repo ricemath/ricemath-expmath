@@ -5,6 +5,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+mod tool_present;
+use tool_present::tool_present;
+
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
 
 struct SourceTree(PathBuf);
@@ -48,6 +51,9 @@ const SECTIONS: &str = "/// # Usage\n/// Call this function.\n/// # Examples\n//
 #[test]
 fn missing_sections_fail_with_location() {
     // Given an undocumented public function, when checked, then every missing section is reported.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let tree = SourceTree::new("pub fn missing() {}\n");
     let output = tree.check();
     assert_eq!(output.status.code(), Some(1));
@@ -61,6 +67,9 @@ fn missing_sections_fail_with_location() {
 #[test]
 fn each_required_section_is_checked_independently() {
     // Given one missing section, when checked, then only that section is reported.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     for heading in ["# Usage", "# Examples", "# See also", "# Errors"] {
         let docs = format!("{SECTIONS}/// # Errors\n/// Invalid input.\n")
             .replace(&format!("/// {heading}\n"), "");
@@ -75,6 +84,9 @@ fn each_required_section_is_checked_independently() {
 #[test]
 fn documented_functions_and_attributes_pass() {
     // Given complete docs and attributes, when checked, then no Errors is needed for plain values.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let tree = SourceTree::new(&format!(
         "{SECTIONS}#[must_use]\n#[cfg(feature = \"std\")]\npub const fn sample() -> u32 {{ 0 }}"
     ));
@@ -85,6 +97,9 @@ fn documented_functions_and_attributes_pass() {
 #[test]
 fn qualified_multiline_result_requires_errors() {
     // Given a multiline qualified Result return, when checked, then Errors is required.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let signature = "pub fn sample<T>(\n x: T,\n) -> core::result::Result<T, E>\nwhere T: Copy\n{}";
     let tree = SourceTree::new(&format!("{SECTIONS}{signature}"));
     let output = tree.check();
@@ -100,6 +115,9 @@ fn qualified_multiline_result_requires_errors() {
 #[test]
 fn comments_strings_and_restricted_functions_are_ignored() {
     // Given non-public items and quoted declarations, when checked, then they create no findings.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let tree = SourceTree::new(
         r####"
 //! pub fn module_example() {}
@@ -118,6 +136,9 @@ pub(super) fn parent() {}
 #[test]
 fn example_headings_and_previous_item_docs_do_not_count() {
     // Given headings inside an example or on another item, when checked, then docs are missing.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let tree = SourceTree::new(&format!(
         "{SECTIONS}pub struct Previous;\n/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn sample() {{}}"
     ));

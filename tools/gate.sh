@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.."
 # Keep tool caches writable when the user's cache directory is read-only.
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/gate-cache}"
 export CARGO_NET_OFFLINE=true
+# A missing program is an error in the gate (see tests/tool_present/mod.rs).
+export RICEMATH_REPO_TESTS=1
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
@@ -369,7 +371,6 @@ step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
-export RICEMATH_REPO_TESTS=1
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod || { echo 'Go module must use only the standard library'; exit 1; }
