@@ -10,12 +10,20 @@
 2. **Source denylist. Do not read, download, run or copy:** PARI/GP, GMP, MPFR, FLINT, `rug`, `malachite`,
    fplll and fpylll (GPL or LGPL), Numerical Recipes (any edition, book code or text), GSL and any other
    GPL or LGPL code. Papers, reports and books may be read.
+   Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source
+   works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a
+   draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and
+   number to a source that was read; a number from memory is not a source. A free paper gives us the formula,
+   not the right to copy its text, tables or figures. Write "the formula is published in ..."; do not write
+   that a paper makes a work public domain.
 3. No upstream code is ported. Write the Rust code new from the mathematics in the spec and the stub doc.
    Do not write the code of mpmath (`pslq`, `identify`, `pade`) or of another library from memory.
    mpmath, numpy and scipy are reference value sources only: call them, do not read their source.
 4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
    dev-dependency and no other ricemath crate without the owner's approval. Tests may call `libm`.
-5. Code and comments name no build box, no person other than the copyright holder and the authors of
+5. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section
+   in `docs/methods/` (see `docs/bibliography/README.md`). `tools/bibliography.py --check` is in the gate.
+6. Code and comments name no build box, no person other than the copyright holder and the authors of
    cited sources, and no development branch.
 
 ## 2. Fixture rule

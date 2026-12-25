@@ -26,6 +26,11 @@ use crate::error::{Error, invalid, no_value};
 /// fraction](https://en.wikipedia.org/wiki/Periodic_continued_fraction).
 /// # See also
 /// [`pell`] gives the Pell solution; [`quadratic_cf`] accepts general quadratic irrationals.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/quadratic.md#sqrt_cf`
 pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
     let a0 = n.isqrt();
     if a0 * a0 == n {
@@ -70,6 +75,11 @@ pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
 /// equation](https://en.wikipedia.org/wiki/Pell%27s_equation).
 /// # See also
 /// [`sqrt_cf`] gives the period; [`pell_negative`] solves the negative equation.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/quadratic.md#pell`
 pub fn pell(n: u64) -> Result<(u64, u64), Error> {
     let a0 = n.isqrt();
     if a0 * a0 == n {
@@ -132,6 +142,11 @@ fn pell_pair(x: u128, y: u128) -> Result<(u64, u64), Error> {
 /// number](https://en.wikipedia.org/wiki/Quadratic_irrational_number).
 /// # See also
 /// [`sqrt_cf`] expands square roots over the full `u64` range.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/quadratic.md#quadratic_cf`
 pub fn quadratic_cf(p: i64, q: i64, d: u64, terms: &mut [i64]) -> Result<(usize, usize), Error> {
     let s = d.isqrt();
     if s * s == d || d > 1 << 40 {
@@ -209,6 +224,11 @@ fn quadratic_step((p, q): (i128, i128), d: i128, s: i128) -> (i128, (i128, i128)
 /// equation](https://en.wikipedia.org/wiki/Pell%27s_equation).
 /// # See also
 /// [`pell`] solves the positive equation; [`pell_nth`] gives its powers.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/quadratic.md#pell_negative`
 pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
     let root = n.isqrt();
     if root * root == n {
@@ -241,6 +261,11 @@ pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
 /// squaring](https://en.wikipedia.org/wiki/Exponentiation_by_squaring).
 /// # See also
 /// [`pell`] gives the fundamental solution; [`pell_negative`] solves the negative equation.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/quadratic.md#pell_nth`
 pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
     if n.isqrt().pow(2) == n {
         return Err(invalid("n", "must not be a perfect square"));
@@ -293,6 +318,11 @@ pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
 /// equation](https://en.wikipedia.org/wiki/Pell%27s_equation).
 /// # See also
 /// [`pell_general_next`] advances a solution class; [`pell_negative`] solves `c = -1`.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/quadratic.md#pell_general`
 pub fn pell_general(n: u64, c: i64, out: &mut [(u64, u64)]) -> Result<usize, Error> {
     check_general_n(n)?;
     let magnitude = u128::from(c.unsigned_abs());
@@ -352,6 +382,11 @@ pub fn pell_general(n: u64, c: i64, out: &mut [(u64, u64)]) -> Result<usize, Err
 /// plain equation. Method: [Pell's equation](https://en.wikipedia.org/wiki/Pell%27s_equation).
 /// # See also
 /// [`pell_general`] lists primitive representatives; [`pell_nth`] gives Pell powers.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/quadratic.md#pell_general_next`
 pub fn pell_general_next(n: u64, x: u64, y: u64) -> Result<(u64, u64), Error> {
     check_general_n(n)?;
     if y == 0 {

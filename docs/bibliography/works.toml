@@ -1,0 +1,25 @@
+# One table for each work. `checked` says where the publication data were checked.
+
+[ferguson1999]
+kind = "paper"
+authors = ["Ferguson, H.", "Bailey, D.", "Arno, S."]
+title = "Analysis of PSLQ, an integer relation finding algorithm"
+year = 1999
+container = "Mathematics of Computation"
+volume = "68"
+issue = "225"
+pages = "351-369"
+doi = "10.1090/s0025-5718-99-00995-3"
+checked = "Crossref register, 2026-12-25"
+
+[lenstra1982]
+kind = "paper"
+authors = ["Lenstra, A. K.", "Lenstra, H. W.", "Lovász, L."]
+title = "Factoring polynomials with rational coefficients"
+year = 1982
+container = "Mathematische Annalen"
+volume = "261"
+issue = "4"
+pages = "515-534"
+doi = "10.1007/bf01457454"
+checked = "Crossref register, 2026-12-25"

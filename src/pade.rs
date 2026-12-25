@@ -88,6 +88,11 @@ use crate::{Error, Float};
 /// # See also
 ///
 /// - [`pade_eval`]: the value of `num / den` at a point.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/pade.md#pade`
 pub fn pade<T: Float>(c: &[T], num: &mut [T], den: &mut [T], work: &mut [T]) -> Result<(), Error> {
     if num.is_empty() {
         return Err(invalid("num", "must not be empty"));
@@ -238,6 +243,11 @@ fn eliminate<T: Float>(matrix: &mut [T], m: usize, width: usize) -> Result<(), E
 /// # See also
 ///
 /// - [`pade`]: builds `num` and `den` from a series.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/pade.md#pade_eval`
 pub fn pade_eval<T: Float>(num: &[T], den: &[T], x: T) -> Result<T, Error> {
     for (name, coefficients) in [("num", num), ("den", den)] {
         if coefficients.is_empty() {
@@ -293,6 +303,11 @@ fn horner<T: Float>(coefficients: &[T], x: T) -> T {
 /// Method: [Recurrence relation](https://en.wikipedia.org/wiki/Recurrence_relation).
 /// # See also
 /// [`series_exp`], [`series_log`], [`pade`].
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/pade.md#series_reciprocal`
 pub fn series_reciprocal<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
     series(f, out, Series::Reciprocal)
 }
@@ -323,6 +338,11 @@ pub fn series_reciprocal<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> 
 /// relation](https://en.wikipedia.org/wiki/Recurrence_relation).
 /// # See also
 /// [`series_log`], [`series_reciprocal`], [`pade`].
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/pade.md#series_exp`
 pub fn series_exp<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
     series(f, out, Series::Exp)
 }
@@ -354,6 +374,11 @@ pub fn series_exp<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
 /// relation](https://en.wikipedia.org/wiki/Recurrence_relation).
 /// # See also
 /// [`series_exp`], [`series_reciprocal`], [`pade`].
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/pade.md#series_log`
 pub fn series_log<T: Float>(f: &[T], out: &mut [T]) -> Result<(), Error> {
     series(f, out, Series::Log)
 }

@@ -1,0 +1,135 @@
+# One table for each public function; see docs/bibliography/README.md.
+
+["pade_eval_batch"]
+kind = "same-as"
+method = "docs/methods/batch.md#pade_eval_batch"
+of = "pade_eval"
+
+["series_reciprocal_batch"]
+kind = "same-as"
+method = "docs/methods/batch.md#series_reciprocal_batch"
+of = "series_reciprocal"
+
+["constant"]
+kind = "constants"
+method = "docs/methods/constants.md#constant"
+
+["constant_dd"]
+kind = "constants"
+method = "docs/methods/constants.md#constant_dd"
+
+["cf_terms"]
+kind = "algorithm"
+method = "docs/methods/contfrac.md#cf_terms"
+
+["convergents"]
+kind = "algorithm"
+method = "docs/methods/contfrac.md#convergents"
+
+["cf_value"]
+kind = "algorithm"
+method = "docs/methods/contfrac.md#cf_value"
+
+["find_poly"]
+kind = "algorithm"
+method = "docs/methods/identify.md#find_poly"
+refs = [{ work = "ferguson1999", locator = "missing", read = "none", role = "algorithm" }]
+note = "The spec lists this work with read none; the steps are those of the code."
+
+["identify_linear"]
+kind = "algorithm"
+method = "docs/methods/identify.md#identify_linear"
+refs = [{ work = "ferguson1999", locator = "missing", read = "none", role = "algorithm" }]
+note = "The spec lists this work with read none; the steps are those of the code."
+
+["lll_reduce"]
+kind = "algorithm"
+method = "docs/methods/lll.md#lll_reduce"
+refs = [{ work = "lenstra1982", locator = "missing", read = "none", role = "algorithm" }]
+note = "The spec lists this work with read none; the steps are those of the code."
+
+["hermite_normal_form"]
+kind = "algorithm"
+method = "docs/methods/lll.md#hermite_normal_form"
+
+["smith_normal_form"]
+kind = "algorithm"
+method = "docs/methods/lll.md#smith_normal_form"
+
+["integer_kernel"]
+kind = "algorithm"
+method = "docs/methods/lll.md#integer_kernel"
+
+["solve_integer"]
+kind = "algorithm"
+method = "docs/methods/lll.md#solve_integer"
+
+["pade"]
+kind = "algorithm"
+method = "docs/methods/pade.md#pade"
+
+["pade_eval"]
+kind = "algorithm"
+method = "docs/methods/pade.md#pade_eval"
+
+["series_reciprocal"]
+kind = "algorithm"
+method = "docs/methods/pade.md#series_reciprocal"
+
+["series_exp"]
+kind = "algorithm"
+method = "docs/methods/pade.md#series_exp"
+
+["series_log"]
+kind = "algorithm"
+method = "docs/methods/pade.md#series_log"
+
+["pslq"]
+kind = "algorithm"
+method = "docs/methods/pslq.md#pslq"
+refs = [{ work = "ferguson1999", locator = "missing", read = "none", role = "algorithm" }]
+note = "The spec lists this work with read none; the steps are those of the code."
+
+["sqrt_cf"]
+kind = "algorithm"
+method = "docs/methods/quadratic.md#sqrt_cf"
+
+["pell"]
+kind = "algorithm"
+method = "docs/methods/quadratic.md#pell"
+
+["quadratic_cf"]
+kind = "algorithm"
+method = "docs/methods/quadratic.md#quadratic_cf"
+
+["pell_negative"]
+kind = "algorithm"
+method = "docs/methods/quadratic.md#pell_negative"
+
+["pell_nth"]
+kind = "algorithm"
+method = "docs/methods/quadratic.md#pell_nth"
+
+["pell_general"]
+kind = "algorithm"
+method = "docs/methods/quadratic.md#pell_general"
+
+["pell_general_next"]
+kind = "algorithm"
+method = "docs/methods/quadratic.md#pell_general_next"
+
+["farey_neighbors"]
+kind = "algorithm"
+method = "docs/methods/rational.md#farey_neighbors"
+
+["simplest_between"]
+kind = "algorithm"
+method = "docs/methods/rational.md#simplest_between"
+
+["best_rational"]
+kind = "algorithm"
+method = "docs/methods/rational.md#best_rational"
+
+["rational_within"]
+kind = "algorithm"
+method = "docs/methods/rational.md#rational_within"

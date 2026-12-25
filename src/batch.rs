@@ -42,6 +42,10 @@ fn length(name: &'static str, expected: usize, actual: usize) -> Result<(), Batc
 /// It reports on [`pade_eval_batch`] and [`series_reciprocal_batch`]. It never changes a result.
 /// # See also
 /// [`pade_eval_batch`], [`series_reciprocal_batch`].
+///
+/// # References
+///
+/// - No source has been read for this method yet.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -69,6 +73,10 @@ pub mod hook {
     /// ```
     /// # See also
     /// [`crate::batch_kernel`].
+    ///
+    /// # References
+    ///
+    /// - No source has been read for this method yet.
     pub fn force_scalar_kernel(on: bool) {
         crate::simd::force_scalar(on);
     }
@@ -96,6 +104,11 @@ pub mod hook {
 /// [`pade_eval`](crate::pade::pade_eval) for one point.
 /// # See also
 /// [`crate::pade_eval`], [`series_reciprocal_batch`].
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/batch.md#pade_eval_batch`
 pub fn pade_eval_batch<T: Float>(
     num: &[T],
     den: &[T],
@@ -132,6 +145,11 @@ pub fn pade_eval_batch<T: Float>(
 /// and the output goes to [`pade`](crate::pade::pade).
 /// # See also
 /// [`crate::pade::series_reciprocal`], [`pade_eval_batch`].
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/batch.md#series_reciprocal_batch`
 pub fn series_reciprocal_batch<T: Float>(
     f: &[&[T]],
     out: &mut [&mut [T]],

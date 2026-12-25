@@ -192,6 +192,11 @@ fn round_mu(m: f64) -> Result<i64, Error> {
 /// # See also
 ///
 /// - [`pslq`](crate::pslq::pslq): integer relations of float values.
+///
+/// # References
+///
+/// - Lenstra, Lenstra and Lovász (1982), Factoring polynomials with rational coefficients; algorithm; no locator yet. No one has read this work for this library yet.
+/// - Method steps: `docs/methods/lll.md#lll_reduce`
 pub fn lll_reduce(basis: &mut [i64], dim: usize) -> Result<u32, Error> {
     if !(1..=MAXN).contains(&dim) {
         return Err(invalid("dim", "must be in 1..=8"));
@@ -374,6 +379,11 @@ fn min_in_col(
 ///
 /// - [`smith_normal_form`]: the invariant factors.
 /// - [`lll_reduce`]: short lattice vectors.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/lll.md#hermite_normal_form`
 pub fn hermite_normal_form(a: &mut [i64], cols: usize) -> Result<usize, Error> {
     let rows = check_matrix(a, cols)?;
     let mut row = 0_usize;
@@ -506,6 +516,11 @@ fn bad_row(a: &[i64], cols: usize, t: usize) -> Result<Option<usize>, Error> {
 ///
 /// - [`hermite_normal_form`]: the row echelon form.
 /// - [`lll_reduce`]: short lattice vectors.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/lll.md#smith_normal_form`
 pub fn smith_normal_form(a: &mut [i64], cols: usize, diag: &mut [i64]) -> Result<usize, Error> {
     let rows = check_matrix(a, cols)?;
     let m = rows.min(cols);
@@ -591,6 +606,11 @@ fn system_form(a: &[i64], cols: usize, rows: usize) -> Result<([i64; 64], usize)
 /// underneath. Method: [Hermite normal form](https://en.wikipedia.org/wiki/Hermite_normal_form).
 /// # See also
 /// [`solve_integer`], [`hermite_normal_form`].
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/lll.md#integer_kernel`
 pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usize, Error> {
     let rows = check_system(a, cols)?;
     if kernel.len() < cols * cols {
@@ -632,6 +652,11 @@ pub fn integer_kernel(a: &[i64], cols: usize, kernel: &mut [i64]) -> Result<usiz
 /// form](https://en.wikipedia.org/wiki/Hermite_normal_form).
 /// # See also
 /// [`integer_kernel`], [`hermite_normal_form`].
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/lll.md#solve_integer`
 pub fn solve_integer(a: &[i64], cols: usize, b: &[i64], x: &mut [i64]) -> Result<(), Error> {
     let rows = check_system(a, cols)?;
     if b.len() != rows || b.iter().any(|v| !(-(1 << 20)..=1 << 20).contains(v)) {
