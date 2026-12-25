@@ -14,7 +14,7 @@ _LINKS = (
     "Kotlin (under construction)|!kotlin;Fortran|fortran/README.md;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;"
     "Excel|docs/excel.md;PHP (under construction)|!php;Swift (under construction)|!swift;"
-    "Visual Basic (under construction)|!vb"
+    "Visual Basic (under construction)|!vb;COBOL|cobol/README.md"
 )
 _PAIRS = [x.split("|") for x in _LINKS.split(";")]
 LANGS = "**Languages:** " + " | ".join(
