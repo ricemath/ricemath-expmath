@@ -39,7 +39,8 @@ Each section states what the function calculates, the steps that the code does, 
 **Steps in the code.**
 
 1. Check `out.len()` is 1 to 32, `f` has enough finite values, and `f[0] != 0`.
-2. Solve `f g = 1` coefficient by coefficient: `g[0] = 1 / f[0]`, `g[n] = -(sum of f[k] g[n-k], k = 1..n) / f[0]`.
+2. `g[0] = 1 / f[0]`.
+3. For `i >= 1`: `g[i] = -(sum over k = 1..i of f[k] g[i-k]) / f[0]`, which follows from `f g = 1`.
 
 **Valid range and errors.** `InvalidInput` `"out"` or `"f"`; `NoValue` for a nonfinite output (the output may be partly written).
 
@@ -52,7 +53,8 @@ Each section states what the function calculates, the steps that the code does, 
 **Steps in the code.**
 
 1. Check `out.len()` is 1 to 32 and `f` has enough finite values.
-2. Use `g' = f' g`: `g[0] = exp(f[0])` and `n g[n] = sum of k f[k] g[n-k], k = 1..n`.
+2. `g[0] = exp(f[0])`.
+3. For `i >= 1`: `g[i] = (1/i) * sum over k = 1..i of (k f[k]) g[i-k]`, which follows from `g' = f' g`.
 
 **Valid range and errors.** `InvalidInput` `"out"` or `"f"`; `NoValue` for a nonfinite output (the output may be partly written).
 
@@ -65,7 +67,8 @@ Each section states what the function calculates, the steps that the code does, 
 **Steps in the code.**
 
 1. Check `out.len()` is 1 to 32, `f` has enough finite values, and `f[0] > 0`.
-2. Use `f g' = f'`: `g[0] = ln f[0]` and the higher coefficients follow from the same identity, divided by `f[0]`.
+2. `g[0] = ln f[0]`.
+3. For `i >= 1`: `g[i] = (f[i] - (1/i) * sum over k = 1..i-1 of (k g[k]) f[i-k]) / f[0]`, which follows from `f g' = f'`.
 
 **Valid range and errors.** `InvalidInput` `"out"` or `"f"`; `NoValue` for a nonfinite output (the output may be partly written).
 

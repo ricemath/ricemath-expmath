@@ -37,10 +37,11 @@ Each section states what the function calculates, the steps that the code does, 
 **Steps in the code.**
 
 1. Check `d` is not a square and `d <= 2^40`, `0 < |q| <= 2^20`, `|p| <= 2^20`, and `q` divides `d - p^2`.
-2. Run the complete-quotient recurrence in exact integers and store each term.
-3. Detect the repeat of a complete quotient to find the pre-period and the period.
+2. Each step maps the state `(P, Q)` to the term `a = floor((P + sqrt(d)) / Q)` and the next state `(a Q - P, (d - (a Q - P)^2) / Q)`, in exact `i128` integers (a negative `Q` uses the floor of the irrational part).
+3. Find the pre-period and the period with Floyd's cycle detection on the states.
+4. Write the first `preperiod + period` terms (at most `terms.len()`); return `(preperiod, period)`.
 
-**Valid range and errors.** `InvalidInput` `"d"`, `"q"`, `"p"`.
+**Valid range and errors.** `InvalidInput` `"d"`, `"q"`, `"p"`; `NoValue` when a term is outside `i64`.
 
 **Source.** No source was read for this method. The steps above come from the code.
 
@@ -66,7 +67,7 @@ Each section states what the function calculates, the steps that the code does, 
 
 1. Check `n` is not a square and `k >= 1`.
 2. Find `(x_1, y_1)` with `pell`.
-3. Multiply by the unit `k - 1` times in checked integers: `x' = x x_1 + n y y_1`, `y' = x y_1 + y x_1`.
+3. Start from `(x, y) = (1, 0)` and repeat `k` times: `x' = x_1 x + n y_1 y`, `y' = x_1 y + y_1 x` in checked `u128`, each result checked to fit `u64`.
 
 **Valid range and errors.** `InvalidInput` `"n"`, `"k"`; `NoValue` when a value is outside `u64`.
 
@@ -78,12 +79,12 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Steps in the code.**
 
-1. Check `n` and `c`.
-2. Find the fundamental Pell solution.
-3. Search the candidate `y` values within the bound that the fundamental solution gives and keep the primitive pairs (`gcd(x, y) = 1`) with `x^2 - n y^2 = c`.
-4. Write at most `out.len()` pairs; return the count.
+1. Check `n` is nonsquare and at least 2, and `0 < c^2 < n`.
+2. Find the fundamental Pell solution with `pell`.
+3. Run the convergents `p / q` of `sqrt(n)` (checked `u128`) until the pair equals the fundamental solution.
+4. Count each convergent with `|p^2 - n q^2| = |c|` and the sign of `c`; store the first `out.len()` of them in `out`; return the count.
 
-**Valid range and errors.** `InvalidInput` `"n"`, `"c"`; `NoValue` when the fundamental solution is outside `u64`.
+**Valid range and errors.** `InvalidInput` `"n"`, `"c"` (needs `0 < c*c < n`); `NoValue` when the fundamental solution or a residual is outside range.
 
 **Source.** No source was read for this method. The steps above come from the code.
 
@@ -95,7 +96,7 @@ Each section states what the function calculates, the steps that the code does, 
 
 1. Check `n >= 2` is not a square and `y > 0`.
 2. Find the fundamental solution `(x_1, y_1)` with `pell`.
-3. `x' = x x_1 + n y y_1`, `y' = x y_1 + y x_1` in checked integers.
+3. `x' = x x_1 + n y y_1`, `y' = x y_1 + y x_1` in checked `u128`; each must fit `u64`.
 
 **Valid range and errors.** `InvalidInput` `"n"`, `"y"`; `NoValue` when a value is outside `u64`.
 

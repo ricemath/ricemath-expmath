@@ -53,9 +53,9 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Steps in the code.**
 
-1. Check `cols`, the shape and the entries, then the length of `kernel`.
-2. Reduce the matrix by checked integer row operations that are tracked in an identity matrix.
-3. The tracked rows that belong to zero rows of the reduced matrix are the kernel basis.
+1. Check `cols >= 1`, shape (`rows + cols <= 8`) and entries, then `kernel.len() >= cols * cols`.
+2. Build the `cols` rows `[column i of A | unit row i]` and run `hermite_normal_form` on them.
+3. The rows whose first `rows` entries are all zero (after the rank) hold the kernel; copy their last `cols` entries into `kernel`.
 
 **Valid range and errors.** `InvalidInput` `"cols"`, `"a"` or `"kernel"`; `NoValue` on overflow.
 
@@ -67,9 +67,10 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Steps in the code.**
 
-1. Check `cols`, the shape, the entries of `a` and `b`, and the length of `x`.
-2. Reduce the system with checked integer steps.
-3. Return `NoValue` when no integer solution exists.
+1. Check `cols`, the shape, the entries of `a`, `b.len() == rows` with entries at most `2^20`, and `x.len() >= cols`.
+2. Build and reduce the rows `[column i of A | unit row i]` with `hermite_normal_form` (the same as in `integer_kernel`).
+3. For each pivot row in order, find the coefficient `z_i` by exact division of the remaining residual of `b` by the pivot; a remainder gives `NoValue`.
+4. Combine the rows with the `z_i`; check the result equals `b`; the last `cols` entries are `x`, the rest of `x` is zero.
 
 **Valid range and errors.** `InvalidInput` `"cols"`, `"a"`, `"b"` or `"x"`; `NoValue` on overflow or with no integer solution.
 

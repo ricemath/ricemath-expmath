@@ -8,10 +8,12 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Steps in the code.**
 
-1. Check `q`, then `p`, then `n`.
-2. Find the neighbours with the extended Euclid relation `p q' - p' q = +-1` and the bound `q' <= n`.
+1. Check `q > 0`, `p` reduced with `|p| <= 2^31`, and `q <= n <= 2^31`.
+2. Left neighbour: the extended Euclid algorithm gives `(a, b)` with denominator `b` in `1..=q` and `p b - a q = 1`.
+3. Move to the largest denominator not above `n`: `t = (n - b) / q`, neighbour `(a + t p) / (b + t q)`.
+4. The right neighbour is the same construction applied to `-p / q`, with sign changes.
 
-**Valid range and errors.** `InvalidInput` for bad `q`, `p` or `n`.
+**Valid range and errors.** `InvalidInput` `"q"`, `"p"`, `"n"`; `NoValue` when a result leaves the output type.
 
 **Source.** No source was read for this method. The steps above come from the code.
 
@@ -21,11 +23,12 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Steps in the code.**
 
-1. Check the denominators, the numerator ranges and the interval order.
-2. When an integer lies inside, return the integer nearest zero.
-3. Otherwise take the fractional parts and recurse on reciprocals (a continued-fraction loop) until a fraction is found.
+1. Check `q1 > 0`, `q2 > 0`, both numerators have magnitude at most `2^31`, and `p1/q1 < p2/q2`.
+2. When the interval lies at or below 0, solve the mirrored interval and negate.
+3. When an integer lies strictly inside, return the integer nearest 0.
+4. Otherwise a continued-fraction search on the two endpoints finds the fraction with the smallest denominator.
 
-**Valid range and errors.** `InvalidInput` for bad arguments.
+**Valid range and errors.** `InvalidInput` `"q1"`, `"q2"`, `"p1"`, `"p2"`.
 
 **Source.** No source was read for this method. The steps above come from the code.
 
