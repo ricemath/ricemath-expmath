@@ -215,7 +215,7 @@ impl Constant {
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/constants.md#constant
+/// - Method steps: `docs/methods/constants.md#constant`
 #[must_use]
 pub fn constant<T: Float>(c: Constant) -> T {
     let (hi, _, f32_value) = c.parts();
@@ -265,7 +265,7 @@ pub fn constant<T: Float>(c: Constant) -> T {
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/constants.md#constant_dd
+/// - Method steps: `docs/methods/constants.md#constant_dd`
 #[must_use]
 pub fn constant_dd(c: Constant) -> (f64, f64) {
     let (hi, lo, _) = c.parts();

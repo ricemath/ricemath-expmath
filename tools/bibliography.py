@@ -381,7 +381,7 @@ def rustdoc(root: Path, works: Table, funcs: Table, pub: dict) -> dict[str, str]
             e = funcs.get(name, {})
             body = ref_lines(e, works)
             if e.get("method"):
-                body.append(f"Method steps: {e['method']}")
+                body.append(f"Method steps: `{e['method']}`")
             block = [f"{indent}///", f"{indent}{SECTION}", f"{indent}///"]
             lines[j:j] = block + [f"{indent}/// - {x}" for x in body]
         res[str(path.relative_to(root))] = "\n".join(lines)

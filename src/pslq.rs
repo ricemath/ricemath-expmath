@@ -299,7 +299,7 @@ impl<T: Float> State<T> {
 /// # References
 ///
 /// - Ferguson, Bailey and Arno (1999), Analysis of PSLQ, an integer relation finding algorithm; algorithm; no locator yet. No one has read this work for this library yet.
-/// - Method steps: docs/methods/pslq.md#pslq
+/// - Method steps: `docs/methods/pslq.md#pslq`
 pub fn pslq<T: Float>(
     x: &[T],
     max_coeff: i64,

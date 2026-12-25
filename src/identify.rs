@@ -148,7 +148,7 @@ fn positive_last(coeffs: &mut [i64]) -> Result<(), Error> {
 /// # References
 ///
 /// - Ferguson, Bailey and Arno (1999), Analysis of PSLQ, an integer relation finding algorithm; algorithm; no locator yet. No one has read this work for this library yet.
-/// - Method steps: docs/methods/identify.md#find_poly
+/// - Method steps: `docs/methods/identify.md#find_poly`
 pub fn find_poly<T: Float>(
     x: T,
     max_coeff: i64,
@@ -225,7 +225,7 @@ pub fn find_poly<T: Float>(
 /// # References
 ///
 /// - Ferguson, Bailey and Arno (1999), Analysis of PSLQ, an integer relation finding algorithm; algorithm; no locator yet. No one has read this work for this library yet.
-/// - Method steps: docs/methods/identify.md#identify_linear
+/// - Method steps: `docs/methods/identify.md#identify_linear`
 pub fn identify_linear<T: Float>(
     x: T,
     basis: &[T],

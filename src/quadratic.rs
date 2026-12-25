@@ -30,7 +30,7 @@ use crate::error::{Error, invalid, no_value};
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/quadratic.md#sqrt_cf
+/// - Method steps: `docs/methods/quadratic.md#sqrt_cf`
 pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
     let a0 = n.isqrt();
     if a0 * a0 == n {
@@ -79,7 +79,7 @@ pub fn sqrt_cf(n: u64, terms: &mut [u64]) -> (u64, usize) {
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/quadratic.md#pell
+/// - Method steps: `docs/methods/quadratic.md#pell`
 pub fn pell(n: u64) -> Result<(u64, u64), Error> {
     let a0 = n.isqrt();
     if a0 * a0 == n {
@@ -146,7 +146,7 @@ fn pell_pair(x: u128, y: u128) -> Result<(u64, u64), Error> {
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/quadratic.md#quadratic_cf
+/// - Method steps: `docs/methods/quadratic.md#quadratic_cf`
 pub fn quadratic_cf(p: i64, q: i64, d: u64, terms: &mut [i64]) -> Result<(usize, usize), Error> {
     let s = d.isqrt();
     if s * s == d || d > 1 << 40 {
@@ -228,7 +228,7 @@ fn quadratic_step((p, q): (i128, i128), d: i128, s: i128) -> (i128, (i128, i128)
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/quadratic.md#pell_negative
+/// - Method steps: `docs/methods/quadratic.md#pell_negative`
 pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
     let root = n.isqrt();
     if root * root == n {
@@ -265,7 +265,7 @@ pub fn pell_negative(n: u64) -> Result<(u64, u64), Error> {
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/quadratic.md#pell_nth
+/// - Method steps: `docs/methods/quadratic.md#pell_nth`
 pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
     if n.isqrt().pow(2) == n {
         return Err(invalid("n", "must not be a perfect square"));
@@ -322,7 +322,7 @@ pub fn pell_nth(n: u64, k: u32) -> Result<(u64, u64), Error> {
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/quadratic.md#pell_general
+/// - Method steps: `docs/methods/quadratic.md#pell_general`
 pub fn pell_general(n: u64, c: i64, out: &mut [(u64, u64)]) -> Result<usize, Error> {
     check_general_n(n)?;
     let magnitude = u128::from(c.unsigned_abs());
@@ -386,7 +386,7 @@ pub fn pell_general(n: u64, c: i64, out: &mut [(u64, u64)]) -> Result<usize, Err
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/quadratic.md#pell_general_next
+/// - Method steps: `docs/methods/quadratic.md#pell_general_next`
 pub fn pell_general_next(n: u64, x: u64, y: u64) -> Result<(u64, u64), Error> {
     check_general_n(n)?;
     if y == 0 {

@@ -109,7 +109,7 @@ pub(crate) fn binary_fraction(v: f64) -> Option<(i128, u32)> {
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/contfrac.md#cf_terms
+/// - Method steps: `docs/methods/contfrac.md#cf_terms`
 pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Error> {
     check_finite("x", x)?;
     if terms.is_empty() {
@@ -188,7 +188,7 @@ pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Erro
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/contfrac.md#convergents
+/// - Method steps: `docs/methods/contfrac.md#convergents`
 pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Error> {
     check_terms(terms)?;
     if p.len() != terms.len() {
@@ -259,7 +259,7 @@ pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Er
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/contfrac.md#cf_value
+/// - Method steps: `docs/methods/contfrac.md#cf_value`
 pub fn cf_value<T: Float>(terms: &[i64]) -> Result<T, Error> {
     check_terms(terms)?;
     if let Some(value) = exact_dyadic_value::<T>(terms) {

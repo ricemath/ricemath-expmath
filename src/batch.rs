@@ -108,7 +108,7 @@ pub mod hook {
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/batch.md#pade_eval_batch
+/// - Method steps: `docs/methods/batch.md#pade_eval_batch`
 pub fn pade_eval_batch<T: Float>(
     num: &[T],
     den: &[T],
@@ -149,7 +149,7 @@ pub fn pade_eval_batch<T: Float>(
 /// # References
 ///
 /// - No source has been read for this method yet.
-/// - Method steps: docs/methods/batch.md#series_reciprocal_batch
+/// - Method steps: `docs/methods/batch.md#series_reciprocal_batch`
 pub fn series_reciprocal_batch<T: Float>(
     f: &[&[T]],
     out: &mut [&mut [T]],
