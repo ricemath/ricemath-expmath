@@ -64,19 +64,12 @@ def check_matching(path: Path, rel: str, pattern: re.Pattern[str]) -> list[str]:
 
 def targets(root: Path) -> list[tuple[Path, str]]:
     """Return (path, kind) pairs; kind is 'md', 'spec' or 'src'."""
-    files: list[tuple[Path, str]] = []
-    for name in ("README.md", "CHANGELOG.md"):
-        if (root / name).is_file():
-            files.append((root / name, "md"))
-    for p in sorted(root.glob("*/README.md")):
-        files.append((p, "md"))
-    for p in sorted((root / "docs").glob("*.md")):
-        if p.name not in WORK_NOTES:
-            files.append((p, "md"))
+    md = [root / name for name in ("README.md", "CHANGELOG.md") if (root / name).is_file()]
+    md += sorted(root.glob("*/README.md"))
+    md += [p for p in sorted((root / "docs").glob("*.md")) if p.name not in WORK_NOTES]
     for folder in ("docs/pages", "docs/guide", "docs/validation"):
-        base = root / folder
-        if base.is_dir():
-            files += [(p, "md") for p in sorted(base.rglob("*")) if p.is_file()]
+        md += [p for p in sorted((root / folder).rglob("*")) if p.is_file()]
+    files = [(p, "md") for p in md]
     files += [(p, "spec") for p in sorted((root / "spec").glob("*.yaml"))]
     files += [(p, "src") for p in sorted((root / "src").rglob("*.rs"))]
     return files
