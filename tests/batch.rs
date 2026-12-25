@@ -1,5 +1,8 @@
 //! Batch fixture replay and scalar lane equivalence.
 mod common;
+mod tool_present;
+
+use tool_present::tool_present;
 
 use common::{Case, Out, fl};
 use ricemath_expmath::batch::series_reciprocal_batch;
@@ -151,6 +154,9 @@ fn wrong_lengths_write_nothing() {
 #[test]
 fn batch_spec_references_reject_missing_evidence() {
     // Given scalar references, when evidence is missing, then the spec checker rejects them.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let result = std::process::Command::new("python3")
         .args(["-I", "-c", r"
 import pathlib
