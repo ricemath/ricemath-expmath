@@ -167,7 +167,7 @@ struct Tally {
 }
 
 /// A comma list of integers; `-` or nothing is an empty list.
-fn ints<I: std::str::FromStr>(s: &str) -> Result<Vec<I>, String> {
+fn ints<I: core::str::FromStr>(s: &str) -> Result<Vec<I>, String> {
     if s == "-" || s.is_empty() {
         return Ok(Vec::new());
     }
@@ -296,8 +296,8 @@ fn kernel_run(kernel: bool, v: &[i64]) -> Result<Vec<i64>, Error> {
     }
 }
 
-fn pell_pair(r: Result<(u64, u64), Error>) -> Run {
-    Ok(r.map(|(x, y)| vec![i128::from(x), i128::from(y)]))
+fn pell_pair(r: Result<(u64, u64), Error>) -> Result<Vec<i128>, Error> {
+    r.map(|(x, y)| vec![i128::from(x), i128::from(y)])
 }
 
 fn quadratic_run(v: &[i128]) -> Run {
@@ -463,17 +463,17 @@ fn data_lines<T: Float>() -> Result<Vec<String>, String> {
         l(
             "pell_negative",
             nine_col(qc, "pell_negative", |v| match v {
-                [n] => pell_pair(pell_negative(to_u64(*n)?)),
+                [n] => Ok(pell_pair(pell_negative(to_u64(*n)?))),
                 _ => Err("pell_negative needs one argument".to_string()),
             }),
         )?,
         l(
             "pell_nth",
             nine_col(qc, "pell_nth", |v| match v {
-                [n, k] => pell_pair(pell_nth(
+                [n, k] => Ok(pell_pair(pell_nth(
                     to_u64(*n)?,
                     u32::try_from(*k).map_err(|_| "bad k".to_string())?,
-                )),
+                ))),
                 _ => Err("pell_nth needs two arguments".to_string()),
             }),
         )?,
@@ -481,7 +481,11 @@ fn data_lines<T: Float>() -> Result<Vec<String>, String> {
         l(
             "pell_general_next",
             nine_col(pg, "pell_general_next", |v| match v {
-                [n, x, y] => pell_pair(pell_general_next(to_u64(*n)?, to_u64(*x)?, to_u64(*y)?)),
+                [n, x, y] => Ok(pell_pair(pell_general_next(
+                    to_u64(*n)?,
+                    to_u64(*x)?,
+                    to_u64(*y)?,
+                ))),
                 _ => Err("pell_general_next needs three arguments".to_string()),
             }),
         )?,

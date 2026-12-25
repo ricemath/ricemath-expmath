@@ -853,8 +853,8 @@ The [specifications](https://github.com/ricemath/ricemath-expmath/blob/main/spec
 ## Accuracy
 
 We compared the results of this crate with independent calculations.
-The [validation report](https://github.com/ricemath/ricemath-expmath/blob/main/docs/validation-report.json) lists 1,235 rows for `f64` and 1,103 rows for `f32`.
-Each label has 71 rows that test errors.
+The [validation report](https://github.com/ricemath/ricemath-expmath/blob/main/docs/validation-report.json) lists the rows, the error rows and the largest error of each function that has reference rows.
+The functions that are not in the report, and the reason for each, are in `NOT_IN_REPORT` in `tests/validation_report_coverage.rs`.
 A row checks one scalar result. It is not an independent case.
 Both labels of `constant_dd` use the same `f64` pairs, and the integer functions use the same rows under both labels.
 
