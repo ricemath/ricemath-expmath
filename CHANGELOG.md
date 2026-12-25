@@ -7,7 +7,7 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 ## Unreleased
 
 - Go README has sections for `Constant` and `ConstantDD`; Ada has `Constant_DD`, `Find_Poly` and `Identify_Linear`, and a user page at `docs/ada.md`. The other Ada functions in the list were there under CamelCase names.
-
+- C release archives for Windows on ARM64, and for x86-64-v3 and x86-64-v4 on Linux and Windows (each replayed against the baseline results).
 - Perl, Excel add-in and Excel XLL pages name `constant_dd` (and `constant`) as not offered, with the reason.
 
 ## 0.1.2 (2026-12-14)
