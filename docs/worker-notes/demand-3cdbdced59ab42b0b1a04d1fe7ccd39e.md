@@ -21,3 +21,4 @@ fixed prereq test list + setup for cobc; running gate
 - 2026-12-25T00:08:44Z launcher: no commit for 62 s; 1317 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-3cdbdced59ab42b0b1a04d1fe7ccd39e.md.
 - 2026-12-25T00:10:05Z launcher: no commit for 71 s; 1398 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-3cdbdced59ab42b0b1a04d1fe7ccd39e.md.
 - 2026-12-25T00:11:08Z launcher: no commit for 61 s; 1461 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-3cdbdced59ab42b0b1a04d1fe7ccd39e.md.
+- 2026-12-25T00:12:10Z launcher: no commit for 60 s; 1523 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-3cdbdced59ab42b0b1a04d1fe7ccd39e.md.
