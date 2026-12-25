@@ -12,7 +12,7 @@ fixture: cases.tsv find_poly
 formula: "PSLQ on [1, x, ..., x^d] (last nonzero coefficient positive); PSLQ on [x, b_1, ..., b_k] with c_0 > 0 (NoValue when c_0 = 0)"
 range_note: "x finite; 1 <= d <= 7; 1 <= k <= 7 finite basis values; coeffs one entry per term; max_coeff >= 1; NoValue when PSLQ finds no relation or a relation without x"
 citations:
-  - source: "Ferguson, Bailey and Arno (1999) for PSLQ; the constant recognition of the plan row (mpmath identify, the inverse symbolic calculator) as a description only"
+  - source: "Ferguson, Bailey and Arno (1999) for PSLQ; the constant recognition (mpmath identify, the inverse symbolic calculator) as a description only"
     locator: "missing"
     read: none
   - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
