@@ -78,6 +78,11 @@ type FareyPair = (Fraction, Fraction);
 /// # See also
 ///
 /// - [`simplest_between`]: the simplest fraction strictly inside an interval.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: docs/methods/rational.md#farey_neighbors
 pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
     if q == 0 {
         return Err(invalid("q", "must be positive"));
@@ -129,6 +134,11 @@ pub fn farey_neighbors(p: i64, q: u32, n: u32) -> Result<FareyPair, Error> {
 /// # See also
 ///
 /// - [`farey_neighbors`]: adjacent fractions around a reduced fraction.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: docs/methods/rational.md#simplest_between
 pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> Result<(i64, u32), Error> {
     if q1 == 0 {
         return Err(invalid("q1", "must be positive"));
@@ -230,6 +240,11 @@ const LIMIT: f64 = 1_073_741_824.0;
 ///
 /// - [`rational_within`]: smallest denominator within a tolerance.
 /// - [`convergents`](crate::contfrac::convergents): the convergents of a list of terms.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: docs/methods/rational.md#best_rational
 pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error> {
     check_finite("x", x)?;
     if !(1..=1 << 31).contains(&max_den) {
@@ -304,6 +319,11 @@ pub fn best_rational<T: Float>(x: T, max_den: u32) -> Result<(i64, u32), Error> 
 /// # See also
 ///
 /// - [`best_rational`]: nearest fraction with a bounded denominator.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: docs/methods/rational.md#rational_within
 pub fn rational_within<T: Float>(x: T, tol: T) -> Result<(i64, u32), Error> {
     check_finite("x", x)?;
     check_finite("tol", tol)?;

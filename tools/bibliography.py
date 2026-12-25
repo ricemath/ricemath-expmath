@@ -171,6 +171,8 @@ def short(authors):
 def ref_lines(name, e, works):
     out = []
     for r in e.get("refs", []):
+        if r.get("work") not in works:
+            continue
         w = works[r["work"]]
         loc = "no locator yet" if r.get("locator") in (None, "", "missing") else r["locator"]
         out.append(f"{short(w['authors'])} ({w['year']}), {w['title']}; {r.get('role', 'see-also')}; "
@@ -224,7 +226,16 @@ def outputs(root, works, funcs, gaps, pub):
     if rp.is_file():
         line = (f"**Sources:** {done} of {len(pub)} public functions have a complete source entry. "
                 f"See the [list of sources and open gaps]({B}docs/pages/bibliography.md).")
-        res = [x for x in rp.read_text().split("\n") if not x.startswith("**Sources:**")]
+        res, skip = [], False
+        for x in rp.read_text().split("\n"):
+            if x.startswith("**Sources:**"):
+                skip = True
+                continue
+            if skip and x == "":
+                skip = False
+                continue
+            skip = False
+            res.append(x)
         at = next((i for i, x in enumerate(res) if x.startswith("---") and "justanyone.com" in "".join(res[i:i + 2])), None)
         if at is not None:
             res[at:at] = [line, ""]
@@ -250,8 +261,9 @@ def rustdoc(root, works, funcs, pub):
                 continue
             for s in range(k, j):
                 if lines[s].strip() == SECTION:
-                    del lines[s:j]
-                    j = s
+                    s0 = s - 1 if s > k and lines[s - 1].strip() == "///" else s
+                    del lines[s0:j]
+                    j = s0
                     break
             e = funcs.get(name, {})
             body = ref_lines(name, e, works)

@@ -907,6 +907,8 @@ The batch functions are in the Rust library only. They use scalar kernels and ca
 ### series_reciprocal_batch
 **In plain words:** Computes the reciprocal of each input power series in one call. Pass input series, mutable output series, and one result slot per series. Each lane follows `pade::series_reciprocal`, including partial writes on overflow. Wrong outer lengths return `BatchError` before writes. Output series contain 1 to 32 coefficients.
 
+**Sources:** 0 of 33 public functions have a complete source entry. See the [list of sources and open gaps](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/bibliography.md).
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

@@ -105,6 +105,11 @@ pub(crate) fn binary_fraction(v: f64) -> Option<(i128, u32)> {
 /// - [`cf_value`]: the value of a list of terms (inverse).
 /// - [`convergents`]: the fractions `p_k / q_k` of the terms.
 /// - [`best_rational`](crate::rational::best_rational): nearest fraction, bounded denominator.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: docs/methods/contfrac.md#cf_terms
 pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Error> {
     check_finite("x", x)?;
     if terms.is_empty() {
@@ -179,6 +184,11 @@ pub fn cf_terms<T: Float>(x: T, terms: &mut [i64]) -> Result<(usize, bool), Erro
 ///
 /// - [`cf_terms`]: the terms of a float.
 /// - [`cf_value`]: only the final value, as a float.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: docs/methods/contfrac.md#convergents
 pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Error> {
     check_terms(terms)?;
     if p.len() != terms.len() {
@@ -245,6 +255,11 @@ pub fn convergents(terms: &[i64], p: &mut [i64], q: &mut [i64]) -> Result<(), Er
 ///
 /// - [`cf_terms`]: the terms of a float (inverse).
 /// - [`convergents`]: exact integer numerators and denominators.
+///
+/// # References
+///
+/// - No source has been read for this method yet.
+/// - Method steps: docs/methods/contfrac.md#cf_value
 pub fn cf_value<T: Float>(terms: &[i64]) -> Result<T, Error> {
     check_terms(terms)?;
     if let Some(value) = exact_dyadic_value::<T>(terms) {

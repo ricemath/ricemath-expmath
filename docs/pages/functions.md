@@ -85,6 +85,7 @@ The library never allocates. You give it output lists that it fills. A function 
 ![The convergents of pi, 3, 22/7, 333/106 and 355/113, sit on alternate sides of pi and come closer each time](../images/convergents-of-pi.svg)
 
 ### cf_terms
+**Sources:** No source has been read for this method yet.
 **In plain words:** Writes a number as a continued fraction, a list of whole numbers. Use it when you want to see the best simple fractions hidden in a number. It reads the exact value that the computer stores, not the decimal that you typed.
 
 **More detail:** A [continued fraction](https://en.wikipedia.org/wiki/Continued_fraction) writes a number as a whole part plus 1 over (a whole number plus 1 over (...)), and the whole numbers are the terms. For pi the first four terms are 3, 7, 15 and 1. The function reads the exact binary value that the float stores, not the decimal that you typed, so the expansion is finite. It divides the numerator by the denominator again and again, as in the [Euclidean algorithm](https://en.wikipedia.org/wiki/Euclidean_algorithm), with 128-bit whole numbers. If `terms` is too short, the function fills it and returns `false`.
@@ -97,6 +98,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It takes the exact binary fraction of `x` and applies the Euclid division steps with 128-bit whole numbers.
 
 ### convergents
+**Sources:** No source has been read for this method yet.
 **In plain words:** Turns a list of continued-fraction terms into the simple fractions that they give. Use it when you want the numerators and denominators as exact whole numbers.
 
 **More detail:** A convergent is the fraction that you get when you stop a [continued fraction](https://en.wikipedia.org/wiki/Continued_fraction) after some term. For the terms 3, 7, 15, 1 the numerators are 3, 22, 333, 355 and the denominators are 1, 7, 106, 113, so the last convergent is 355/113, a good guess for pi. Each new numerator is the term times the last numerator, plus the one before, and the denominators follow the same rule. Every fraction is in lowest terms. The function stops with an error if a number does not fit in a 64-bit whole number.
@@ -109,6 +111,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses the rule that each new numerator and denominator is the term times the last one, plus the one before.
 
 ### cf_value
+**Sources:** No source has been read for this method yet.
 **In plain words:** Gives the number that a list of continued-fraction terms stands for. Use it to go back from the terms to a normal number.
 
 **More detail:** This function goes the other way from [cf_terms](#cf_terms). It computes `a0 + 1 / (a1 + 1 / (a2 + ...))` for the terms that you give. It first rebuilds the exact fraction with 128-bit whole numbers. If that value is an exact binary fraction that the float type can hold, you get it exactly. Otherwise it works from the last term back to the first, with one division for each term, so `f32` keeps fewer digits than `f64`. For example, the terms 3, 7, 16 give 355/113.
@@ -122,6 +125,7 @@ The library never allocates. You give it output lists that it fills. A function 
 
 ## Rational approximations
 ### best_rational
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds the fraction that is closest to a number when the bottom of the fraction may not be too big. Use it when you want a simple fraction, such as 22/7 for pi, and you know the largest bottom number that you accept.
 
 **More detail:** Many fractions are close to a number. This function picks the closest one whose denominator is at most `max_den`. For pi and `max_den` 113 it gives 355/113. It builds the [continued fraction](https://en.wikipedia.org/wiki/Continued_fraction) of the exact binary value of `x` and forms the convergents while the denominator stays within the limit. It also tries one <abbr title="a fraction between two convergents, made from a partial step of the continued fraction">semiconvergent</abbr>, and it keeps the closer fraction (a tie goes to the smaller denominator). The input must be 0 or have a size from 2^-30 up to (not including) 2^30.
@@ -134,6 +138,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses the convergents and the half-way fractions of the continued fraction of `x`, and it picks the closest one.
 
 ### rational_within
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds the fraction with the smallest bottom number that is still close enough to a number. Use it when you know how much error you accept, and you want the simplest fraction.
 
 **More detail:** You give an error limit `tol`. The function looks at the closed range from `x - tol` to `x + tol`. It returns the fraction with the smallest denominator in that range. For pi and `tol` 0.002 the answer is 22/7. `tol` is a plain distance in the units of `x`, not a percentage and not a count of digits. If a whole number lies in the range, the function returns the whole number nearest to `x`.
@@ -147,6 +152,7 @@ The library never allocates. You give it output lists that it fills. A function 
 
 ## Square roots and the Pell equation
 ### sqrt_cf
+**Sources:** No source has been read for this method yet.
 **In plain words:** Gives the continued fraction of the square root of a whole number. The terms repeat after a while. Use it to see the pattern of a square root, or as the first step to solve a Pell equation.
 
 **More detail:** The square root of a whole number that is not a perfect square has a [periodic continued fraction](https://en.wikipedia.org/wiki/Periodic_continued_fraction): after the first term, the same terms repeat. For n = 7 the first term is 2, and the repeating terms are 1, 1, 1, 4. The function returns the first term and the length of the repeating part. A perfect square (0 included) has a repeat of length 0. It uses exact whole-number steps, and it works for every `u64`. Even when `terms` is empty, it returns the full length of the repeat.
@@ -159,6 +165,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses the exact integer steps of the continued fraction of a square root.
 
 ### pell
+**Sources:** No source has been read for this method yet.
 **In plain words:** Solves the Pell equation: it finds the smallest whole numbers x and y with x times x minus n times y times y equal to 1. Use it when you need whole-number solutions of this equation.
 
 **More detail:** The [Pell equation](https://en.wikipedia.org/wiki/Pell%27s_equation) asks for whole numbers x and y with `x*x - n*y*y = 1`. The pair x/y then lies very close to the square root of n, so the answer is one of the convergents of that square root. The function checks them one by one and returns the smallest solution with y above 0. This solution can be large: for n = 61 it is x = 1766319049 and y = 226153980. If the repeat of the square root has an even length, the answer is the convergent just before the last term of one repeat, and if the length is odd, the function goes through two repeats. Checks use 128-bit numbers, so they do not overflow.
@@ -172,6 +179,7 @@ The library never allocates. You give it output lists that it fills. A function 
 
 ## Pade approximants
 ### pade
+**Sources:** No source has been read for this method yet.
 **In plain words:** Turns the first terms of a power series into a fraction of two short polynomials. Use it when a long sum of powers is slow or poor, and you want a short formula that matches it.
 
 **More detail:** A [power series](https://en.wikipedia.org/wiki/Power_series) is an endless sum `c0 + c1 x + c2 x^2 + ...`. A [Pade approximant](https://en.wikipedia.org/wiki/Pad%C3%A9_approximant) replaces it with a fraction of two short polynomials, `P(x) / Q(x)`, with a top of degree at most L and a bottom of degree at most M. The series of the fraction agrees with the original series up to the power `x^(L+M)`. The function sets the first factor of the bottom to 1. It then solves M linear equations for the other bottom factors, and it reads the top factors from the result. For exp(x) with L = M = 1 you get `(1 + x/2) / (1 - x/2)`. With M = 0 you get the plain Taylor polynomial.
@@ -184,6 +192,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It solves a small set of linear equations by Gaussian elimination.
 
 ### pade_eval
+**Sources:** No source has been read for this method yet.
 **In plain words:** Gives the value of a fraction of two polynomials at one point. Use it to check or use the result of `pade`.
 
 **More detail:** This function computes `P(x) / Q(x)` for the top and bottom polynomials that you give. It uses [Horner's rule](https://en.wikipedia.org/wiki/Horner%27s_method): it multiplies and adds step by step, so it needs no powers. For the fraction `(1 + 0.5 x) / (1 - 0.5 x)` at x = 0.5 the result is 5/3. The function fails if the bottom is zero at `x`, which is a <abbr title="a point where the bottom of a fraction is zero, so the fraction has no value">pole</abbr>. All three inputs must use the same float type.
@@ -197,6 +206,7 @@ The library never allocates. You give it output lists that it fills. A function 
 
 ## Integer relations and lattices
 ### pslq
+**Sources:** Ferguson, Bailey and Arno (1999), Analysis of PSLQ, an integer relation finding algorithm; algorithm; no locator yet. No one has read this work for this library yet.
 **In plain words:** Looks for whole numbers that combine a list of numbers into zero. Use it when you think that numbers such as ln 2, ln 3 and ln 6 are tied by a simple rule. A result is a strong hint, not a proof.
 
 **More detail:** An [integer relation](https://en.wikipedia.org/wiki/Integer_relation_algorithm) for numbers x1, ..., xn is a list of whole numbers m1, ..., mn, not all zero, with `m1*x1 + ... + mn*xn = 0`. The [PSLQ](https://en.wikipedia.org/wiki/Integer_relation_algorithm) search finds one by reducing the numbers step by step. For ln 2, ln 3 and ln 6 it finds 1, 1, -1, because ln 2 + ln 3 - ln 6 = 0. Floats are rounded, so "zero" means "zero within a small error": 2^-39 for `f64` and 2^-17 for `f32`. A result is therefore a strong hint, not a proof. The function accepts 2 to 8 numbers, and it fails if the whole-number factors would be larger than `max_coeff`.
@@ -209,6 +219,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It runs the PSLQ search, which reduces the numbers step by step until a relation shows.
 
 ### lll_reduce
+**Sources:** Lenstra, Lenstra and Lovász (1982), Factoring polynomials with rational coefficients; algorithm; no locator yet. No one has read this work for this library yet.
 **In plain words:** Makes the vectors of a lattice short and nearly at right angles, and it keeps the same lattice. Use it when you have a list of whole-number vectors and you want a simpler list that gives the same points.
 
 **More detail:** A [lattice](https://en.wikipedia.org/wiki/Lattice_(group)) is the set of all whole-number combinations of some vectors. Many bases give the same lattice, and some are long and skewed. The [LLL method](https://en.wikipedia.org/wiki/Lenstra%E2%80%93Lenstra%E2%80%93Lov%C3%A1sz_lattice_basis_reduction_algorithm) finds a basis of short vectors at nearly right angles, in a small number of steps. For the vectors (1, 0) and (5, 1) it gives (1, 0) and (0, 1), and the lattice stays the same. The function works in place on 1 to 8 vectors that do not depend on each other, with entries up to 2^20 in size. It returns the number of swaps.
@@ -225,6 +236,7 @@ The library never allocates. You give it output lists that it fills. A function 
 ![The vectors (1, 0) and (5, 1) become (1, 0) and (0, 1), and both pairs make the same grid points](../images/lll-basis.svg)
 
 ### constant
+**Sources:** No source has been read for this method yet.
 **In plain words:** Gives a well-known constant, such as pi or e, as an `f32` or `f64` number. Use it when you need the nearest stored value of the constant, and the same bits on every computer.
 
 **More detail:** A mathematical constant is a number with one fixed value, such as pi. The 12 names are pi, e, ln 2, ln 10, the square roots of 2 and 3, the golden ratio, Euler's constant, Catalan's constant, Apery's constant (zeta of 3), Khinchin's constant and Glaisher's constant. The function returns the float nearest to the true constant. For `f32` it rounds the true constant once. If you cast the `f64` value to `f32`, you round twice, and the last bit can differ. The values come from a fixed table, so every computer gives the same bits.
@@ -238,6 +250,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **In Ada:** Ada has no `constant`: use `Constant_DD` and read `Hi`.
 
 ### constant_dd
+**Sources:** No source has been read for this method yet.
 **In plain words:** Gives a well-known constant with about twice the digits of an `f64`. Use it when one `f64` does not hold enough digits.
 
 **More detail:** A <abbr title="a number stored as the sum of two f64 values, which gives about twice the digits of one f64">double-double</abbr> pair `(hi, lo)` stores a constant in two `f64` numbers. `hi` is the `f64` nearest to the constant. `lo` is the `f64` nearest to the rest, `constant - hi`. Together `hi + lo` keep about 106 bits, which is about 32 digits. `lo` is never larger than half an `f64` epsilon times `hi`. If you add `hi + lo` in `f64`, you only get `hi` back, so keep the two parts apart.
@@ -254,6 +267,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **In Ada:** `Ricemath_Expmath.Constants.Constant_DD (Pi)` returns `Hi = 3.141592653589793` and `Lo = 1.2246467991473532e-16`. It cannot fail. See [the Ada page](../ada.md#constant_dd).
 
 ### find_poly
+**Sources:** Ferguson, Bailey and Arno (1999), Analysis of PSLQ, an integer relation finding algorithm; algorithm; no locator yet. No one has read this work for this library yet.
 **In plain words:** Looks for a polynomial with whole-number factors that has your number as a root. Use it when you suspect that a number is an algebraic number, such as the square root of 2. A result is a candidate, not a proof.
 
 **More detail:** A number is an [algebraic number](https://en.wikipedia.org/wiki/Algebraic_number) if it is a root of a polynomial with whole-number factors. This function tries the numbers 1, x, x^2, ..., x^d with [pslq](#pslq). A relation `c0 + c1 x + ... + cd x^d = 0` is the polynomial: for the square root of 2 you get -2, 0, 1, which means `x^2 - 2`. `coeffs` must hold the degree plus 1 entries, and the last nonzero factor is positive. The `pslq` tolerance is 2^-39 for `f64` and 2^-17 for `f32`, so prefer `f64`. Treat the result as a candidate and check it with more digits.
@@ -267,6 +281,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **In Ada:** `Ricemath_Expmath.Identify.Find_Poly` fills `Coeffs` and sets a `Result` with `Status` `Success` or `Failure`. See [the Ada page](../ada.md#find_poly).
 
 ### identify_linear
+**Sources:** Ferguson, Bailey and Arno (1999), Analysis of PSLQ, an integer relation finding algorithm; algorithm; no locator yet. No one has read this work for this library yet.
 **In plain words:** Looks for a simple rule that ties your number to known numbers, such as pi. Use it when you think that your number is a fraction-sized mix of constants. A result is a candidate, not a proof.
 
 **More detail:** You give a number `x` and a list of known numbers `b1, ..., bk`, such as pi. The function looks for whole numbers `c0, ..., ck` with `c0*x + c1*b1 + ... + ck*bk = 0` and `c0` above 0, so that `x = -(c1*b1 + ... + ck*bk) / c0`. Put 1.0 in the list if you want a plain fraction as a part of the answer. For x = 0.5 + 2 pi and the list 1, pi, the answer is 2, -1, -4. A result is a candidate, not a proof. The tolerance is 2^-39 for `f64`, so prefer `f64`.
@@ -280,6 +295,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **In Ada:** `Ricemath_Expmath.Identify.Identify_Linear` fills `Coeffs` and sets a `Result`. See [the Ada page](../ada.md#identify_linear).
 
 ### hermite_normal_form
+**Sources:** No source has been read for this method yet.
 **In plain words:** Puts a whole-number matrix in a standard row form. Use it to compare the sets of points made by its rows.
 
 **More detail:** The rows of a whole-number matrix make a [lattice](https://en.wikipedia.org/wiki/Lattice_(group)). The [Hermite normal form](https://en.wikipedia.org/wiki/Hermite_normal_form) is a standard row form of the same lattice, with the nonzero rows first. Each pivot (first nonzero entry of a row) is positive, and the entries above a pivot lie from 0 up to (not including) the pivot. Two matrices with the same row lattice give the same form, so you can compare them. For the rows (2, 4) and (4, -6) the result is (2, 4) and (0, 14), and the rank is 2. The function allows up to 8 rows and 8 columns, with entries up to 2^20.
@@ -292,6 +308,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses Euclid division on rows and makes each pivot positive.
 
 ### smith_normal_form
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds the whole-number factors that describe a matrix in diagonal form. Each nonzero factor divides the next one.
 
 **More detail:** The [Smith normal form](https://en.wikipedia.org/wiki/Smith_normal_form) turns a whole-number matrix into a diagonal matrix. Each nonzero diagonal number divides the next one, and the zeros come last. The count of nonzero numbers is the rank. These numbers describe the matrix over the whole numbers, and they are unique. For the matrix with rows (2, 4) and (4, -6) they are 2 and 14, and their product 28 is the size of the determinant -28. The input matrix is used as scratch space and changes.
@@ -304,6 +321,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses checked Euclid row and column steps.
 
 ### integer_kernel
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds whole-number vectors that a matrix sends to zero. Use these vectors to describe all whole-number solutions of the zero equation.
 
 **More detail:** The [kernel](https://en.wikipedia.org/wiki/Kernel_(linear_algebra)) of a matrix `A` is the set of vectors `v` with `A v = 0`. This function finds whole-number vectors of the kernel and gives a standard basis of them. It returns the number of basis vectors, which is the kernel dimension. For the single row (2, 3) the kernel holds one vector `k`, and `2*k0 + 3*k1 = 0`. The function builds the Hermite form of the transposed matrix next to an identity matrix. The size limit is rows + cols at most 8.
@@ -316,6 +334,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses Hermite form of the transposed matrix with an identity matrix.
 
 ### solve_integer
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds one whole-number vector that solves a matrix equation. Use it when each unknown must be a whole number.
 
 **More detail:** This function solves the matrix equation `A x = b` with whole numbers only. It returns one solution, and it sets the free unknowns to 0. The equation `2x + 3y = 1` has solutions, and the function returns one. The equation `2x = 1` has no whole-number solution, so the function returns `no_value`. It works with the Hermite form of the transposed matrix and checked whole-number steps. The size limit is rows + cols at most 8.
@@ -328,6 +347,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses Hermite form and checked substitution.
 
 ### series_reciprocal
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds the first power-series factors of one divided by a series. Use it to divide series without choosing a value of x.
 
 **More detail:** Given a [power series](https://en.wikipedia.org/wiki/Power_series) `f`, this function finds the series `g` with `f * g = 1`. It uses a [recurrence](https://en.wikipedia.org/wiki/Recurrence_relation): `g0 = 1/f0`, then each next factor from the earlier ones. The first factor `f0` must not be 0. For `1 - x` the result is 1, 1, 1, which is the geometric series `1 + x + x^2 + ...`. You can ask for 1 to 32 factors. If a factor is not finite, you get `no_value`, and the output may be partly written.
@@ -340,6 +360,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses the coefficient recurrence for a product equal to one.
 
 ### series_exp
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds the first power-series factors of the exponential of a series. Use it to build a series for exp(f(x)).
 
 **More detail:** Given a [power series](https://en.wikipedia.org/wiki/Power_series) `f`, this function finds the series of `exp(f)`. It uses a [recurrence](https://en.wikipedia.org/wiki/Recurrence_relation) that comes from the derivative of `exp(f)`. The first factor is `exp(f0)`. For `f = x` the result is 1, 1, 1/2, which are the first factors of `e^x`. You can ask for 1 to 32 factors. If a factor is not finite, you get `no_value`, and the output may be partly written.
@@ -352,6 +373,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses the coefficient recurrence from the derivative of exp(f).
 
 ### series_log
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds the first power-series factors of the natural logarithm of a series. Use it to build a series for ln(f(x)).
 
 **More detail:** Given a [power series](https://en.wikipedia.org/wiki/Power_series) `f`, this function finds the series of the natural logarithm `ln(f)`. It uses a [recurrence](https://en.wikipedia.org/wiki/Recurrence_relation) that comes from the derivative of `ln(f)`. The first factor `f0` must be positive, and the first result is `ln(f0)`. For `f = 1 + x` the result is 0, 1, -1/2, the first factors of `ln(1 + x)`. You can ask for 1 to 32 factors. If a factor is not finite, you get `no_value`, and the output may be partly written.
@@ -364,6 +386,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses the coefficient recurrence from f times the derivative of log(f).
 
 ### quadratic_cf
+**Sources:** No source has been read for this method yet.
 **In plain words:** Writes a number of the form (p plus the square root of d) divided by q as a continued fraction. It gives the first terms and the part that repeats.
 
 **More detail:** A <abbr title="a number of the form (p + square root of d) / q with whole numbers p, q, d and d not a perfect square">quadratic irrational</abbr> has a [continued fraction](https://en.wikipedia.org/wiki/Quadratic_irrational_number#Continued_fraction_expansion) that always repeats. The function returns the length of the part before the repeat and the length of the repeat. It writes the terms of both parts, starting with the whole part. For the square root of 2 the prefix is 1 term, the repeat is 1 term, and the terms are 1, 2. The function uses exact 128-bit steps and [Floyd's cycle detection](https://en.wikipedia.org/wiki/Cycle_detection) to find where the repeat starts. The inputs are limited: `d` is not a square and at most 2^40, `p` and `q` are at most 2^20 in size, and `q` divides `d - p*p`.
@@ -377,6 +400,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **In Ada:** `Ricemath_Expmath.Quadratic.Quadratic_Cf` gives the two lengths in a `Lengths_Result`. See [the Ada page](../ada.md#quadratic_cf).
 
 ### pell_negative
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds the smallest positive whole-number solution of x times x minus n times y times y equal to minus 1. Some values of n have no solution.
 
 **More detail:** This function solves `x*x - n*y*y = -1`, the "negative" form of the [Pell equation](https://en.wikipedia.org/wiki/Pell%27s_equation). A solution exists only when the repeat of the square root of n has an odd length. Otherwise the function returns `no_value`. For n = 2 the answer is (1, 1), because 1 - 2 = -1. The function takes the convergent just before the end of the odd repeat.
@@ -390,6 +414,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **In Ada:** `Ricemath_Expmath.Quadratic.Pell_Negative` gives a `Pair_Result` with the pair `X`, `Y`. See [the Ada page](../ada.md#pell_negative).
 
 ### pell_nth
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds a later positive Pell solution. Use k to choose which power of the smallest solution you need.
 
 **More detail:** If `(x1, y1)` is the smallest solution of the [Pell equation](https://en.wikipedia.org/wiki/Pell%27s_equation), then `(x1 + y1 * sqrt(n))^k` gives the k-th solution. For n = 2 the smallest solution is (3, 2). For k = 2 you get `(3 + 2 sqrt 2)^2 = 17 + 12 sqrt 2`, so the answer is (17, 12). The function multiplies with checked 128-bit numbers by [repeated squaring](https://en.wikipedia.org/wiki/Exponentiation_by_squaring). It stops with `no_value` when a number is larger than `u64`.
@@ -403,6 +428,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **In Ada:** `Ricemath_Expmath.Quadratic.Pell_Nth` gives a `Pair_Result`. See [the Ada page](../ada.md#pell_nth).
 
 ### pell_general
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds primitive representatives for x times x minus n times y times y equal to c. Primitive means that x and y have no common factor above 1.
 
 **More detail:** This function solves `x*x - n*y*y = c` for a small right-hand side `c`, with `0 < c*c < n`. It lists the <abbr title="a pair x, y with no common factor above 1">primitive</abbr> solutions up to the size of the smallest solution of the plain [Pell equation](https://en.wikipedia.org/wiki/Pell%27s_equation). For n = 13 and c = -3 the pairs are (7, 2) and (137, 38). You can check the first one: 49 - 13*4 = -3. The function returns the full count, even when `out` is too short to hold them all.
@@ -416,6 +442,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **In Ada:** `Ricemath_Expmath.Quadratic.Pell_General` writes the pairs to `Output` and gives the full count in a `Count_Result`. See [the Ada page](../ada.md#pell_general).
 
 ### pell_general_next
+**Sources:** No source has been read for this method yet.
 **In plain words:** Advances one solution of a generalized Pell equation to the next solution in its class. The new solution has the same value of x times x minus n times y times y.
 
 **More detail:** Solutions of the [Pell equation](https://en.wikipedia.org/wiki/Pell%27s_equation) come in classes. This function takes one positive solution `(x, y)` and multiplies `x + y*sqrt(n)` by the smallest solution of the plain equation. The new pair has the same value of `x*x - n*y*y` and a larger y. For n = 2 the pair (1, 1) goes to (7, 5). Both have the value -1. The function does not check the value of the input pair.
@@ -429,6 +456,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **In Ada:** `Ricemath_Expmath.Quadratic.Pell_General_Next` gives a `Pair_Result`. See [the Ada page](../ada.md#pell_general_next).
 
 ### farey_neighbors
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds the fractions on each side of a reduced fraction in a Farey sequence. This sequence contains all reduced fractions with a bottom number at most n.
 
 **More detail:** The [Farey sequence](https://en.wikipedia.org/wiki/Farey_sequence) of order n lists all reduced fractions between 0 and 1 with a denominator of at most n, in order (this library also allows fractions outside that range). Two fractions that stand next to each other, `a/b` and `c/d`, always have `b*c - a*d = 1`. The function finds the left and the right neighbor of a reduced fraction `p/q`. For 2/5 with n = 10 the neighbors are 3/8 on the left and 3/7 on the right. It uses a modular inverse. The fraction must be reduced, and `n` must be at least `q`.
@@ -441,6 +469,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It uses a modular inverse and determinant-one neighboring fractions.
 
 ### simplest_between
+**Sources:** No source has been read for this method yet.
 **In plain words:** Finds a fraction strictly between two fractions with the smallest possible bottom number. Use it to choose a simple value inside an open interval.
 
 **More detail:** Many fractions lie between two fractions. The simplest one has the smallest denominator. The function returns it, and the two end points are not allowed. For the range between 1/3 and 1/2 the answer is 2/5. If a whole number lies inside the range, the function returns the whole number nearest to 0. Both end points must be reduced, and the first must be smaller than the second.
@@ -457,6 +486,7 @@ The library never allocates. You give it output lists that it fills. A function 
 The batch functions are in the Rust library only. They use scalar kernels and caller-owned output slices.
 
 ### batch_kernel
+**Sources:** No source has been read for this method yet.
 **In plain words:** Reports the active implementation. Returns `"scalar"` when the optional `simd` feature is off; with the feature on, returns `"avx2"` on a supported x86-64 processor, `"neon"` on a supported ARM64 processor, and `"scalar"` on any other processor. It takes no input and cannot fail.
 
 **More detail:** The batch functions can run on plain code or, with the optional `simd` feature, on <abbr title="single instruction, multiple data: one processor step on several numbers at once">SIMD</abbr> code. This function tells you which one is active. Without the `simd` feature it always returns `"scalar"`. With the feature it returns `"avx2"` on supported x86-64 processors, `"neon"` on ARM64, and `"scalar"` when the processor has neither. The results of the batch functions keep the same bits in every case.
@@ -464,6 +494,7 @@ The batch functions are in the Rust library only. They use scalar kernels and ca
 **How it fits:** It reports on [pade_eval_batch](#pade_eval_batch) and [series_reciprocal_batch](#series_reciprocal_batch). It never changes a result.
 
 ### pade_eval_batch
+**Sources:** No source has been read for this method yet.
 **In plain words:** Evaluates a rational polynomial at many points in one call. Pass shared numerator and denominator coefficients, input points, and one result slot per point. Each slot has the same value bits or error as `pade_eval`. A wrong output length returns `BatchError` before writes.
 
 **More detail:** A batch call does one job for many inputs. Here the job is [pade_eval](#pade_eval). The numerator and denominator are shared. You give a list of points `x` and a list of result slots, and each slot gets the value or the error of its own point. A wrong length of the result list is the only error of the whole call, and it is found before anything is written. An empty batch does not check the shared coefficients.
@@ -471,6 +502,7 @@ The batch functions are in the Rust library only. They use scalar kernels and ca
 **How it fits:** Build the shared coefficients with [pade](#pade). Use [pade_eval](#pade_eval) for one point.
 
 ### series_reciprocal_batch
+**Sources:** No source has been read for this method yet.
 **In plain words:** Computes the reciprocal of each input power series in one call. Pass input series, mutable output series, and one result slot per series. Each lane follows `pade::series_reciprocal`, including partial writes on overflow. Wrong outer lengths return `BatchError` before writes. Output series contain 1 to 32 coefficients.
 
 **More detail:** This function does the job of [series_reciprocal](#series_reciprocal) for many series in one call. You give the input series, one output series for each, and one result slot for each. Each series follows the single-series rules, including a partly written output on overflow. A wrong outer length is the only error of the whole call, and it is found before anything is written. Each output holds 1 to 32 factors.

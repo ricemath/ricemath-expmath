@@ -293,7 +293,7 @@ step "each public function is in a spec, each spec names a function module (stan
 python3 -I tools/check_specs.py
 
 step "bibliography register and method sections"
-python3 -I tools/bibliography.py --self-test
+python3 -I tests/bibliography/run_tests.py
 python3 -I tools/bibliography.py --check
 
 step "user pages: plain words, Languages line, footer (standard-library check)"

@@ -144,6 +144,11 @@ fn positive_last(coeffs: &mut [i64]) -> Result<(), Error> {
 ///
 /// - [`identify_linear`]: `x` as a rational combination of constants.
 /// - [`pslq`](crate::pslq::pslq): the integer relation search underneath.
+///
+/// # References
+///
+/// - Ferguson, Bailey and Arno (1999), Analysis of PSLQ, an integer relation finding algorithm; algorithm; no locator yet. No one has read this work for this library yet.
+/// - Method steps: docs/methods/identify.md#find_poly
 pub fn find_poly<T: Float>(
     x: T,
     max_coeff: i64,
@@ -216,6 +221,11 @@ pub fn find_poly<T: Float>(
 ///
 /// - [`find_poly`]: the polynomial with root `x`.
 /// - [`pslq`](crate::pslq::pslq): a relation among any values, with no special first entry.
+///
+/// # References
+///
+/// - Ferguson, Bailey and Arno (1999), Analysis of PSLQ, an integer relation finding algorithm; algorithm; no locator yet. No one has read this work for this library yet.
+/// - Method steps: docs/methods/identify.md#identify_linear
 pub fn identify_linear<T: Float>(
     x: T,
     basis: &[T],
