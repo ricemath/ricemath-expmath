@@ -42,32 +42,24 @@ def check_line(name: str, number: int, text: str) -> list[str]:
     return found
 
 
-def check_markdown(path: Path, rel: str) -> list[str]:
-    out = []
-    in_code = False
-    for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-        if FENCE.match(line):
-            in_code = not in_code
-            continue
-        if not in_code:
-            out += check_line(rel, number, line)
+def prose_lines(path: Path) -> list[tuple[int, str]]:
+    """Return (number, text) for each line of a Markdown file outside code blocks."""
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    fenced = [bool(FENCE.match(line)) for line in lines]
+    code, out = False, []
+    for number, (line, fence) in enumerate(zip(lines, fenced), 1):
+        if fence:
+            code = not code
+        elif not code:
+            out.append((number, line))
     return out
 
 
-def check_spec(path: Path, rel: str) -> list[str]:
-    out = []
-    for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-        if CITATION.match(line):
-            out += check_line(rel, number, line)
-    return out
-
-
-def check_src(path: Path, rel: str) -> list[str]:
-    out = []
-    for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-        if DOC_COMMENT.match(line):
-            out += check_line(rel, number, line)
-    return out
+def check_matching(path: Path, rel: str, pattern: re.Pattern[str]) -> list[str]:
+    """Check each line of a file whose text matches pattern (citation fields, doc comments)."""
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    return [f for number, line in enumerate(lines, 1) if pattern.match(line)
+            for f in check_line(rel, number, line)]
 
 
 def targets(root: Path) -> list[tuple[Path, str]]:
@@ -95,11 +87,10 @@ def run(root: Path) -> list[str]:
     for path, kind in targets(root):
         rel = path.relative_to(root).as_posix()
         if kind == "md":
-            problems += check_markdown(path, rel)
-        elif kind == "spec":
-            problems += check_spec(path, rel)
+            problems += [f for n, line in prose_lines(path) for f in check_line(rel, n, line)]
         else:
-            problems += check_src(path, rel)
+            pattern = CITATION if kind == "spec" else DOC_COMMENT
+            problems += check_matching(path, rel, pattern)
     return problems
 
 
@@ -123,13 +114,13 @@ def self_test() -> None:
         (base / "docs").mkdir()
         (base / "docs" / "a.md").write_text(
             "ok\n```\nplan row inside code\n```\nplan row outside\n", encoding="utf-8")
-        found = check_markdown(base / "docs" / "a.md", "docs/a.md")
+        found = [f for n, line in prose_lines(base / "docs" / "a.md") for f in check_line("docs/a.md", n, line)]
         assert found == ["docs/a.md:5: 'plan row' is a work word; say what the row does"], found
         (base / "spec").mkdir()
         (base / "spec" / "s.yaml").write_text(
             "row: EXPMATH-FAREY-NEIGHBORS-AND-SIMPLEST-BETWEEN\n"
             "citations:\n  - source: \"the plan row X\"\n", encoding="utf-8")
-        found = check_spec(base / "spec" / "s.yaml", "spec/s.yaml")
+        found = check_matching(base / "spec" / "s.yaml", "spec/s.yaml", CITATION)
         assert len(found) == 1 and found[0].startswith("spec/s.yaml:3:"), found
     print("check_user_text: self-test passed")
 
