@@ -57,16 +57,28 @@ func TestConstantDDFixture(t *testing.T) {
 
 func TestConstantFixture(t *testing.T) {
 	for _, row := range constantRowsOf(t, "cases.tsv", "constant") {
-		index, _ := strconv.Atoi(row[2])
-		want, _, _ := fixture.Float(row[5])
+		index, err := strconv.Atoi(row[2])
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, _, err := fixture.Float(row[5])
+		if err != nil {
+			t.Fatal(err)
+		}
 		got, err := Constant[float64](ConstantKind(index))
 		if err != nil || math.Float64bits(got) != math.Float64bits(want) {
 			t.Errorf("f64 %s: got %v, want %v, %v", row[1], got, want, err)
 		}
 	}
 	for _, row := range constantRowsOf(t, "cases_f32.tsv", "constant") {
-		index, _ := strconv.Atoi(row[2])
-		want, _, _ := fixture.Float(row[5])
+		index, err := strconv.Atoi(row[2])
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, _, err := fixture.Float(row[5])
+		if err != nil {
+			t.Fatal(err)
+		}
 		got, err := Constant[float32](ConstantKind(index))
 		if err != nil || math.Float64bits(float64(got)) != math.Float64bits(want) {
 			t.Errorf("f32 %s: got %v, want %v, %v", row[1], got, want, err)

@@ -1,0 +1,5 @@
+EXPMATH-REFACTORY-18-CONSTANTS-TEST: move msg.txt out of the repository root
+
+The launcher does not save a new file in the root. The file is now in docs/.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
