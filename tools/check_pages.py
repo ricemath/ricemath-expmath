@@ -10,7 +10,7 @@ U = "docs/pages/under-construction.md#"
 _LINKS = (
     "Rust|README.md;Go|go/README.md;Python|python/README.md;"
     "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|r/README.md;"
-    "Perl|docs/perl.md;Java|java/README.md;Ada (under construction)|!ada;"
+    "Perl|docs/perl.md;Java|java/README.md;Ada|docs/ada.md;"
     "Kotlin (under construction)|!kotlin;Fortran|fortran/README.md;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;"
     "Excel|docs/excel.md;PHP (under construction)|!php;Swift (under construction)|!swift;"
