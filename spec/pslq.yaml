@@ -13,6 +13,7 @@ range_note: "2 <= n <= 8, x finite, rel one entry per x, max_coeff >= 1; a zero 
 citations:
   - source: "Ferguson, H. R. P., Bailey, D. H. and Arno, S., Analysis of PSLQ, an integer relation finding algorithm (1999), and the papers of Bailey and Borwein"
     locator: "missing"
+    work: ferguson1999
     read: none
   - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
     locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"

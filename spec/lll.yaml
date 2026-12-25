@@ -13,6 +13,7 @@ range_note: "1 <= dim <= 8, 1 <= n <= 8 vectors, |entries| <= 2^20; NoValue for 
 citations:
   - source: "Lenstra, A. K., Lenstra, H. W. and Lovasz, L., Factoring polynomials with rational coefficients (1982)"
     locator: "missing"
+    work: lenstra1982
     read: none
   - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
     locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"

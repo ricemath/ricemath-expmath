@@ -14,6 +14,7 @@ range_note: "x finite; 1 <= d <= 7; 1 <= k <= 7 finite basis values; coeffs one 
 citations:
   - source: "Ferguson, Bailey and Arno (1999) for PSLQ; the constant recognition (mpmath identify, the inverse symbolic calculator) as a description only"
     locator: "missing"
+    work: ferguson1999
     read: none
   - source: "mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause), Python fractions (standard library)"
     locator: "route O and S values (exact integers, mpmath) and route X values only; called, source not read"
