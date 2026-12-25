@@ -1205,6 +1205,14 @@ Read the [validation report](https://github.com/ricemath/ricemath-expmath/blob/m
 
 Read the [full changelog](https://github.com/ricemath/ricemath-expmath/blob/main/CHANGELOG.md).
 
+## Where it installs
+
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows with Python 3.11 or later | wheel (one wheel for each system) | built by the wheels workflow |
+| Any other system that has Rust (for example FreeBSD, riscv64 or ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t | wheel built with the free-threaded feature | built on request, not on PyPI yet |
+
 ## Help
 
 Report a problem or ask for help on the [issues page](https://github.com/ricemath/ricemath-expmath/issues).
