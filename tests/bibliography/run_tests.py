@@ -14,6 +14,8 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location(
     "bibliography", HERE.parent.parent / "tools/bibliography.py"
 )
+if spec is None or spec.loader is None:
+    raise ImportError("tools/bibliography.py")
 bib = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bib)
 
@@ -86,16 +88,13 @@ class Checks(unittest.TestCase):
         """Complete function in gap list fails."""
         _, e = self.run_sample(gaps="alpha\tx\nbeta\tnot read\n", first="alpha\nbeta\n")
         assert any(x.startswith("alpha:") and "complete" in x for x in e), e
+        _, e = self.run_sample(gaps="", first="")
+        assert any(x.startswith("beta:") and "not complete" in x for x in e), e
 
     def test_gap_not_in_first_gaps_fails(self) -> None:
         """Gap not in first gaps fails."""
         _, e = self.run_sample(first="")
         assert any(x.startswith("beta:") and "first-gaps" in x for x in e), e
-
-    def test_unread_function_outside_gap_list_fails(self) -> None:
-        """Unread function outside gap list fails."""
-        _, e = self.run_sample(gaps="", first="")
-        assert any(x.startswith("beta:") and "not complete" in x for x in e), e
 
     def test_unknown_function_name_fails(self) -> None:
         """Unknown function name fails."""
@@ -131,7 +130,7 @@ class Checks(unittest.TestCase):
     def test_stale_written_file_fails(self) -> None:
         """Stale written file fails."""
         s, e = self.run_sample()
-        assert e == []
+        assert not e
         (s.root / "docs/pages/bibliography.md").write_text("old\n")
         assert any("differs" in x for x in bib.check(s.root))
 
@@ -149,8 +148,9 @@ class Checks(unittest.TestCase):
         """Same as follows plain function."""
         f = FUNCS + '["alpha_batch"]\nkind = "same-as"\nof = "alpha"\n'
         _, e = self.run_sample(funcs=f, src=SRC + "pub fn alpha_batch() {}\n")
-        assert e == []
+        assert not e
 
 
 if __name__ == "__main__":
-    unittest.main(argv=sys.argv[:1])
+    result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Checks))
+    sys.exit(not result.wasSuccessful())
