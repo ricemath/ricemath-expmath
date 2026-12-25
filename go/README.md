@@ -1065,7 +1065,7 @@ For every function that gives whole numbers, the largest difference is 0: the an
 For float results, each test row has its own error bound, and the largest error in all rows stays inside it.
 Go results are not bit-identical to Rust results, because Go `math` uses other algorithms.
 This is a result of the test rows. It is not a bound for every input.
-The [validation report](https://github.com/ricemath/ricemath-expmath/blob/main/docs/validation-report.json) lists the rows and the largest error of each function.
+The [validation report](https://github.com/ricemath/ricemath-expmath/blob/main/docs/validation-report.json) lists the rows and the largest error of each function that has reference rows. The test `tests/validation_report_coverage.rs` names the functions that are not in the report.
 
 ## Release notes
 

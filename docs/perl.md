@@ -1014,7 +1014,7 @@ The tests compare each function with exact whole-number answers and with high-pr
 For every function that gives whole numbers, the largest difference is 0: the answers are exact.
 For float results, each test row has its own error bound, and the largest error in all rows stays inside it.
 Float work uses double arithmetic in the same order as the Rust code, so a result can differ from the Rust result in the last bits.
-The [validation report](https://github.com/ricemath/ricemath-expmath/blob/main/docs/validation-report.json) lists the rows and the largest error of each function.
+The [validation report](https://github.com/ricemath/ricemath-expmath/blob/main/docs/validation-report.json) lists the rows and the largest error of each function that has reference rows. The test `tests/validation_report_coverage.rs` names the functions that are not in the report.
 
 ## Release notes
 
