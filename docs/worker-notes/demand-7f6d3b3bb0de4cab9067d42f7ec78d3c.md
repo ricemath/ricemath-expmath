@@ -1,0 +1,3 @@
+- Plan: remove 'plan row', task names, private file names from spec citations and user pages; add tools/check_user_text.py (+ self-test) and gate step.
+- Fix review findings: lint baseline ruff pairs for check_user_text.py (tools/lint/ruff-baseline.toml).
+- Verify with focused tests only, not full gate.
