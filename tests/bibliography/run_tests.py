@@ -15,7 +15,8 @@ spec = importlib.util.spec_from_file_location(
     "bibliography", HERE.parent.parent / "tools/bibliography.py"
 )
 if spec is None or spec.loader is None:
-    raise ImportError("tools/bibliography.py")
+    msg = "tools/bibliography.py"
+    raise ImportError(msg)
 bib = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bib)
 
