@@ -2,3 +2,4 @@
 - Fix review findings: lint baseline ruff pairs for check_user_text.py (tools/lint/ruff-baseline.toml).
 - Verify with focused tests only, not full gate.
 - Rewrote check_user_text.py ruff-clean (no baseline change); kela spec 'in the task' removed. Next: focused tests.
+- Last: lint_standard 9 passed, batch 3 passed, check_lints ok, check_user_text ok. Committing.
