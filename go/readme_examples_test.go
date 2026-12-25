@@ -94,12 +94,12 @@ func TestReadmeExamplesRun(t *testing.T) {
 func TestReadmeHasASectionForEachFunction(t *testing.T) {
 	readme := docsRead(t, "README.md")
 	names := regexp.MustCompile("(?m)^### `([A-Z][A-Za-z]*)`$").FindAllStringSubmatch(readme, -1)
-	if len(names) != 27 {
-		t.Fatalf("README.md: %d function sections, want 27", len(names))
+	if len(names) != 29 {
+		t.Fatalf("README.md: %d function sections, want 29", len(names))
 	}
 	for _, field := range []string{"**In plain words:**", "**Call:**", "**Inputs:**", "**Result:**", "**Errors:**", "**Example:**", "**Method:**"} {
-		if got := strings.Count(readme, "\n- "+field); got != 27 {
-			t.Errorf("README.md: %d lines with %s, want 27", got, field)
+		if got := strings.Count(readme, "\n- "+field); got != 29 {
+			t.Errorf("README.md: %d lines with %s, want 29", got, field)
 		}
 	}
 }

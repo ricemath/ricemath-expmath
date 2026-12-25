@@ -1,6 +1,6 @@
 # expmath, for Go
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-expmath/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-expmath/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-expmath/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-expmath/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-expmath/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-expmath/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-expmath/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-expmath/blob/main/java/README.md) | [Ada (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-expmath/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-expmath/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-expmath/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-expmath/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-expmath/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-expmath/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-expmath/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-expmath/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-expmath/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-expmath/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-expmath/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-expmath/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-expmath/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-expmath/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-expmath/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-expmath/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-expmath/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#vb)
 
 [![Go Reference](https://pkg.go.dev/badge/ricemath.com/expmath.svg)](https://pkg.go.dev/ricemath.com/expmath)
 
@@ -91,10 +91,6 @@ argument=x reason=must be finite
 
 ## Functions
 
-Not in this language: constant, constant_dd
-
-The Go package has no mathematical constants. Use the `math` package.
-
 Each name links to its section. The list also has `Version`, the package version string, and `Float`, the type set of the number types (see [Number types](#number-types)).
 
 | Name | What it does |
@@ -126,6 +122,9 @@ Each name links to its section. The list also has `Version`, the package version
 | [`SolveInteger`](#solveinteger) | Finds a whole-number solution of A x = b. |
 | [`FindPoly`](#findpoly) | Looks for a polynomial with whole-number factors that has your number as a root. |
 | [`IdentifyLinear`](#identifylinear) | Looks for a simple rule that ties your number to known numbers, such as pi. |
+
+| [`Constant`](#constant) | Gives a well-known constant, such as pi or e, as a `float32` or `float64` number. |
+| [`ConstantDD`](#constantdd) | Gives a well-known constant with about twice the digits of a `float64`, as two numbers. |
 
 PSLQ and recognition give candidates, not proofs.
 
@@ -990,6 +989,57 @@ fmt.Println(coeffs, err)
 ```
 
 - **Method:** It runs PSLQ on `x` and the known numbers.
+
+### `Constant`
+
+- **In plain words:** Gives a well-known constant, such as pi or e, as an `f32` or `f64` number. Use it when you need the nearest stored value of the constant, and the same bits on every computer.
+- **Call:** `func Constant[T Float](c ConstantKind) (T, error)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `c` | `ConstantKind` | none | The name of the constant: `Pi`, `E`, `Ln2`, `Ln10`, `Sqrt2`, `Sqrt3`, `GoldenRatio`, `EulerGamma`, `Catalan`, `Zeta3`, `Khinchin` or `Glaisher`. | One of the 12 names. |
+
+- **Result:** `T` and an `error`: the constant rounded once to the type `T`. There is no unit.
+- **Errors:** The function gives `*InvalidInputError` for `c` when `c` is not one of the 12 names (see [Errors](#errors)). Use one of the names.
+- **Example:**
+
+```go
+constant := expmath.Constant[float64]
+v, err := constant(expmath.Pi)
+fmt.Println(v, err)
+```
+
+```text
+3.141592653589793 <nil>
+```
+
+- **Method:** It reads a table of values that was set once.
+
+### `ConstantDD`
+
+- **In plain words:** Gives a well-known constant with about twice the digits of an `f64`. Use it when one `f64` does not hold enough digits.
+- **Call:** `func ConstantDD(c ConstantKind) (hi, lo float64, err error)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `c` | `ConstantKind` | none | The name of the constant: `Pi`, `E`, `Ln2`, `Ln10`, `Sqrt2`, `Sqrt3`, `GoldenRatio`, `EulerGamma`, `Catalan`, `Zeta3`, `Khinchin` or `Glaisher`. | One of the 12 names. |
+
+- **Result:** two `float64` numbers, `hi` and `lo`, and an `error`. Add them to get the value. `hi` is the nearest `float64` and `lo` is the nearest to the rest. There is no unit and no `float32` pair.
+- **Errors:** The function gives `*InvalidInputError` for `c` when `c` is not one of the 12 names (see [Errors](#errors)). Use one of the names.
+- **Example:**
+
+```go
+hi, lo, err := expmath.ConstantDD(expmath.Pi)
+fmt.Println(hi, lo, err)
+```
+
+```text
+3.141592653589793 1.2246467991473532e-16 <nil>
+```
+
+- **Method:** It reads a table of values that was set once.
 
 ## Errors
 

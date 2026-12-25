@@ -1,6 +1,6 @@
 # ricemath-expmath
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-expmath/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-expmath/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-expmath/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-expmath/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-expmath/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-expmath/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-expmath/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-expmath/blob/main/java/README.md) | [Ada (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-expmath/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-expmath/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-expmath/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-expmath/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-expmath/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-expmath/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-expmath/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-expmath/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-expmath/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-expmath/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-expmath/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-expmath/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-expmath/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-expmath/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-expmath/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-expmath/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-expmath/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/under-construction.md#vb)
 
 ## In plain words
 `ricemath-expmath` is a library that finds simple patterns in numbers. You give it a decimal number, and it can find a short fraction, a simple formula, or a whole-number rule that fits the number.
@@ -235,6 +235,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** the constant as `f32` or `f64`, as you choose.
 - **It fails when:** it never fails.
 - **Method:** It reads a table of values that were set once, and rounds to the type that you choose.
+- **In Ada:** Ada has no `constant`: use `Constant_DD` and read `Hi`.
 
 ### constant_dd
 **In plain words:** Gives a well-known constant with about twice the digits of an `f64`. Use it when one `f64` does not hold enough digits.
@@ -247,8 +248,11 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** two `f64` numbers, `hi` and `lo`. Add them to get the value. `lo` is very small next to `hi`.
 - **It fails when:** it never fails.
 - **Method:** It reads a table of values that were set once. `hi` is the nearest `f64` and `lo` is the rest.
+- **In Go:** `expmath.ConstantDD(expmath.Pi)` returns `hi=3.141592653589793 lo=1.2246467991473532e-16`. It fails only for a `ConstantKind` outside the 12 names (`invalid input c: unknown constant`).
 
 ## Recognizing constants
+- **In Ada:** `Ricemath_Expmath.Constants.Constant_DD (Pi)` returns `Hi = 3.141592653589793` and `Lo = 1.2246467991473532e-16`. It cannot fail. See [the Ada page](../ada.md#constant_dd).
+
 ### find_poly
 **In plain words:** Looks for a polynomial with whole-number factors that has your number as a root. Use it when you suspect that a number is an algebraic number, such as the square root of 2. A result is a candidate, not a proof.
 
@@ -260,6 +264,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** nothing on success. `coeffs` holds the factors. For the square root of 2 you get -2, 0, 1, which means x times x minus 2.
 - **It fails when:** `x` is not finite; `coeffs` has fewer than 2 or more than 8 entries; `max_coeff` is below 1; or no relation is found within the limits.
 - **Method:** It runs PSLQ on the powers of `x`.
+- **In Ada:** `Ricemath_Expmath.Identify.Find_Poly` fills `Coeffs` and sets a `Result` with `Status` `Success` or `Failure`. See [the Ada page](../ada.md#find_poly).
 
 ### identify_linear
 **In plain words:** Looks for a simple rule that ties your number to known numbers, such as pi. Use it when you think that your number is a fraction-sized mix of constants. A result is a candidate, not a proof.
@@ -272,6 +277,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** nothing on success. `coeffs` holds the factor of `x` first, then the factor of each known number, and a mix of them with `x` gives zero. Example: 2, -1, -4 for x equal to 0.5 plus 2 times pi means 2x minus 1 minus 4 pi equal to zero.
 - **It fails when:** `x` or a known number is not finite; `basis` has fewer than 1 or more than 7 entries; `coeffs` has the wrong length; `max_coeff` is below 1; no relation is found within the limits; or the relation does not use `x`.
 - **Method:** It runs PSLQ on `x` followed by the caller's known numbers.
+- **In Ada:** `Ricemath_Expmath.Identify.Identify_Linear` fills `Coeffs` and sets a `Result`. See [the Ada page](../ada.md#identify_linear).
 
 ### hermite_normal_form
 **In plain words:** Puts a whole-number matrix in a standard row form. Use it to compare the sets of points made by its rows.
@@ -368,6 +374,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** n: whole number, prefix length; period: whole number, repeating length; terms: list of whole numbers, prefix then period, including the integer part, truncated to capacity. Unused entries remain unchanged. All entries have no unit.
 - **It fails when:** invalid_input: square or large d, invalid p or q, or q does not divide d - p*p; correct those values.
 - **Method:** It uses exact complete quotients and cycle detection.
+- **In Ada:** `Ricemath_Expmath.Quadratic.Quadratic_Cf` gives the two lengths in a `Lengths_Result`. See [the Ada page](../ada.md#quadratic_cf).
 
 ### pell_negative
 **In plain words:** Finds the smallest positive whole-number solution of x times x minus n times y times y equal to minus 1. Some values of n have no solution.
@@ -380,6 +387,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** x and y: whole numbers, solution coordinates. All entries have no unit.
 - **It fails when:** invalid_input: n is square; choose nonsquare n. no_value: the period is even or a coordinate overflows; choose another n or a wider external method.
 - **Method:** It uses the odd square-root period and its convergents.
+- **In Ada:** `Ricemath_Expmath.Quadratic.Pell_Negative` gives a `Pair_Result` with the pair `X`, `Y`. See [the Ada page](../ada.md#pell_negative).
 
 ### pell_nth
 **In plain words:** Finds a later positive Pell solution. Use k to choose which power of the smallest solution you need.
@@ -392,6 +400,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** x and y: whole numbers, solution coordinates. All entries have no unit.
 - **It fails when:** invalid_input: square n or k is zero; choose nonsquare n and positive k. no_value: a coordinate overflows; reduce k or choose another n.
 - **Method:** It raises the fundamental Pell unit to power k by repeated squaring.
+- **In Ada:** `Ricemath_Expmath.Quadratic.Pell_Nth` gives a `Pair_Result`. See [the Ada page](../ada.md#pell_nth).
 
 ### pell_general
 **In plain words:** Finds primitive representatives for x times x minus n times y times y equal to c. Primitive means that x and y have no common factor above 1.
@@ -404,6 +413,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** count: whole number, full count of primitive pairs; out: list of coordinate pairs, up to the output capacity; each pair has whole-number x and y coordinates. Unused pairs remain unchanged. All entries have no unit.
 - **It fails when:** invalid_input: square n or c fails 0 < c*c < n; correct n or c. no_value: the fundamental solution or an intermediate value overflows; choose smaller inputs.
 - **Method:** It checks convergents below the fundamental positive Pell solution.
+- **In Ada:** `Ricemath_Expmath.Quadratic.Pell_General` writes the pairs to `Output` and gives the full count in a `Count_Result`. See [the Ada page](../ada.md#pell_general).
 
 ### pell_general_next
 **In plain words:** Advances one solution of a generalized Pell equation to the next solution in its class. The new solution has the same value of x times x minus n times y times y.
@@ -416,6 +426,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Result:** x and y: whole numbers, solution coordinates. All entries have no unit.
 - **It fails when:** invalid_input: square n or y is zero; use nonsquare n and positive y. no_value: the fundamental solution or successor overflows; choose smaller inputs.
 - **Method:** It multiplies the pair by the fundamental positive Pell unit.
+- **In Ada:** `Ricemath_Expmath.Quadratic.Pell_General_Next` gives a `Pair_Result`. See [the Ada page](../ada.md#pell_general_next).
 
 ### farey_neighbors
 **In plain words:** Finds the fractions on each side of a reduced fraction in a Farey sequence. This sequence contains all reduced fractions with a bottom number at most n.

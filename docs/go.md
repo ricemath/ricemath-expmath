@@ -59,6 +59,8 @@ Callers supply output and work slices; functions may allocate internally.
 | `pslq` | `Pslq` | Integer relation; iteration count |
 | `find_poly` | `FindPoly` | Integer polynomial coefficients |
 | `identify_linear` | `IdentifyLinear` | Integer relation involving caller constants |
+| `constant` | `Constant` | Constant (`ConstantKind`: `Pi`, `E`, `Ln2`, `Ln10`, `Sqrt2`, `Sqrt3`, `GoldenRatio`, `EulerGamma`, `Catalan`, `Zeta3`, `Khinchin`, `Glaisher`) rounded once to the chosen float type; an unknown kind gives `InvalidInput c` |
+| `constant_dd` | `ConstantDD` | Double-double pair `hi, lo` of a constant; for `ConstantDD(Pi)` the result is `hi=3.141592653589793 lo=1.2246467991473532e-16` |
 | `lll_reduce` | `LllReduce` | Basis reduced in place; swap count |
 | `hermite_normal_form` | `HermiteNormalForm` | Row Hermite form; rank |
 | `smith_normal_form` | `SmithNormalForm` | Invariant factors; rank; matrix used as workspace |

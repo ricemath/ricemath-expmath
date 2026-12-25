@@ -80,3 +80,15 @@ func Example_errors() {
 	// argument=x reason=must be finite
 	// invalid input x: must be finite
 }
+
+func ExampleConstantDD() {
+	hi, lo, err := expmath.ConstantDD(expmath.Pi)
+	if err != nil {
+		fmt.Printf("error: %v\n", err)
+		return
+	}
+	fmt.Printf("hi=%v lo=%v\n", hi, lo)
+
+	// Output:
+	// hi=3.141592653589793 lo=1.2246467991473532e-16
+}
