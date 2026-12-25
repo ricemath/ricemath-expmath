@@ -11,7 +11,7 @@ fixture: ../data/kernel.tsv integer_kernel
 formula: "Hermite form of [A^T | I]; zero-left rows give the kernel; exact forward substitution gives z, x = z U with free coordinates zero"
 range_note: "cols >= 1, rows >= 1, rows + cols <= 8, |entries of A and b| <= 2^20; NoValue for checked i64 overflow or no integer solution; unused output entries zero on success"
 citations:
-  - source: "mathematical construction in the task; Python standard library fractions and math for reference values"
+  - source: "mathematical construction; Python standard library fractions and math for reference values"
     locator: missing
     read: none
 validation:

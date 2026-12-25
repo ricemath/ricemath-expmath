@@ -32,6 +32,7 @@ FENCE = re.compile(r"^\s*(```|~~~)")
 
 
 def check_line(name: str, number: int, text: str) -> list[str]:
+    """Return one message for each work word found on a line."""
     found = []
     if PLAN_ROW.search(text):
         found.append(f"{name}:{number}: 'plan row' is a work word; say what the row does")
@@ -47,7 +48,7 @@ def prose_lines(path: Path) -> list[tuple[int, str]]:
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     fenced = [bool(FENCE.match(line)) for line in lines]
     code, out = False, []
-    for number, (line, fence) in enumerate(zip(lines, fenced), 1):
+    for number, (line, fence) in enumerate(zip(lines, fenced, strict=True), 1):
         if fence:
             code = not code
         elif not code:
@@ -76,6 +77,7 @@ def targets(root: Path) -> list[tuple[Path, str]]:
 
 
 def run(root: Path) -> list[str]:
+    """Return every problem found under root, with file and line."""
     problems: list[str] = []
     for path, kind in targets(root):
         rel = path.relative_to(root).as_posix()
@@ -88,37 +90,40 @@ def run(root: Path) -> list[str]:
 
 
 def self_test() -> None:
+    """Check the rules on known good and bad text, then on small files."""
     # Fails on "plan row", in prose and in a citation field.
     assert check_line("x.md", 1, "the plan row of this task"), "plan row must fail"
     assert check_line("x.md", 2, "Plan rows are listed")
     # Fails on a task name.
-    assert check_line("x.md", 3, "see EXPMATH-PAGES-SAY-WHAT-A-USER-CAN-DO-TODAY"), "task name must fail"
+    assert check_line("x.md", 3, "see EXPMATH-PAGES-SAY-WHAT-A-USER-CAN-DO-TODAY"), "task name"
     # Fails on "Row " or "task " before a task name, even with a short name.
     assert check_line("x.md", 4, "Row EXPMATH-SHORT-NAME here")
     assert check_line("x.md", 5, "the task EXPMATH-AB-CD-EF")
     # Passes on a COBOL name and on ordinary text.
-    assert not check_line("x.md", 6, "COBOL data name RM-SAMPLE-LOOP-OK is real"), "COBOL name must pass"
+    assert not check_line("x.md", 6, "COBOL data name RM-SAMPLE-LOOP-OK is real"), "COBOL"
     assert not check_line("x.md", 7, "The planner row says nothing here")
     # Passes on a short EXPMATH word that is not a task name.
     assert not check_line("x.md", 8, "EXPMATH-0.1 is a crate version")
-    # Whole-file checks: code blocks are skipped; spec key row: is not read.
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         (base / "docs").mkdir()
         (base / "docs" / "a.md").write_text(
             "ok\n```\nplan row inside code\n```\nplan row outside\n", encoding="utf-8")
-        found = [f for n, line in prose_lines(base / "docs" / "a.md") for f in check_line("docs/a.md", n, line)]
+        found = [f for n, line in prose_lines(base / "docs" / "a.md")
+                 for f in check_line("docs/a.md", n, line)]
         assert found == ["docs/a.md:5: 'plan row' is a work word; say what the row does"], found
         (base / "spec").mkdir()
         (base / "spec" / "s.yaml").write_text(
-            "row: EXPMATH-FAREY-NEIGHBORS-AND-SIMPLEST-BETWEEN\n"
-            "citations:\n  - source: \"the plan row X\"\n", encoding="utf-8")
+            'row: EXPMATH-FAREY-NEIGHBORS-AND-SIMPLEST-BETWEEN\n'
+            'citations:\n  - source: "the plan row X"\n', encoding="utf-8")
         found = check_matching(base / "spec" / "s.yaml", "spec/s.yaml", CITATION)
-        assert len(found) == 1 and found[0].startswith("spec/s.yaml:3:"), found
+        assert len(found) == 1, found
+        assert found[0].startswith("spec/s.yaml:3:"), found
     print("check_user_text: self-test passed")
 
 
 def main() -> int:
+    """Run the self-test with --self-test, else check the repository."""
     if "--self-test" in sys.argv[1:]:
         self_test()
         return 0
