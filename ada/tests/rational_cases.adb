@@ -102,7 +102,7 @@ package body Rational_Cases is
          declare
             V      : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
             Want   : constant String := Rd.Field (Item, 4);
-            Fn     : constant String := Rd.Field (Item, 2);
+            Fn     : constant String := Rd.Field (Item, 1);
             Failed : Boolean;
             Name   : Unbounded_String;
             Got    : Unbounded_String;
