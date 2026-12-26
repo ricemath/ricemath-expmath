@@ -333,6 +333,11 @@ try:
     env["PATH"] = bin_dir
     env["CARGO_TARGET_DIR"] = target
     env["CARGO_NET_OFFLINE"] = "true"
+    # A test program of an earlier run holds the path of its deleted folder: build the package afresh.
+    subprocess.run(
+        ["cargo", "clean", "--offline", "-p", "ricemath-expmath"], cwd=roots[0], env=env,
+        capture_output=True, text=True, check=False,
+    )
     run = subprocess.run(
         ["cargo", "test", "--offline"], cwd=roots[0], env=env,
         capture_output=True, text=True, check=False,
