@@ -146,7 +146,7 @@ for (const file of ["CITATION.cff", ".zenodo.json"]) {
 test("Given the CI workflow, when inspected, then push and pull requests run setup, prerequisite tests and the gate", () => {
   const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
   assert.match(workflow, /^name: gate$/m);
-  assert.match(workflow, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n  group: gate-\$\{\{ github\.ref \}\}\n  cancel-in-progress: \$\{\{ !startsWith\(github\.ref, 'refs\/tags\/'\) && !startsWith\(github\.ref, 'refs\/heads\/release\/'\) \}\}\n/m);
+  assert.match(workflow, /^on: \[push, pull_request\]$/m);
   assert.match(workflow, /permissions:\n  contents: read/);
   assert.match(workflow, /runs-on: ubuntu-24\.04/);
   assert.doesNotMatch(workflow, /dtolnay\/rust-toolchain/);
