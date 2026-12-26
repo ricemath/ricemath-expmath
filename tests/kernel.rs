@@ -30,11 +30,18 @@ fn product(a: &[i64], cols: usize, x: &[i64]) -> Vec<i128> {
 #[test]
 fn replay_every_row() {
     let mut seen = 0;
+    let mut left_out = 0;
     for [function, case, args, error, result] in rows() {
         let args = ints(args);
-        let cols = usize::try_from(args[0]).unwrap();
-        let count = usize::try_from(args[1]).unwrap();
-        let len = usize::try_from(args[2]).unwrap();
+        // A row whose size does not fit in usize (a 32-bit computer) is left out and counted.
+        let (Ok(cols), Ok(count), Ok(len)) = (
+            usize::try_from(args[0]),
+            usize::try_from(args[1]),
+            usize::try_from(args[2]),
+        ) else {
+            left_out += 1;
+            continue;
+        };
         let end = (3 + count.saturating_mul(cols)).min(args.len());
         let a = &args[3..end];
         let mut k = vec![99; len];
@@ -86,4 +93,7 @@ fn replay_every_row() {
         seen += 1;
     }
     assert!(seen >= 15);
+    // On a 64-bit computer every row fits usize, so no row may be left out.
+    #[cfg(target_pointer_width = "64")]
+    assert_eq!(left_out, 0);
 }
