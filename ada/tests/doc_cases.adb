@@ -1,3 +1,4 @@
+with Ada.Characters.Handling;
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
@@ -160,7 +161,10 @@ package body Doc_Cases is
       for I in Names'Range loop
          if Names (I) = ' ' then
             Assert
-              (Has_Line (Text, "### " & Names (First .. I - 1)),
+              (Has_Line
+                 (Text,
+                  "### "
+                  & Ada.Characters.Handling.To_Lower (Names (First .. I - 1))),
                "no section " & Names (First .. I - 1));
             First := I + 1;
          end if;

@@ -6,6 +6,8 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased
 
+- Ada: the gate now builds and runs the AUnit tests and fails when gprbuild or AUnit is missing; the tests found one wrong Ada result: `Quadratic.Quadratic_Cf` raised an overflow for `P` or `Q` equal to the lowest integer, and now returns the invalid-input error.
+
 - Every public function now has a register entry and a method section, shown in the docs and on the pages; open gaps are listed in [docs/pages/bibliography.md](docs/pages/bibliography.md). No result changes.
 
 - CI: the `gate` workflow runs on pushes to `main`, `dev-*` and `release/**` and on tags, and on pull requests; a push of a `task/...` branch no longer starts a GitHub run.
