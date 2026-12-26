@@ -127,4 +127,6 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"n"`, `"y"`; `NoValue` when a value is outside `u64`.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** let `s = x + y sqrt(n)` with `x^2 - n y^2 = c`, and `e = x_1 + y_1 sqrt(n)` with norm 1. The norm is multiplicative (`(a^2 - n b^2)(c'^2 - n d^2) = (a c' + n b d)^2 - n (a d + b c')^2`, by expanding both sides), so `s e` has norm `c * 1 = c`: `(x x_1 + n y y_1)^2 - n (x y_1 + y x_1)^2 = c`. The code computes the pair `(x', y') = (x x_1 + n y y_1, x y_1 + y x_1)`. For `x >= 0`, `y > 0` and `x_1 >= 2`, `y_1 >= 1`: `y' = x y_1 + y x_1 >= 2 y > y`, so the denominator grows and the new solution is a different one of the same class. The input residual is not checked: the identity holds for any `(x, y)` and any `c`, which is why `x = 0` is accepted.
+
+**Source.** Derived here; no outside source is needed.
