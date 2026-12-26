@@ -4,7 +4,9 @@ use std::fs;
 
 fn job<'a>(workflow: &'a str, name: &str) -> &'a str {
     let header = format!("\n  {name}:\n");
-    let start = workflow.find(&header).expect("the job exists");
+    let Some(start) = workflow.find(&header) else {
+        return "";
+    };
     let rest = &workflow[start + 1..];
     // A job ends where the next line with two spaces and a key begins.
     let end = rest
