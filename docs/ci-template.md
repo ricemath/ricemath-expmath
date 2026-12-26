@@ -28,6 +28,7 @@ Change its package name and URL by hand.
 
 ## Fixed rules
 
+- `release-ci.yml` tests the crate from the unpacked `.crate` file on each system. Copy `.github/cross.toml` too (one table for each emulated target; `runner = "native"` for s390x and powerpc64le). Keep tests that read repository files out of the package with `!` lines in `include` of `Cargo.toml`.
 - Pin each action to a full commit id.
 - Do not use `-march=native` or `target-cpu=native`.
 - Do not use `macos-13` or `macos-14`.

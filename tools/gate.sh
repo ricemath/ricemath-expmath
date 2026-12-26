@@ -244,7 +244,7 @@ FIXED = (
 FOLDERS = ("src/", "tests/", "examples/")
 # Files that tests under tests/ read (see the include key of Cargo.toml).
 EXTRA = (
-    "PLAN.md", "docs/guide/", "tools/gate.sh", "tools/lint/", ".cargo/config.toml",
+    "PLAN.md", "docs/guide/", ".cargo/config.toml",
 )
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 
@@ -285,6 +285,75 @@ if size > LIMIT:
     raise SystemExit(f"crates.io package: archive is {size} bytes, more than {LIMIT}")
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PY_PACKAGE
+
+step "crates.io package: tests run from the unpacked package (no python3, node or git)"
+python3 -I - <<'PY_UNPACKED'
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+repo = os.getcwd()
+target = os.path.join(repo, "target", "package-test")
+for old in glob.glob(os.path.join(repo, "target", "package", "ricemath-expmath-*.crate")):
+    os.remove(old)
+done = subprocess.run(
+    ["cargo", "package", "--no-verify", "--allow-dirty", "--offline"],
+    capture_output=True, text=True, check=False,
+)
+if done.returncode != 0:
+    raise SystemExit("unpacked package: cargo package failed:\n" + done.stderr)
+crates = glob.glob(os.path.join(repo, "target", "package", "ricemath-expmath-*.crate"))
+if len(crates) != 1:
+    raise SystemExit("unpacked package: expected exactly one .crate file, found " + str(len(crates)))
+work = tempfile.mkdtemp(prefix="expmath-unpacked-")
+try:
+    with tarfile.open(crates[0], "r:gz") as tar:
+        tar.extractall(work, filter="data")
+    roots = glob.glob(os.path.join(work, "ricemath-expmath-*"))
+    if len(roots) != 1:
+        raise SystemExit("unpacked package: expected one folder in the .crate file")
+    # A thin PATH: links to the build tools, and scripts that stand in for the other programs.
+    bin_dir = os.path.join(work, "bin")
+    os.mkdir(bin_dir)
+    for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+        found = shutil.which(tool)
+        if found:
+            os.symlink(found, os.path.join(bin_dir, tool))
+    for tool in ("python3", "node", "git"):
+        script = os.path.join(bin_dir, tool)
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\necho 'gate: " + tool + " is not available in the package test' >&2\nexit 127\n")
+        os.chmod(script, 0o755)
+    env = {key: value for key, value in os.environ.items() if key != "RICEMATH_REPO_TESTS"}
+    env["PATH"] = bin_dir
+    env["CARGO_TARGET_DIR"] = target
+    env["CARGO_NET_OFFLINE"] = "true"
+    # A test program of an earlier run holds the path of its deleted folder: build the package afresh.
+    subprocess.run(
+        ["cargo", "clean", "--offline", "-p", "ricemath-expmath"], cwd=roots[0], env=env,
+        capture_output=True, text=True, check=False,
+    )
+    run = subprocess.run(
+        ["cargo", "test", "--offline"], cwd=roots[0], env=env,
+        capture_output=True, text=True, check=False,
+    )
+    if run.returncode != 0:
+        sys.stdout.write(run.stdout)
+        sys.stdout.write(run.stderr)
+        raise SystemExit("unpacked package: cargo test failed")
+    counts = [int(n) for n in re.findall(r"^test result: ok\. (\d+) passed", run.stdout, re.M)]
+    total = sum(counts)
+    print(f"unpacked package: {len(counts)} test programs, {total} tests passed")
+    if total == 0:
+        raise SystemExit("unpacked package: no test ran")
+finally:
+    shutil.rmtree(work, ignore_errors=True)
+PY_UNPACKED
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py

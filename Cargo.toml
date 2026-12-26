@@ -15,7 +15,12 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
-    "/PLAN.md", "/docs/guide/**", "/tools/gate.sh", "/tools/lint/**", "/.cargo/config.toml",
+    "/PLAN.md", "/docs/guide/**", "/.cargo/config.toml",
+    # Tests of the repository itself (they read files outside the package or start python3,
+    # node, git or go) run in tools/gate.sh only.
+    "!/tests/repo_batch_spec.rs", "!/tests/repo_doc_links.rs", "!/tests/fn_docs.rs", "!/tests/go_ports.rs",
+    "!/tests/lint_standard.rs", "!/tests/python_version_gate.rs",
+    "!/tests/validation_report_coverage.rs", "!/tests/tool_present/**", "!/tests/bibliography/**",
 ]
 
 [lib]
