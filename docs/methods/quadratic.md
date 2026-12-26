@@ -14,7 +14,15 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** No error. Terms beyond the length of `terms` are counted but not stored.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** the state `(m, d)` is the pair `(P, Q)` of the complete quotient `x_k = (P_k + sqrt(n)) / Q_k`, with `x_0 = sqrt(n)`, `P_0 = 0`, `Q_0 = 1`. The same derivation serves `quadratic_cf` with `D` for `n`.
+1. Closed form. Let `Q_k` divide `D - P_k^2` (true at the start; for `quadratic_cf` it is the check of the input), and `a_k = floor(x_k)`. Then `x_k - a_k = (sqrt(D) - P_(k+1)) / Q_k` with `P_(k+1) = a_k Q_k - P_k`. Taking the reciprocal and multiplying by `sqrt(D) + P_(k+1)`: `x_(k+1) = 1/(x_k - a_k) = Q_k (sqrt(D) + P_(k+1)) / (D - P_(k+1)^2) = (P_(k+1) + sqrt(D)) / Q_(k+1)` with `Q_(k+1) = (D - P_(k+1)^2) / Q_k`. These are the lines `m = d a - m` and `d = (n - m^2)/d` of the code.
+2. Whole numbers. `D - P_(k+1)^2 = (D - P_k^2) - a_k Q_k (a_k Q_k - 2 P_k)`, and both terms are multiples of `Q_k`; so `Q_(k+1)` is an integer, and it is not 0 because `D` is not a square (`sqrt(D)` is irrational). So the state stays integer and `Q_(k+1)` again divides `D - P_(k+1)^2`.
+3. The term. `a_k = floor((P_k + sqrt(D))/Q_k)`. For `Q_k > 0` and `P_k` an integer, `floor((P_k + sqrt(D))/Q_k) = floor((P_k + floor(sqrt(D)))/Q_k)` because `Q_k` is an integer and `sqrt(D)` is not: so the code can use `a = (a0 + m)/d` in integer arithmetic.
+4. Bounds. Write `x'_k = (P_k - sqrt(D))/Q_k` for the conjugate. For `k >= 1`: `a_(k-1) >= 1`; for `k = 1` the conjugate of `x_0 = sqrt(n)` is `-sqrt(n) < -1`; in all cases `x'_(k-1) < 0`. From `x_(k-1) = a_(k-1) + 1/x_k` and its conjugate `x'_(k-1) = a_(k-1) + 1/x'_k` follows `1/x'_k = x'_(k-1) - a_(k-1) < -1` so `-1 < x'_k < 0`; and `x_k > 1`. Then `x_k - x'_k = 2 sqrt(D)/Q_k > 0` gives `Q_k > 0`, and `> 1` gives `Q_k < 2 sqrt(D)`; `x_k + x'_k = 2 P_k/Q_k > 0` gives `P_k > 0`; `x'_k < 0` gives `P_k < sqrt(D)`. So `0 < P_k < sqrt(D)`, `0 < Q_k < 2 sqrt(D)`: finitely many states, and a state repeats.
+5. Pure period. The map `x_k -> x_(k+1)` is injective on such states: `a_k` is the only integer with `-1/x'_(k+1) - 1 < a_k < -1/x'_(k+1)` (the end points differ by 1 and are irrational), and then `x_k = a_k + 1/x_(k+1)`. So the first repeated state is the first state of the sequence from `k = 1`, and the terms `a_1, a_2, ...` are purely periodic. The period is the distance to the first equal state.
+6. The end of the period for `sqrt(n)`. The state `(P, Q) = (a0, 1)`, i.e. `x = a0 + sqrt(n)`, is reduced (`-1 < a0 - sqrt(n) < 0`), and `x_0 = sqrt(n) = x - a0`, so the state after it is `1/(sqrt(n) - a0) = x_1`. So `a0 + sqrt(n)` closes the period, and its term is `2 a0`. Conversely, if `a_k = 2 a0` for `k >= 1`, then `2 a0 <= (P_k + sqrt(n))/Q_k` with `P_k <= a0` and `Q_k >= 1`; for `Q_k >= 2` the right side is below `(a0 + sqrt(n))/2 < a0 + 1 <= 2 a0` (as `a0 >= 1`), which is wrong; so `Q_k = 1`, and `P_k > 2 a0 - sqrt(n) > a0 - 1` gives `P_k = a0`. So the first term `2 a0` is exactly the end of the period, which is the stop rule of the code; a square (`n = a0^2`) gives `Q_1 = 0`, which the code handles first with the answer `(a0, 0)`.
+
+**Source.** Derived here; no outside source is needed.
 
 ## pell
 
