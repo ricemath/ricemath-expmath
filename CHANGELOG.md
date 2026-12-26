@@ -6,6 +6,7 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased
 
+- Package: the gate and `release-ci.yml` run the tests from the unpacked crate package, as a user gets it; tests of the repository itself (`fn_docs`, `go_ports`, `lint_standard`, `python_version_gate`, `validation_report_coverage`, `repo_batch_spec`, `repo_doc_links`) are left out of the package and run in the gate only.
 - Ada: the gate runs gnatcheck from `$HOME/.local/opt/gnatcheck/gate-bin` when that folder exists, and fails on any finding; the rules file is unchanged.
 - Ada: the gate now builds and runs the AUnit tests and fails when gprbuild or AUnit is missing; the tests found one wrong Ada result: `Quadratic.Quadratic_Cf` raised an overflow for `P` or `Q` equal to the lowest integer, and now returns the invalid-input error.
 
