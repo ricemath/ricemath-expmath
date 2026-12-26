@@ -244,7 +244,7 @@ FIXED = (
 FOLDERS = ("src/", "tests/", "examples/")
 # Files that tests under tests/ read (see the include key of Cargo.toml).
 EXTRA = (
-    "PLAN.md", "docs/guide/", "tools/gate.sh", "tools/lint/", ".cargo/config.toml",
+    "PLAN.md", "docs/guide/", ".cargo/config.toml",
 )
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 
