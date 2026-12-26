@@ -8,6 +8,11 @@ use ricemath_expmath::pade::{series_exp, series_log, series_reciprocal};
 use ricemath_expmath::quadratic::{pell, pell_nth, sqrt_cf};
 use ricemath_expmath::rational::farey_neighbors;
 
+/// Small index as a float, without a lossy cast.
+fn fl(k: usize) -> f64 {
+    f64::from(u32::try_from(k).unwrap())
+}
+
 const F: [f64; 6] = [0.5, 0.7, -0.2, 0.4, 0.1, -0.3];
 
 /// `f g = 1` coefficient by coefficient (derivation of `series_reciprocal`).
@@ -29,8 +34,8 @@ fn series_exp_residual() {
     series_exp(&F, &mut e).unwrap();
     assert!((e[0] - F[0].exp()).abs() < 1e-14);
     for n in 1..6 {
-        let s: f64 = (1..=n).map(|k| k as f64 * F[k] * e[n - k]).sum();
-        assert!((n as f64 * e[n] - s).abs() < 1e-12, "n = {n}");
+        let s: f64 = (1..=n).map(|k| fl(k) * F[k] * e[n - k]).sum();
+        assert!((fl(n) * e[n] - s).abs() < 1e-12, "n = {n}");
     }
 }
 
@@ -41,8 +46,8 @@ fn series_log_residual() {
     series_log(&F, &mut l).unwrap();
     assert!((l[0] - F[0].ln()).abs() < 1e-14);
     for n in 1..6 {
-        let s: f64 = (1..=n).map(|k| k as f64 * l[k] * F[n - k]).sum();
-        assert!((s - n as f64 * F[n]).abs() < 1e-12, "n = {n}");
+        let s: f64 = (1..=n).map(|k| fl(k) * l[k] * F[n - k]).sum();
+        assert!((s - fl(n) * F[n]).abs() < 1e-12, "n = {n}");
     }
 }
 
