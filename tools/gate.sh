@@ -434,9 +434,14 @@ ada_checks() {
     printf 'SKIPPED: gnatformat\n'
   fi
   if command -v gnatcheck >/dev/null 2>&1; then
-    (cd "$RICEMATH_ADA_BUILD" && nice -n 10 gnatcheck \
+    # A non-zero exit fails the gate; the findings are in gnatcheck.out in the object folder.
+    if ! (cd "$RICEMATH_ADA_BUILD" && nice -n 10 gnatcheck \
       -P "$OLDPWD/ada/ricemath_expmath.gpr" -U \
-      -rules -from="$OLDPWD/ada/gnatcheck.rules")
+      -rules -from="$OLDPWD/ada/gnatcheck.rules"); then
+      cat "$RICEMATH_ADA_BUILD/obj/gnatcheck.out" 2>/dev/null || true
+      printf 'FAILED: gnatcheck reported findings or an error\n' >&2
+      return 1
+    fi
   else
     printf 'SKIPPED: gnatcheck\n'
   fi
