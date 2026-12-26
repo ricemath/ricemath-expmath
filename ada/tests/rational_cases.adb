@@ -39,6 +39,8 @@ package body Rational_Cases is
    function Is_No_Value (R : Fraction_Result) return Boolean
    is (R.Status = Failure and then R.Kind = No_Value);
 
+   procedure Row (Item : Rd.Row);
+
    --  Check one fixture row; a success row names one component by index.
    procedure Row (Item : Rd.Row) is
       Args     : constant Rd.Row := Rd.Split (Rd.Field (Item, 3), ',');
@@ -106,6 +108,7 @@ package body Rational_Cases is
             Got    : Unbounded_String;
             function N (K : Positive) return I64
             is (I64'Value (Rd.Field (V, K)));
+            procedure Show (F : Fraction);
             procedure Show (F : Fraction) is
             begin
                Append (Got, Img (F.Numerator) & "/" & Img (F.Denominator));

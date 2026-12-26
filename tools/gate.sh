@@ -453,7 +453,7 @@ ada_checks() {
   nice -n 10 gprbuild -p -P ada/tests.gpr -j2 check_api.adb -eI3
   local ada_log ada_status=0
   ada_log="$(mktemp)"
-  (cd ada && "$RICEMATH_ADA_BUILD/bin/check_api") >"$ada_log" 2>&1 || ada_status=$?
+  "$RICEMATH_ADA_BUILD/bin/check_api" >"$ada_log" 2>&1 || ada_status=$?
   cat "$ada_log"
   rm -f "$ada_log"
   if [ "$ada_status" -ne 0 ]; then
