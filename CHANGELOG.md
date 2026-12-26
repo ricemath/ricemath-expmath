@@ -8,6 +8,8 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 - Every public function now has a register entry and a method section, shown in the docs and on the pages; open gaps are listed in [docs/pages/bibliography.md](docs/pages/bibliography.md). No result changes.
 
+- CI: the `gate` workflow runs on pushes to `main`, `dev-*` and `release/**` and on tags, and on pull requests; a push of a `task/...` branch no longer starts a GitHub run.
+
 - Python: a source package for systems with Rust and no wheel, and wheels for free-threaded Python 3.14t, built by `wheels.yml` (not on PyPI yet).
 - COBOL: a user page at [cobol/README.md](cobol/README.md) with 13 new calls (farey_neighbors, simplest_between, hermite_normal_form, smith_normal_form, solve_integer, pell_negative, pell_nth, pell_general, pell_general_next, quadratic_cf, series_reciprocal, series_exp, series_log). The gate builds and runs the COBOL tests.
 - Go README has sections for `Constant` and `ConstantDD`; Ada has `Constant_DD`, `Find_Poly` and `Identify_Linear`, and a user page at `docs/ada.md`. The other Ada functions in the list were there under CamelCase names.
