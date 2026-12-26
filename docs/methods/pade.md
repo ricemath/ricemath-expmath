@@ -16,7 +16,13 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"num"`, `"den"`, `"c"`, `"work"`; `NoValue` for a singular system or nonfinite coefficients.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** let `c(x) = sum c_k x^k`, `P(x) = sum_(i=0..L) p_i x^i`, `Q(x) = 1 + sum_(j=1..M) q_j x^j` (the code stores `den = [1, q_1, ..., q_M]` and `num = [p_0, ..., p_L]`). The condition is `Q c - P = O(x^(L+M+1))`.
+1. Coefficient of `x^n` of `Q c - P` is `sum_(j=0..M) q_j c_(n-j) - p_n` (with `q_0 = 1`, `c_k = 0` for `k < 0`, `p_n = 0` for `n > L`).
+2. For `n = L+1, ..., L+M` the `p_n` term is zero. Setting these `M` coefficients to zero gives `sum_(j=1..M) q_j c_(n-j) = -c_n`. With `n = L + i + 1` and the unknown `b_(j-1) = q_j`, row `i = 0..M-1` reads `sum_(j'=0..M-1) c_(L+i-j') b_(j') = -c_(L+i+1)`, which is the row built by the code. This is an `M x M` linear system for `q_1..q_M`; it is solved by Gauss elimination with partial pivoting. A zero pivot means that the system is singular: `NoValue`.
+3. For `n = 0, ..., L` setting the coefficient to zero gives `p_n = sum_(j=0..min(n, M)) q_j c_(n-j) = c_n + sum_(j=1..min(n, M)) q_j c_(n-j)`, which is the formula for `num[i]` in the code. These `L + 1` equations only define `P` after `Q` is known.
+4. With all `L + M + 1` coefficients of orders `0..L+M` equal to zero, `Q c - P = O(x^(L+M+1))`. The input `c` has exactly the `L + M + 1` coefficients `c_0..c_(L+M)` that are used, so nothing else is needed. When the system is regular the solution is unique, so the approximant is the one of the definition.
+
+**Source.** Derived here; no outside source is needed.
 
 ## pade_eval
 
@@ -30,7 +36,9 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"num"`, `"den"`, `"x"`; `NoValue` for zero denominator or nonfinite result.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** for a polynomial `P(x) = sum_(i=0..L) p_i x^i`, Horner's rule `h_L = p_L`, `h_i = p_i + x h_(i+1)` for `i = L-1, ..., 0` gives `h_0 = P(x)`: by induction `h_i = sum_(j=i..L) p_j x^(j-i)`, which is true for `i = L`, and `p_i + x h_(i+1) = p_i + sum_(j=i+1..L) p_j x^(j-i) = h_i`. The same holds for `Q`. The value of the rational function is `P(x)/Q(x)` when `Q(x) != 0`; for `Q(x) = 0` it is not defined, and the code returns `NoValue`, as it does for a quotient that is not finite.
+
+**Source.** Derived here; no outside source is needed.
 
 ## series_reciprocal
 
@@ -44,7 +52,9 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"out"` or `"f"`; `NoValue` for a nonfinite output (the output may be partly written).
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** let `g = 1/f` as a power series, so `f g = 1`. The coefficient of `x^0` of the product is `f_0 g_0 = 1`, so `g_0 = 1/f_0` (needs `f_0 != 0`). For `n >= 1` the coefficient of `x^n` is `sum_(k=0..n) f_k g_(n-k) = 0`, i.e. `f_0 g_n = -sum_(k=1..n) f_k g_(n-k)`, so `g_n = -(1/f_0) sum_(k=1..n) f_k g_(n-k)`. Each `g_n` needs only `g_0..g_(n-1)`, so the recurrence defines the series in order and it is unique.
+
+**Source.** Derived here; no outside source is needed.
 
 ## series_exp
 
@@ -58,7 +68,9 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"out"` or `"f"`; `NoValue` for a nonfinite output (the output may be partly written).
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** let `E = exp(f)` as a formal series. Then `E' = f' E` (chain rule for the formal series, from `exp(f)' = f' exp(f)`), and `E_0 = exp(f_0)`. The coefficient of `x^(n-1)` on both sides, with `E'` having coefficient `n E_n` at `x^(n-1)` and `f'` having `k f_k` at `x^(k-1)`, gives `n E_n = sum_(k=1..n) k f_k E_(n-k)`. Divide by `n`: `E_n = (1/n) sum_(k=1..n) k f_k E_(n-k)`. Each `E_n` needs only `E_0..E_(n-1)`, so the recurrence is complete and unique. The constant term `f_0` enters only through `E_0`.
+
+**Source.** Derived here; no outside source is needed.
 
 ## series_log
 
@@ -72,4 +84,6 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"out"` or `"f"`; `NoValue` for a nonfinite output (the output may be partly written).
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** let `L = ln f` with `f_0 > 0`. Then `L_0 = ln f_0` and `f L' = f'` (`d/dx ln f = f'/f`). The coefficient of `x^(n-1)` on both sides is `sum_(k=1..n) k L_k f_(n-k) = n f_n`. The term `k = n` is `n L_n f_0`, so `n L_n f_0 = n f_n - sum_(k=1..n-1) k L_k f_(n-k)` and `L_n = (f_n - (1/n) sum_(k=1..n-1) k L_k f_(n-k)) / f_0`, which is the code. For `n = 1` the sum is empty: `L_1 = f_1/f_0`.
+
+**Source.** Derived here; no outside source is needed.
