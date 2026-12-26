@@ -36,7 +36,15 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"n"`; `NoValue` when a value is outside `u64`.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** the norm of the convergents, using the states of `sqrt_cf` (`P_k`, `Q_k`) and the convergents of `convergents` (`p_k`, `q_k`, with `p_k q_(k-1) - p_(k-1) q_k = (-1)^(k+1)`).
+1. The value. By the claim of `convergents` with `t = x_(k+1) = (P + sqrt(n))/Q`, where `P = P_(k+1)` and `Q = Q_(k+1)`: `sqrt(n) = (p_k x_(k+1) + p_(k-1)) / (q_k x_(k+1) + q_(k-1))`. Multiply out: `sqrt(n) (q_k (P + sqrt(n)) + q_(k-1) Q) = p_k (P + sqrt(n)) + p_(k-1) Q`. As `sqrt(n)` is irrational, the rational parts and the parts with `sqrt(n)` are equal: `n q_k = p_k P + p_(k-1) Q` and `p_k = q_k P + q_(k-1) Q`.
+2. Hence `p_k^2 - n q_k^2 = p_k (q_k P + q_(k-1) Q) - q_k (p_k P + p_(k-1) Q) = Q (p_k q_(k-1) - p_(k-1) q_k) = (-1)^(k+1) Q_(k+1)`.
+3. So `p_k^2 - n q_k^2 = +-1` exactly when `Q_(k+1) = 1`. By step 6 of `sqrt_cf`, `Q_j = 1` (`j >= 1`) exactly when `P_j = a0`, i.e. `a_j = 2 a0`, i.e. `j` is a multiple of the period `r` (and `Q_0 = 1`). So the solutions of `x^2 - n y^2 = +-1` among the convergents are `k = m r - 1` (`m >= 1`), with the sign `(-1)^(m r)`.
+4. Every positive solution of `x^2 - n y^2 = +-1` is a convergent. This is Legendre's theorem as used here: if `|x/y - sqrt(n)| < 1/(2 y^2)`, then `x/y` is a convergent of `sqrt(n)`. For a solution, `|x/y - sqrt(n)| = 1/(y (x + y sqrt(n))) < 1/(2 y^2)` because `x + y sqrt(n) > 2 y` (for `n >= 4` as `x > 0`; for `n = 2, 3` by the residual `x^2 = n y^2 -+ 1`).
+5. The least solution of `+1`: the convergent index `k = m r - 1` with the least `m` such that `(-1)^(m r) = 1`: `m = 1` for even `r`, `m = 2` for odd `r`. The code takes `count = r` or `2 r` terms, which is the convergent of index `count - 1`; the convergents grow with `k`, so it is the least.
+6. All solutions are powers of the least one `e = x_1 + y_1 sqrt(n)`: let `s = x + y sqrt(n)` with `x, y > 0` be a solution of norm 1 and `m` with `e^m <= s < e^(m+1)`. The number `s e^(-m) = s (x_1 - y_1 sqrt(n))^m` is again `x' + y' sqrt(n)` with integers, and it has norm 1 because the norm is multiplicative (`(a + b sqrt(n))(c + d sqrt(n))` has norm `N N'`: expand `(ac + n b d)^2 - n (ad + bc)^2 = (a^2 - n b^2)(c^2 - n d^2)`). Also `1 <= s e^(-m) < e`, so `x' - y' sqrt(n) = 1/(x' + y' sqrt(n)) in (0, 1]`, so `x' > 0`, `y' >= 0`. If `y' > 0` this is a positive solution smaller than `e`; this contradicts the choice of `e`. So `y' = 0`, `x' = 1`, and `s = e^m`.
+
+**Source.** Derived here; no outside source is needed.
 
 ## quadratic_cf
 
@@ -51,7 +59,12 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"d"`, `"q"`, `"p"`; `NoValue` when a term is outside `i64`.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** the state map of `sqrt_cf` (steps 1 and 2 there) applies to `x_0 = (p + sqrt(d))/q` when `q` divides `d - p^2`: then the states stay integer and the next state is `(a Q - P, (d - (a Q - P)^2)/Q)`, which is the formula in step 2 of the code. The input check `q | d - p^2` is exactly the condition of step 1 of `sqrt_cf`.
+1. The state of `x_k` determines `x_k`, and `x_k` determines every later term. So when the state `s_i` equals `s_j` (`i < j`), then `a_(i+t) = a_(j+t)` for all `t >= 0`, and the sequence of terms is periodic from `i`. Conversely, equal terms from equal complete quotients have equal states, because `(P, Q)` are read from `x_k` (`x_k = (P + sqrt(d))/Q` is unique for `sqrt(d)` irrational). So the first repeat of a state gives the pre-period (the index of the first state of the cycle) and the period (the length of the cycle).
+2. Existence of a repeat. For a negative `Q` the code takes the floor of the irrational part (`a = floor((P + sqrt(d))/Q)` with sign handled), and the states are in a finite set after at most one step, by the bounds of step 4 of `sqrt_cf` (for `k >= 1`, `0 < P < sqrt(d)` and `0 < Q < 2 sqrt(d)`, so the pre-period is at most 1 for a state that is not yet reduced, and the repeat comes within `2 d` states).
+3. Floyd's method finds the cycle without a table. Let `s_i` be the sequence of states. Step A: move a slow pointer by one and a fast pointer by two until they are equal; both are then in the cycle. Step B: set the slow pointer to `s_0`, move both by one until equal: the meeting index is the pre-period `mu` (the distance from `s_0` to the cycle entry equals the distance from the meeting point to the entry, modulo the cycle length). Step C: move one pointer by one until it meets the other again: the count is the period `lambda`. The code then writes the first `mu + lambda` terms (at most `terms.len()`) and returns `(mu, lambda)`.
+
+**Source.** Derived here; no outside source is needed.
 
 ## pell_negative
 
@@ -65,7 +78,9 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"n"`; `NoValue` for an even period or a value outside `u64`.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** by steps 2 and 3 of `pell`, `p_k^2 - n q_k^2 = (-1)^(k+1) Q_(k+1)` and `Q_(k+1) = 1` exactly for `k + 1 = m r`, so the sign is `(-1)^(m r)`. It is `-1` for some `m` exactly when `r` is odd, and then the least solution has `m = 1` (all solutions of norm `-1` are convergents by step 4 of `pell`). The convergent of `r` terms has index `r - 1`, so the code returns it. For an even `r`, `(-1)^(m r) = +1` for all `m`, so no convergent has norm `-1`, and by step 4 of `pell` no solution exists: `NoValue`.
+
+**Source.** Derived here; no outside source is needed.
 
 ## pell_nth
 
@@ -79,7 +94,9 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"n"`, `"k"`; `NoValue` when a value is outside `u64`.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** step 6 of `pell` shows that every positive solution is `e^m` with `e = x_1 + y_1 sqrt(n)`, and `e^m` is a solution for each `m >= 1` because the norm is multiplicative. Write `e^k = x_k + y_k sqrt(n)`. Then `e^(k+1) = e^k e = (x_k + y_k sqrt(n))(x_1 + y_1 sqrt(n)) = (x_1 x_k + n y_1 y_k) + (x_k y_1 + x_1 y_k) sqrt(n)`. The code starts from `(1, 0)` (`e^0 = 1`) and repeats this step `k` times, so the result is `(x_k, y_k)`; since `sqrt(n)` is irrational the pair `(x_k, y_k)` is determined by the number `e^k`. The values grow strictly (`x_1 >= 2`, `y_1 >= 1`), so the `k`-th positive solution is the `k`-th power, and an overflow check is the only error.
+
+**Source.** Derived here; no outside source is needed.
 
 ## pell_general
 
@@ -94,7 +111,9 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"n"`, `"c"` (needs `0 < c*c < n`); `NoValue` when the fundamental solution or a residual is outside range.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Partial derivation (the function stays in the gap list).** Each listed pair `(p, q)` has the residual `p^2 - n q^2` of absolute value `|c|` and the sign of `c`, and the code tests this in `u128`, so every value that it writes is a solution. A solution `x + y sqrt(n)` with `|c| < sqrt(n)` and positive `x`, `y` is a convergent (Legendre's theorem as in step 4 of `pell`: `|x/y - sqrt(n)| = |c|/(y (x + y sqrt(n)))`). That the list up to the fundamental pair holds one member of every class (the step by one period is a multiplication by the fundamental unit) is not derived here.
+
+**Source.** Not complete: see the gap list.
 
 ## pell_general_next
 
