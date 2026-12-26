@@ -15,7 +15,14 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` for nonfinite `x` or empty `terms`; `NoValue` outside the range or when a term is outside `i64`. Returns `(count, complete)`.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** Euclid's algorithm on the exact fraction of the float.
+1. A finite binary float is `x = m 2^e` with `m` an integer, so `x = p/q` exactly, with `q = 2^s` (or `1`). Let `r_0 = p/q`.
+2. Put `a_k = floor(r_k)`. Then `r_k = a_k + f_k` with `0 <= f_k < 1`. When `f_k = 0` the value is `a_k` and the fraction ends. Otherwise `r_(k+1) = 1/f_k = 1/(r_k - a_k) > 1`, so `a_(k+1) >= 1`, and `r_k = a_k + 1/r_(k+1)`. By induction `x = [a_0; a_1, ..., a_k + 1/r_(k+1)]`.
+3. The code keeps the pair `(p, q)` with `r_k = p/q`. The step `(p, q) -> (q, p - a_k q)` gives `r_(k+1) = q/(p - a_k q) = 1/(r_k - a_k)`, which is the recursion of step 2 without any division of floats, so every `a_k` is exact.
+4. The pair `(p, q)` is the pair of Euclid's gcd algorithm: the second member falls strictly (`0 <= p - a_k q < q`). So `q` reaches 0 after at most `O(log q)` steps, and `x` has a finite fraction. The last term `a_n >= 2` when `n >= 1` (because `r_n > 1` and `r_n` is an integer), so the list is the canonical form.
+5. Truncation. The first `terms.len()` terms are stored; if `q` is not yet 0 the result is flagged incomplete, and the stored terms are still the first terms of the true fraction.
+
+**Source.** Derived here; no outside source is needed.
 
 ## convergents
 
