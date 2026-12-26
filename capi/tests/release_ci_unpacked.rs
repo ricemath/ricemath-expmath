@@ -3,24 +3,16 @@
 use std::fs;
 
 fn job<'a>(workflow: &'a str, name: &str) -> &'a str {
-    let start = workflow
-        .find(&format!("\n  {name}:\n"))
-        .unwrap_or_else(|| panic!("no job {name}"));
+    let header = format!("\n  {name}:\n");
+    let start = workflow.find(&header).expect("the job exists");
     let rest = &workflow[start + 1..];
+    // A job ends where the next line with two spaces and a key begins.
     let end = rest
-        .match_indices("\n  ")
-        .find(|(i, _)| {
-            let tail = &rest[i + 3..];
-            !tail.starts_with(' ')
-                && !tail.starts_with('\n')
-                && *i > 0
-                && tail.contains(":\n")
-                && tail
-                    .lines()
-                    .next()
-                    .is_some_and(|l| !l.starts_with(' ') && l.ends_with(':'))
-        })
-        .map_or(rest.len(), |(i, _)| i);
+        .lines()
+        .skip(1)
+        .find(|l| l.starts_with("  ") && !l.starts_with("   ") && l.trim_end().ends_with(':'))
+        .and_then(|l| rest.find(&format!("\n{l}\n")))
+        .map_or(rest.len(), |i| i + 1);
     &rest[..end]
 }
 
