@@ -445,6 +445,7 @@ ada_checks() {
   else
     printf 'SKIPPED: gnatprove\n'
   fi
+  mkdir -p "$RICEMATH_ADA_BUILD/tests" "$RICEMATH_ADA_BUILD/bin"
   if ! command -v gprls >/dev/null 2>&1 || ! gprls -P ada/tests.gpr -s >/dev/null 2>&1; then
     printf 'FAILED: AUnit project aunit.gpr not found\n' >&2
     return 1
