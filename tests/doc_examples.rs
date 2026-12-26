@@ -211,8 +211,6 @@ fn pade_approximants_from_series_block_1() -> Result<(), Box<dyn core::error::Er
     Ok::<(), Box<dyn core::error::Error>>(())
 }
 
-const REPO_LINKS: &str = "https://github.com/ricemath/ricemath-expmath/blob/main/";
-
 #[test]
 fn guide_index_covers_readme_task_groups() -> Result<(), Box<dyn core::error::Error>> {
     // Given README task groups, when the index is read, then every group has a linked page and question map.
