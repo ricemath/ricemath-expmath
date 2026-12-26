@@ -84,4 +84,6 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"out"` or `"f"`; `NoValue` for a nonfinite output (the output may be partly written).
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** let `L = ln f` with `f_0 > 0`. Then `L_0 = ln f_0` and `f L' = f'` (`d/dx ln f = f'/f`). The coefficient of `x^(n-1)` on both sides is `sum_(k=1..n) k L_k f_(n-k) = n f_n`. The term `k = n` is `n L_n f_0`, so `n L_n f_0 = n f_n - sum_(k=1..n-1) k L_k f_(n-k)` and `L_n = (f_n - (1/n) sum_(k=1..n-1) k L_k f_(n-k)) / f_0`, which is the code. For `n = 1` the sum is empty: `L_1 = f_1/f_0`.
+
+**Source.** Derived here; no outside source is needed.
