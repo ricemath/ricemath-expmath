@@ -227,12 +227,12 @@ is
          Result :=
            Lengths_Fail (Invalid ("d", "must be nonsquare and at most 2^40"));
          return;
-      elsif Q = 0 or else abs Q > 2**20 then
+      elsif Q = 0 or else Q not in -2**20 .. 2**20 then
          Result :=
            Lengths_Fail
              (Invalid ("q", "must be nonzero with magnitude at most 2^20"));
          return;
-      elsif abs P > 2**20 then
+      elsif P not in -2**20 .. 2**20 then
          Result :=
            Lengths_Fail (Invalid ("p", "must have magnitude at most 2^20"));
          return;

@@ -33,7 +33,8 @@ package body Constant_Cases is
                     (if Rd.Field (Item, 4) = "0" then Pair.Hi else Pair.Lo);
                begin
                   Assert
-                    (Rp.Check_Value ((False, Got), Item, Long_Float'Epsilon),
+                    (Rp.Check_Value
+                       ((False, Got), Item, Long_Float'Model_Epsilon),
                      Rd.Field (Item, 2) & " " & Rd.Field (Item, 4));
                   Count := Count + 1;
                end;
