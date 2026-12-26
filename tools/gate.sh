@@ -411,10 +411,17 @@ done
 step "Ada: strict build, format, lint, SPARK silver, AUnit"
 ada_checks() {
   export RICEMATH_ADA_BUILD="$PWD/target/ada"
+  local gpr_dir
+  for gpr_dir in /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
+    GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$gpr_dir"
+  done
+  export GPR_PROJECT_PATH
 
   if ! command -v gprbuild >/dev/null 2>&1; then
-    printf 'SKIPPED: %s\n' gprbuild gnatformat gnatcheck gnatprove AUnit
-    return 0
+    printf 'SKIPPED: %s\n' gnatformat gnatcheck gnatprove
+    printf 'FAILED: gprbuild is missing\n' >&2
+    printf 'FAILED: AUnit needs gprbuild\n' >&2
+    return 1
   fi
   mkdir -p "$RICEMATH_ADA_BUILD"
   nice -n 10 gprbuild -p -P ada/ricemath_expmath.gpr -j2
@@ -438,11 +445,20 @@ ada_checks() {
   else
     printf 'SKIPPED: gnatprove\n'
   fi
-  if command -v gprls >/dev/null 2>&1 && gprls -P ada/tests.gpr -s >/dev/null 2>&1; then
-    nice -n 10 gprbuild -p -P ada/tests.gpr -j2 check_api.adb -eI3
-    "$RICEMATH_ADA_BUILD/bin/check_api"
-  else
-    printf 'SKIPPED: AUnit\n'
+  if ! command -v gprls >/dev/null 2>&1 || ! gprls -P ada/tests.gpr -s >/dev/null 2>&1; then
+    printf 'FAILED: AUnit project aunit.gpr not found\n' >&2
+    return 1
+  fi
+  rm -rf "$RICEMATH_ADA_BUILD/tests" "$RICEMATH_ADA_BUILD/bin/check_api"
+  nice -n 10 gprbuild -p -P ada/tests.gpr -j2 check_api.adb -eI3
+  local ada_log ada_status=0
+  ada_log="$(mktemp)"
+  (cd ada && "$RICEMATH_ADA_BUILD/bin/check_api") >"$ada_log" 2>&1 || ada_status=$?
+  cat "$ada_log"
+  rm -f "$ada_log"
+  if [ "$ada_status" -ne 0 ]; then
+    printf 'FAILED: AUnit tests, exit status %s\n' "$ada_status" >&2
+    return 1
   fi
 }
 ada_checks
@@ -458,15 +474,17 @@ const read = path => readFileSync(path, 'utf8');
 const gate = read('tools/gate.sh');
 const checks = gate.match(/^ada_checks\(\) \{[\s\S]*?^\}/m)[0];
 
-test('Given no gprbuild, when the Ada gate runs, then all five steps skip successfully', () => {
+test('Given no gprbuild, when the Ada gate runs, then it fails and names gprbuild and AUnit', () => {
   const result = spawnSync('/bin/bash', ['-c', `${checks}\nada_checks`], {
     cwd: process.cwd(), env: { PATH: '/nonexistent' }, encoding: 'utf8', timeout: 5000,
   });
-  assert.equal(result.status, 0, result.stderr);
+  assert.notEqual(result.status, 0);
   assert.deepEqual(result.stdout.trim().split('\n'), [
-    'gprbuild', 'gnatformat', 'gnatcheck', 'gnatprove', 'AUnit',
+    'gnatformat', 'gnatcheck', 'gnatprove',
   ].map(tool => 'SKIPPED: ' + tool));
-  assert.equal(result.stderr, '');
+  assert.match(result.stderr, /FAILED: gprbuild/);
+  assert.match(result.stderr, /FAILED: AUnit/);
+  assert.doesNotMatch(result.stdout, /SKIPPED: (?:gprbuild|AUnit)/);
 });
 
 test('Given crate metadata, when versions and license are read, then Ada matches Rust', () => {
