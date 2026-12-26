@@ -93,4 +93,10 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"cols"`, `"a"`, `"b"` or `"x"`; `NoValue` on overflow or with no integer solution.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** use `[A^T | I] -> [H | U]`, `H = U A^T`, as in `integer_kernel`.
+1. `A x = b` with `x` integer is `x^T A^T = b^T`. Any integer `x^T` is `z^T U` with `z^T = x^T U^(-1)` integer (`U` is unimodular). So `x^T A^T = z^T U A^T = z^T H`: we need an integer `z` with `z^T H = b^T`, and then `x^T = z^T U`.
+2. `H` is in echelon form with the pivots `h_1, ..., h_r` in the columns `j_1 < ... < j_r`. Column `j_1` of `z^T H` is `z_1 h_1` (only row 1 is nonzero there), so `z_1 = b_(j_1)/h_1`: it must divide exactly, or there is no integer solution (the code gives `NoValue`). Then subtract `z_1 * (row 1 of H)` from the residual `b`. In column `j_2` only rows 1 and 2 count and row 1 is already used, so `z_2 = (residual at j_2)/h_2`, with the same division test, and so on in order: this is the substitution in the triangular form. The values `z_i` are unique, because the pivots are nonzero.
+3. The free `z_i` for `i > r` (rows with zero `H` part) do not change `z^T H`; the code sets them to 0, so the solution it returns is a function of `A` and `b` only (one canonical solution; the others differ by the kernel of `integer_kernel`).
+4. Final test: the residual must be zero in all the columns, also those without a pivot. The code checks that the combination equals `b`; a nonzero residual in a column without a pivot means that `b` is not in the lattice, and the answer is `NoValue`. The result is `x^T = sum_(i <= r) z_i U_i`: the last `cols` entries of the combined rows.
+
+**Source.** Derived here; no outside source is needed.

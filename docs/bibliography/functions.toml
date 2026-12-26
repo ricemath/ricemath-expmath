@@ -19,16 +19,19 @@ kind = "constants"
 method = "docs/methods/constants.md#constant_dd"
 
 ["cf_terms"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/contfrac.md#cf_terms"
+derivation = true
 
 ["convergents"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/contfrac.md#convergents"
+derivation = true
 
 ["cf_value"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/contfrac.md#cf_value"
+derivation = true
 
 ["find_poly"]
 kind = "algorithm"
@@ -49,40 +52,49 @@ refs = [{ work = "lenstra1982", locator = "missing", read = "none", role = "algo
 note = "The spec lists this work with read none; the steps are those of the code."
 
 ["hermite_normal_form"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/lll.md#hermite_normal_form"
+derivation = true
 
 ["smith_normal_form"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/lll.md#smith_normal_form"
+derivation = true
 
 ["integer_kernel"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/lll.md#integer_kernel"
+derivation = true
 
 ["solve_integer"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/lll.md#solve_integer"
+derivation = true
 
 ["pade"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/pade.md#pade"
+derivation = true
 
 ["pade_eval"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/pade.md#pade_eval"
+derivation = true
 
 ["series_reciprocal"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/pade.md#series_reciprocal"
+derivation = true
 
 ["series_exp"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/pade.md#series_exp"
+derivation = true
 
 ["series_log"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/pade.md#series_log"
+derivation = true
 
 ["pslq"]
 kind = "algorithm"
@@ -91,45 +103,56 @@ refs = [{ work = "ferguson1999", locator = "missing", read = "none", role = "alg
 note = "The spec lists this work with read none; the steps are those of the code."
 
 ["sqrt_cf"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/quadratic.md#sqrt_cf"
+derivation = true
 
 ["pell"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/quadratic.md#pell"
+derivation = true
 
 ["quadratic_cf"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/quadratic.md#quadratic_cf"
+derivation = true
 
 ["pell_negative"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/quadratic.md#pell_negative"
+derivation = true
 
 ["pell_nth"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/quadratic.md#pell_nth"
+derivation = true
 
 ["pell_general"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/quadratic.md#pell_general"
+note = "Partial: each listed pair is verified by its residual, but the claim that the list holds a member of every class (the shift by one period is a multiplication by the fundamental unit) is not derived yet."
 
 ["pell_general_next"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/quadratic.md#pell_general_next"
+derivation = true
 
 ["farey_neighbors"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/rational.md#farey_neighbors"
+derivation = true
 
 ["simplest_between"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/rational.md#simplest_between"
+derivation = true
 
 ["best_rational"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/rational.md#best_rational"
+derivation = true
 
 ["rational_within"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/rational.md#rational_within"
+derivation = true
