@@ -38,10 +38,15 @@ fn source_package_builds_with_licence_copies_in_python_and_keeps_them() -> Resul
     for name in LICENCES {
         let target = root.join("python").join(name);
         if target.exists() {
-            return Err(fail(format!(
-                "{} exists before the test; remove it first",
-                target.display()
-            )));
+            // A copy left by an interrupted run (SIGKILL skips Drop) is byte-identical to the root
+            // file; the test did not create it, so it is kept. Any other file is refused.
+            if std::fs::read(&target)? != std::fs::read(root.join(name))? {
+                return Err(fail(format!(
+                    "{} exists and differs from the root {name}; remove it first",
+                    target.display()
+                )));
+            }
+            continue;
         }
         std::fs::copy(root.join(name), &target)?;
         created.0.push(target);
