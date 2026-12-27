@@ -18,6 +18,20 @@ Module Program
         Return Bits(BitConverter.DoubleToInt64Bits(value))
     End Function
 
+    ' Reinterpret the 64 bits without an overflow check.
+    Private Function Unsigned(ByVal value As Long) As ULong
+        Return BitConverter.ToUInt64(BitConverter.GetBytes(value), 0)
+    End Function
+
+    Private Function Signed(ByVal value As ULong) As Long
+        Return BitConverter.ToInt64(BitConverter.GetBytes(value), 0)
+    End Function
+
+    Private Function Whole(ByVal value As Double) As UInteger
+        Dim n As Long = If(Double.IsFinite(value) AndAlso Math.Abs(value) < 9.0E+18, CLng(Math.Truncate(value)), 0L)
+        Return CUInt(n And &HFFFFFFFFL)
+    End Function
+
     ' Visual Basic calls of three forms. Each returns the output bits, as the C# replay writes them.
     Private Function Run(ByVal fn As Integer, ByVal single32 As Boolean, ByVal raw() As Long) As String
         Dim a(raw.Length - 1) As Double
@@ -26,8 +40,8 @@ Module Program
         Next
         Select Case fn
             Case 17 ' numbers only
-                Dim s As PellSolution = Expmath.Pell(CULng(raw(0)))
-                Return Bits(CLng(s.X)) & "," & Bits(CLng(s.Y))
+                Dim s As PellSolution = Expmath.Pell(Unsigned(raw(0)))
+                Return Bits(Signed(s.X)) & "," & Bits(Signed(s.Y))
             Case 2 ' array, Double and Single
                 If single32 Then
                     Return Dbl(CDbl(Expmath.CfValueF32(raw)))
@@ -36,9 +50,9 @@ Module Program
             Case 25 ' record, Double and Single
                 Dim f As Rational
                 If single32 Then
-                    f = Expmath.BestRational(CSng(a(0)), CUInt(CLng(a(1))))
+                    f = Expmath.BestRational(CSng(a(0)), Whole(a(1)))
                 Else
-                    f = Expmath.BestRational(a(0), CUInt(CLng(a(1))))
+                    f = Expmath.BestRational(a(0), Whole(a(1)))
                 End If
                 Return Bits(f.P) & "," & Dbl(CDbl(f.Q))
             Case Else
