@@ -53,7 +53,7 @@ for my $i ( 0 .. $#want ) {
 # then its output equals the output of the document.
 my $work = tempdir( CLEANUP => 1 );
 my $count = 0;
-while ( $text =~ /```perl\n(.*?)```\s*(?:<!--[^\n]*-->\s*)?```text\n(.*?)```/xmsg ) {
+while ( $text =~ /```perl\n((?:(?!```).)*)```\s*(?:<!--[^\n]*-->\s*)?```text\n((?:(?!```).)*)```/xmsg ) {
     my ( $example, $expected ) = ( $1, $2 );
     $count++;
     my $file = File::Spec->catfile( $work, "example_$count.pl" );
