@@ -5,13 +5,25 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-fn target_profile_dir() -> PathBuf {
-    // The test binary is target/<profile>/deps/<name>; go up two levels.
-    let exe = std::env::current_exe().expect("test executable path");
-    exe.parent()
-        .and_then(|p| p.parent())
-        .expect("target profile directory")
-        .to_path_buf()
+fn built_shared_library() -> PathBuf {
+    // Build the cdylib of this package and take its path from cargo's JSON messages.
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    let out = Command::new(cargo)
+        .args(["build", "--offline", "--locked", "-p", "ricemath-expmath-capi", "--lib", "--message-format=json"])
+        .output()
+        .expect("cargo build runs");
+    assert!(out.status.success(), "cargo build of the library failed");
+    let text = String::from_utf8_lossy(&out.stdout);
+    for line in text.lines().filter(|l| l.contains("\"cdylib\"")) {
+        if let Some(start) = line.find("\"filenames\":[") {
+            for part in line[start..].split('"') {
+                if part.ends_with(".so") && part.contains("libricemath_expmath_capi") {
+                    return PathBuf::from(part);
+                }
+            }
+        }
+    }
+    panic!("cargo did not report the shared library");
 }
 
 fn readelf_dynamic(path: &PathBuf) -> String {
@@ -34,7 +46,7 @@ fn needed_entries(dynamic: &str) -> Vec<String> {
 
 #[test]
 fn shared_library_has_short_soname() {
-    let lib = target_profile_dir().join("libricemath_expmath_capi.so");
+    let lib = built_shared_library();
     assert!(lib.exists(), "missing {}", lib.display());
     let dynamic = readelf_dynamic(&lib);
     assert!(
@@ -45,7 +57,7 @@ fn shared_library_has_short_soname() {
 
 #[test]
 fn program_linked_by_full_path_needs_only_short_name() {
-    let lib = target_profile_dir().join("libricemath_expmath_capi.so");
+    let lib = built_shared_library();
     assert!(lib.exists(), "missing {}", lib.display());
     let dir = std::env::temp_dir().join(format!("soname-link-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");
@@ -54,10 +66,11 @@ fn program_linked_by_full_path_needs_only_short_name() {
     std::fs::write(&src, "int main(void) { return 0; }\n").expect("write source");
     let status = Command::new("cc")
         .arg(&src)
+        // The program uses no symbol of the library, so keep it in NEEDED.
+        .arg("-Wl,--no-as-needed")
         .arg(&lib)
         .arg("-o")
         .arg(&exe)
-        .arg("-Wl,-rpath-link,".to_owned() + &lib.parent().unwrap().display().to_string())
         .status()
         .expect("cc runs");
     assert!(status.success(), "linking by full path failed");
