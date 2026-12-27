@@ -54,8 +54,8 @@ for my $i ( 0 .. $#want ) {
 my $work = tempdir( CLEANUP => 1 );
 my $count = 0;
 my $fenced = qr/((?:(?!```).)*)```/xms;
-my $marker = qr/(?:<!--[^\n]*-->\s*)?/xms;
-while ( $text =~ /```perl\n$fenced\s*$marker```text\n$fenced/xmsg ) {
+my $note_line = qr/(?:<!--[^\n]*-->\s*)?/xms;
+while ( $text =~ /```perl\n$fenced\s*$note_line```text\n$fenced/xmsg ) {
     my ( $example, $expected ) = ( $1, $2 );
     $count++;
     my $file = File::Spec->catfile( $work, "example_$count.pl" );
