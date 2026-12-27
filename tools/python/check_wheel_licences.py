@@ -33,9 +33,8 @@ def check_wheel(wheel_path: Path, root: Path = ROOT) -> list[str]:
                 if ".dist-info/licenses/" in m and m.rsplit("/", 1)[-1] == name
             ]
             if len(members) != 1:
-                problems.append(
-                    f"{wheel_path.name}: want one {name} under *.dist-info/licenses/, found {members}"
-                )
+                where = "under *.dist-info/licenses/"
+                problems.append(f"{wheel_path.name}: want one {name} {where}, found {members}")
                 continue
             if normalise(wheel.read(members[0])) != want:
                 problems.append(f"{wheel_path.name}: {members[0]} differs from the root {name}")

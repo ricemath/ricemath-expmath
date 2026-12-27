@@ -55,7 +55,9 @@ fn problems(text: &str) -> Vec<String> {
             builds = true;
             let staged = step[..build_at].iter().any(|l| l.contains(STAGE));
             if !staged {
-                found.push(format!("job {name}: a step runs `{BUILD}` with no call of {STAGE} before it"));
+                found.push(format!(
+                    "job {name}: a step runs `{BUILD}` with no call of {STAGE} before it"
+                ));
             }
         }
         if !builds {
@@ -64,7 +66,9 @@ fn problems(text: &str) -> Vec<String> {
         let upload_at = job.iter().position(|l| l.contains(UPLOAD));
         let check_at = job.iter().position(|l| l.contains(CHECK));
         match (check_at, upload_at) {
-            (None, _) => found.push(format!("job {name}: builds a wheel with no call of {CHECK}")),
+            (None, _) => found.push(format!(
+                "job {name}: builds a wheel with no call of {CHECK}"
+            )),
             (Some(c), Some(u)) if c > u => {
                 found.push(format!("job {name}: {CHECK} runs after the upload"));
             }
@@ -126,7 +130,10 @@ fn given_a_copy_without_the_check_when_it_is_read_then_it_is_refused() {
 fn given_a_copy_with_the_check_after_the_upload_when_it_is_read_then_it_is_refused() {
     // Given a copy where the check of the wheels job runs after its upload, when it is read, then it is refused.
     let check_step = "      - name: Check the wheel licence files\n        shell: bash\n        run: $(command -v python3 || command -v python) tools/python/check_wheel_licences.py wheelhouse\n";
-    assert!(WHEELS.contains(check_step), "the check step text must be in the workflow");
+    assert!(
+        WHEELS.contains(check_step),
+        "the check step text must be in the workflow"
+    );
     let moved = WHEELS.replacen(check_step, "", 1);
     let upload_end = "          path: wheelhouse/*.whl\n";
     let changed = moved.replacen(upload_end, &format!("{upload_end}{check_step}"), 1);

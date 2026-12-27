@@ -6,6 +6,8 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased
 
+- Wheels: each wheel build stages LICENSE-MIT, LICENSE-APACHE and NOTICE before `maturin build`, and each wheel job checks that its wheels carry them before the upload.
+
 - Licence: the wheel, the npm package and the C archive carry NOTICE with LICENSE-MIT and LICENSE-APACHE; NOTICE ends with the licence texts of the crates compiled into them (`tools/third_party_notices.py`, checked by the gate). NOTICE now says libm is MIT only.
 
 - Python source package: `tools/python/build_sdist.sh` builds it (the gate and `wheels.yml` both use it). It moves LICENSE-MIT, LICENSE-APACHE and NOTICE out of `python/` while maturin runs, because maturin stops when both places hold them, and puts them back on exit, also after a failure. `tests/build_sdist_licences.rs` checks this and that no workflow runs `maturin sdist` directly.
