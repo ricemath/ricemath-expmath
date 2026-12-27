@@ -23,18 +23,17 @@ Choose the add-in unless you use 64-bit Excel for Windows and want the native fi
 
 **Supported versions:** an Excel host that supports custom functions and the shared runtime 1.1 that the manifest asks for. For the XLL: 64-bit Excel for Windows only.
 
-Owner steps; these are not run by the gate as a sideload workflow. Use an Excel
-host that supports the manifest's custom functions and shared runtime requirements.
-The gate builds files locally but never serves them, uploads a manifest, or opens Excel.
+Do these steps by hand on your computer. Use an Excel host that supports the
+manifest's custom functions and shared runtime requirements.
 
-1. Install Node 22 or newer, Rust, and the wasm target as owner toolchain setup:
+1. Install Node 22 or newer, Rust, and the wasm target as toolchain setup:
 
    ```sh
    rustup target add wasm32-unknown-unknown
    ```
 
 2. From the repository root, build the Rust module and copy it to the location
-   consumed by the add-in builder (the gate also prepares this location):
+   consumed by the add-in builder:
 
    ```sh
    nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-expmath-wasm --target wasm32-unknown-unknown
@@ -54,7 +53,7 @@ The gate builds files locally but never serves them, uploads a manifest, or open
    A `SKIPPED: wasm module has not been built` message means the build lacks the
    numerical module; complete step 2 before sideloading.
 
-4. Serve `target/excel/dist` over HTTPS on `localhost:3000` using an owner-managed
+4. Serve `target/excel/dist` over HTTPS on `localhost:3000` using your own
    static server and a locally trusted certificate. Preserve the directory tree:
    the page is `/excel/src/functions.html`, the script is `/excel/src/register.js`,
    the metadata is `/excel/generated/functions.json`, and wasm is beside the script.
@@ -63,9 +62,8 @@ The gate builds files locally but never serves them, uploads a manifest, or open
    `target/excel/dist/excel/manifest.xml`. Availability and menu wording depend on
    the host and its add-in policy. Enter `=EXPMATH.PELL(2)` in a clear cell to see
    a two-cell row. Hover an error cell to see the reason.
-6. The online `office-addin-manifest validate` command is a separate owner check
-   with network access; the gate runs only the repository's offline manifest
-   check. No AppSource submission or npm publication is part of this workflow.
+6. The online `office-addin-manifest validate` command is a check that you can run
+   with network access. No AppSource submission or npm publication is part of this workflow.
 
 **Import line.** There is none. After the add-in loads, type `=EXPMATH.` in a cell and Excel offers the functions.
 
@@ -883,13 +881,6 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 
 Ask a question or report a problem on the [issues page](https://github.com/ricemath/ricemath-expmath/issues). The XLL has its own [page](https://github.com/ricemath/ricemath-expmath/blob/main/docs/excel-xll.md).
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 The batch functions are in the Rust library only.
 Not in this language: batch_kernel, pade_eval_batch, series_reciprocal_batch
 
@@ -949,3 +940,10 @@ The Excel steps are:
 Missing optional tools or the wasm target produce explicit `SKIPPED:` messages.
 A successful complete gate ends with `GATE GREEN`. The gate does not test an
 Excel UI session, HTTPS certificates, sideloading, or the online validator.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

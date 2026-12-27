@@ -62,8 +62,8 @@ addpath('matlab/src', 'matlab/generated', 'target/matlab');
 ```
 
 Adapt linker libraries and output suffixes for other platforms. MATLAB requires
-the owner's licence. MATLAB compilation and `checkcode` are owner steps (D54),
-not run by the gate. Octave package management is for Octave only.
+your own licence. MATLAB compilation and `checkcode` are steps that you do by
+hand on your computer. Octave package management is for Octave only.
 
 **Import line.** Add the folders to the path, then call the functions with the prefix `ricemath.expmath`:
 
@@ -1317,13 +1317,6 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 
 Ask a question or report a problem on the [issues page](https://github.com/ricemath/ricemath-expmath/issues).
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 The batch functions are in the Rust library only.
 Not in this language: batch_kernel, pade_eval_batch, series_reciprocal_batch
 
@@ -1368,3 +1361,10 @@ Package state is isolated in a child Octave process.
 Lint exceptions require a reason and the smallest scope:
 `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or
 `% mh:ignore_style -- <reason>`.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
