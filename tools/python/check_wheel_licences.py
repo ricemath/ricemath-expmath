@@ -33,7 +33,9 @@ def check_wheel(wheel_path: Path, root: Path = ROOT) -> list[str]:
                 if ".dist-info/licenses/" in m and m.rsplit("/", 1)[-1] == name
             ]
             if len(members) != 1:
-                problems.append(f"{wheel_path.name}: want one {name} under *.dist-info/licenses/, found {members}")
+                problems.append(
+                    f"{wheel_path.name}: want one {name} under *.dist-info/licenses/, found {members}"
+                )
                 continue
             if normalise(wheel.read(members[0])) != want:
                 problems.append(f"{wheel_path.name}: {members[0]} differs from the root {name}")
@@ -41,6 +43,7 @@ def check_wheel(wheel_path: Path, root: Path = ROOT) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    """Check the wheels of the folder in argv[1]; return the exit status."""
     if len(argv) != 2:
         print("usage: check_wheel_licences.py FOLDER", file=sys.stderr)
         return 2
