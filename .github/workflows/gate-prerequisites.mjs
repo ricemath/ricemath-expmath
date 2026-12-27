@@ -143,19 +143,23 @@ for (const file of ["CITATION.cff", ".zenodo.json"]) {
   });
 }
 
-test("Given the CI workflow, when inspected, then push and pull requests run setup, prerequisite tests and the gate", () => {
+test("Given the CI gate job, when inspected, then it runs in the shared image by digest with a full checkout", () => {
   const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
   assert.match(workflow, /^name: gate$/m);
   assert.match(workflow, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n  group: gate-\$\{\{ github\.ref \}\}\n  cancel-in-progress: \$\{\{ !startsWith\(github\.ref, 'refs\/tags\/'\) && !startsWith\(github\.ref, 'refs\/heads\/release\/'\) \}\}\n/m);
   assert.match(workflow, /permissions:\n  contents: read/);
   assert.match(workflow, /runs-on: ubuntu-24\.04/);
-  assert.doesNotMatch(workflow, /dtolnay\/rust-toolchain/);
+  assert.match(workflow, /^    container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046$/m);
+  assert.match(workflow, /^        with:\n          fetch-depth: 0$/m);
+  assert.match(workflow, /^      - run: git config --global --add safe\.directory "\$GITHUB_WORKSPACE"$/m);
   for (const line of workflow.split("\n").filter((line) => line.includes("uses:"))) {
     assert.match(line, /uses: [\w/-]+@[a-f0-9]{40} # v\S+$/);
   }
+  for (const text of ["rustup", "setup-node", "setup-go", "dtolnay", "apt-get", "perltidy"]) {
+    assert.ok(!workflow.includes(text), `the gate job installs nothing: ${text}`);
+  }
   const commands = [
-    "rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt",
-    "rustup default 1.100.1",
+    "git config --global --add safe.directory",
     "bash .github/workflows/gate-setup.sh",
     "node --test .github/workflows/gate-prerequisites.mjs",
     "nice -n 10 tools/gate.sh",
@@ -320,26 +324,11 @@ test("Given id-token in the check job, when the release workflow is checked, the
   assert.throws(() => checkReleaseWorkflow(moved));
 });
 
-test("setup installs every tool the gate needs and pins Perl::Tidy", () => {
-  const setup = readFileSync(join(root, ".github/workflows/gate-setup.sh"), "utf8");
-  const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
-  const image = new Set(["c++", "cc", "g++", "gcc", "cargo", "rustup", "go", "node", "perl", "prove",
-    "python3", "nm", "podchecker", "perlcritic"]);
-  const provider = {
-    "aarch64-linux-gnu-gcc": "gcc-aarch64-linux-gnu", "qemu-aarch64": "qemu-user",
-    perltidy: "Perl::Tidy@", gofumpt: "mvdan.cc/gofumpt@", goimports: "cmd/goimports@",
-    staticcheck: "cmd/staticcheck@", "golangci-lint": "cmd/golangci-lint@",
-    ruff: "ruff==", mh_lint: "miss_hit==", mh_metric: "miss_hit==", mh_style: "miss_hit==",
-    tsc: "typescript@", "clang-tidy": "clang-tidy", cppcheck: "cppcheck", mkoctfile: "octave-dev",
-    octave: "octave", wine: "wine", "x86_64-w64-mingw32-gcc": "gcc-mingw-w64-x86-64",
-    R: "r-base-core", Rscript: "r-base-core", gfortran: "gfortran", fpm: "fpm==", cobc: "gnucobol",
-  };
-  for (const tool of tools) {
-    if (image.has(tool)) continue;
-    assert.ok(provider[tool], `no provider known for tool ${tool}`);
-    assert.ok(setup.includes(provider[tool]), `setup does not install tool ${tool}`);
+test("Given gate-setup.sh, when inspected, then it installs no tool and only fetches crates", () => {
+  const setup = readFileSync(join(root, ".github/workflows/gate-setup.sh"), "utf8")
+    .split("\n").filter((line) => !line.trimStart().startsWith("#")).join("\n");
+  for (const pattern of [/\bapt(-get)?\b|\bsudo\b|\bcpanm\b|\bnpm\s+install\b|\bpip3?\b|\bgo\s+install\b|\brustup\b|\bcargo\s+install\b|\binstall\s+-y\b/]) {
+    assert.doesNotMatch(setup, pattern);
   }
-  const version = setup.match(/^PERLTIDY_VERSION=(\d+)$/m)?.[1];
-  assert.ok(version, "setup must pin PERLTIDY_VERSION");
-  assert.ok(ci.includes(`v${version}`), "gate step must name the Perl::Tidy version");
+  assert.match(setup, /cargo fetch --locked --manifest-path "\$folder\/Cargo\.toml"/);
 });
