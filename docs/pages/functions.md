@@ -219,7 +219,7 @@ The library never allocates. You give it output lists that it fills. A function 
 - **Method:** It runs the PSLQ search, which reduces the numbers step by step until a relation shows.
 
 ### lll_reduce
-**Sources:** Lenstra, Lenstra and Lovász (1982), Factoring polynomials with rational coefficients; algorithm; no locator yet. No one has read this work for this library yet.
+**Sources:** Lenstra, Lenstra and Lovász (1982), Factoring polynomials with rational coefficients; see-also; no locator yet. No one has read this work for this library yet.
 **In plain words:** Makes the vectors of a lattice short and nearly at right angles, and it keeps the same lattice. Use it when you have a list of whole-number vectors and you want a simpler list that gives the same points.
 
 **More detail:** A [lattice](https://en.wikipedia.org/wiki/Lattice_(group)) is the set of all whole-number combinations of some vectors. Many bases give the same lattice, and some are long and skewed. The [LLL method](https://en.wikipedia.org/wiki/Lenstra%E2%80%93Lenstra%E2%80%93Lov%C3%A1sz_lattice_basis_reduction_algorithm) finds a basis of short vectors at nearly right angles, in a small number of steps. For the vectors (1, 0) and (5, 1) it gives (1, 0) and (0, 1), and the lattice stays the same. The function works in place on 1 to 8 vectors that do not depend on each other, with entries up to 2^20 in size. It returns the number of swaps.
