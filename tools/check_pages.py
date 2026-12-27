@@ -6,19 +6,18 @@ import tempfile
 from pathlib import Path
 
 B = "https://github.com/ricemath/ricemath-expmath/blob/main/"
-U = "docs/pages/under-construction.md#"
 _LINKS = (
     "Rust|README.md;Go|go/README.md;Python|python/README.md;"
     "JavaScript and TypeScript|wasm/js/README.md;C|docs/c-api.md;R|r/README.md;"
     "Perl|docs/perl.md;Java|java/README.md;Ada|docs/ada.md;"
-    "Kotlin (under construction)|!kotlin;Fortran|fortran/README.md;"
+    "Kotlin|kotlin/README.md;Fortran|fortran/README.md;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;"
-    "Excel|docs/excel.md;PHP (under construction)|!php;Swift (under construction)|!swift;"
-    "Visual Basic (under construction)|!vb;COBOL|cobol/README.md"
+    "Excel|docs/excel.md;PHP|php/README.md;Swift|swift/README.md;"
+    "Visual Basic|vb/README.md;COBOL|cobol/README.md"
 )
 _PAIRS = [x.split("|") for x in _LINKS.split(";")]
 LANGS = "**Languages:** " + " | ".join(
-    f"[{n}]({B}{U + p[1:] if p[0] == '!' else p})" for n, p in _PAIRS
+    f"[{n}]({B}{p})" for n, p in _PAIRS
 )
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
@@ -34,7 +33,9 @@ _BAN = (
 BANNED = _BAN.split("|")
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
-         "fortran/README.md", "java/README.md", "csharp/README.md", "cobol/README.md"]
+         "fortran/README.md", "java/README.md", "csharp/README.md", "cobol/README.md",
+         "kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md"]
+PREP = "<!-- package: in preparation -->"
 NAMES = ("rafter_length", "other_fn")
 FN = "docs/pages/functions.md"
 
@@ -118,7 +119,7 @@ def check_page(root: Path, f: Path, words: dict[str, str]) -> list[str]:
     if f.name not in {"functions.md", "under-construction.md"} and "\n## Release notes" not in text:
         errs.append(f"{rel}: ## Release notes missing")
     errs += [f"{rel}: banned text '{b}'" for b in BANNED if b in text.split(TECH)[0]]
-    if f.name != "under-construction.md":
+    if f.name != "under-construction.md" and PREP not in text.splitlines():
         errs += coverage(rel, text, words)
     return errs
 
@@ -148,6 +149,7 @@ def self_test() -> int:
         f"### otherFn\n**In plain words:** Word other_fn.\n\n## Release notes\n{FOOTER}\n\n"
         f"{MARK}\n## Technical notes\nPLAN.md\n"
     )
+    prep = good[: good.index("###")] + f"{PREP}\n" + good[good.index("## Release"):]
     r, o = good.replace, "### otherFn"
     cases = [
         ("good", good, ""),
@@ -158,6 +160,8 @@ def self_test() -> int:
         ("no languages", r("**Languages:**", "Languages:"), "Languages line"),
         ("no release notes", r("## Release notes", "## Notes"), "Release notes"),
         ("banned", r(o, "fixture\n" + o), "banned text 'fixture'"),
+        ("in preparation", prep, ""),
+        ("prep mark gone", prep.replace(PREP + "\n", ""), "no section for function"),
     ]
     bad = 0
     for name, page, want in cases:
