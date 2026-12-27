@@ -4,3 +4,4 @@ xll page rewritten; now grep tests for old words
 edits done; running gate
 - 2026-12-27T01:28:04Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: capi/tests/pages.mjs, docs/excel-xll.md, docs/excel.md, docs/matlab.md, docs/worker-notes/demand-7ca18438bea240a6a9feea3329ed9b4f.md, excel/tests/docs.test.ts.
 - 2026-12-27T01:29:04Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: capi/tests/pages.mjs, docs/excel-xll.md, docs/excel.md, docs/matlab.md, docs/worker-notes/demand-7ca18438bea240a6a9feea3329ed9b4f.md, excel/tests/docs.test.ts.
+- 2026-12-27T01:30:05Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: capi/tests/pages.mjs, docs/excel-xll.md, docs/excel.md, docs/matlab.md, docs/worker-notes/demand-7ca18438bea240a6a9feea3329ed9b4f.md, excel/tests/docs.test.ts.
