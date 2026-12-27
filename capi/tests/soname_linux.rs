@@ -9,7 +9,15 @@ fn built_shared_library() -> PathBuf {
     // Build the cdylib of this package and take its path from cargo's JSON messages.
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
     let out = Command::new(cargo)
-        .args(["build", "--offline", "--locked", "-p", "ricemath-expmath-capi", "--lib", "--message-format=json"])
+        .args([
+            "build",
+            "--offline",
+            "--locked",
+            "-p",
+            "ricemath-expmath-capi",
+            "--lib",
+            "--message-format=json",
+        ])
         .output()
         .expect("cargo build runs");
     assert!(out.status.success(), "cargo build of the library failed");
@@ -32,7 +40,11 @@ fn readelf_dynamic(path: &PathBuf) -> String {
         .arg(path)
         .output()
         .expect("readelf runs");
-    assert!(out.status.success(), "readelf -d failed on {}", path.display());
+    assert!(
+        out.status.success(),
+        "readelf -d failed on {}",
+        path.display()
+    );
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
