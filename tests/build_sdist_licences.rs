@@ -1,5 +1,5 @@
 //! Repository test (left out of the crate package): the Python source package is built by
-//! tools/python/build_sdist.sh, which keeps the licence copies out of python/ while maturin runs.
+//! `tools/python/build_sdist.sh`, which keeps the licence copies out of python/ while maturin runs.
 
 use core::error::Error;
 use std::path::{Path, PathBuf};
