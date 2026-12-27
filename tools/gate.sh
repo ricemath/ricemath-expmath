@@ -889,6 +889,9 @@ cargo check --offline --locked $J --quiet --no-default-features --features free-
 step "Python: source package holds the Rust sources and no built library; install it with no C library"
 mkdir -p target/sdist
 find target/sdist -maxdepth 1 -name '*.tar.gz' -delete
+# The sdist already holds the root LICENSE-MIT and LICENSE-APACHE; the copies in python/ would clash
+# with them, so they are taken out of python/ before the source package is made.
+rm -f python/LICENSE-MIT python/LICENSE-APACHE python/NOTICE
 (cd python && PYTHONDONTWRITEBYTECODE=1 maturin sdist --out ../target/sdist)
 python3 -I - target/sdist <<'PY_SDIST'
 import sys
