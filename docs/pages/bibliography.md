@@ -20,14 +20,11 @@ Functions: [lll_reduce](functions.md#lll_reduce)
 
 ## Open gaps
 
-9 of 33 public functions are not yet complete:
+6 of 33 public functions are not yet complete:
 
-- batch_kernel: no entry and no method section written yet
 - constant: no source was read for this method; the method section describes the code only
 - constant_dd: no source was read for this method; the method section describes the code only
 - find_poly: no source was read for this method; the method section describes the code only
-- force_scalar_kernel: no entry and no method section written yet
 - identify_linear: no source was read for this method; the method section describes the code only
-- lll_reduce: no source was read for this method; the method section describes the code only
 - pell_general: differs from the source: no source; the derivation shows that every listed pair is a solution, but that the list holds a member of every class (the shift by one period is a multiplication by the fundamental unit) is not derived yet
 - pslq: no source was read for this method; the method section describes the code only

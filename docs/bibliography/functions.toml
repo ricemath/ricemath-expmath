@@ -46,10 +46,23 @@ refs = [{ work = "ferguson1999", locator = "missing", read = "none", role = "alg
 note = "The spec lists this work with read none; the steps are those of the code."
 
 ["lll_reduce"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/lll.md#lll_reduce"
-refs = [{ work = "lenstra1982", locator = "missing", read = "none", role = "algorithm" }]
-note = "The spec lists this work with read none; the steps are those of the code."
+derivation = true
+refs = [{ work = "lenstra1982", locator = "missing", read = "none", role = "see-also" }]
+note = "Derived from orthogonal projections and integer Gram determinants; the paper has not been read."
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#batch_kernel"
+derivation = true
+refs = []
+
+["force_scalar_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#force_scalar_kernel"
+derivation = true
+refs = []
 
 ["hermite_normal_form"]
 kind = "derived"

@@ -195,7 +195,7 @@ fn round_mu(m: f64) -> Result<i64, Error> {
 ///
 /// # References
 ///
-/// - Lenstra, Lenstra and Lovász (1982), Factoring polynomials with rational coefficients; algorithm; no locator yet. No one has read this work for this library yet.
+/// - Lenstra, Lenstra and Lovász (1982), Factoring polynomials with rational coefficients; see-also; no locator yet. No one has read this work for this library yet.
 /// - Method steps: `docs/methods/lll.md#lll_reduce`
 pub fn lll_reduce(basis: &mut [i64], dim: usize) -> Result<u32, Error> {
     if !(1..=MAXN).contains(&dim) {

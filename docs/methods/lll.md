@@ -15,7 +15,100 @@ Each section states what the function calculates, the steps that the code does, 
 
 **Valid range and errors.** `InvalidInput` `"dim"` or `"basis"`; `NoValue` for dependent vectors or an `i64` overflow.
 
-**Source.** No source was read for this method. The steps above come from the code.
+**Derivation:** use zero-based row indices as in the code. Write `b_i` for
+an integer row, `v_i` for its orthogonal component, and `B[i] = v_i . v_i`.
+The following proof concerns independent rows and exact projections.
+
+1. Orthogonal decomposition. Set `v_0 = b_0`. Inductively, the preceding
+   `v_j` are nonzero and mutually orthogonal. To make
+   `v_i = b_i - sum_(j<i) mu[i][j] v_j` perpendicular to `v_j`, take its dot
+   product with `v_j`: `0 = b_i . v_j - mu[i][j] B[j]`. Thus
+   `mu[i][j] = (b_i . v_j) / B[j]`, precisely the projection computed by
+   `gram_schmidt`. Subtracting these projections gives the next `v_i` and
+   its squared norm `B[i]`.
+
+2. Integer size reduction. Replacing `b_k` by `b_k - q b_j`, `j < k`, is
+   invertible over the integers: add `q b_j` to undo it. Hence it preserves
+   the lattice. Decomposing `b_j = v_j + sum_(l<j) mu[j][l] v_l` shows that
+   the new coefficient at `j` is `mu[k][j] - q`; the coefficient at `l < j`
+   is `mu[k][l] - q mu[j][l]`; coefficients at `l > j` and `v_k` are
+   unchanged. Choosing the nearest integer `q`, with halfway cases rounded
+   away from zero as in `round_mu`, leaves magnitude at most `1/2` at `j`.
+   Descending through `j` cannot spoil coefficients already reduced at
+   larger indices. Both signs of an exact half are therefore permitted
+   in a reduced basis. Reapplying the function can change a row at such
+   a tie; a reduced basis is not asserted to be unique or bitwise fixed.
+
+3. The adjacent condition. Put `a = v_(k-1)`, `c = v_k`,
+   `A = B[k-1]`, `C = B[k]`, and `m = mu[k][k-1]`. After projecting away
+   rows before `k-1`, row `b_k` is `m a + c`. Orthogonality gives
+   `|m a + c|^2 = m^2 A + C`. Requiring this norm squared to be at least
+   `(3/4) A` is equivalent to `C >= (3/4 - m^2) A`. The code swaps exactly
+   when the strict reverse inequality holds; equality passes. Together
+   with step 2 this is the stated definition of reduction.
+
+4. Exchange of the projections. After swapping the integer rows, let
+   `S = C + m^2 A`. The new first orthogonal vector in this pair is
+   `a' = m a + c`, with `B'[k-1] = S`. The projection of the old `a`
+   onto `a'` has coefficient `m' = (a . a') / S = m A / S`.
+   The next orthogonal vector is `c' = a - m' a'`, so
+   `B'[k] = A - (m A)^2 / S = A C / S`. Also
+   `mu'[k][k-1] = m A / S`. For `j < k-1`, the coefficients of the
+   two swapped integer rows against the unchanged `v_j` simply exchange.
+   For a later row `i > k`, write its component in the old pair's plane
+   as `x a + y c`, where `x = mu[i][k-1]` and `y = mu[i][k]`.
+   Its dot product with `a'` gives
+   `mu'[i][k-1] = (m A x + C y) / S`. Since
+   `c' = (C/S) a - (m A/S) c`, division of the dot product with `c'`
+   by `A C/S` gives `mu'[i][k] = x - m y`.
+   The pair spans the same plane, so subsequent orthogonal vectors and
+   their squared norms are unchanged. These identities explain the
+   exchange; this implementation obtains them by recomputing all
+   projections rather than updating a stored pair with these formulas.
+
+5. Termination in exact arithmetic. For the first `r` integer rows define
+   `D_r` as the determinant of their Gram matrix, and `D_0 = 1`.
+   The decomposition in step 1 is triangular with diagonal entries one;
+   taking determinants gives `D_r = product_(j<r) B[j]`.
+   A Gram matrix has integer entries, and independence makes its
+   determinant positive, so each `D_r` is an integer at least one.
+   An integer row subtraction by an earlier row preserves every `D_r`:
+   before that row the prefix is unchanged, and afterwards the prefix
+   transformation has determinant one. A swap at `k-1, k` changes only
+   `D_k`; earlier prefixes are unchanged, and prefixes including both
+   rows have only exchanged rows. Its ratio is `D'_k / D_k = S/A`.
+   The swap condition in step 3 gives `S/A < 3/4`. Therefore the positive
+   integer potential `product_(r=1..n) D_r` is multiplied by less than
+   `3/4` at every swap. Infinitely many swaps would force this integer
+   below one, which is impossible. Between swaps each loop has finitely
+   many reductions and increments `k`, so the algorithm terminates.
+
+6. Reduction on return. At the start of an iteration the prefix ending
+   before `k` is reduced (initially it has only one row). If no swap is
+   needed, descending size reduction makes row `k` size reduced; it
+   preserves `B[k]`, `B[k-1]`, and the adjacent coefficient already
+   tested, so the adjacent condition still holds. The prefix through
+   `k` is then reduced and the code advances. On a swap, the prefix
+   ending before `k-1` is unchanged, and stepping back to `max(k-1, 1)`
+   rechecks the affected pair. When `k = n`, every row and adjacent pair
+   has passed. Every subtraction and swap has an integer inverse, so
+   the final rows span the original lattice.
+
+**Finite arithmetic and errors.** The proof above supplies the exact
+algorithm's mathematics; it does not prove that rounded projections make
+exact decisions on every allowed input. The implementation recomputes
+`mu`, `v` and `B` in `f64` after each change, and rejects a zero or nearly
+dependent component when `B[i] <= 2^-40 (b_i . b_i)` (also a NaN norm).
+Its checked integer updates and swap counter can return `NoValue`;
+no rollback of already changed rows is promised. A single independent
+row needs no reduction and returns zero swaps. There are no units or
+sign normalization of the rows. The existing fixture contract keeps
+LLL decisions away from ties; the exact proof is not an extra accuracy
+guarantee beyond that contract.
+
+**Source.** Derived here from the projection equations. Lenstra, Lenstra
+and Lovasz (1982) is retained as see-also only: it has not been read for
+this library and no locator is claimed.
 
 ## hermite_normal_form
 
