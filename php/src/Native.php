@@ -145,8 +145,8 @@ final class Native
         return new ExpmathException(
             $kind,
             $position,
-            (string) $detail->field,
-            (string) $detail->reason,
+            \FFI::string($detail->field),
+            \FFI::string($detail->reason),
             (int) $detail->set,
             (int) $detail->expected,
             (int) $detail->found,
