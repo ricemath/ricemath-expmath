@@ -46,7 +46,7 @@ Module Program
         End Select
     End Function
 
-    ' Integer inputs for functions 17 and 2; function 25 reads two numbers (x and the largest denominator).
+    ' Decode the hex fields of a data row into the raw 64-bit input values.
     Private Function Inputs(ByVal fn As Integer, ByVal field As String) As Long()
         If field = "-" Then
             Return New Long() {}
