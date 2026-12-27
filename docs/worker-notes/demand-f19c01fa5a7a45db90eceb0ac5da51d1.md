@@ -11,3 +11,4 @@ Plan: add pyright --verifytypes step to tools/gate.sh, fix python/ typing gaps r
 - gate running (long); pyright step reached? verify in /tmp/gate.log
 - 2026-12-27T04:19:40Z launcher: no commit for 60 s; 575 s elapsed. Files changed so far: docs/worker-notes/demand-f19c01fa5a7a45db90eceb0ac5da51d1.md, python/pyrmathexpmath/_errors.py, tools/gate.sh.
 - 2026-12-27T04:20:41Z launcher: no commit for 60 s; 636 s elapsed. Files changed so far: docs/worker-notes/demand-f19c01fa5a7a45db90eceb0ac5da51d1.md, python/pyrmathexpmath/_errors.py, tools/gate.sh.
+- 2026-12-27T04:21:42Z launcher: no commit for 60 s; 697 s elapsed. Files changed so far: docs/worker-notes/demand-f19c01fa5a7a45db90eceb0ac5da51d1.md, python/pyrmathexpmath/_errors.py, tools/gate.sh.
