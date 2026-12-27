@@ -147,6 +147,10 @@ or the lint tables.
 | `spec/` | One spec per function module |
 | `docs/` | Generated reports (made by rows) |
 
+## Kotlin, PHP, Swift and Visual Basic folders
+
+`kotlin/`, `php/`, `swift/` and `vb/` each hold a package, its tests, its page and its own `gate.sh`. A task of one language changes only its folder and its generator in `tools/`.
+
 ## C library error details
 
 Fallible C functions take a caller-owned detail pointer last; null is allowed.
