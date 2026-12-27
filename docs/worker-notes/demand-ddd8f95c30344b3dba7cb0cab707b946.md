@@ -7,3 +7,4 @@
 - Gate red at Go test TestLicenceFilesEqualRoot: tracked go/NOTICE was stale. Copied root NOTICE to go/NOTICE. Re-running gate.
 - Go fix is on HEAD (snapshot commit). Gate re-run started, log /tmp/gate_run188687b.log.
 - 2026-12-27T05:40:11Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: .github/workflows/wheels.yml, CHANGELOG.md, NOTICE, docs/worker-notes/demand-ddd8f95c30344b3dba7cb0cab707b946.md, go/NOTICE, python/.gitignore, python/LICENSE-APACHE, python/LICENSE-MIT, python/pyproject.toml, tools/gate.sh, tools/third_party_notices.py.
+- 2026-12-27T05:41:12Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: .github/workflows/wheels.yml, CHANGELOG.md, NOTICE, docs/worker-notes/demand-ddd8f95c30344b3dba7cb0cab707b946.md, go/NOTICE, python/.gitignore, python/LICENSE-APACHE, python/LICENSE-MIT, python/pyproject.toml, tools/gate.sh, tools/third_party_notices.py.
