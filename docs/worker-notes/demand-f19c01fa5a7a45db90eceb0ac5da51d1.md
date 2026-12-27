@@ -15,3 +15,4 @@ Plan: add pyright --verifytypes step to tools/gate.sh, fix python/ typing gaps r
 - first gate run killed by my timeout at C# (rc 124); rerunning full gate in background to /tmp/gate2.log
 - 2026-12-27T04:23:43Z launcher: no commit for 60 s; 818 s elapsed. Files changed so far: docs/worker-notes/demand-f19c01fa5a7a45db90eceb0ac5da51d1.md, python/pyrmathexpmath/_errors.py, tools/gate.sh.
 - 2026-12-27T04:24:43Z launcher: no commit for 60 s; 878 s elapsed. Files changed so far: docs/worker-notes/demand-f19c01fa5a7a45db90eceb0ac5da51d1.md, python/pyrmathexpmath/_errors.py, tools/gate.sh.
+- 2026-12-27T04:25:44Z launcher: no commit for 60 s; 939 s elapsed. Files changed so far: docs/worker-notes/demand-f19c01fa5a7a45db90eceb0ac5da51d1.md, python/pyrmathexpmath/_errors.py, tools/gate.sh.
