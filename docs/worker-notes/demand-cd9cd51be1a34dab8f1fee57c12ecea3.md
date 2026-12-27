@@ -1,2 +1,3 @@
 - Notes: build_sdist.sh and workflow already use the script. Failing: tests/build_sdist_licences.rs runs in the unpacked crate package (reads .github, tools, python/) which lacks them. Fix: exclude it in Cargo.toml include and gate EXTRA list.
 - Added !/tests/build_sdist_licences.rs to Cargo.toml include; focused tests pass (2/2). Next: gate.
+- 2026-12-27T06:45:58Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: .github/workflows/wheels.yml, CHANGELOG.md, Cargo.toml, docs/worker-notes/demand-cd9cd51be1a34dab8f1fee57c12ecea3.md, tests/build_sdist_licences.rs, tools/gate.sh, tools/python/build_sdist.sh.
