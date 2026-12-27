@@ -157,19 +157,12 @@ private fun encode(n: Int, results: List<Any>): List<String> {
     require(scalars.size == kinds.length, "scalar count for function $n")
     val actual = ArrayList<String>()
     scalars.forEachIndexed { j, v -> actual += bits(v, kinds[j]) }
-    // Buffers: the Java replay orders them by the BUFFERS table of the C argument position.
-    val order = bufferOrder(n, arrays.size)
-    for (i in order) when (val arr = arrays[i]) {
+    for (arr in arrays) when (arr) {
         is LongArray -> arr.forEach { actual += bits(it, 'i') }
         is DoubleArray -> arr.forEach { actual += bits(it, 'd') }
         is FloatArray -> arr.forEach { actual += bits(it.toDouble(), 'd') }
     }
     return actual
-}
-
-private fun bufferOrder(n: Int, count: Int): List<Int> = when {
-    n == 5 -> listOf(0, 1).take(count).let { listOf(0, 1) } // diag then matrix, as BUFFERS {2,0}
-    else -> (0 until count).toList()
 }
 
 private fun replayRow(line: String) {
