@@ -60,7 +60,7 @@ await test("Given a changed output line, when compared, then the failure names i
   }
 });
 
-await test("Given the guide, when read, then every function and required owner section is present", async (): Promise<void> => {
+await test("Given the guide, when read, then every function and required section is present", async (): Promise<void> => {
   const metadata = JSON.parse(
     await readFile(new URL("../generated/functions.json", import.meta.url), "utf8"),
   ) as { functions: { id: string; parameters: { name: string }[] }[] };
@@ -85,7 +85,7 @@ await test("Given the guide, when read, then every function and required owner s
   ]) {
     assert.ok(document.includes(`## ${heading}\n`), `missing ${heading}`);
   }
-  assert.match(document, /Owner steps;.*not run by the gate/u);
+  assert.match(document, /Do these steps by hand on your computer/u);
   assert.match(document, /nothing (?:is )?published/iu);
   assert.match(document, /XLL/u);
   assert.doesNotMatch(document, /TODO/u);

@@ -1,18 +1,51 @@
 # Excel XLL
 
-## Status
+The XLL is a native add-in file for **64-bit Excel for Windows only**. It registers the same worksheet functions as the Office.js add-in.
 
-The XLL supports **64-bit Excel for Windows only**. It is not published and is
-not signed. Owner decision D55: this add-in is never code-signed. There is no
+## Install
+
+The XLL supports **64-bit Excel for Windows only**. It is not published. The add-in is never code-signed. There is no
 signing step or certificate placeholder in the build.
 
-## Which route
+### Which route
 
 Use the [Office.js add-in](excel.md) where supported on Excel for the web, Mac,
 and Windows. Use the XLL for Windows desktop Excel without a web server. Native
-calls avoid the web transport and can be faster on large sheets; the gate does
-not benchmark speed. Both routes register the same names, `EXPMATH.<ID>`.
+calls avoid the web transport and can be faster on large sheets. Both routes register the same names, `EXPMATH.<ID>`.
 **Load only one route at a time.** The XLL needs no Office.js runtime or wasm file.
+
+### Build
+
+Run from the repository root. Prerequisites are Rust with the
+`x86_64-pc-windows-gnu` target and mingw-w64 (`x86_64-w64-mingw32-gcc`).
+Install toolchains separately; the build is offline and does not install them.
+Build the C static library with:
+
+```sh
+cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-expmath-capi
+```
+
+The artifact is `target/xll/ricemath_expmath.xll`. No SDK download, signing
+operation or certificate is part of the build.
+
+### Install and unblock
+
+Do these steps by hand on your computer, on Windows.
+
+1. Copy `ricemath_expmath.xll` to a trusted local folder. Keep the file there;
+   Excel stores its path. Use only a build whose origin you trust.
+2. For a downloaded file, right-click the copied XLL, choose **Properties**,
+   tick **Unblock** on the General tab, then choose **Apply** and **OK**.
+   If the Unblock box is absent, the file may have no download mark.
+3. In 64-bit Excel for Windows, open **File > Options > Add-ins**. Choose
+   **Excel Add-ins** in Manage, select **Go**, then **Browse** to the XLL.
+   Enable its checkbox and select **OK**. Unload the Office.js route first.
+4. Try a formula from the example below. Leave space for array results.
+
+The add-in is never code-signed. Windows SmartScreen or Excel may warn about
+an unsigned add-in. Unblock removes the download mark; it does not sign the
+file or establish trust. Organization policy may still block it. Ask your
+administrator to approve use under that policy; do not disable protections.
 
 ## Functions
 
@@ -103,7 +136,41 @@ Other C errors (including a caught panic or an unexpected internal error) give
 `#VALUE!`. Excel can reject a formula before calling the XLL. The XLL returns
 Excel error codes without the detailed field/reason strings of the C API.
 
-## Build
+## The declarations
+
+`excel-xll/src/xll_abi.h` contains our own interoperability declarations from
+public Excel C API reference facts, as recorded in [PROVENANCE.md](../PROVENANCE.md).
+The declaration text is our own and uses this project's **MIT OR Apache-2.0**
+licence. No Microsoft SDK file or sample code is in the tree or fetched for the
+build. The declarations cover only the needed 64-bit interface.
+
+Compile-time size checks pin pointers to 8 bytes, XCHAR to 2 bytes, XLOPER12 to
+32 bytes, and its type tag offset to 24 bytes. The 24-byte union and 8-byte
+alignment account for that layout. These checks detect incompatible layouts;
+the harness supplies the Excel callback and checks registration and coercion.
+It does not replace a manual test in Excel.
+
+## Example
+
+The harness calls three modules (continued fractions, quadratic and Padé) and
+one `#NUM!` case through exported XLL functions. It prints numbers with twelve
+significant digits, including trailing zeros; spill columns are comma-separated.
+The formulas below use English-locale argument separators. Adjust them for the
+Excel locale. This block is checked, not an independent reference fixture.
+
+<!-- expected output of the XLL harness example -->
+```text
+=EXPMATH.CF_VALUE({1,2,2}) | 1.40000000000
+=EXPMATH.PELL(2) | 3.00000000000, 2.00000000000
+=EXPMATH.PADE_EVAL({1,0.5},{1,-0.5},0.5) | 1.66666666667
+=EXPMATH.PELL(4) | #NUM!
+```
+
+## Technical notes
+
+These notes are for people who maintain the XLL.
+
+### Build steps
 
 Run from the repository root. Prerequisites are Rust with the
 `x86_64-pc-windows-gnu` target, mingw-w64 (`x86_64-w64-mingw32-gcc`), and the
@@ -130,40 +197,7 @@ native-static-libs`. It links `excel-xll/src/xll.c` with the static library usin
 signing operation or certificate is part of the build. A successful complete
 gate ends with `GATE GREEN`; inspect `SKIPPED:` messages for missing tools.
 
-## Install and unblock (owner steps)
-
-These are manual owner steps on Windows, not actions performed by the gate.
-
-1. Copy `ricemath_expmath.xll` to a trusted local folder. Keep the file there;
-   Excel stores its path. Use only a build whose origin you trust.
-2. For a downloaded file, right-click the copied XLL, choose **Properties**,
-   tick **Unblock** on the General tab, then choose **Apply** and **OK**.
-   If the Unblock box is absent, the file may have no download mark.
-3. In 64-bit Excel for Windows, open **File > Options > Add-ins**. Choose
-   **Excel Add-ins** in Manage, select **Go**, then **Browse** to the XLL.
-   Enable its checkbox and select **OK**. Unload the Office.js route first.
-4. Try a formula from the example below. Leave space for array results.
-
-The add-in is never signed (D55). Windows SmartScreen or Excel may warn about
-an unsigned add-in. Unblock removes the download mark; it does not sign the
-file or establish trust. Organization policy may still block it. Ask the owner
-or administrator to approve use under that policy; do not disable protections.
-
-## The declarations
-
-`excel-xll/src/xll_abi.h` contains our own interoperability declarations from
-public Excel C API reference facts, as recorded in [PROVENANCE.md](../PROVENANCE.md).
-The declaration text is our own and uses this project's **MIT OR Apache-2.0**
-licence. No Microsoft SDK file or sample code is in the tree or fetched for the
-build. The declarations cover only the needed 64-bit interface.
-
-Compile-time size checks pin pointers to 8 bytes, XCHAR to 2 bytes, XLOPER12 to
-32 bytes, and its type tag offset to 24 bytes. The 24-byte union and 8-byte
-alignment account for that layout. These checks detect incompatible layouts;
-the harness supplies the Excel callback and checks registration and coercion.
-It does not replace a manual test in Excel.
-
-## Lint and tests
+### Lint and tests
 
 The gate's mingw-w64 flags are:
 
@@ -202,18 +236,7 @@ To check only registration and this document, use the same Wine command with
 The normal gate still runs the full harness and fixture replay.
 The gate does not test installation, SmartScreen, or an Excel UI session.
 
-## Example
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-The harness calls three modules (continued fractions, quadratic and Padé) and
-one `#NUM!` case through exported XLL functions. It prints numbers with twelve
-significant digits, including trailing zeros; spill columns are comma-separated.
-The formulas below use English-locale argument separators. Adjust them for the
-Excel locale. This block is checked, not an independent reference fixture.
-
-<!-- expected output of the XLL harness example -->
-```text
-=EXPMATH.CF_VALUE({1,2,2}) | 1.40000000000
-=EXPMATH.PELL(2) | 3.00000000000, 2.00000000000
-=EXPMATH.PADE_EVAL({1,0.5},{1,-0.5},0.5) | 1.66666666667
-=EXPMATH.PELL(4) | #NUM!
-```
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-APACHE), at your option.
