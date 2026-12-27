@@ -1,0 +1,2 @@
+# worker notes EXPMATH-PACKAGES-CARRY-LICENCE-TEXTS
+- Plan: add tools/third_party_notices.py from task text, run --write, add gate step --check, fix libm licence line in NOTICE, copy NOTICE/LICENSE into python/ for wheels, add npm/C NOTICE check.
