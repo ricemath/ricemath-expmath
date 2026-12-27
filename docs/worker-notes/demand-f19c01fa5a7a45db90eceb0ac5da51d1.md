@@ -2,3 +2,4 @@
 - Keep the attribute names; replace class-level bare annotations with explicit typed assignments in __init__.
 - Then run vulture and the python tests, commit.
 - Edited _errors.py; vulture still flags kind/position (public attrs).
+- 2026-12-27T04:36:33Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-f19c01fa5a7a45db90eceb0ac5da51d1.md, python/pyrmathexpmath/_errors.py, tools/gate.sh.
