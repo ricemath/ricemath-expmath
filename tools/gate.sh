@@ -398,6 +398,25 @@ cargo test --offline --locked $J -p ricemath-expmath --release --no-default-feat
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
+
+step "third-party notices: NOTICE holds the licence texts of the compiled crates"
+python3 -I tools/third_party_notices.py --check
+
+step "npm package and C archive stage the same NOTICE, LICENSE-MIT and LICENSE-APACHE as the root"
+python3 -I - <<'PY_STAGED_NOTICE'
+import json
+from pathlib import Path
+
+files = ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE")
+build = Path("wasm/build-npm.sh").read_text(encoding="utf-8")
+npm = json.loads(Path("wasm/js/package.json").read_text(encoding="utf-8"))["files"]
+capi = Path(".github/workflows/c-release.yml").read_text(encoding="utf-8")
+for name in files:
+    if f"{name}" not in build or f'"{name}"' not in json.dumps(npm):
+        raise SystemExit(f"npm: {name} is not staged or not listed in wasm/js/package.json")
+    if f"cp LICENSE-MIT LICENSE-APACHE NOTICE " not in capi:
+        raise SystemExit("C archive: c-release.yml does not copy NOTICE with the licence files")
+PY_STAGED_NOTICE
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
 if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
