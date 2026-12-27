@@ -70,6 +70,8 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_expmath_capi -lm
 LD_LIBRARY_PATH=target/release ./prog
 ```
 
+The shared library names its short file name (`libricemath_expmath_capi.so` on Linux, `@rpath/libricemath_expmath_capi.dylib` on macOS), so a program finds it in a standard folder or through an rpath, not in the build folder.
+
 ## Quick start
 
 Save this complete program as `prog.c` and use the compile command above:
