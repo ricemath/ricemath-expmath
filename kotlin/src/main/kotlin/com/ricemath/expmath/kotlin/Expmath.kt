@@ -15,7 +15,7 @@ data class SquareRoot(val a0: Long, val period: Long)
 /** A solution ([x], [y]) of a Pell equation. */
 data class Pell(val x: Long, val y: Long)
 
-/** The offset [k] and the repeating length [period] of a quadratic continued fraction. */
+/** The prefix length [k] and the repeating length [period] of a quadratic continued fraction. */
 data class Quadratic(val k: Long, val period: Long)
 
 /** The two Farey neighbours: left fraction [leftNum] / [leftDen] and right fraction [rightNum] / [rightDen]. */
