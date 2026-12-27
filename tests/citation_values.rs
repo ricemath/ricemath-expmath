@@ -111,3 +111,57 @@ fn farey_neighbours_are_adjacent() {
         assert!(d <= i128::from(n) && d + q > i128::from(n));
     }
 }
+
+/// Gram entries of two integer rows, independently of the floating projections in the library.
+fn pair_gram(basis: &[i64], dim: usize) -> (i128, i128, i128) {
+    let (a, b) = basis.split_at(dim);
+    let dot = |x: &[i64], y: &[i64]| {
+        x.iter()
+            .zip(y)
+            .map(|(&u, &v)| i128::from(u) * i128::from(v))
+            .sum::<i128>()
+    };
+    (dot(a, a), dot(a, b), dot(b, b))
+}
+
+/// Given independent integer pairs, when reduced, then exact projection equations,
+/// size reduction, the adjacent condition, and the Gram determinant are preserved.
+#[test]
+fn lll_projection_equations_and_reduction() {
+    for (mut basis, dim) in [
+        (vec![4_i64, 1, 1, 1], 2), // swap and subsequent size reduction
+        (vec![2, 1, 0, 3, -1, 1], 3), // rectangular basis
+        (vec![2, 0, 1, 2], 2), // positive halfway projection
+        (vec![2, 0, -1, 2], 2), // negative halfway projection
+        (vec![2, 0, 0, 1, 1, 1], 3), // equality in the adjacent condition
+        (vec![1, 0, 5, 1], 2), // size reduction without a swap
+    ] {
+        let (a0, h0, c0) = pair_gram(&basis, dim);
+        let determinant = a0 * c0 - h0 * h0;
+        assert!(determinant > 0);
+        ricemath_expmath::lll_reduce(&mut basis, dim).unwrap();
+        let (a, h, c) = pair_gram(&basis, dim);
+        assert_eq!(a * c - h * h, determinant);
+        assert!(2 * h.abs() <= a, "size reduction: {basis:?}");
+        // For two rows, B[1] + mu[1][0]^2 B[0] = |b_1|^2 = c.
+        assert!(4 * c >= 3 * a, "adjacent condition: {basis:?}");
+        let (first, second) = basis.split_at(dim);
+        // w = a v_1 = a b_1 - h b_0 avoids division and all floating rounding.
+        let w: Vec<i128> = first
+            .iter()
+            .zip(second)
+            .map(|(&u, &v)| a * i128::from(v) - h * i128::from(u))
+            .collect();
+        let orthogonality: i128 = w
+            .iter()
+            .zip(first)
+            .map(|(&v, &u)| v * i128::from(u))
+            .sum();
+        assert_eq!(orthogonality, 0);
+        let norm: i128 = w.iter().map(|&v| v * v).sum();
+        assert_eq!(norm, a * determinant);
+        let once = basis.clone();
+        assert_eq!(ricemath_expmath::lll_reduce(&mut basis, dim).unwrap(), 0);
+        assert_eq!(basis, once);
+    }
+}
