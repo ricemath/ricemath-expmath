@@ -98,7 +98,7 @@ private fun call(n: Int, a: List<Number>, f32: Boolean): List<Any> {
     fun da(s: Int, e: Int) = DoubleArray(e - s) { a[s + it].toDouble() }
     fun fa(s: Int, e: Int) = FloatArray(e - s) { a[s + it].toFloat() }
     val len = a.size
-    val out = ArrayList<Any>()
+    var out: List<Any> = emptyList()
     when (n) {
         0 -> { val t = LongArray(l(1).toInt()); val r = if (f32) Expmath.cfTerms(fl(0), t) else Expmath.cfTerms(d(0), t); out += listOf(r.n, r.complete, t) }
         1 -> { val t = ia(0, len); val p = LongArray(len); val q = LongArray(len); Expmath.convergents(t, p, q); out += listOf(p, q) }
