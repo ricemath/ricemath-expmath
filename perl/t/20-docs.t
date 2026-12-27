@@ -51,9 +51,9 @@ for my $i ( 0 .. $#want ) {
 
 # Given an example of the document with an output, when it is written as it is and run in a new process,
 # then its output equals the output of the document.
-my $work = tempdir( CLEANUP => 1 );
-my $count = 0;
-my $fenced = qr/((?:(?!```).)*)```/xms;
+my $work      = tempdir( CLEANUP => 1 );
+my $count     = 0;
+my $fenced    = qr/((?:(?!```).)*)```/xms;
 my $note_line = qr/(?:<!--[^\n]*-->\s*)?/xms;
 while ( $text =~ /```perl\n$fenced\s*$note_line```text\n$fenced/xmsg ) {
     my ( $example, $expected ) = ( $1, $2 );
@@ -61,7 +61,7 @@ while ( $text =~ /```perl\n$fenced\s*$note_line```text\n$fenced/xmsg ) {
     my $file = File::Spec->catfile( $work, "example_$count.pl" );
     open my $out, '>', $file or croak "Cannot write $file: $!";
     print {$out} $example or croak "Cannot write $file: $!";
-    close $out or croak "Cannot close $file: $!";
+    close $out            or croak "Cannot close $file: $!";
     open my $pipe, '-|', $^X, "-I$library", $file or croak "Cannot run $file: $!";
     local $/ = undef;
     my $got = <$pipe>;
