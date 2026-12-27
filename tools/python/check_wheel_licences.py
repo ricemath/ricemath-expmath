@@ -30,11 +30,7 @@ def check_wheel(wheel_path: Path, root: Path = ROOT) -> list[str]:
             want = normalise((root / name).read_bytes())
             members = [
                 m for m in names
-                if m.count("/") >= 1
-                and m.split("/", 1)[0].endswith(".dist-info") is False
-                and "/licenses/" in m
-                and m.rsplit("/", 1)[1] == name
-                and ".dist-info/licenses/" in m
+                if ".dist-info/licenses/" in m and m.rsplit("/", 1)[-1] == name
             ]
             if len(members) != 1:
                 problems.append(f"{wheel_path.name}: want one {name} under *.dist-info/licenses/, found {members}")
