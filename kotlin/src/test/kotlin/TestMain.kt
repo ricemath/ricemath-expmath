@@ -211,7 +211,7 @@ private fun replay() {
         }
     }
     require(ended && covered.size == NAMES.size, "incomplete replay")
-    for (name in skipped) println("no replay data in this test: $name (the row is a constant or a variable-buffer error case)")
+    for (name in skipped) println("no replay data in this test: $name (its cases are in the fixture files, not in the replay data)")
     // Constants have bit-exact values: compare double and float with the double-double pair.
     for (k in Constant.values()) {
         val dd = Expmath.constantDd(k)
