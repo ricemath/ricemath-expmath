@@ -325,8 +325,9 @@ test("Given id-token in the check job, when the release workflow is checked, the
 });
 
 test("Given gate-setup.sh, when inspected, then it installs no tool and only fetches crates", () => {
-  const setup = readFileSync(join(root, ".github/workflows/gate-setup.sh"), "utf8");
-  for (const pattern of [/apt-get|sudo|cpanm|npm install|pip|go install|rustup|cargo install|install -y/]) {
+  const setup = readFileSync(join(root, ".github/workflows/gate-setup.sh"), "utf8")
+    .split("\n").filter((line) => !line.trimStart().startsWith("#")).join("\n");
+  for (const pattern of [/\bapt(-get)?\b|\bsudo\b|\bcpanm\b|\bnpm\s+install\b|\bpip3?\b|\bgo\s+install\b|\brustup\b|\bcargo\s+install\b|\binstall\s+-y\b/]) {
     assert.doesNotMatch(setup, pattern);
   }
   assert.match(setup, /cargo fetch --locked --manifest-path "\$folder\/Cargo\.toml"/);
