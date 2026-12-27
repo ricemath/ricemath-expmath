@@ -8,22 +8,48 @@ class ExpmathError(Exception):
 
     def __init__(self, status: int, detail: Detail) -> None:
         """Copy detail fields so no native storage escapes the call."""
-        self.status, self.kind = status, LIB.rm_expmath_error_kind(status)
-        self.kind_name = LIB.rm_expmath_error_kind_name(status).decode()
-        self.name, self.reason = detail.field.decode(), detail.reason.decode()
-        self.position = (status >> 8) - 1 if status >= 256 else None
-        for bit, name in enumerate(("expected", "found", "index", "expected_value", "found_value")):
-            setattr(self, name, getattr(detail, name) if detail.set & (1 << bit) else None)
+        self.status: int = status
+        self.kind: int = LIB.rm_expmath_error_kind(status)
+        self.kind_name: str = LIB.rm_expmath_error_kind_name(status).decode()
+        self.name: str = detail.field.decode()
+        self.reason: str = detail.reason.decode()
+        self.position: int | None = (status >> 8) - 1 if status >= 256 else None
+        self.expected: int | None = detail.expected if detail.set & 1 else None
+        self.found: int | None = detail.found if detail.set & 2 else None
+        self.index: int | None = detail.index if detail.set & 4 else None
+        self.expected_value: int | None = detail.expected_value if detail.set & 8 else None
+        self.found_value: int | None = detail.found_value if detail.set & 16 else None
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-InvalidInputError = type("InvalidInputError", (ExpmathError, ValueError), {})
-NoValueError = type("NoValueError", (ExpmathError, ArithmeticError), {})
-NullPointerError = type("NullPointerError", (ExpmathError, ValueError), {})
-PanicError = type("PanicError", (ExpmathError, ArithmeticError), {})
-UnknownError = type("UnknownError", (ExpmathError,), {})
+class InvalidInputError(ExpmathError, ValueError):
+    """Kind-specific error: invalid input."""
 
-ERRORS = (ExpmathError, InvalidInputError, NoValueError, NullPointerError, PanicError, UnknownError)
+
+class NoValueError(ExpmathError, ArithmeticError):
+    """Kind-specific error: no value."""
+
+
+class NullPointerError(ExpmathError, ValueError):
+    """Kind-specific error: null pointer."""
+
+
+class PanicError(ExpmathError, ArithmeticError):
+    """Kind-specific error: panic in the library."""
+
+
+class UnknownError(ExpmathError):
+    """Kind-specific error: unknown kind."""
+
+
+ERRORS: tuple[type[ExpmathError], ...] = (
+    ExpmathError,
+    InvalidInputError,
+    NoValueError,
+    NullPointerError,
+    PanicError,
+    UnknownError,
+)
 
 
 def check(code: int, detail: Detail) -> None:
