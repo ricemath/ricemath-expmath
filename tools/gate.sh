@@ -819,8 +819,8 @@ cp python/pyo3/target/release/lib_native_pyo3.so target/pyo3/_native_pyo3.abi3.s
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_PYO3_DIR="$PWD/target/pyo3" RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 
 step "Python: wheel build (maturin, pyo3 abi3), fresh install and replay through pyo3"
-cmp LICENSE-MIT python/LICENSE-MIT
-cmp LICENSE-APACHE python/LICENSE-APACHE
+# The licence files and NOTICE are copied into python/ for the build; the copies are not in git.
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing"
 mkdir -p target/wheels target/wheel-run
 find target/wheels -maxdepth 1 -name 'pyrmathexpmath-*.whl' -delete
@@ -830,6 +830,20 @@ cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so py
 (cd python && PYTHONDONTWRITEBYTECODE=1 maturin build --quiet --release --offline --locked $J -o ../target/wheels)
 wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.2-cp311-abi3-*.whl')"
 test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmathexpmath abi3 wheel: $wheels"; exit 1; }
+python3 -I - "$wheels" <<'PY_WHEEL_LICENCES'
+import sys
+import zipfile
+from pathlib import Path
+
+# The wheel carries LICENSE-MIT, LICENSE-APACHE and NOTICE, byte for byte equal to the root files.
+with zipfile.ZipFile(sys.argv[1]) as wheel:
+    for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        members = [m for m in wheel.namelist() if m.endswith("/licenses/" + name)]
+        if len(members) != 1:
+            sys.exit(f"wheel: want one {name} under licenses/, found {members}")
+        if wheel.read(members[0]) != Path(name).read_bytes():
+            sys.exit(f"wheel: {members[0]} differs from the root {name}")
+PY_WHEEL_LICENCES
 # List the wheel once: piping the listing into `grep -q` closes the pipe early, and the
 # BrokenPipeError of python3 -m zipfile then fails the step under pipefail.
 wheel_list="$(python3 -m zipfile -l "$wheels")"
