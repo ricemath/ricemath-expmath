@@ -46,6 +46,7 @@ fn length(name: &'static str, expected: usize, actual: usize) -> Result<(), Batc
 /// # References
 ///
 /// - No source has been read for this method yet.
+/// - Method steps: `docs/methods/batch.md#batch_kernel`
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -77,6 +78,7 @@ pub mod hook {
     /// # References
     ///
     /// - No source has been read for this method yet.
+    /// - Method steps: `docs/methods/batch.md#force_scalar_kernel`
     pub fn force_scalar_kernel(on: bool) {
         crate::simd::force_scalar(on);
     }
