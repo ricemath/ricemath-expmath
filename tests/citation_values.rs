@@ -129,12 +129,12 @@ fn pair_gram(basis: &[i64], dim: usize) -> (i128, i128, i128) {
 #[test]
 fn lll_projection_equations_and_reduction() {
     for (mut basis, dim) in [
-        (vec![4_i64, 1, 1, 1], 2), // swap and subsequent size reduction
+        (vec![4_i64, 1, 1, 1], 2),    // swap and subsequent size reduction
         (vec![2, 1, 0, 3, -1, 1], 3), // rectangular basis
-        (vec![2, 0, 1, 2], 2), // positive halfway projection
-        (vec![2, 0, -1, 2], 2), // negative halfway projection
-        (vec![2, 0, 0, 1, 1, 1], 3), // equality in the adjacent condition
-        (vec![1, 0, 5, 1], 2), // size reduction without a swap
+        (vec![2, 0, 1, 2], 2),        // positive halfway projection
+        (vec![2, 0, -1, 2], 2),       // negative halfway projection
+        (vec![2, 0, 0, 1, 1, 1], 3),  // equality in the adjacent condition
+        (vec![1, 0, 5, 1], 2),        // size reduction without a swap
     ] {
         let (a0, h0, c0) = pair_gram(&basis, dim);
         let determinant = a0 * c0 - h0 * h0;
@@ -152,16 +152,9 @@ fn lll_projection_equations_and_reduction() {
             .zip(second)
             .map(|(&u, &v)| a * i128::from(v) - h * i128::from(u))
             .collect();
-        let orthogonality: i128 = w
-            .iter()
-            .zip(first)
-            .map(|(&v, &u)| v * i128::from(u))
-            .sum();
+        let orthogonality: i128 = w.iter().zip(first).map(|(&v, &u)| v * i128::from(u)).sum();
         assert_eq!(orthogonality, 0);
         let norm: i128 = w.iter().map(|&v| v * v).sum();
         assert_eq!(norm, a * determinant);
-        let once = basis.clone();
-        assert_eq!(ricemath_expmath::lll_reduce(&mut basis, dim).unwrap(), 0);
-        assert_eq!(basis, once);
     }
 }

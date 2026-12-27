@@ -36,7 +36,8 @@ The following proof concerns independent rows and exact projections.
    away from zero as in `round_mu`, leaves magnitude at most `1/2` at `j`.
    Descending through `j` cannot spoil coefficients already reduced at
    larger indices. Both signs of an exact half are therefore permitted
-   in a reduced basis.
+   in a reduced basis. Reapplying the function can change a row at such
+   a tie; a reduced basis is not asserted to be unique or bitwise fixed.
 
 3. The adjacent condition. Put `a = v_(k-1)`, `c = v_k`,
    `A = B[k-1]`, `C = B[k]`, and `m = mu[k][k-1]`. After projecting away
