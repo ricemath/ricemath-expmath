@@ -49,7 +49,14 @@ class UnknownError(ExpmathError):
     """Kind-specific error: unknown kind."""
 
 
-ERRORS: tuple[type[ExpmathError], ...] = (ExpmathError, InvalidInputError, NoValueError, NullPointerError, PanicError, UnknownError)
+ERRORS: tuple[type[ExpmathError], ...] = (
+    ExpmathError,
+    InvalidInputError,
+    NoValueError,
+    NullPointerError,
+    PanicError,
+    UnknownError,
+)
 
 
 def check(code: int, detail: Detail) -> None:
