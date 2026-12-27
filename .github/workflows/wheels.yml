@@ -60,6 +60,7 @@ jobs:
           export RUSTUP_TOOLCHAIN=stable
           export RUSTFLAGS="$IMAGE_RUSTFLAGS"
           "$py/python" -m pip install "maturin>=1.7,<2" pytest
+          bash tools/python/stage_licences.sh
           cd python
           "$py/python" -m maturin build --release --locked --out ../wheelhouse
           cd ..
@@ -91,6 +92,7 @@ jobs:
           RUSTUP_TOOLCHAIN: stable
         run: |
           python -m pip install "maturin>=1.7,<2" pytest
+          bash tools/python/stage_licences.sh
           cd python
           python -m maturin build --release --locked --out ../wheelhouse
       - name: Test the wheel with the fixture replay
@@ -106,6 +108,9 @@ jobs:
           RICEMATH_EXPMATH_RESULTS="$GITHUB_WORKSPACE/fixture_results.tsv" \
             python -m pytest -q -p no:cacheprovider --rootdir . \
             "$GITHUB_WORKSPACE/python/tests/test_replay.py" "$GITHUB_WORKSPACE/python/tests/test_pyo3_wheel.py"
+      - name: Check the wheel licence files
+        shell: bash
+        run: $(command -v python3 || command -v python) tools/python/check_wheel_licences.py wheelhouse
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.name }}
@@ -163,6 +168,7 @@ jobs:
           RUSTUP_TOOLCHAIN: stable
         run: |
           python -m pip install "maturin>=1.7,<2" pytest
+          bash tools/python/stage_licences.sh
           (cd python && python -m maturin build --release --locked --no-default-features --features free-threaded -i python --out ../wheelhouse)
       - name: Install, check the GIL, replay and run 4 threads
         shell: bash
@@ -176,6 +182,9 @@ jobs:
           RICEMATH_EXPMATH_RESULTS="$GITHUB_WORKSPACE/fixture_results.tsv" \
             python -m pytest -q -p no:cacheprovider --rootdir . \
             "$GITHUB_WORKSPACE/python/tests/test_replay.py" "$GITHUB_WORKSPACE/python/tests/test_threads_four.py"
+      - name: Check the wheel licence files
+        shell: bash
+        run: $(command -v python3 || command -v python) tools/python/check_wheel_licences.py wheelhouse
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: extra-freethreaded-${{ matrix.python }}-${{ matrix.os }}

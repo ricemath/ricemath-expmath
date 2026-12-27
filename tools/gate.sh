@@ -841,8 +841,8 @@ cp python/pyo3/target/release/lib_native_pyo3.so target/pyo3/_native_pyo3.abi3.s
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_EXPMATH_PYO3_DIR="$PWD/target/pyo3" RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 
 step "Python: wheel build (maturin, pyo3 abi3), fresh install and replay through pyo3"
-# The licence files and NOTICE are copied into python/ for the build; the copies are not in git.
-cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+# The licence files and NOTICE are copied into python/ for the build (tools/python/stage_licences.sh); the copies are not in git.
+bash tools/python/stage_licences.sh
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing"
 mkdir -p target/wheels target/wheel-run
 find target/wheels -maxdepth 1 -name 'pyrmathexpmath-*.whl' -delete
@@ -852,6 +852,7 @@ cp capi/include/ricemath_expmath.h target/release/libricemath_expmath_capi.so py
 (cd python && PYTHONDONTWRITEBYTECODE=1 maturin build --quiet --release --offline --locked $J -o ../target/wheels)
 wheels="$(find target/wheels -maxdepth 1 -name 'pyrmathexpmath-0.1.2-cp311-abi3-*.whl')"
 test "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 || { echo "want exactly one pyrmathexpmath abi3 wheel: $wheels"; exit 1; }
+python3 -I tools/python/check_wheel_licences.py target/wheels
 python3 -I - "$wheels" <<'PY_WHEEL_LICENCES'
 import sys
 import zipfile
