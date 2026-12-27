@@ -1,4 +1,4 @@
-// Imported by the gate's wasm/tests/readme.mjs run; compile all C page examples once.
+// Imported by the wasm/tests/readme.mjs run; compile all C page examples once.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
