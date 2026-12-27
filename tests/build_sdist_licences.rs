@@ -22,7 +22,8 @@ fn fail(message: String) -> Box<dyn Error> {
 }
 
 #[test]
-fn source_package_builds_with_licence_copies_in_python_and_keeps_them() -> Result<(), Box<dyn Error>> {
+fn source_package_builds_with_licence_copies_in_python_and_keeps_them() -> Result<(), Box<dyn Error>>
+{
     // Given licence copies in python/, when the script builds the source package, then it exits 0,
     // the archive holds each licence file once at its root, and the copies are back afterwards.
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize()?;
@@ -30,7 +31,10 @@ fn source_package_builds_with_licence_copies_in_python_and_keeps_them() -> Resul
     for name in LICENCES {
         let target = root.join("python").join(name);
         if target.exists() {
-            return Err(fail(format!("{} exists before the test; remove it first", target.display())));
+            return Err(fail(format!(
+                "{} exists before the test; remove it first",
+                target.display()
+            )));
         }
         std::fs::copy(root.join(name), &target)?;
         created.0.push(target);
@@ -59,9 +63,16 @@ fn source_package_builds_with_licence_copies_in_python_and_keeps_them() -> Resul
         .filter(|path| path.to_string_lossy().ends_with(".tar.gz"))
         .collect();
     if archives.len() != 1 {
-        return Err(fail(format!("want one source package in {}, got {}", out.display(), archives.len())));
+        return Err(fail(format!(
+            "want one source package in {}, got {}",
+            out.display(),
+            archives.len()
+        )));
     }
-    let listing = std::process::Command::new("tar").arg("-tzf").arg(&archives[0]).output()?;
+    let listing = std::process::Command::new("tar")
+        .arg("-tzf")
+        .arg(&archives[0])
+        .output()?;
     if !listing.status.success() {
         return Err(fail("tar could not list the source package".into()));
     }
@@ -72,7 +83,9 @@ fn source_package_builds_with_licence_copies_in_python_and_keeps_them() -> Resul
             .filter(|line| line.split_once('/').is_some_and(|(_, rest)| rest == name))
             .count();
         if at_root != 1 {
-            return Err(fail(format!("{name} is at the root of the source package {at_root} times, want 1")));
+            return Err(fail(format!(
+                "{name} is at the root of the source package {at_root} times, want 1"
+            )));
         }
     }
 
@@ -94,8 +107,14 @@ fn no_workflow_job_runs_maturin_sdist_directly() -> Result<(), Box<dyn Error>> {
         let text = std::fs::read_to_string(&path)?;
         for line in text.lines() {
             let words: Vec<&str> = line.split_whitespace().collect();
-            if words.windows(2).any(|pair| pair[0].ends_with("maturin") && pair[1] == "sdist") {
-                return Err(fail(format!("{} runs maturin sdist directly: {line}", path.display())));
+            if words
+                .windows(2)
+                .any(|pair| pair[0].ends_with("maturin") && pair[1] == "sdist")
+            {
+                return Err(fail(format!(
+                    "{} runs maturin sdist directly: {line}",
+                    path.display()
+                )));
             }
             if line.contains("build_sdist.sh") {
                 saw_script = true;
@@ -103,7 +122,9 @@ fn no_workflow_job_runs_maturin_sdist_directly() -> Result<(), Box<dyn Error>> {
         }
     }
     if !saw_script {
-        return Err(fail("no workflow builds the source package with build_sdist.sh".into()));
+        return Err(fail(
+            "no workflow builds the source package with build_sdist.sh".into(),
+        ));
     }
     Ok(())
 }
