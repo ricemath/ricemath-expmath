@@ -1,3 +1,4 @@
 - Plan: fix vulture bloat findings in python/pyrmathexpmath/_errors.py lines 10-19 (unused annotated attrs), keep public attrs and behaviour.
 - Keep the attribute names; replace class-level bare annotations with explicit typed assignments in __init__.
 - Then run vulture and the python tests, commit.
+- Edited _errors.py; vulture still flags kind/position (public attrs).
