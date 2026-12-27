@@ -6,6 +6,18 @@ from ._native import LIB, Detail
 class ExpmathError(Exception):
     """C failure with the complete status, field, reason and optional numbers."""
 
+    status: int
+    kind: int
+    kind_name: str
+    name: str
+    reason: str
+    position: int | None
+    expected: int | None
+    found: int | None
+    index: int | None
+    expected_value: int | None
+    found_value: int | None
+
     def __init__(self, status: int, detail: Detail) -> None:
         """Copy detail fields so no native storage escapes the call."""
         self.status, self.kind = status, LIB.rm_expmath_error_kind(status)
@@ -17,13 +29,27 @@ class ExpmathError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-InvalidInputError = type("InvalidInputError", (ExpmathError, ValueError), {})
-NoValueError = type("NoValueError", (ExpmathError, ArithmeticError), {})
-NullPointerError = type("NullPointerError", (ExpmathError, ValueError), {})
-PanicError = type("PanicError", (ExpmathError, ArithmeticError), {})
-UnknownError = type("UnknownError", (ExpmathError,), {})
+class InvalidInputError(ExpmathError, ValueError):
+    """Kind-specific error: invalid input."""
 
-ERRORS = (ExpmathError, InvalidInputError, NoValueError, NullPointerError, PanicError, UnknownError)
+
+class NoValueError(ExpmathError, ArithmeticError):
+    """Kind-specific error: no value."""
+
+
+class NullPointerError(ExpmathError, ValueError):
+    """Kind-specific error: null pointer."""
+
+
+class PanicError(ExpmathError, ArithmeticError):
+    """Kind-specific error: panic in the library."""
+
+
+class UnknownError(ExpmathError):
+    """Kind-specific error: unknown kind."""
+
+
+ERRORS: tuple[type[ExpmathError], ...] = (ExpmathError, InvalidInputError, NoValueError, NullPointerError, PanicError, UnknownError)
 
 
 def check(code: int, detail: Detail) -> None:
