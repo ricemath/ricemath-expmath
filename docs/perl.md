@@ -1071,8 +1071,9 @@ This part is for people who work on the module.
 Complete example program:
 
 ```perl
-use feature 'say';
 package main;
+
+use feature 'say';
 
 use 5.020;
 use strict;

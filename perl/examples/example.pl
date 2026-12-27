@@ -1,5 +1,6 @@
-use feature 'say';
 package main;
+
+use feature 'say';
 
 use 5.020;
 use strict;

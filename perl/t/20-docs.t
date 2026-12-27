@@ -69,7 +69,7 @@ while ( $text =~ /```perl\n((?:(?!```).)*)```\s*(?:<!--[^\n]*-->\s*)?```text\n((
 ok( $count > 0, 'the document has examples with an output' );
 
 # Given the document, when its perl block is read, then it equals the script.
-my ($code) = $text =~ /```perl\n(use[ ]feature[ ]'say';\npackage[ ]main;.*?)```/xms;
+my ($code) = $text =~ /```perl\n(package[ ]main;\n\nuse[ ]feature[ ]'say';.*?)```/xms;
 is( $code, read_text($script), 'the perl block equals the script' );
 
 # Given the module, when the document is read, then it names every exported name.
