@@ -8,6 +8,7 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 - Licence: the wheel, the npm package and the C archive carry NOTICE with LICENSE-MIT and LICENSE-APACHE; NOTICE ends with the licence texts of the crates compiled into them (`tools/third_party_notices.py`, checked by the gate). NOTICE now says libm is MIT only.
 
+- Python source package: `tools/python/build_sdist.sh` builds it (the gate and `wheels.yml` both use it). It moves LICENSE-MIT, LICENSE-APACHE and NOTICE out of `python/` while maturin runs, because maturin stops when both places hold them, and puts them back on exit, also after a failure. `tests/build_sdist_licences.rs` checks this and that no workflow runs `maturin sdist` directly.
 - Package: the gate and `release-ci.yml` run the tests from the unpacked crate package, as a user gets it; tests of the repository itself (`fn_docs`, `go_ports`, `lint_standard`, `python_version_gate`, `validation_report_coverage`, `repo_batch_spec`, `repo_doc_links`) are left out of the package and run in the gate only.
 - Ada: the gate runs gnatcheck from `$HOME/.local/opt/gnatcheck/gate-bin` when that folder exists, and fails on any finding; the rules file is unchanged.
 - Ada: the gate now builds and runs the AUnit tests and fails when gprbuild or AUnit is missing; the tests found one wrong Ada result: `Quadratic.Quadratic_Cf` raised an overflow for `P` or `Q` equal to the lowest integer, and now returns the invalid-input error.
