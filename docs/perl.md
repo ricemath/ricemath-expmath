@@ -39,6 +39,7 @@ use Math::RiceMath::Expmath qw(best_rational pell);
 A program that gets a result:
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(best_rational);
 
 my ( $p, $q ) = best_rational( 0.75, 100 );
@@ -52,6 +53,7 @@ best_rational(0.75, 100) = 3/4
 A program that shows an error. A perfect square has no Pell solution, so `pell(49)` throws:
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(pell);
 
 my $ok  = eval { pell(49); 1 };
@@ -127,6 +129,7 @@ PSLQ and recognition give candidates, not proofs.
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(cf_terms);
 my @terms = (0) x 8;
 my ( $n, $complete ) = cf_terms( 0.75, \@terms );
@@ -160,6 +163,7 @@ n=3 complete=1 terms=0 1 3
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(convergents);
 my @p = (0) x 4;
 my @q = (0) x 4;
@@ -191,6 +195,7 @@ p=3 22 333 355 q=1 7 106 113
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(cf_value);
 say cf_value( [ 3, 7, 15, 1 ] );
 ```
@@ -221,6 +226,7 @@ say cf_value( [ 3, 7, 15, 1 ] );
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(best_rational);
 my ( $p, $q ) = best_rational( 3.141592653589793, 1000 );
 say "$p/$q";
@@ -252,6 +258,7 @@ say "$p/$q";
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(rational_within);
 my ( $p, $q ) = rational_within( 0.3333, 0.001 );
 say "$p/$q";
@@ -284,6 +291,7 @@ say "$p/$q";
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(farey_neighbors);
 my ( $lp, $lq, $rp, $rq ) = farey_neighbors( 1, 2, 5 );
 say "$lp/$lq $rp/$rq";
@@ -318,6 +326,7 @@ say "$lp/$lq $rp/$rq";
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(simplest_between);
 my ( $p, $q ) = simplest_between( 1, 3, 1, 2 );
 say "$p/$q";
@@ -345,6 +354,7 @@ say "$p/$q";
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(sqrt_cf);
 my @terms = (0) x 4;
 my ( $root, $period ) = sqrt_cf( 23, \@terms );
@@ -375,6 +385,7 @@ root=4 period=4 terms=1 3 1 8
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(pell);
 my ( $x, $y ) = pell(61);
 say "x=$x y=$y";
@@ -409,6 +420,7 @@ x=1766319049 y=226153980
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(quadratic_cf);
 my @terms = (0) x 6;
 my ( $pre, $per ) = quadratic_cf( 0, 1, 7, \@terms );
@@ -440,6 +452,7 @@ pre=1 per=4 terms=2 1 1 1 4 0
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(pell_negative);
 my ( $x, $y ) = pell_negative(13);
 say "x=$x y=$y";
@@ -471,6 +484,7 @@ x=18 y=5
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(pell_nth);
 my ( $x, $y ) = pell_nth( 2, 3 );
 say "x=$x y=$y";
@@ -503,6 +517,7 @@ x=99 y=70
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(pell_general);
 my @out = ( [ 0, 0 ] ) x 4;
 my $count = pell_general( 13, 3, \@out );
@@ -536,6 +551,7 @@ count=2 first=4 1
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(pell_general_next);
 my ( $x, $y ) = pell_general_next( 2, 3, 2 );
 say "x=$x y=$y";
@@ -570,6 +586,7 @@ x=17 y=12
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(pade);
 my @c    = ( 1, 1, 0.5, 1 / 6, 1 / 24 );
 my @num  = (0) x 3;
@@ -606,6 +623,7 @@ say join q{ }, map { sprintf '%.4f', $_ } @num, @den;
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(pade_eval);
 say pade_eval( [ 1, 1 ], [ 1, -1 ], 0.5 );
 ```
@@ -637,6 +655,7 @@ say pade_eval( [ 1, 1 ], [ 1, -1 ], 0.5 );
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(series_reciprocal);
 my @out = (0) x 5;
 series_reciprocal( [ 1, -1, 0, 0, 0 ], \@out );
@@ -670,6 +689,7 @@ say join q{ }, map { sprintf '%.4f', $_ } @out;
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(series_exp);
 my @out = (0) x 5;
 series_exp( [ 0, 1, 0, 0, 0 ], \@out );
@@ -703,6 +723,7 @@ say join q{ }, map { sprintf '%.4f', $_ } @out;
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(series_log);
 my @out = (0) x 5;
 series_log( [ 1, 1, 0, 0, 0 ], \@out );
@@ -738,6 +759,7 @@ say join q{ }, map { sprintf '%.4f', $_ } @out;
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(pslq);
 my @x   = ( log(2), log(3), log(6) );
 my @rel = (0) x 3;
@@ -772,6 +794,7 @@ steps=1 rel=1 1 -1
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(lll_reduce);
 my @basis = ( 201, 37, 1648, 297 );
 my $swaps = lll_reduce( \@basis, 2 );
@@ -803,6 +826,7 @@ swaps=2 basis=1 32 40 1
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(hermite_normal_form);
 my @a = ( 2, 4, 6, 4, 8, 12, 1, 1, 1 );
 my $rank = hermite_normal_form( \@a, 3 );
@@ -835,6 +859,7 @@ rank=2 a=1 1 1 0 2 4 0 0 0
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(smith_normal_form);
 my @a    = ( 2, 4, 4, -6, 6, 12, 10, -4, 16 );
 my @diag = (0) x 3;
@@ -868,6 +893,7 @@ rank=3 diag=2 2 252
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(integer_kernel);
 my @a      = ( 1, 2, 3, 4, 5, 6 );
 my @kernel = (0) x 9;
@@ -903,6 +929,7 @@ n=1 kernel=1 -2 1 0 0 0 0 0 0
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(solve_integer);
 my @x = (0) x 2;
 solve_integer( [ 2, 0, 0, 3 ], 2, [ 4, 9 ], \@x );
@@ -938,6 +965,7 @@ x=2 3
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(find_poly);
 my @coeffs = (0) x 3;
 find_poly( sqrt(2), 100, 1000, \@coeffs );
@@ -975,6 +1003,7 @@ coeffs=-2 0 1
 - **Example:**
 
 ```perl
+use feature 'say';
 use Math::RiceMath::Expmath qw(identify_linear);
 my $pi     = 4 * atan2( 1, 1 );
 my @coeffs = (0) x 3;
@@ -1042,6 +1071,7 @@ This part is for people who work on the module.
 Complete example program:
 
 ```perl
+use feature 'say';
 package main;
 
 use 5.020;

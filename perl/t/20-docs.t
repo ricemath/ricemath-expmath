@@ -9,6 +9,7 @@ use Carp           qw(croak);
 use Cwd            qw(abs_path);
 use File::Basename qw(dirname);
 use File::Spec;
+use File::Temp qw(tempdir);
 
 my $dist    = abs_path( File::Spec->catdir( dirname(__FILE__), '..' ) );
 my $script  = File::Spec->catfile( $dist, 'examples', 'example.pl' );
@@ -48,8 +49,27 @@ for my $i ( 0 .. $#want ) {
     is( $got[$i], $want[$i], 'output line ' . ( $i + 1 ) . ' equals the document: ' . $want[$i] );
 }
 
+# Given an example of the document with an output, when it is written as it is and run in a new process,
+# then its output equals the output of the document.
+my $work = tempdir( CLEANUP => 1 );
+my $count = 0;
+while ( $text =~ /```perl\n(.*?)```\s*(?:<!--[^\n]*-->\s*)?```text\n(.*?)```/xmsg ) {
+    my ( $example, $expected ) = ( $1, $2 );
+    $count++;
+    my $file = File::Spec->catfile( $work, "example_$count.pl" );
+    open my $out, '>', $file or croak "Cannot write $file: $!";
+    print {$out} $example or croak "Cannot write $file: $!";
+    close $out or croak "Cannot close $file: $!";
+    open my $pipe, '-|', $^X, "-I$library", $file or croak "Cannot run $file: $!";
+    local $/ = undef;
+    my $got = <$pipe>;
+    close $pipe or croak "Example $count failed: $?";
+    is( $got, $expected, "example $count runs as it is and prints its output" );
+}
+ok( $count > 0, 'the document has examples with an output' );
+
 # Given the document, when its perl block is read, then it equals the script.
-my ($code) = $text =~ /```perl\n(package[ ]main;.*?)```/xms;
+my ($code) = $text =~ /```perl\n(use[ ]feature[ ]'say';\npackage[ ]main;.*?)```/xms;
 is( $code, read_text($script), 'the perl block equals the script' );
 
 # Given the module, when the document is read, then it names every exported name.
