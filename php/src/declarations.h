@@ -1,14 +1,14 @@
 /* Made by tools/gen_php.py from capi/include/ricemath_expmath.h. Do not edit. */
 typedef struct rm_expmath_error_detail {
     int32_t code;
-uint32_t set;
-uint64_t expected;
-uint64_t found;
-uint64_t index;
-double expected_value;
-double found_value;
-char field[32];
-char reason[128];
+    uint32_t set;
+    uint64_t expected;
+    uint64_t found;
+    uint64_t index;
+    double expected_value;
+    double found_value;
+    char field[32];
+    char reason[128];
 } rm_expmath_error_detail;
 int32_t rm_expmath_error_kind(int32_t code);
 const char *rm_expmath_error_kind_name(int32_t code);

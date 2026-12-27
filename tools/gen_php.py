@@ -21,22 +21,14 @@ def strip_comments(text: str) -> str:
 def declarations(text: str) -> list[str]:
     """Return each struct type and function declaration, once, in header order."""
     body = strip_comments(text)
-    lines = [ln for ln in body.splitlines() if not ln.lstrip().startswith("#")]
-    joined = "\n".join(lines)
-    start = joined.index("typedef struct")
-    end = joined.index('#ifdef') if "#ifdef" in joined else len(joined)
-    block = joined[start:end]
-    block = block.replace('}\n', "}\n", 1)
-    block = re.sub(r"\n}\s*$", "", block.rstrip()) if block.rstrip().endswith("}") and \
-        "rm_expmath_error_detail;" not in block.rstrip()[-40:] else block
+    pattern = re.compile(
+        r"^typedef struct [^{]*\{.*?^\} \w+;$|^(?:const )?\w+ \*?rm_expmath_\w+\([^;]*\);$",
+        re.DOTALL | re.MULTILINE,
+    )
     out: list[str] = []
-    seen: set[str] = set()
-    for chunk in re.split(r"(?<=;)\s*\n", block):
-        item = chunk.strip()
-        if not item or item == "}":
-            continue
-        if item not in seen:
-            seen.add(item)
+    for found in pattern.finditer(body):
+        item = found.group(0).strip()
+        if item not in out:
             out.append(item)
     return out
 
