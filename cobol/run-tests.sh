@@ -19,4 +19,32 @@ for src in cobol/test/FIXTURES.cob cobol/test/DATAROWS.cob; do
   echo "== $name"
   LD_LIBRARY_PATH="$lib" "$out/$name"
 done
+# The page: the first ```cobol block of cobol/README.md is compiled and run, and its output is the
+# next block without a language. Lines are compared without trailing spaces; NUL bytes fail the test.
+page="$out/page"
+mkdir "$page"
+awk -v prog="$page/PAGE.cob" -v outf="$page/expected.txt" '
+  /^```/ {
+    if (!inb) {
+      inb = 1; lang = substr($0, 4); sel = ""
+      if (lang == "cobol" && !seenp) { seenp = 1; sel = "prog" }
+      else if (lang == "" && seenp && !seeno) { seeno = 1; sel = "out" }
+    } else { inb = 0; sel = "" }
+    next
+  }
+  inb && sel == "prog" { print > prog }
+  inb && sel == "out" { print > outf }
+' cobol/README.md
+[ -s "$page/PAGE.cob" ] && [ -s "$page/expected.txt" ] || { echo "cobol/README.md has no complete program with its output block" >&2; exit 1; }
+cobc -x -free -fnot-reserved=AT -fstatic-call -I cobol/copy -o "$page/page" "$page/PAGE.cob" -L "$lib" -lricemath_expmath_capi
+LD_LIBRARY_PATH="$lib" "$page/page" > "$page/actual.txt"
+sed 's/[[:space:]]*$//' "$page/expected.txt" > "$page/expected.norm"
+sed 's/[[:space:]]*$//' "$page/actual.txt" > "$page/actual.norm"
+if ! cmp -s "$page/expected.norm" "$page/actual.norm"; then
+  echo "output of the program on cobol/README.md differs from the page:" >&2
+  diff "$page/expected.norm" "$page/actual.norm" | cat -v >&2 || true
+  exit 1
+fi
+[ "$(tr -cd '\000' < "$page/actual.txt" | wc -c)" -eq 0 ] || { echo "output of the program has NUL bytes" >&2; exit 1; }
+echo "== cobol/README.md page program: output matches the page"
 echo "COBOL tests passed"
