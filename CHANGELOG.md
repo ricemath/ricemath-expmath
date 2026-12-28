@@ -6,6 +6,7 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased
 
+- Swift: package `swift/` (library, example, XCTest tests, `swift/gate.sh`) and its page, for Swift 6 on Linux.
 - Pages for Kotlin, PHP, Swift and Visual Basic say that each package is in preparation and name the page to use now.
 - The C shared library on Linux and macOS no longer records the build folder: a program that links with it finds it in a standard folder or through an rpath, and the release archives are checked for this.
 - Wheels: each wheel build stages LICENSE-MIT, LICENSE-APACHE and NOTICE before `maturin build`, and each wheel job checks that its wheels carry them before the upload.
