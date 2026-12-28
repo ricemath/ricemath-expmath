@@ -1,0 +1,3 @@
+# Worker notes: demand-bc55073d0f7f4a7ab83de6bb7ec242c7
+
+- 2026-12-28T03:11:43Z launcher: no commit for 60 s; 158 s elapsed. Files changed so far: .github/workflows/nuget.yml, csharp/pack.sh, csharp/src/RiceMath.Expmath.csproj, tools/gate.sh.
