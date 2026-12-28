@@ -63,6 +63,7 @@ MAIN.
     COMPUTE KIND = FUNCTION MOD(STATUS-CODE, 256)
     COMPUTE POSITION-OF-ARG = STATUS-CODE / 256 - 1
     DISPLAY "status " STATUS-CODE " kind " KIND " argument " POSITION-OF-ARG
+    INSPECT RM-D-FIELD REPLACING ALL LOW-VALUE BY SPACE
     DISPLAY "field " FUNCTION TRIM(RM-D-FIELD)
     STOP RUN.
 ```
@@ -82,6 +83,8 @@ Each function returns a status number. The value 0 means that all went well. A n
 - Kind 1, `RM-INVALID-INPUT`: an argument is wrong. The field `RM-D-FIELD` of the detail group names it.
 - Kind 2, `RM-NO-VALUE`: the input is fine, but the function has no answer, or the answer does not fit.
 - Kind 3, `RM-NULL-POINTER`; kind 4, `RM-PANIC`; kind 5, `RM-UNKNOWN-ERROR`: these show a fault of the program or the library.
+
+The texts of the error record (`RM-D-FIELD` and `RM-D-REASON`) end with NUL bytes, so a DISPLAY shows them as NUL bytes in a file or a pipe; before the DISPLAY, use `INSPECT RM-D-FIELD REPLACING ALL LOW-VALUE BY SPACE` and show the field with `FUNCTION TRIM`.
 
 To get the kind, compute `FUNCTION MOD(status, 256)`. In the example, the status 257 is kind 1 at place 0, and the field is `n`. Pass `RM-DETAIL` as the last argument of each call and use `INITIALIZE RM-DETAIL` before the call. Do not let a COBOL paragraph that the C library calls back raise an error: a callback must not cross the C call.
 
