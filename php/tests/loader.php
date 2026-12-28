@@ -37,12 +37,21 @@ require_that(
 
 $placed = dirname(__DIR__) . '/lib/' . $name;
 if (!file_exists($placed)) {
+    $folder = dirname($placed);
+    $made = false;
+    if (!is_dir($folder)) {
+        $made = mkdir($folder, 0777, true);
+        require_that($made, 'cannot make php/lib');
+    }
     copy($library, $placed);
     try {
         require_that(str_contains(child([]), 'LOADED'), 'php/lib');
         require_that(str_contains(child(['RICEMATH_EXPMATH_LIB' => $absent]), 'MISSING') === false, 'php/lib after a bad variable');
     } finally {
         unlink($placed);
+        if ($made) {
+            rmdir($folder);
+        }
     }
 }
 require_that(str_contains(child([]), 'MISSING'), 'no library anywhere');
