@@ -1,0 +1,5 @@
+module CRiceMathExpmath {
+    header "../../../capi/include/ricemath_expmath.h"
+    link "ricemath_expmath_capi"
+    export *
+}
