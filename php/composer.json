@@ -1,0 +1,13 @@
+{
+    "name": "ricemath/expmath",
+    "description": "Continued fractions, rational approximation, Pell equations, series, integer relations and integer matrices, over the ricemath-expmath C library.",
+    "type": "library",
+    "license": "MIT OR Apache-2.0",
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "files": ["src/bootstrap.php"]
+    }
+}
