@@ -6,6 +6,7 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased
 
+- COBOL: the program of the page prints no NUL bytes; it clears the NUL bytes of the error texts with `INSPECT ... REPLACING ALL LOW-VALUE BY SPACE` before the DISPLAY. `cobol/run-tests.sh` compiles the program of the page and compares its output with the page.
 - Swift: package `swift/` (library, example, XCTest tests, `swift/gate.sh`) and its page, for Swift 6 on Linux.
 - Pages for Kotlin, PHP, Swift and Visual Basic say that each package is in preparation and name the page to use now.
 - The C shared library on Linux and macOS no longer records the build folder: a program that links with it finds it in a standard folder or through an rpath, and the release archives are checked for this.
