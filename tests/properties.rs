@@ -30,9 +30,8 @@ fn law<const N: usize>(seed: u64, limits: [(f64, f64); N], check: impl Fn([f64; 
 }
 
 /// A whole number from a float in `low..high` (the float is an integer value after `floor`).
-#[expect(clippy::cast_possible_truncation, reason = "the test limits are small")]
 fn whole(x: f64) -> i64 {
-    x.floor() as i64
+    format!("{:.0}", x.floor()).parse().unwrap()
 }
 
 /// A whole number of small size as a float.
