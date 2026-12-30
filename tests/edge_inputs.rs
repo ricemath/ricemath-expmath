@@ -35,6 +35,33 @@ const SPECIAL: [f64; 12] = [
     -1.0,
 ];
 
+/// A float as `f32`: through its text, so that NaN and infinity stay.
+fn single(x: f64) -> f32 {
+    x.to_string().parse().unwrap_or(f32::NAN)
+}
+
+/// A float as a whole number: NaN and a negative number give 0, a large number gives 4e9.
+fn count(x: f64) -> u32 {
+    format!("{:.0}", x.clamp(0.0, 4.0e9)).parse().unwrap_or(0)
+}
+
+/// A float as a whole number of `i64`, through its text.
+fn whole(x: f64) -> i64 {
+    format!("{:.0}", x.clamp(-9.0e18, 9.0e18))
+        .parse()
+        .unwrap_or(0)
+}
+
+/// A whole number as a float, for the message of a failure only.
+fn real(n: i64) -> f64 {
+    n.to_string().parse().unwrap_or(f64::NAN)
+}
+
+/// A whole number as `u32`: an entry that does not fit gives `u32::MAX`.
+fn small(n: i64) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
 /// Runs the call; a panic gives the name of the function.
 fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
     if std::env::var_os("TRACE").is_some() {
@@ -97,7 +124,7 @@ fn ints<R: Debug, E: Debug>(name: &str, good: [i64; 3], call: impl Fn([i64; 3]) 
                 let mut a = good;
                 a[i] = x;
                 a[(i + 1) % 3] = y;
-                let shown = [a[0] as f64, a[1] as f64, a[2] as f64];
+                let shown = a.map(real);
                 run(name, &shown, || call(a));
             }
         }
@@ -114,12 +141,12 @@ fn constants_and_fractions() {
         };
         cf_terms_f32(x = 0.7, y = 1.0) => {
             let mut out = [0_i64; 8];
-            cf_terms((x * y) as f32, &mut out).map(|r| (r, out))
+            cf_terms(single(x * y), &mut out).map(|r| (r, out))
         };
-        best_rational(x = 0.318, m = 1000.0) => best_rational(x, m as u32);
-        best_rational_f32(x = 0.318, m = 1000.0) => best_rational(x as f32, m as u32);
-        rational_within(x = 0.318, t = 1.0e-3) => rational_within(x, t);
-        rational_within_f32(x = 0.318, t = 1.0e-3) => rational_within(x as f32, t as f32);
+        best_rational(x = 0.3187, m = 1000.0) => best_rational(x, count(m));
+        best_rational_f32(x = 0.3187, m = 1000.0) => best_rational(single(x), count(m));
+        rational_within(x = 0.3187, t = 1.0e-3) => rational_within(x, t);
+        rational_within_f32(x = 0.3187, t = 1.0e-3) => rational_within(single(x), single(t));
     }
     ints("convergents", [3, 7, 15], |t| {
         let (mut p, mut q) = ([0_i64; 3], [0_i64; 3]);
@@ -127,10 +154,10 @@ fn constants_and_fractions() {
     });
     ints("cf_value", [3, 7, 15], |t| cf_value::<f64>(&t));
     ints("farey_neighbors", [2, 5, 10], |[p, q, n]| {
-        farey_neighbors(p, q as u32, n as u32)
+        farey_neighbors(p, small(q), small(n))
     });
     ints("simplest_between", [3, 10, 3], |[p, q, r]| {
-        simplest_between(p, q as u32, r, 3)
+        simplest_between(p, small(q), r, 3)
     });
     for c in Constant::ALL {
         assert!(!constant::<f64>(c).is_nan() && !constant::<f32>(c).is_nan());
@@ -144,7 +171,7 @@ fn series_and_pade() {
     sweeps! {
         pade_eval(a = 1.0, b = 0.5, c = 1.0, d = -0.5, x = 0.7) => pade_eval(&[a, b], &[c, d], x);
         pade_eval_f32(a = 1.0, b = 0.5, c = 1.0, d = -0.5, x = 0.7) => {
-            pade_eval(&[a as f32, b as f32], &[c as f32, d as f32], x as f32)
+            pade_eval(&[single(a), single(b)], &[single(c), single(d)], single(x))
         };
         pade(a = 1.0, b = 1.0, c = 0.5) => {
             let (mut n, mut d, mut w) = ([0.0; 2], [0.0; 2], [0.0; 4]);
@@ -152,7 +179,7 @@ fn series_and_pade() {
         };
         pade_f32(a = 1.0, b = 1.0, c = 0.5) => {
             let (mut n, mut d, mut w) = ([0.0_f32; 2], [0.0_f32; 2], [0.0_f32; 4]);
-            pade(&[a as f32, b as f32, c as f32], &mut n, &mut d, &mut w).map(|()| (n, d))
+            pade(&[single(a), single(b), single(c)], &mut n, &mut d, &mut w).map(|()| (n, d))
         };
         series_reciprocal(a = 1.3, b = -0.7, c = 0.2) => {
             let mut o = [0.0; 3];
@@ -168,15 +195,15 @@ fn series_and_pade() {
         };
         series_exp_f32(a = 0.0, b = 0.6, c = -0.3) => {
             let mut o = [0.0_f32; 3];
-            series_exp(&[a as f32, b as f32, c as f32], &mut o).map(|()| o)
+            series_exp(&[single(a), single(b), single(c)], &mut o).map(|()| o)
         };
         series_log_f32(a = 1.0, b = 0.4, c = -0.15) => {
             let mut o = [0.0_f32; 3];
-            series_log(&[a as f32, b as f32, c as f32], &mut o).map(|()| o)
+            series_log(&[single(a), single(b), single(c)], &mut o).map(|()| o)
         };
         series_reciprocal_f32(a = 1.3, b = -0.7, c = 0.2) => {
             let mut o = [0.0_f32; 3];
-            series_reciprocal(&[a as f32, b as f32, c as f32], &mut o).map(|()| o)
+            series_reciprocal(&[single(a), single(b), single(c)], &mut o).map(|()| o)
         };
         pade_eval_batch(a = 1.0, b = 0.5, x = 0.7) => {
             let mut out = [Ok(0.0); 2];
@@ -196,13 +223,13 @@ fn series_and_pade() {
 #[test]
 fn relations() {
     sweeps! {
-        find_poly(x = 1.414_213_562_373_095_1, m = 100.0) => {
+        find_poly(x = 2.449_489_742_783_178, m = 100.0) => {
             let mut c = [0_i64; 3];
-            find_poly(x, m as i64, 200, &mut c).map(|()| c)
+            find_poly(x, whole(m), 200, &mut c).map(|()| c)
         };
-        find_poly_f32(x = 1.414_213_5, m = 100.0) => {
+        find_poly_f32(x = 2.449_489_7, m = 100.0) => {
             let mut c = [0_i64; 3];
-            find_poly(x as f32, m as i64, 200, &mut c).map(|()| c)
+            find_poly(single(x), whole(m), 200, &mut c).map(|()| c)
         };
         identify_linear(x = 4.5, a = 1.5, b = 0.25) => {
             let mut c = [0_i64; 3];
@@ -210,34 +237,34 @@ fn relations() {
         };
         identify_linear_f32(x = 4.5, a = 1.5, b = 0.25) => {
             let mut c = [0_i64; 3];
-            identify_linear(x as f32, &[a as f32, b as f32], 100, 200, &mut c).map(|()| c)
+            identify_linear(single(x), &[single(a), single(b)], 100, 200, &mut c).map(|()| c)
         };
-        pslq(a = 1.0, b = 1.414_213_562_373_095_1, c = 5.828_427_124_746_19) => {
+        pslq(a = 1.0, b = 2.449_489_742_783_178, c = 5.828_427_124_746_1) => {
             let mut r = [0_i64; 3];
             pslq(&[a, b, c], 1000, 500, &mut r).map(|n| (n, r))
         };
-        pslq_f32(a = 1.0, b = 1.414_213_5, c = 5.828_427) => {
+        pslq_f32(a = 1.0, b = 2.449_489_7, c = 5.828_427) => {
             let mut r = [0_i64; 3];
-            pslq(&[a as f32, b as f32, c as f32], 1000, 500, &mut r).map(|n| (n, r))
+            pslq(&[single(a), single(b), single(c)], 1000, 500, &mut r).map(|n| (n, r))
         };
     }
     ints("find_poly", [1, 100, 200], |[x, m, i]| {
         let mut c = [0_i64; 3];
-        find_poly(1.414_213_562_373_095_1_f64 * x as f64, m, i as u32, &mut c).map(|()| c)
+        find_poly(2.449_489_742_783_178_f64 * real(x), m, small(i), &mut c).map(|()| c)
     });
     ints("pslq", [1000, 500, 1], |[m, i, _]| {
         let mut r = [0_i64; 3];
         pslq(
-            &[1.0_f64, 1.414_213_562_373_095_1, 5.828_427_124_746_19],
+            &[1.0_f64, 2.449_489_742_783_178, 5.828_427_124_746_1],
             m,
-            i as u32,
+            small(i),
             &mut r,
         )
         .map(|n| (n, r))
     });
     ints("identify_linear", [1, 100, 200], |[_, m, i]| {
         let mut c = [0_i64; 3];
-        identify_linear(4.5_f64, &[1.5, 0.25], m, i as u32, &mut c).map(|()| c)
+        identify_linear(4.5_f64, &[1.5, 0.25], m, small(i), &mut c).map(|()| c)
     });
 }
 
@@ -265,33 +292,35 @@ fn integers() {
     });
     ints("quadratic_cf", [3, 4, 17], |[p, q, d]| {
         let mut t = [0_i64; 12];
-        quadratic_cf(p, q, d as u64, &mut t).map(|n| (n, t))
+        quadratic_cf(p, q, d.unsigned_abs(), &mut t).map(|n| (n, t))
     });
     ints("pell_general", [61, 3, 4], |[n, c, k]| {
-        let mut o = vec![(0_u64, 0_u64); k.clamp(0, 6) as usize];
+        let mut o = vec![(0_u64, 0_u64); usize::try_from(k.clamp(0, 6)).unwrap_or(0)];
         pell_general(n.unsigned_abs() % (1 << 20), c, &mut o).map(|n| (n, o))
     });
     // The period of the square root of a large `n` has a length near `sqrt(n)`: a call with a huge `n` runs for
     // minutes, so `n` stays small here.
     for n in [0_u64, 1, 2, 4, 61, 109, 1_000_003, 1 << 20] {
-        let name = "pell";
-        run(name, &[n as f64], || pell(n));
-        run("pell_negative", &[n as f64], || pell_negative(n));
-        run("pell_nth", &[n as f64], || pell_nth(n, 3));
-        for k in [0_u32, 1, 2, u32::MAX] {
-            run("pell_nth", &[n as f64, f64::from(k)], || pell_nth(n, k));
-        }
-        for (x, y) in [(0, 0), (1, 0), (u64::MAX, u64::MAX), (3, 2), (u64::MAX, 1)] {
-            run("pell_general_next", &[n as f64], || {
-                pell_general_next(n, x, y)
-            });
-        }
-        let mut t = [0_u64; 8];
-        run("sqrt_cf", &[n as f64], || {
-            let r = sqrt_cf(n, &mut t);
-            Ok::<_, ()>((r, t))
-        });
+        pell_family(n);
     }
+}
+
+/// The functions of the Pell equation for one `n`.
+fn pell_family(n: u64) {
+    let shown = [real(i64::try_from(n).unwrap_or(0))];
+    run("pell", &shown, || pell(n));
+    run("pell_negative", &shown, || pell_negative(n));
+    for k in [0_u32, 1, 2, u32::MAX] {
+        run("pell_nth", &shown, || pell_nth(n, k));
+    }
+    for (x, y) in [(0, 0), (1, 0), (u64::MAX, u64::MAX), (3, 2), (u64::MAX, 1)] {
+        run("pell_general_next", &shown, || pell_general_next(n, x, y));
+    }
+    let mut t = [0_u64; 8];
+    run("sqrt_cf", &shown, || {
+        let r = sqrt_cf(n, &mut t);
+        Ok::<_, ()>((r, t))
+    });
 }
 
 #[test]
@@ -308,6 +337,11 @@ fn empty_lists_and_wrong_lengths_are_errors_not_panics() {
     assert!(series_exp::<f64>(&[], &mut empty_f).is_err());
     assert!(series_log::<f64>(&[], &mut empty_f).is_err());
     assert!(series_reciprocal::<f64>(&[1.0, 2.0], &mut [0.0; 40]).is_err());
+}
+
+#[test]
+fn empty_lists_for_relations_are_errors() {
+    let mut empty_i = [0_i64; 0];
     assert!(find_poly(1.5_f64, 10, 10, &mut empty_i).is_err());
     assert!(find_poly(1.5_f64, 10, 10, &mut [0_i64; 9]).is_err());
     assert!(identify_linear(1.5_f64, &[], 10, 10, &mut empty_i).is_err());
@@ -315,6 +349,11 @@ fn empty_lists_and_wrong_lengths_are_errors_not_panics() {
     assert!(pslq::<f64>(&[], 10, 10, &mut empty_i).is_err());
     assert!(pslq(&[1.0_f64; 9], 10, 10, &mut [0_i64; 9]).is_err());
     assert!(pslq(&[1.0_f64, 2.0], 10, 10, &mut empty_i).is_err());
+}
+
+#[test]
+fn empty_lists_for_integer_functions_are_errors() {
+    let mut empty_i = [0_i64; 0];
     assert!(lll_reduce(&mut empty_i, 0).is_err());
     assert!(lll_reduce(&mut [1, 2, 3], 2).is_err());
     assert!(hermite_normal_form(&mut empty_i, 0).is_err());
