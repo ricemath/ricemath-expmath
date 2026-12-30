@@ -1,6 +1,6 @@
 //! Given/When/Then: the review gate scope rules pass their own self-test.
 //!
-//! Given tools/gate_scope.py exists, when it runs with --self-test, then it exits 0.
+//! Given `tools/gate_scope.py` exists, when it runs with --self-test, then it exits 0.
 //! When python3 or the file is not there (the crate package has no tools/), the test passes
 //! with a message.
 
