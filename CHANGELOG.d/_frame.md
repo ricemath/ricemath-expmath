@@ -6,6 +6,7 @@ Release notes for users of `ricemath-expmath`. The newest release is first.
 
 ## Unreleased
 
+<!-- parts -->
 - CI: the GitHub check runs with corrected tool versions in the shared gate image.
 
 - COBOL: the program of the page prints no NUL bytes; it clears the NUL bytes of the error texts with `INSPECT ... REPLACING ALL LOW-VALUE BY SPACE` before the DISPLAY. `cobol/run-tests.sh` compiles the program of the page and compares its output with the page.

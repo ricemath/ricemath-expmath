@@ -12,6 +12,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | Lenstra, A. K., Lenstra, H. W. and Lovasz, L. (1982) | as published | paper (cite, no text copied) | text | LLL; not read for the seed (`read: none`) |
 | Bailey, D. H. and Borwein, J. M., papers on experimental mathematics (named by the plan row DISC-2) | as published | papers (cite, no text copied) | text | not read for the seed (`read: none`) |
 | Baker, G. A. and Graves-Morris, P., Pade Approximants | as published | book (cite, no text copied) | text | not read for the seed (`read: none`) |
+<!-- parts -->
 
 The oracle packages live in a separate Python environment (owner approval 2026-11-30). The seed session
 CALLED mpmath, numpy and scipy for values only; it did not READ their source to write the Rust code. The
