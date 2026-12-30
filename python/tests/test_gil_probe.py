@@ -22,7 +22,7 @@ def compare(state: tuple[bool, bool], *, free_threaded: bool) -> str | None:
 
 def test_import_keeps_gil_state() -> None:
     """A fresh process reads the same state before and after the import."""
-    env = {**os.environ, "PYTHONPATH": str(PROBE.parent.parent)}
+    env = os.environ | {"PYTHONPATH": str(PROBE.parent.parent)}
     done = subprocess.run(  # noqa: S603
         [sys.executable, str(PROBE)], capture_output=True, text=True, check=True, env=env
     )
