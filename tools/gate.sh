@@ -54,6 +54,9 @@ Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testt
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
 
+python3 -I tools/parts.py --write
+python3 -I tools/parts.py --check
+python3 -I tools/bibliography.py --write
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
@@ -364,6 +367,12 @@ python3 -I tools/check_specs.py
 step "bibliography register and method sections"
 python3 -I tests/bibliography/run_tests.py
 python3 -I tools/bibliography.py --check
+
+# A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
+for part in tools/gate.d/[0-9][0-9]-*.sh; do
+    [ -f "$part" ] || continue
+    (. "./$part")
+done
 
 step "user pages: plain words, Languages line, footer (standard-library check)"
 python3 -I tools/check_pages.py --self-test

@@ -128,12 +128,14 @@ class Checks(unittest.TestCase):
         _, e = self.run_sample(funcs=FUNCS.replace('locator = "p. 3"', 'locator = "missing"'))
         assert any(x.startswith("alpha:") and "locator" in x for x in e), e
 
-    def test_stale_written_file_fails(self) -> None:
-        """Stale written file fails."""
+    def test_made_file_is_written_not_compared(self) -> None:
+        """A stale made file is rewritten by the check and is not a fault."""
         s, e = self.run_sample()
         assert not e
-        (s.root / "docs/pages/bibliography.md").write_text("old\n")
-        assert any("differs" in x for x in bib.check(s.root))
+        page = s.root / "docs/pages/bibliography.md"
+        page.write_text("old\n")
+        assert not bib.check(s.root)
+        assert page.read_text() != "old\n"
 
     def test_spec_read_may_not_exceed_register(self) -> None:
         """Spec read may not exceed register."""
