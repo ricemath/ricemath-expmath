@@ -93,7 +93,11 @@ fn the_pell_pair_solves_its_equation_and_the_period_ends_with_twice_the_root() {
         if n.isqrt().pow(2) == n {
             return;
         }
-        let (px, py) = pell(n).unwrap();
+        // A pair outside `u64` is a documented `NoValue`, not a failure of the law.
+        let Ok((px, py)) = pell(n) else {
+            assert!(matches!(pell(n), Err(Error::NoValue { .. })), "n = {n}");
+            return;
+        };
         let (px, py) = (i128::from(px), i128::from(py));
         assert_eq!(px * px - i128::from(n) * py * py, 1, "n = {n}");
         let mut terms = [0_u64; 200];
