@@ -35,6 +35,7 @@ const SPECIAL: [f64; 12] = [
 
 /// Runs the call; a panic gives the name of the function.
 fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
+    if std::env::var_os("TRACE").is_some() { eprintln!("{name}{a:?}"); }
     let result = catch_unwind(AssertUnwindSafe(call));
     let result = result.unwrap_or_else(|_| panic!("panic in {name}{a:?}"));
     if let Ok(value) = result {
