@@ -23,8 +23,8 @@ def compare(state: tuple[bool, bool], *, free_threaded: bool) -> str | None:
 def test_import_keeps_gil_state() -> None:
     """A fresh process reads the same state before and after the import."""
     env = os.environ | {"PYTHONPATH": str(PROBE.parent.parent)}
-    done = subprocess.run(  # noqa: S603
-        [sys.executable, str(PROBE)], capture_output=True, text=True, check=True, env=env
+    done = subprocess.run(
+        ["/usr/bin/env", sys.executable, str(PROBE)], capture_output=True, text=True, check=True, env=env
     )
     before, after = json.loads(done.stdout)
     free = bool(sysconfig.get_config_var("Py_GIL_DISABLED"))
