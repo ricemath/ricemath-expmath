@@ -9,7 +9,9 @@
 //! not here: force_scalar_kernel: a switch of the SIMD kernel, it has no number to pin
 
 use core::fmt::Debug;
-use ricemath_expmath::lll::{hermite_normal_form, integer_kernel, smith_normal_form, solve_integer};
+use ricemath_expmath::lll::{
+    hermite_normal_form, integer_kernel, smith_normal_form, solve_integer,
+};
 use ricemath_expmath::pade::{series_exp, series_log, series_reciprocal};
 use ricemath_expmath::quadratic::{
     pell_general, pell_general_next, pell_negative, pell_nth, quadratic_cf,
@@ -86,7 +88,13 @@ fn float_calls() -> Vec<(&'static str, String)> {
 }
 
 fn pade_calls() -> Vec<(&'static str, String)> {
-    let c64 = [1.0, 1.0, 0.5, 0.166_666_666_666_666_66, 0.041_666_666_666_666_664];
+    let c64 = [
+        1.0,
+        1.0,
+        0.5,
+        0.166_666_666_666_666_66,
+        0.041_666_666_666_666_664,
+    ];
     let c32 = [1.0_f32, 1.0, 0.5, 0.166_666_67, 0.041_666_668];
     let pade64 = |c: &[f64]| {
         let (mut num, mut den, mut work) = ([0.0; 3], [0.0; 3], [0.0; 9]);

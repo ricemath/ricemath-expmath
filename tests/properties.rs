@@ -114,23 +114,34 @@ fn the_exponential_and_the_logarithm_of_a_series_are_inverse_functions() {
         series_exp(&[g[0], g[1], g[2], g[3], 0.0, 0.0], &mut e).unwrap();
         series_log(&e, &mut back).unwrap();
         for (i, want) in [0.0, a, b, c, 0.0, 0.0].into_iter().enumerate() {
-            assert!((back[i] - want).abs() <= 1e-12, "term {i}: {} not {want}", back[i]);
+            assert!(
+                (back[i] - want).abs() <= 1e-12,
+                "term {i}: {} not {want}",
+                back[i]
+            );
         }
     });
 }
 
 #[test]
 fn a_series_times_its_reciprocal_is_one() {
-    law(6, [(0.5, 2.0), (-1.0, 1.0), (-1.0, 1.0), (-1.0, 1.0)], |[a, b, c, d]| {
-        let f = [a, b, c, d];
-        let mut r = [0.0; 4];
-        series_reciprocal(&f, &mut r).unwrap();
-        for k in 0..4 {
-            let product: f64 = (0..=k).map(|i| f[i] * r[k - i]).sum();
-            let want = if k == 0 { 1.0 } else { 0.0 };
-            assert!((product - want).abs() <= 1e-12, "coefficient {k}: {product}");
-        }
-    });
+    law(
+        6,
+        [(0.5, 2.0), (-1.0, 1.0), (-1.0, 1.0), (-1.0, 1.0)],
+        |[a, b, c, d]| {
+            let f = [a, b, c, d];
+            let mut r = [0.0; 4];
+            series_reciprocal(&f, &mut r).unwrap();
+            for k in 0..4 {
+                let product: f64 = (0..=k).map(|i| f[i] * r[k - i]).sum();
+                let want = if k == 0 { 1.0 } else { 0.0 };
+                assert!(
+                    (product - want).abs() <= 1e-12,
+                    "coefficient {k}: {product}"
+                );
+            }
+        },
+    );
 }
 
 #[test]
@@ -159,29 +170,49 @@ fn the_double_double_constant_has_the_float_as_its_high_part() {
 
 #[test]
 fn a_reduced_basis_has_the_same_determinant() {
-    law(8, [(-500.0, 500.0), (-500.0, 500.0), (-500.0, 500.0), (-500.0, 500.0)], |v| {
-        let mut b = v.map(whole);
-        let det = b[0] * b[3] - b[1] * b[2];
-        if det == 0 {
-            return;
-        }
-        lll_reduce(&mut b, 2).unwrap();
-        assert_eq!((b[0] * b[3] - b[1] * b[2]).abs(), det.abs(), "{v:?}");
-    });
+    law(
+        8,
+        [
+            (-500.0, 500.0),
+            (-500.0, 500.0),
+            (-500.0, 500.0),
+            (-500.0, 500.0),
+        ],
+        |v| {
+            let mut b = v.map(whole);
+            let det = b[0] * b[3] - b[1] * b[2];
+            if det == 0 {
+                return;
+            }
+            lll_reduce(&mut b, 2).unwrap();
+            assert_eq!((b[0] * b[3] - b[1] * b[2]).abs(), det.abs(), "{v:?}");
+        },
+    );
 }
 
 #[test]
 fn the_solution_of_an_integer_system_satisfies_it() {
-    law(9, [(-9.0, 9.0), (-9.0, 9.0), (-9.0, 9.0), (-9.0, 9.0), (-9.0, 9.0), (-9.0, 9.0)], |v| {
-        let w = v.map(whole);
-        let (a, x0) = ([w[0], w[1], w[2], w[3]], [w[4], w[5]]);
-        let b = [a[0] * x0[0] + a[1] * x0[1], a[2] * x0[0] + a[3] * x0[1]];
-        let mut x = [0_i64; 2];
-        if solve_integer(&a, 2, &b, &mut x).is_ok() {
-            assert_eq!(a[0] * x[0] + a[1] * x[1], b[0], "{a:?} {b:?}");
-            assert_eq!(a[2] * x[0] + a[3] * x[1], b[1], "{a:?} {b:?}");
-        }
-    });
+    law(
+        9,
+        [
+            (-9.0, 9.0),
+            (-9.0, 9.0),
+            (-9.0, 9.0),
+            (-9.0, 9.0),
+            (-9.0, 9.0),
+            (-9.0, 9.0),
+        ],
+        |v| {
+            let w = v.map(whole);
+            let (a, x0) = ([w[0], w[1], w[2], w[3]], [w[4], w[5]]);
+            let b = [a[0] * x0[0] + a[1] * x0[1], a[2] * x0[0] + a[3] * x0[1]];
+            let mut x = [0_i64; 2];
+            if solve_integer(&a, 2, &b, &mut x).is_ok() {
+                assert_eq!(a[0] * x[0] + a[1] * x[1], b[0], "{a:?} {b:?}");
+                assert_eq!(a[2] * x[0] + a[3] * x[1], b[1], "{a:?} {b:?}");
+            }
+        },
+    );
 }
 
 #[test]

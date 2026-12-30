@@ -9,7 +9,9 @@
 
 use core::fmt::Debug;
 use core::panic::AssertUnwindSafe;
-use ricemath_expmath::lll::{hermite_normal_form, integer_kernel, smith_normal_form, solve_integer};
+use ricemath_expmath::lll::{
+    hermite_normal_form, integer_kernel, smith_normal_form, solve_integer,
+};
 use ricemath_expmath::pade::{series_exp, series_log, series_reciprocal};
 use ricemath_expmath::quadratic::{
     pell_general, pell_general_next, pell_negative, pell_nth, quadratic_cf,
@@ -35,7 +37,9 @@ const SPECIAL: [f64; 12] = [
 
 /// Runs the call; a panic gives the name of the function.
 fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
-    if std::env::var_os("TRACE").is_some() { eprintln!("{name}{a:?}"); }
+    if std::env::var_os("TRACE").is_some() {
+        eprintln!("{name}{a:?}");
+    }
     let result = catch_unwind(AssertUnwindSafe(call));
     let result = result.unwrap_or_else(|_| panic!("panic in {name}{a:?}"));
     if let Ok(value) = result {
@@ -78,7 +82,15 @@ macro_rules! sweeps {
 /// The same, for a function with whole numbers: 0, -1 and the smallest and largest value.
 fn ints<R: Debug, E: Debug>(name: &str, good: [i64; 3], call: impl Fn([i64; 3]) -> Result<R, E>) {
     assert!(call(good).is_ok(), "{name}: the good input fails");
-    let special = [0, -1, 1, i64::MIN, i64::MAX, i64::from(i32::MIN), i64::from(i32::MAX)];
+    let special = [
+        0,
+        -1,
+        1,
+        i64::MIN,
+        i64::MAX,
+        i64::from(i32::MIN),
+        i64::from(i32::MAX),
+    ];
     for i in 0..3 {
         for x in special {
             for y in special {
@@ -215,8 +227,13 @@ fn relations() {
     });
     ints("pslq", [1000, 500, 1], |[m, i, _]| {
         let mut r = [0_i64; 3];
-        pslq(&[1.0_f64, 1.414_213_562_373_095_1, 5.828_427_124_746_19], m, i as u32, &mut r)
-            .map(|n| (n, r))
+        pslq(
+            &[1.0_f64, 1.414_213_562_373_095_1, 5.828_427_124_746_19],
+            m,
+            i as u32,
+            &mut r,
+        )
+        .map(|n| (n, r))
     });
     ints("identify_linear", [1, 100, 200], |[_, m, i]| {
         let mut c = [0_i64; 3];
@@ -265,7 +282,9 @@ fn integers() {
             run("pell_nth", &[n as f64, f64::from(k)], || pell_nth(n, k));
         }
         for (x, y) in [(0, 0), (1, 0), (u64::MAX, u64::MAX), (3, 2), (u64::MAX, 1)] {
-            run("pell_general_next", &[n as f64], || pell_general_next(n, x, y));
+            run("pell_general_next", &[n as f64], || {
+                pell_general_next(n, x, y)
+            });
         }
         let mut t = [0_u64; 8];
         run("sqrt_cf", &[n as f64], || {
