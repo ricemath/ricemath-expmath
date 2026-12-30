@@ -9,7 +9,6 @@ import sys
 import tomllib
 from pathlib import Path
 
-B = "https://github.com/ricemath/ricemath-expmath/blob/main/"
 KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constants", "same-as"}
 READS = {"direct", "via", "none"}
 RANK = {"none": 0, "via": 1, "direct": 2}
