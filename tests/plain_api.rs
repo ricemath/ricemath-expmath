@@ -5,6 +5,7 @@
 //! not here: error_kind: a function of the C header only, it has no Rust call
 //! not here: error_kind_name: a function of the C header only, it has no Rust call
 //! not here: version: a function of the C header only, it has no Rust call
+//! not here: batch_kernel: it takes no argument and gives the name of the kernel, a text that depends on the build
 //! not here: force_scalar_kernel: a switch of the SIMD kernel, it has no number to pin
 
 use core::fmt::Debug;
@@ -58,6 +59,7 @@ fn float_calls() -> Vec<(&'static str, String)> {
         with(&[0_i64; 12], |t| cf_terms(0.718_281_828_459_045_2_f64, t));
         with(&[0_i64; 8], |t| cf_terms(-2.718_281_8_f32, t));
         with(&[0_i64; 12], |t| cf_terms(1.234_567_891_011_f64, t));
+        with(&[0_i64; 5], |p| convergents(&[3, 7, 15, 1, 292], p, &mut [0_i64; 5]));
         cf_value::<f64>(&[3, 7, 15, 1, 292]);
         cf_value::<f32>(&[0, 1, 5, 2, 8]);
         best_rational(0.318_309_886_183_790_7_f64, 1000);
