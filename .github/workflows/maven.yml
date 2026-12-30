@@ -77,30 +77,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Select an installed JDK 22 or later
-        run: |
-          python - <<'PY_JDK'
-          import os
-          import pathlib
-          import re
-          import subprocess
-          candidates = []
-          for key, home in os.environ.items():
-              if key == 'JAVA_HOME' or key.startswith('JAVA_HOME_'):
-                  javac = pathlib.Path(home) / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
-                  if javac.is_file():
-                      result = subprocess.run([str(javac), '--version'], check=True, capture_output=True, text=True)
-                      match = re.search(r'javac (\d+)', result.stdout)
-                      if match and int(match.group(1)) >= 22:
-                          candidates.append((int(match.group(1)), home))
-          if not candidates:
-              raise SystemExit('This runner must provide an installed JDK 22 or later')
-          home = max(candidates)[1]
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
-              output.write('JAVA_HOME=' + home + '\n')
-          with open(os.environ['GITHUB_PATH'], 'a', encoding='utf-8') as output:
-              output.write(str(pathlib.Path(home) / 'bin') + '\n')
-          PY_JDK
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: java-native-*
@@ -158,30 +138,10 @@ jobs:
         with:
           toolchain: 1.100.1
           targets: ${{ matrix.target }}
-      - name: Select an installed JDK 22 or later
-        run: |
-          python - <<'PY_JDK'
-          import os
-          import pathlib
-          import re
-          import subprocess
-          candidates = []
-          for key, home in os.environ.items():
-              if key == 'JAVA_HOME' or key.startswith('JAVA_HOME_'):
-                  javac = pathlib.Path(home) / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
-                  if javac.is_file():
-                      result = subprocess.run([str(javac), '--version'], check=True, capture_output=True, text=True)
-                      match = re.search(r'javac (\d+)', result.stdout)
-                      if match and int(match.group(1)) >= 22:
-                          candidates.append((int(match.group(1)), home))
-          if not candidates:
-              raise SystemExit('This runner must provide an installed JDK 22 or later')
-          home = max(candidates)[1]
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
-              output.write('JAVA_HOME=' + home + '\n')
-          with open(os.environ['GITHUB_PATH'], 'a', encoding='utf-8') as output:
-              output.write(str(pathlib.Path(home) / 'bin') + '\n')
-          PY_JDK
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: java-maven-artifacts
@@ -211,30 +171,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Select an installed JDK 22 or later
-        run: |
-          python - <<'PY_JDK'
-          import os
-          import pathlib
-          import re
-          import subprocess
-          candidates = []
-          for key, home in os.environ.items():
-              if key == 'JAVA_HOME' or key.startswith('JAVA_HOME_'):
-                  javac = pathlib.Path(home) / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
-                  if javac.is_file():
-                      result = subprocess.run([str(javac), '--version'], check=True, capture_output=True, text=True)
-                      match = re.search(r'javac (\d+)', result.stdout)
-                      if match and int(match.group(1)) >= 22:
-                          candidates.append((int(match.group(1)), home))
-          if not candidates:
-              raise SystemExit('This runner must provide an installed JDK 22 or later')
-          home = max(candidates)[1]
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
-              output.write('JAVA_HOME=' + home + '\n')
-          with open(os.environ['GITHUB_PATH'], 'a', encoding='utf-8') as output:
-              output.write(str(pathlib.Path(home) / 'bin') + '\n')
-          PY_JDK
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: java-maven-artifacts
