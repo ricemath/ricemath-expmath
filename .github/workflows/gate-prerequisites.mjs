@@ -292,7 +292,7 @@ function checkReleaseWorkflow(workflow) {
   assert.ok(publish.includes(step), "the cargo publish step must take the short-lived token");
   assert.equal(workflow.match(/secrets\./g), null);
   assert.equal(publish.match(/steps\.auth\.outputs\.token/g)?.length, 1);
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
+  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 3);
 }
 
 test("Given the release workflow, when inspected, then it publishes only from a tag with a short-lived token", () => {

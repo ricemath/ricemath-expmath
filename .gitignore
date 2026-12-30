@@ -28,3 +28,5 @@ swift/.build/
 /tools/lint/baseline.txt
 /docs/bibliography/works.bib
 /docs/pages/bibliography.md
+docs/commit-msg-refactory-18.txt
+docs/commit-msg-refactory-18-final.txt
