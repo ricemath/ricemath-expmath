@@ -68,6 +68,9 @@ cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy i
 python3 -I tools/parts.py --write
 python3 -I tools/parts.py --check
 python3 -I tools/bibliography.py --write
+step "repository basics"
+python3 -I tools/check_basics.py --self-test
+python3 -I tools/check_basics.py
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
@@ -663,6 +666,21 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+
+step "C library: parts list and pkg-config file"
+SBOM_DIR=$(mktemp -d)
+python3 -I tools/make_sbom.py ricemath-expmath-capi "$SBOM_DIR/capi.cdx.json"
+test -s "$SBOM_DIR/capi.cdx.json"
+PKG_DIR=$SBOM_DIR/pkg
+mkdir -p "$PKG_DIR/include" "$PKG_DIR/lib"
+cp capi/include/*.h "$PKG_DIR/include/"
+cp target/release/libricemath_expmath_capi.so "$PKG_DIR/lib/"
+python3 -I tools/c_pkg_config.py "$PKG_DIR" ricemath_expmath_capi
+PKG_CONFIG_PATH="$PKG_DIR/lib/pkgconfig" pkg-config --cflags --libs ricemath_expmath_capi
+# shellcheck disable=SC2046
+cc -std=c99 $(PKG_CONFIG_PATH="$PKG_DIR/lib/pkgconfig" pkg-config --cflags ricemath_expmath_capi) capi/examples/example.c $(PKG_CONFIG_PATH="$PKG_DIR/lib/pkgconfig" pkg-config --libs ricemath_expmath_capi) -o "$PKG_DIR/example"
+LD_LIBRARY_PATH="$PKG_DIR/lib" "$PKG_DIR/example" > "$PKG_DIR/example.actual"
+diff -u target/capi/example.expected "$PKG_DIR/example.actual"
 
 
 step "Java: required JDK tools, Java 22 FFM binding, replay, and documentation"
