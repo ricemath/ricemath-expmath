@@ -77,7 +77,7 @@ fn float_calls() -> Vec<(&'static str, String)> {
         with(&[0_i64; 3], |c| find_poly(2.236_068_f32, 100, 200, c));
         with(&[0_i64; 3], |c| identify_linear(5.859_874_482_048_838_f64, &[core::f64::consts::PI, core::f64::consts::E], 100, 200, c));
         with(&[0_i64; 3], |c| identify_linear(4.5_f32, &[1.5, 0.25], 100, 200, c));
-        with(&[0_i64; 3], |c| pslq(&[1.0_f64, core::f64::consts::SQRT_2, 3.0_f64.sqrt()], 1000, 500, c));
+        with(&[0_i64; 3], |c| pslq(&[1.0_f64, core::f64::consts::SQRT_2, 5.828_427_124_746_19], 1000, 500, c));
         with(&[0_i64; 3], |c| pslq(&[1.0_f32, 1.618_034, 2.618_034], 1000, 500, c));
     }
     .to_vec()
@@ -126,7 +126,7 @@ fn integer_calls() -> Vec<(&'static str, String)> {
         pell_nth(61, 2);
         with(&[(0_u64, 0_u64); 4], |o| pell_general(61, 3, o));
         pell_general_next(61, 1_766_319_049, 226_153_980);
-        with(&[0_i64; 12], |t| quadratic_cf(3, 5, 17, t));
+        with(&[0_i64; 12], |t| quadratic_cf(3, 4, 17, t));
         with(&[0_i64; 12], |t| quadratic_cf(-7, 3, 94, t));
         farey_neighbors(2, 5, 10);
         farey_neighbors(355, 113, 1000);
