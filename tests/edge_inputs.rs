@@ -1,11 +1,11 @@
 //! Edge inputs: NaN, infinity, -0.0, the smallest and the largest numbers in each argument of each plain function,
 //! and wrong lengths. The result is an error or a value without NaN, never a panic. The message names the function.
 //!
-//! not here: error_kind: a function of the C header only, it has no Rust call
-//! not here: error_kind_name: a function of the C header only, it has no Rust call
-//! not here: version: a function of the C header only, it has no Rust call
-//! not here: force_scalar_kernel: a switch of the SIMD kernel, it has no number to test
-//! not here: batch_kernel: it takes no argument and gives a text
+// not here: error_kind: a function of the C header only, it has no Rust call
+// not here: error_kind_name: a function of the C header only, it has no Rust call
+// not here: version: a function of the C header only, it has no Rust call
+// not here: force_scalar_kernel: a switch of the SIMD kernel, it has no number to test
+// not here: batch_kernel: it takes no argument and gives a text
 
 use core::fmt::Debug;
 use core::panic::AssertUnwindSafe;

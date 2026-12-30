@@ -1,12 +1,11 @@
 //! The plain calls and their results do not change: `tests/data/plain_api.tsv` has each call and its result.
 //! `{:?}` of a float is the shortest text that gives the same bits. The gate runs this test on x86-64 and on
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
-//!
-//! not here: error_kind: a function of the C header only, it has no Rust call
-//! not here: error_kind_name: a function of the C header only, it has no Rust call
-//! not here: version: a function of the C header only, it has no Rust call
-//! not here: batch_kernel: it takes no argument and gives the name of the kernel, a text that depends on the build
-//! not here: force_scalar_kernel: a switch of the SIMD kernel, it has no number to pin
+// not here: error_kind: a function of the C header only, it has no Rust call
+// not here: error_kind_name: a function of the C header only, it has no Rust call
+// not here: version: a function of the C header only, it has no Rust call
+// not here: batch_kernel: it takes no argument and gives the name of the kernel, a text that depends on the build
+// not here: force_scalar_kernel: a switch of the SIMD kernel, it has no number to pin
 
 use core::fmt::Debug;
 use ricemath_expmath::lll::{
@@ -59,15 +58,15 @@ fn float_calls() -> Vec<(&'static str, String)> {
         constant_dd(Constant::Zeta3);
         constant_dd(Constant::Glaisher);
         with(&[0_i64; 12], |t| cf_terms(0.718_281_828_459_045_2_f64, t));
-        with(&[0_i64; 8], |t| cf_terms(-2.718_281_8_f32, t));
+        with(&[0_i64; 8], |t| cf_terms(-2.692_117_3_f32, t));
         with(&[0_i64; 12], |t| cf_terms(1.234_567_891_011_f64, t));
         with(&[0_i64; 5], |p| convergents(&[3, 7, 15, 1, 292], p, &mut [0_i64; 5]));
         cf_value::<f64>(&[3, 7, 15, 1, 292]);
         cf_value::<f32>(&[0, 1, 5, 2, 8]);
-        best_rational(0.318_309_886_183_790_7_f64, 1000);
+        best_rational(0.317_209_886_183_790_7_f64, 1000);
         best_rational(2.236_068_f32, 500);
-        rational_within(1.414_213_562_373_095_1_f64, 1.0e-6);
-        rational_within(0.577_215_66_f32, 1.0e-4);
+        rational_within(1.414_913_562_373_095_1_f64, 1.0e-6);
+        rational_within(0.577_815_66_f32, 1.0e-4);
         pade_eval::<f64>(&[1.0, 0.5, 0.083_333_333_333_333_33], &[1.0, -0.5, 0.083_333_333_333_333_33], 0.731_4);
         pade_eval::<f32>(&[1.0, 0.5], &[1.0, -0.25], 0.37);
         with(&[0.0; 3], |o| series_reciprocal::<f64>(&[1.3, -0.7, 0.2], o));
@@ -76,7 +75,7 @@ fn float_calls() -> Vec<(&'static str, String)> {
         with(&[0.0; 3], |o| series_reciprocal::<f32>(&[1.3, -0.7, 0.2], o));
         with(&[0.0; 3], |o| series_exp::<f32>(&[0.0, 0.6, -0.3], o));
         with(&[0.0; 3], |o| series_log::<f32>(&[1.0, 0.4, -0.15], o));
-        with(&[0_i64; 4], |c| find_poly(1.414_213_562_373_095_1_f64, 100, 200, c));
+        with(&[0_i64; 4], |c| find_poly(2.449_489_742_783_178_f64, 100, 200, c));
         with(&[0_i64; 3], |c| find_poly(1.618_033_988_749_895_f64, 100, 200, c));
         with(&[0_i64; 3], |c| find_poly(2.236_068_f32, 100, 200, c));
         with(&[0_i64; 3], |c| identify_linear(5.859_874_482_048_838_f64, &[core::f64::consts::PI, core::f64::consts::E], 100, 200, c));
