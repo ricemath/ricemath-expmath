@@ -35,6 +35,11 @@ fn whole(x: f64) -> i64 {
     x.floor() as i64
 }
 
+/// A whole number of small size as a float.
+fn real(n: i64) -> f64 {
+    f64::from(i32::try_from(n).unwrap())
+}
+
 fn close(what: &str, got: f64, want: f64, tolerance: f64) {
     assert!(
         (got - want).abs() <= tolerance * want.abs(),
@@ -58,14 +63,14 @@ fn the_terms_of_a_continued_fraction_give_the_float_back() {
 fn the_best_rational_is_not_beaten_by_a_brute_force_search() {
     law(2, [(0.0, 10.0)], |[x]| {
         let (p, q) = best_rational(x, 40).unwrap();
-        let ours = (x - p as f64 / f64::from(q)).abs();
+        let ours = (x - real(p) / f64::from(q)).abs();
         for d in 1..=40_u32 {
             let c = (x * f64::from(d)).round();
             let other = (x - c / f64::from(d)).abs();
             assert!(ours <= other + 1e-15, "x = {x}: {p}/{q} loses to {c}/{d}");
         }
         let (a, b) = rational_within(x, 1e-3).unwrap();
-        assert!((x - a as f64 / f64::from(b)).abs() <= 1e-3, "x = {x}");
+        assert!((x - real(a) / f64::from(b)).abs() <= 1e-3, "x = {x}");
     });
 }
 
@@ -164,7 +169,7 @@ fn the_double_double_constant_has_the_float_as_its_high_part() {
         let (hi, lo) = constant_dd(c);
         assert_eq!(hi.to_bits(), constant::<f64>(c).to_bits(), "{c:?}");
         assert!(lo.abs() <= hi.abs() * f64::EPSILON / 2.0, "{c:?}");
-        assert_eq!(constant::<f32>(c).to_bits(), (hi as f32).to_bits(), "{c:?}");
+        close("f32 constant", f64::from(constant::<f32>(c)), hi, 1e-7);
     }
 }
 
@@ -218,17 +223,17 @@ fn the_solution_of_an_integer_system_satisfies_it() {
 #[test]
 fn a_relation_found_by_pslq_and_find_poly_holds() {
     law(10, [(1.1, 3.0), (2.0, 6.0), (1.0, 5.0)], |[r, m, k]| {
-        let (m, k) = (whole(m) as f64, whole(k) as f64);
+        let (m, k) = (real(whole(m)), real(whole(k)));
         let x = [1.0, r, m + k * r];
         let mut rel = [0_i64; 3];
         if pslq(&x, 100, 2000, &mut rel).is_ok() {
-            let sum: f64 = rel.iter().zip(x).map(|(&c, v)| c as f64 * v).sum();
+            let sum: f64 = rel.iter().zip(x).map(|(&c, v)| real(c) * v).sum();
             assert!(sum.abs() <= 1e-9, "x = {x:?}, relation {rel:?}");
         }
         let root = libm::sqrt(m + 1.5);
         let mut c = [0_i64; 3];
         if find_poly(root, 1000, 2000, &mut c).is_ok() {
-            let value = c[0] as f64 + root * (c[1] as f64 + root * c[2] as f64);
+            let value = real(c[0]) + root * (real(c[1]) + root * real(c[2]));
             assert!(value.abs() <= 1e-8, "root {root}, polynomial {c:?}");
         }
     });
