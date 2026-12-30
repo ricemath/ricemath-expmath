@@ -1,7 +1,7 @@
 //! Given/When/Then checks of the release workflows in `.github/workflows/`.
 //! The unpacked crate file has no `.github/`: then each test prints a message and passes.
 
-use std::error::Error;
+use core::error::Error;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
