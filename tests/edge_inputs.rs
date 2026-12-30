@@ -307,3 +307,13 @@ fn empty_lists_and_wrong_lengths_are_errors_not_panics() {
     assert!(pade_eval_batch(&[1.0], &[1.0], &[0.5, 0.6], &mut out).is_err());
     assert!(series_reciprocal_batch::<f64>(&[&[1.0]], &mut [], &mut []).is_err());
 }
+
+#[test]
+fn probe() {
+    let n = 1_u64 << 63;
+    eprintln!("pell {:?}", pell(n));
+    eprintln!("pell_negative {:?}", pell_negative(n));
+    eprintln!("nth {:?}", pell_nth(n, 3));
+    let mut o = [(0_u64, 0_u64); 4];
+    eprintln!("general {:?}", pell_general(n, -1, &mut o));
+}
