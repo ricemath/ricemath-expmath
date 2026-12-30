@@ -21,7 +21,8 @@ STATE = {
     "via": "It was read through another work.",
     "direct": "It was read directly.",
 }
-NO_LOC = (None, "", "missing")
+MADE = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
+NO_LOC =(None, "", "missing")
 
 Table = dict[str, dict]
 
@@ -165,7 +166,10 @@ def check(root: Path) -> list[str]:
     if not errs:
         for rel, text in outputs(root, works, funcs, gaps, pub).items():
             p = root / rel
-            if not p.is_file() or p.read_text() != text:
+            if rel in MADE:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(text)
+            elif not p.is_file() or p.read_text() != text:
                 errs.append(f"{rel}: differs from the generated text; run bibliography.py --write")
     return errs
 
@@ -296,36 +300,6 @@ def functions_page(text: str, works: Table, funcs: Table, gaps: dict[str, str]) 
     return "\n".join(res)
 
 
-def readme_text(text: str, done: int, total: int) -> str | None:
-    """Return README.md with the true counts and a link, or None when it has no footer."""
-    line = (
-        f"**Sources:** {done} of {total} public functions have a complete source entry. "
-        f"See the [list of sources and open gaps]({B}docs/pages/bibliography.md)."
-    )
-    res, skip = [], False
-    for x in text.split("\n"):
-        if x.startswith("**Sources:**"):
-            skip = True
-            continue
-        if skip and x == "":
-            skip = False
-            continue
-        skip = False
-        res.append(x)
-    at = next(
-        (
-            i
-            for i, x in enumerate(res)
-            if x.startswith("---") and "justanyone.com" in "".join(res[i : i + 2])
-        ),
-        None,
-    )
-    if at is None:
-        return None
-    res[at:at] = [line, ""]
-    return "\n".join(res)
-
-
 def outputs(
     root: Path,
     works: Table,
@@ -341,12 +315,6 @@ def outputs(
     fp = root / "docs/pages/functions.md"
     if fp.is_file():
         out["docs/pages/functions.md"] = functions_page(fp.read_text(), works, funcs, gaps)
-    rp = root / "README.md"
-    if rp.is_file():
-        done = sum(1 for n in pub if is_complete(n, funcs, root))
-        text = readme_text(rp.read_text(), done, len(pub))
-        if text is not None:
-            out["README.md"] = text
     return out | rustdoc(root, works, funcs, pub)
 
 
