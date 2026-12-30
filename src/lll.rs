@@ -204,7 +204,7 @@ pub fn lll_reduce(basis: &mut [i64], dim: usize) -> Result<u32, Error> {
     if basis.len() % dim != 0 || !(1..=MAXN).contains(&(basis.len() / dim)) {
         return Err(invalid("basis", "length must be dim times 1..=8"));
     }
-    if basis.iter().any(|&x| x.abs() > (1 << 20)) {
+    if basis.iter().any(|&x| x.unsigned_abs() > (1 << 20)) {
         return Err(invalid("basis", "entry above 2^20"));
     }
     let n = basis.len() / dim;
@@ -310,7 +310,7 @@ fn check_matrix(a: &[i64], cols: usize) -> Result<usize, Error> {
     if a.len() % cols != 0 || !(1..=MAXN).contains(&(a.len() / cols)) {
         return Err(invalid("a", "length must be cols times 1..=8"));
     }
-    if a.iter().any(|&x| x.abs() > (1 << 20)) {
+    if a.iter().any(|&x| x.unsigned_abs() > (1 << 20)) {
         return Err(invalid("a", "entry above 2^20"));
     }
     Ok(a.len() / cols)
