@@ -831,9 +831,9 @@ It implements `Debug`, `Display` and `core::error::Error`.
 
 ## Number types
 
-A function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once to that type. When provided, `name_u` takes measured numbers with uncertainty bounds, and `name_ratio` takes integers or exact ratios. For a simple arithmetic formula, `name_ratio` returns an exact fraction; algorithmic functions convert exact inputs once to `f64` and return the same result as the plain call. A 64-bit integer that `f64` cannot hold exactly is an error.
+A function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once to that type. When the index lists one, `name_u` takes measured numbers with uncertainty bounds, and `name_ratio` takes integers or exact ratios. For a simple arithmetic formula, `name_ratio` returns an exact fraction; algorithmic functions convert exact inputs once to `f64` and return the same result as the plain call. A 64-bit integer that `f64` cannot hold exactly is an error.
 
-For example, `best_rational(2.75, 100)` returns `(11, 4)`, `best_rational_f32(2.75_f32, 100)` returns `(11, 4)`, `best_rational_u(2.75, 0.01, 100)` returns `(11, 4)`, and `best_rational_ratio((11, 4), 100)` returns `(11, 4)`. The complete list is in [`docs/number-forms.tsv`](https://github.com/ricemath/ricemath-expmath/blob/main/docs/number-forms.tsv).
+For example, `best_rational(2.75_f64, 100)` returns `(11, 4)`, `best_rational::<f32>(2.75_f32, 100)` returns `(11, 4)`, and `best_rational_ratio((11, 4), 100)` returns `(11, 4)`. The complete list is in [`docs/number-forms.tsv`](https://github.com/ricemath/ricemath-expmath/blob/main/docs/number-forms.tsv).
 
 `constant_dd` always returns two `f64` values. Integer functions use `i64`, `u32` and `u64`. They check each step and give `NoValue` on overflow. PSLQ and recognition results are candidates at the input precision; they are not proofs and do not guarantee a minimal polynomial. Arbitrary-precision numbers are not part of this crate.
 
