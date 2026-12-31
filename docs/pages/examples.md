@@ -29,7 +29,7 @@ The fraction lets the person estimate circumference as diameter times 355/113.
 
 ## Check a square panel diagonal
 
-A panel has sides of 1 m and √2 m, so its squared diagonal is 3 m². The integer equation for the diagonal gives a small exact check.
+A panel has sides of 1 m and √2 m, so its diagonal is √3 m. The integer equation gives a short whole-number approximation to that length.
 
 ```rust
 use ricemath_expmath::pell;
@@ -49,7 +49,7 @@ print(f"x={x}, y={y}")
 x=2, y=1
 ```
 
-The result satisfies 2² − 3 × 1² = 1 and gives the matching integer scale factors.
+The result satisfies 2² − 3 × 1² = 1, so 2 is a whole-number approximation to the diagonal length in metres.
 
 ## Approximate one step of growth
 
