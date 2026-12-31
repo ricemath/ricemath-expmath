@@ -23,7 +23,9 @@ NUMBER = re.compile(
     r"(?:_?(?:f(?:32|64)|[ui](?:8|16|32|64|128|size)))?)"
 )
 RAW = re.compile(r'(?:br|cr|r)(#*)"')
-CHAR = re.compile(r"(?:b)?\x27(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|[^\n])|[^\x27\\\n])\x27")
+CHAR = re.compile(
+    r"(?:b)?\x27(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|[^\n])|[^\x27\\\n])\x27"
+)
 IDENT = re.compile(r"(?:r#)?[^\W\d]\w*", re.UNICODE)
 TEST_LINE = re.compile(r"[ \t]*#\[cfg\(test\)\][ \t]*\r?(?:\n|$)")
 MARK = re.compile(r"(cited|exact-ok)(-begin)?:\s*(.*)")
@@ -179,16 +181,36 @@ def passing_cases() -> tuple[str, ...]:
 def failing_cases() -> tuple[str, ...]:
     """List every required failure and attempts to hide code behind literals."""
     return (
-        "0.3333333333333333", "0.1_f64", "0.1f32", "1e-7", "2.5e-3", "3.1_41",
-        "1_000.1", "1.1e0", "0.1; // cited:", "0.1; // exact-ok:", "// cited-begin:",
+        "0.3333333333333333",
+        "0.1_f64",
+        "0.1f32",
+        "1e-7",
+        "2.5e-3",
+        "3.1_41",
+        "1_000.1",
+        "1.1e0",
+        "0.1; // cited:",
+        "0.1; // exact-ok:",
+        "// cited-begin:",
         "// cited-begin: source\n0.2\n// cited-end\n0.1",
-        "0.1; // note: cited: x", "// exact-ok-begin:",
+        "0.1; // note: cited: x",
+        "// exact-ok-begin:",
         "// exact-ok-begin: formula\n0.2\n// exact-ok-end\n0.1",
-        '"// cited: fake"; 0.1', "/* // cited: fake */ 0.1",
-        "/*\n#[cfg(test)]\n*/\n0.1", 'r#"\n#[cfg(test)]\n"#; 0.1',
-        "fn f<'a>(x: &'a f64) { 0.1; }", "pair.0 + 0.1", "1..2; 0.1",
-        "1.max(2); 0.1", "// 0.1\n0.1", "'x'; 0.1", "'\\n'; 0.1",
-        "1..0.1", "1..=0.1", "1.0..0.1", "pair.0..0.1",
+        '"// cited: fake"; 0.1',
+        "/* // cited: fake */ 0.1",
+        "/*\n#[cfg(test)]\n*/\n0.1",
+        'r#"\n#[cfg(test)]\n"#; 0.1',
+        "fn f<'a>(x: &'a f64) { 0.1; }",
+        "pair.0 + 0.1",
+        "1..2; 0.1",
+        "1.max(2); 0.1",
+        "// 0.1\n0.1",
+        "'x'; 0.1",
+        "'\\n'; 0.1",
+        "1..0.1",
+        "1..=0.1",
+        "1.0..0.1",
+        "pair.0..0.1",
     )
 
 
@@ -208,7 +230,9 @@ def self_test() -> None:
 def check_scope(root: Path) -> list[str]:
     """Check each nonempty repository-relative path and reject missing files."""
     faults: list[str] = []
-    for name in (root / "tools/exact_scope.txt").read_text(encoding="utf-8").splitlines():
+    for name in (
+        (root / "tools/exact_scope.txt").read_text(encoding="utf-8").splitlines()
+    ):
         if not name.strip():
             continue
         path = root / name
