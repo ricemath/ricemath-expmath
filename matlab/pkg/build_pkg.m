@@ -46,6 +46,9 @@ end
 function out_dir = external_directory(out_dir, root)
     % EXTERNAL_DIRECTORY Resolve existing ancestors before creating anything.
     out_dir = make_absolute_filename(out_dir);
+    % Reject parent traversal before fullfile can collapse unresolved components.
+    assert(~any(strcmp(strsplit(out_dir, filesep()), '..')), ...
+           'package output must be outside the checkout');
     ancestor = out_dir;
     suffix = '';
     while ~exist(ancestor, 'dir')
@@ -54,9 +57,6 @@ function out_dir = external_directory(out_dir, root)
         suffix = fullfile(leaf, suffix);
         ancestor = parent;
     end
-    % An unresolved parent traversal must not escape an allowed target prefix.
-    assert(~any(strcmp(strsplit(suffix, filesep()), '..')), ...
-           'package output must be outside the checkout');
     out_dir = fullfile(canonicalize_file_name(ancestor), suffix);
     root = canonicalize_file_name(root);
     % target/ is ignored build output; canonical paths still reject escapes.
