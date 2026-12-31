@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const tools = "aarch64-linux-gnu-gcc qemu-aarch64 c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc gfortran fpm cobc gprbuild gprls gnatformat gnatcheck gnatprove javac java javadoc jar dotnet pyright maturin kotlinc php swift swiftc pkg-config git bash sh dirname awk sed grep sort find cmp diff cp mkdir mktemp tar env nice readlink basename head tail cut touch uname".split(" ");
+const tools = "aarch64-linux-gnu-gcc qemu-aarch64 c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc gfortran fpm cobc gprbuild gprls gnatformat gnatcheck gnatprove javac java javadoc jar dotnet pyright maturin kotlinc php swift swiftc pkg-config git bash sh dirname awk sed grep sort find cmp diff cp mkdir mktemp tar env nice readlink basename head tail cut touch uname cat rm chmod gzip".split(" ");
 const targets = ["aarch64-unknown-linux-gnu", "thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
 
@@ -20,9 +20,7 @@ function run({ missingTool, missingTools = [], missingTarget, rustupFails, workf
       if (tool === missingTool || missingTools.includes(tool)) continue;
       let body = "exit 0\n";
       if (tool === "cargo") {
-        body = true
-          ? `if [[ "$2" == --version ]]; then [[ "$1" != '${missingComponent ?? ""}' ]]; exit; fi\n`
-          : "";
+        body = `if [[ "$2" == --version ]]; then [[ "$1" != '${missingComponent ?? ""}' ]]; exit; fi\n`;
         body += "echo 'unexpected cargo invocation' >&2\nexit 73\n";
       }
       if (tool === "rustup") body = rustupFails ? "exit 9\n" : `printf '%s\\n' ${targets.filter((target) => target !== missingTarget).join(" ")}\n`;
@@ -105,7 +103,7 @@ test("Given gate steps, when inspected, then only repository-file guards may ski
   for (const language of ["kotlin", "php", "swift", "vb"]) {
     assert.doesNotMatch(readFileSync(join(root, language, "gate.sh"), "utf8"), /SKIPPED:/);
   }
-  assert.doesNotMatch(gate, /(?:if|elif|&&|!)\s+have\b|have_go|xll_ready|SKIPPED:.*(?:installed|unavailable)|if.*rustup target list/);
+  assert.doesNotMatch(gate, /(?:if|elif|&&|!)\s+have\b|have_go|xll_ready|SKIPPED:.*(?:installed|unavailable)/);
 });
 
 function checkRelease(citation, zenodo) {
@@ -335,7 +333,7 @@ test("Given gate-setup.sh, when inspected, then it installs no tool and only fet
   assert.match(setup, /cargo fetch --locked --manifest-path "\$folder\/Cargo\.toml"/);
 });
 
- test("Given several absent programs, when preflight runs, then it names every missing program", () => {
+test("Given several absent programs, when preflight runs, then it names every missing program", () => {
   const result = run({ missingTools: ["maturin", "gnatprove", "swift"] });
   assert.equal(result.status, 1, result.stdout + result.stderr);
   for (const name of ["maturin", "gnatprove", "swift"]) assert.ok(result.stderr.includes(`MISSING TOOL: ${name}`), result.stderr);

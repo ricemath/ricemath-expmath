@@ -6,7 +6,7 @@ set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.local/opt/gnatcheck/gate-bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
-cd "$(dirname "$0")/.."
+cd "${BASH_SOURCE[0]%/*}/.."
 step() { printf '\n== %s\n' "$*"; }
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
@@ -76,7 +76,7 @@ require_tools c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports
   eslint prettier aarch64-linux-gnu-gcc qemu-aarch64 gfortran fpm \
   gprbuild gprls gnatformat gnatcheck gnatprove javac java javadoc jar dotnet pyright maturin \
   kotlinc php swift swiftc pkg-config git bash sh dirname awk sed grep sort find cmp diff \
-  cp mkdir mktemp tar env nice readlink basename head tail cut touch uname
+  cp mkdir mktemp tar env nice readlink basename head tail cut touch uname cat rm chmod gzip
 
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
