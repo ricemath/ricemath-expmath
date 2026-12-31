@@ -1,0 +1,6 @@
+# function	reason
+batch_kernel	gives a text: the name of the active kernel, no reference values
+force_scalar_kernel	a switch of the SIMD kernel: it takes a flag and gives nothing
+error_kind	gives a code of the error kind: checked in the C API tests
+error_kind_name	gives a text: the name of an error kind
+version	gives a text: the version of the library

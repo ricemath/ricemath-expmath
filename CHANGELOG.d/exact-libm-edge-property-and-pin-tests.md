@@ -1,0 +1,1 @@
+- libm is exact (`=0.2.16`); new tests pin the bits of the plain calls (also on ARM64), probe NaN, infinity and extreme inputs, check laws with a fixed seed, and list each public function. Fixed: `lll_reduce` and `hermite_normal_form` panicked on an entry of `i64::MIN` (overflow in an absolute value); they now give an error.
