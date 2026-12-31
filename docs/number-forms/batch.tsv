@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+batch_kernel	-	-	-	-	-			no real number
+pade_eval_batch	yes	native	-	rounded	yes		&[1.0], &[1.0], &[0.0], &mut [Ok(0.0)]	uncertain: discrete per-item results have no propagated real uncertainty
+series_reciprocal_batch	yes	native	-	-	-		&[&[1.0, -1.0]], &mut [&mut coefficients], &mut results	uncertain: per-item errors have no propagated real uncertainty; ratio/integer: nested input and output slices are unsupported by generated forms

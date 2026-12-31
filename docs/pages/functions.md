@@ -69,6 +69,8 @@ The library never allocates. You give it output lists that it fills. A function 
 - **[Coprime](https://en.wikipedia.org/wiki/Coprime_integers):** two whole numbers that have no common factor above 1. A fraction in lowest terms has a coprime top and bottom.
 - **Error:** the answer of a function that has no result. It says which input is wrong, or why no result exists. `InvalidInput` names the wrong input. `NoValue` means that the inputs are valid but the method has no result.
 
+Number forms: `name` takes `f64`; `name_f32` takes `f32` and rounds once; `name_u` takes measured numbers; and `name_ratio` takes integers or exact ratios. Ratio results are exact for simple arithmetic formulas; other functions convert inputs once to `f64`. A 64-bit integer that `f64` cannot hold exactly is an error. The complete list is `docs/number-forms.tsv`.
+
 ## How the parts fit together
 ![A map of the seven function groups and the arrows between them](../images/call-map.svg)
 
