@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ const tools = "aarch64-linux-gnu-gcc qemu-aarch64 c++ cargo cc clang-tidy cppche
 const targets = ["aarch64-unknown-linux-gnu", "thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
 
-function run({ missingTool, missingTools = [], missingTarget, rustupFails, workflow, missingModule, missingComponent, missingPackage } = {}) {
+function run({ missingTool, missingTools = [], missingTarget, rustupFails, workflow, missingModule, missingComponent, missingPackage, missingImport, gnatcheckInOwnFolder = false } = {}) {
   const home = mkdtempSync(join(tmpdir(), "gate-prerequisites-"));
   try {
     const bin = join(home, "bin");
@@ -25,6 +25,14 @@ function run({ missingTool, missingTools = [], missingTarget, rustupFails, workf
       }
       if (tool === "rustup") body = rustupFails ? "exit 9\n" : `printf '%s\\n' ${targets.filter((target) => target !== missingTarget).join(" ")}\n`;
       if (tool === missingModule) body = "exit 8\n";
+      if (missingImport && tool === missingImport[0]) body = `[[ "$*" != *'${missingImport[1]}'* ]]\n`;
+      if (tool === "python3" && !missingModule && !missingImport) body = "[[ \"$*\" != *maturin* && \"$*\" != *'import build'* ]]\n";
+      if (tool === "gnatcheck" && gnatcheckInOwnFolder) {
+        const own = join(home, ".local/opt/gnatcheck/gate-bin");
+        mkdirSync(own, { recursive: true });
+        writeFileSync(join(own, tool), `#!/bin/bash\n${body}`, { mode: 0o755 });
+        continue;
+      }
       writeFileSync(join(bin, tool), `#!/bin/bash\n${body}`, { mode: 0o755 });
     }
     const jsTools = join(home, ".local/share/ricemath-js-tools");
@@ -346,3 +354,39 @@ test("Given all prerequisites, when preflight runs, then it succeeds without imp
   const preflight = gate.split('python3 -I tools/parts.py --write')[0];
   assert.doesNotMatch(preflight, /import (?:maturin|build)\b/);
 });
+
+for (const [program, token, name] of [
+  ["python3", "import setuptools", "setuptools"],
+  ["python3", "import wheel", "wheel"],
+  ["python3", "import pip", "pip"],
+  ["python3", "import venv", "venv"],
+  ["Rscript", "codetools", "codetools"],
+  ["gprls", "ada/tests.gpr", "AUnit"],
+  ["php", "extension_loaded", "PHP ffi"],
+]) {
+  test(`Given absent ${name}, when preflight runs, then it fails and names it`, () => {
+    rejected({ missingImport: [program, token] }, name);
+  });
+}
+
+test("Given gnatcheck in its own installation folder, when preflight runs, then it finds it", () => {
+  const result = run({ gnatcheckInOwnFolder: true });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+for (const [language, tool] of [["kotlin", "kotlinc"], ["php", "php"], ["swift", "swift"], ["vb", "dotnet"]]) {
+  test(`Given absent ${tool}, when the ${language} script runs alone, then it fails before building`, () => {
+    const home = mkdtempSync(join(tmpdir(), "language-missing-tool-"));
+    try {
+      symlinkSync("/usr/bin/dirname", join(home, "dirname"));
+      const result = spawnSync("/bin/bash", [join(root, language, "gate.sh")], {
+        env: { HOME: home, PATH: home }, encoding: "utf8", timeout: 1000,
+      });
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stderr, new RegExp(`MISSING TOOL: ${tool}`));
+      assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|cargo/);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+}

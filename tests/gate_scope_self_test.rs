@@ -22,6 +22,10 @@ fn gate_scope_self_test_passes() {
         .current_dir(&root)
         .output()
     else {
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "MISSING TOOL: python3"
+        );
         eprintln!("gate_scope self-test skipped: python3 is not installed");
         return;
     };

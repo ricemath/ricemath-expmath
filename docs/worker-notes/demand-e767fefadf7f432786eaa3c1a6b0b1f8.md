@@ -4,3 +4,4 @@ I will preserve optional absent-file steps and standalone package test behavior.
 I will run focused checks and language lint; the full gate is reserved for factory validation.
 Added regression cases; baseline failed 96 of 123 cases, including absent tools and aggregated diagnostics. Implemented aggregated preflight and fatal language runtime checks; next run focused regression tests.
 Focused prerequisite tests now exercise isolated preflight with mocked tools. Corrected test isolation so workflow checks run in their temporary repository; checking package-list regression and standalone runtime failures next.
+The isolated preflight and missing-tool cases pass. One unrelated package-list case sees abbreviated git output from the session wrapper; rerunning with the system git. Added standalone language-script checks and preserved package-only Rust skips outside repository mode.
