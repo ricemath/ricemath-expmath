@@ -101,6 +101,14 @@ To get the kind, compute `FUNCTION MOD(status, 256)`. In the example, the status
 
 Each section gives the C name, the call, the inputs, the result and the errors. The C header is `capi/include/ricemath_expmath.h`.
 
+### version
+
+Call: `CALL "rm_expmath_version" RETURNING version-pointer`, where
+`version-pointer` has `USAGE POINTER`. There are no arguments and no detail record.
+The result points to a NUL-terminated version string owned by the C library.
+Use `SET ADDRESS OF version-text TO version-pointer` with a based text field to
+read it; do not free or modify it. This call has no error status.
+
 ### cf_terms
 
 **In plain words:** Writes a number as a continued fraction, a list of whole numbers. Use it when you want to see the best simple fractions hidden in a number. It reads the exact value that the computer stores, not the decimal that you typed.
