@@ -1,0 +1,1 @@
+- Add tools/lint.sh for independent language lint checks, changed-language selection, and fail-closed diagnostics; run it in the gate.
