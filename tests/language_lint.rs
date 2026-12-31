@@ -18,7 +18,10 @@ impl Repo {
             eprintln!("language lint: tools/ is absent from this package");
             return None;
         }
-        assert!(root.join("tools/lint.sh").is_file(), "tools/lint.sh is missing");
+        assert!(
+            root.join("tools/lint.sh").is_file(),
+            "tools/lint.sh is missing"
+        );
         let repo = Self(std::env::temp_dir().join(format!(
             "expmath-language-lint-{}-{}",
             std::process::id(),
@@ -30,7 +33,9 @@ impl Repo {
         fs::copy(root.join("tools/lint.sh"), repo.0.join("tools/lint.sh")).unwrap();
         fs::write(repo.0.join("wasm/test.js"), "// syntax test\n").unwrap();
         fs::write(repo.0.join("cobol/test.cob"), "test\n").unwrap();
-        for name in ["git", "dirname", "mktemp", "cut", "sort", "grep", "cat", "touch", "find", "sed", "rm"] {
+        for name in [
+            "git", "dirname", "mktemp", "cut", "sort", "grep", "cat", "touch", "find", "sed", "rm",
+        ] {
             let out = Command::new("/bin/sh")
                 .args(["-c", &format!("command -v {name}")])
                 .env("PATH", "/usr/bin:/bin")
@@ -45,11 +50,23 @@ impl Repo {
         for args in [
             vec!["init", "-q"],
             vec!["add", "."],
-            vec!["-c", "user.name=Lint Test", "-c", "user.email=lint@example.invalid", "commit", "-qm", "seed"],
+            vec![
+                "-c",
+                "user.name=Lint Test",
+                "-c",
+                "user.email=lint@example.invalid",
+                "commit",
+                "-qm",
+                "seed",
+            ],
             vec!["update-ref", "refs/remotes/origin/main", "HEAD"],
         ] {
             let out = repo.command("git").args(args).output().unwrap();
-            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
         }
         Some(repo)
     }
@@ -72,7 +89,11 @@ impl Repo {
     }
 
     fn lint(&self, args: &[&str]) -> Output {
-        self.command("/bin/sh").arg("tools/lint.sh").args(args).output().unwrap()
+        self.command("/bin/sh")
+            .arg("tools/lint.sh")
+            .args(args)
+            .output()
+            .unwrap()
     }
 }
 
@@ -86,8 +107,16 @@ impl Drop for Repo {
 fn clean_branch_names_no_language() {
     let Some(repo) = Repo::new() else { return };
     let out = repo.lint(&[]);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    assert!(out.stdout.is_empty(), "{}", String::from_utf8_lossy(&out.stdout));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        out.stdout.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
 }
 
 #[test]
@@ -96,7 +125,11 @@ fn untracked_file_selects_only_its_language() {
     fs::write(repo.0.join("wasm/new.js"), "// new\n").unwrap();
     repo.fake("node", "echo checked:$2");
     let out = repo.lint(&[]);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(text.contains("lint: wasm is done"), "{text}");
     assert!(!text.contains("cobol"), "{text}");
