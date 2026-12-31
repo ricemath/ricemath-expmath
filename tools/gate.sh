@@ -10,6 +10,11 @@ cd "${BASH_SOURCE[0]%/*}/.."
 step() { printf '\n== %s\n' "$*"; }
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
+# Resolve Ada projects before probing AUnit as well as before the build.
+for gpr_dir in /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
+  GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$gpr_dir"
+done
+export GPR_PROJECT_PATH
 # Gather every missing prerequisite before starting a check or a build.
 require_tools() {
   local tool target installed package module
