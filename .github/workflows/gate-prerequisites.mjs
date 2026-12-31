@@ -11,7 +11,7 @@ const tools = "aarch64-linux-gnu-gcc qemu-aarch64 c++ cargo cc clang-tidy cppche
 const targets = ["aarch64-unknown-linux-gnu", "thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
 
-function run({ missingTool, missingTools = [], missingTarget, rustupFails, workflow, missingModule, missingComponent, missingPackage, missingImport, gnatcheckInOwnFolder = false } = {}) {
+function run({ missingTool, missingTools = [], missingTarget, rustupFails, workflow, missingModule, missingComponent, missingPackage, missingImport, gnatcheckInOwnFolder = false, inline = false } = {}) {
   const home = mkdtempSync(join(tmpdir(), "gate-prerequisites-"));
   try {
     const bin = join(home, "bin");
@@ -46,7 +46,7 @@ function run({ missingTool, missingTools = [], missingTarget, rustupFails, workf
     const preflight = gate.split('python3 -I tools/parts.py --write')[0];
     const workflowStep = gate.slice(gate.indexOf('step "workflow actions are pinned'), gate.indexOf('step "workflow action pins:'));
     writeFileSync(script, preflight + (workflow !== undefined ? workflowStep : "") + "exit 0\n");
-    return spawnSync("/bin/bash", [script], {
+    return spawnSync("/bin/bash", inline ? ["-c", readFileSync(script, "utf8"), script] : [script], {
       env: { HOME: home, PATH: bin, RICEMATH_JS_TOOLS: jsTools },
       encoding: "utf8", timeout: 5000,
     });
@@ -390,3 +390,8 @@ for (const [language, tool] of [["kotlin", "kotlinc"], ["php", "php"], ["swift",
     }
   });
 }
+
+test("Given preflight passed through bash -c by a scoped review, when it runs, then it resolves the repository", () => {
+  const result = run({ inline: true });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
