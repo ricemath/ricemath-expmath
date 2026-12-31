@@ -1,8 +1,7 @@
 """Generate scalar C number forms from the shared index; no third-party modules."""
 
+import asyncio
 import csv
-import shutil
-import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -106,7 +105,8 @@ def generate(_header: str) -> tuple[str, str]:
     """Return generated Rust and C declarations, restricted by the index."""
     code = (
         NOTE
-        + """use super::*;
+        + """use super::{Fail, Error, Float, RmExpmathErrorDetail, finish, run, not_null,
+    cf_terms, find_poly, constants, constant_of};
 use ricemath_expmath::ExactNumber;
 
 /// An exact signed fraction; a zero denominator is invalid.
@@ -159,7 +159,9 @@ pub unsafe extern "C" fn rm_expmath_constant_dd_f32(
         not_null("out_lo", out_lo)?;
         let (hi, lo) = constants::constant_dd(constant_of(c)?);
         // SAFETY: caller supplies checked disjoint writable outputs.
-        unsafe { out_hi.write(f32::from_f64(hi)); out_lo.write(f32::from_f64(lo)); }
+        unsafe { out_hi.write(f32::from_f64(hi)); }
+        // SAFETY: caller supplies a second checked, disjoint writable output.
+        unsafe { out_lo.write(f32::from_f64(lo)); }
         Ok(())
     }), detail)
 }
@@ -175,11 +177,18 @@ pub unsafe extern "C" fn rm_expmath_constant_dd_f32(
                 ],
             )
         )
-    formatted = subprocess.run(
-        [shutil.which("rustfmt") or "/usr/bin/rustfmt", "--edition", "2024"],
-        input=code,
-        text=True,
-        capture_output=True,
-        check=True,
-    ).stdout
+    formatted = asyncio.run(format_rust(code))
     return formatted, "\n".join(decls)
+
+
+async def format_rust(code: str) -> str:
+    """Use the installed Rust formatter for stable, gate-clean generated text."""
+    pipe = asyncio.subprocess.PIPE
+    process = await asyncio.create_subprocess_exec(
+        "rustfmt", "--edition", "2024", stdin=pipe, stdout=pipe, stderr=pipe
+    )
+    output, error = await process.communicate(code.encode())
+    if process.returncode:
+        message = error.decode()
+        raise ValueError(message)
+    return output.decode()

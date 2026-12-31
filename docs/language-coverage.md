@@ -16,15 +16,6 @@ table below with the technical reason. The check is `tools/check_language_functi
 | wasm | rational_within_ratio | the forms of this language come with its own task |
 | wasm | rational_within_i64 | the forms of this language come with its own task |
 | wasm | constant_dd_f32 | the forms of this language come with its own task |
-| python | cf_terms_ratio | the forms of this language come with its own task |
-| python | cf_terms_i64 | the forms of this language come with its own task |
-| python | find_poly_ratio | the forms of this language come with its own task |
-| python | find_poly_i64 | the forms of this language come with its own task |
-| python | best_rational_ratio | the forms of this language come with its own task |
-| python | best_rational_i64 | the forms of this language come with its own task |
-| python | rational_within_ratio | the forms of this language come with its own task |
-| python | rational_within_i64 | the forms of this language come with its own task |
-| python | constant_dd_f32 | the forms of this language come with its own task |
 | go | cf_terms_ratio | the forms of this language come with its own task |
 | go | cf_terms_i64 | the forms of this language come with its own task |
 | go | find_poly_ratio | the forms of this language come with its own task |
