@@ -70,3 +70,15 @@ end
 %! root = fileparts(fileparts(fileparts(which('test_pkg'))));
 %! fail("build_pkg(fullfile(root, 'target', 'sverif-tmp', 'package'), '')", ...
 %!      'MEX file does not exist');
+
+%!test
+%! % Given a target-like source path, when staging, then it stays rejected.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! fail("build_pkg(fullfile(root, 'target-other', 'package'), '')", ...
+%!      'package output must be outside the checkout');
+
+%!test
+%! % Given parent traversal from target, when staging, then source stays rejected.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! fail("build_pkg(fullfile(root, 'target', 'missing', '..', '..', 'matlab'), '')", ...
+%!      'package output must be outside the checkout');
