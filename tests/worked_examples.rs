@@ -44,8 +44,16 @@ fn rust_blocks_match_tested_examples() {
         .collect();
     assert_eq!(bodies.len(), 3);
     for body in bodies {
+        let (uses, code): (Vec<_>, Vec<_>) =
+            body.lines().partition(|line| line.starts_with("use "));
+        for line in uses {
+            assert!(
+                source.contains(&format!("    {line}")),
+                "untested import: {line}"
+            );
+        }
         assert!(
-            source.contains(&indented_rust_body(body)),
+            source.contains(&indented_rust_body(&code.join("\n"))),
             "Rust block differs from its tested body: {body}"
         );
     }
