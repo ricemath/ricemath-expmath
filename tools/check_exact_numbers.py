@@ -80,7 +80,11 @@ def tokens(text: str) -> Iterator[tuple[int, str, str]]:
             yield line, "comment", text[pos + 2 : end].strip()
         elif (end_ignored := ignored_end(text, pos)) is not None:
             end = end_ignored
-            previous = "literal"
+            if not text.startswith("/*", pos):
+                previous = "literal"
+        elif text.startswith("..", pos):
+            end = pos + (3 if text.startswith("..=", pos) else 2)
+            previous = text[pos:end]
         else:
             match = IDENT.match(text, pos)
             if not match:
@@ -184,6 +188,7 @@ def failing_cases() -> tuple[str, ...]:
         "/*\n#[cfg(test)]\n*/\n0.1", 'r#"\n#[cfg(test)]\n"#; 0.1',
         "fn f<'a>(x: &'a f64) { 0.1; }", "pair.0 + 0.1", "1..2; 0.1",
         "1.max(2); 0.1", "// 0.1\n0.1", "'x'; 0.1", "'\\n'; 0.1",
+        "1..0.1", "1..=0.1", "1.0..0.1", "pair.0..0.1",
     )
 
 
