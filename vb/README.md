@@ -13,7 +13,11 @@ the page [Excel](../docs/excel.md).
 
 ## Install
 
-The package is not on NuGet or on another package index. Build it from the source folder.
+```sh
+dotnet add package RiceMath.Expmath
+```
+
+If the registry does not have this version, build it from the source:
 You need the .NET SDK 10 or newer, a Rust toolchain, and a copy of this repository:
 
 ```sh

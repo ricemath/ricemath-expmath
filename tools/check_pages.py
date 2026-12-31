@@ -31,6 +31,10 @@ _BAN = (
     "not yet published|names no overlap"
 )
 BANNED = _BAN.split("|")
+REGISTRY_ABSENCE = re.compile(
+    r"\bnot\s+(?:yet\s+)?(?:on|in)\s+(?:NuGet|Maven\s+Central|npm|CPAN|PyPI|crates\.io)\b",
+    re.IGNORECASE,
+)
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
          "fortran/README.md", "java/README.md", "csharp/README.md", "cobol/README.md",
@@ -116,6 +120,8 @@ def check_page(root: Path, f: Path, words: dict[str, str]) -> list[str]:
         for w, t in (("Languages line", LANGS), ("footer", FOOTER))
         if t not in text
     ]
+    for match in REGISTRY_ABSENCE.finditer(text.split(TECH)[0]):
+        errs.append(f"{rel}: registry absence claim '{match.group(0)}'")
     if f.name not in {"functions.md", "under-construction.md"} and "\n## Release notes" not in text:
         errs.append(f"{rel}: ## Release notes missing")
     errs += [f"{rel}: banned text '{b}'" for b in BANNED if b in text.split(TECH)[0]]
@@ -160,6 +166,7 @@ def self_test() -> int:
         ("no languages", r("**Languages:**", "Languages:"), "Languages line"),
         ("no release notes", r("## Release notes", "## Notes"), "Release notes"),
         ("banned", r(o, "fixture\n" + o), "banned text 'fixture'"),
+        ("registry absence", r(o, "The package is not on NuGet yet.\n" + o), "registry absence claim"),
         ("in preparation", prep, ""),
         ("prep mark gone", prep.replace(PREP + "\n", ""), "no section for function"),
     ]
