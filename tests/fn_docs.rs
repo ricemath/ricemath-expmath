@@ -173,8 +173,8 @@ fn generated_forms_inherit_docs_but_handwritten_forms_need_sections() {
     let output = tree.check();
     assert!(!output.status.success());
     let message = String::from_utf8(output.stdout).expect("UTF-8 diagnostics");
-    assert!(message.contains("handwritten_ratio"), "{message}");
-    assert!(!message.contains("sample_ratio"), "{message}");
+    assert!(message.contains("src/nested/sample.rs:1:"), "{message}");
+    assert!(!message.contains("src/generated/"), "{message}");
     fs::write(tree.0.join("src/nested/sample.rs"), "").expect("remove handwritten declaration");
     assert!(tree.check().status.success());
 }
