@@ -23,4 +23,8 @@ pub fn pslq_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn pslq_forms() {
+        assert_eq!(pslq_ratio(&[(1, 1), (3, 2)], 100, 1_000, &mut [0; 2], &mut [0.0; 64]), super::super::pslq(&[1.0, 1.5], 100, 1_000, &mut [0; 2]));
+    }
 }

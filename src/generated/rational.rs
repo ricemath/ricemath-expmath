@@ -26,4 +26,17 @@ pub fn rational_within_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn best_rational_forms() {
+        assert_eq!(best_rational_ratio((11, 4), 100), super::super::best_rational(2.75, 100));
+        let big = best_rational_ratio(9_007_199_254_740_993_i64, 100);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn rational_within_forms() {
+        assert_eq!(rational_within_ratio((11, 4), (1, 8)), super::super::rational_within(2.75, 0.125));
+        let big = rational_within_ratio(9_007_199_254_740_993_i64, (1, 8));
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

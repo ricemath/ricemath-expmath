@@ -15,4 +15,10 @@ pub fn cf_terms_ratio(x: impl ExactNumber, terms: &mut [i64]) -> Result<(usize, 
 mod tests {
     use super::*;
 
+    #[test]
+    fn cf_terms_forms() {
+        assert_eq!(cf_terms_ratio((11, 4), &mut [0; 4]), super::super::cf_terms(2.75, &mut [0; 4]));
+        let big = cf_terms_ratio(9_007_199_254_740_993_i64, &mut [0; 4]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

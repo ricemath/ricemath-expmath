@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-pslq	yes	native	-	rounded	yes		?	uncertain: the result is not a real number
+pslq	yes	native	-	rounded	yes		&[1.0, 1.5], 100, 1000, &mut [0; 2]	uncertain: the result is not a real number

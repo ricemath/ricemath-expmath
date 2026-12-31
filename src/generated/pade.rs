@@ -82,7 +82,39 @@ mod tests {
     use super::*;
 
     #[test]
+    fn pade_forms() {
+        let (mut num_f64, mut num_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut den_f64, mut den_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(pade_ratio(&[(1, 1), (1, 1), (1, 2)], &mut num_f64, &mut den_f64, &mut work_f64, &mut [0.0; 64]), super::super::pade(&[1.0, 1.0, 0.5], &mut num_f64, &mut den_f64, &mut work_f64));
+    }
+
+    #[test]
     fn pade_eval_forms() {
         assert_eq!(pade_eval_ratio(&[(1, 1), (1, 2)], &[(1, 1), (-1, 2)], (1, 2), &mut [0.0; 64]), super::super::pade_eval(&[1.0, 0.5], &[1.0, -0.5], 0.5));
+    }
+
+    #[test]
+    fn series_reciprocal_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(series_reciprocal_ratio(&[1_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_reciprocal(&[1.0, 1.0, 0.0], &mut out_f64));
+        let big = series_reciprocal_ratio(&[9_007_199_254_740_993_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("f")));
+    }
+
+    #[test]
+    fn series_exp_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(series_exp_ratio(&[0_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_exp(&[0.0, 1.0, 0.0], &mut out_f64));
+        let big = series_exp_ratio(&[9_007_199_254_740_993_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("f")));
+    }
+
+    #[test]
+    fn series_log_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(series_log_ratio(&[1_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_log(&[1.0, 1.0, 0.0], &mut out_f64));
+        let big = series_log_ratio(&[9_007_199_254_740_993_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("f")));
     }
 }

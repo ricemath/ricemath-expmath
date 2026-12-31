@@ -37,4 +37,17 @@ pub fn identify_linear_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn find_poly_forms() {
+        assert_eq!(find_poly_ratio((3, 2), 100, 1_000, &mut [0; 2]), super::super::find_poly(1.5, 100, 1_000, &mut [0; 2]));
+        let big = find_poly_ratio(9_007_199_254_740_993_i64, 100, 1_000, &mut [0; 2]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn identify_linear_forms() {
+        assert_eq!(identify_linear_ratio((3, 2), &[1_i64], 100, 1_000, &mut [0; 2], &mut [0.0; 64]), super::super::identify_linear(1.5, &[1.0], 100, 1_000, &mut [0; 2]));
+        let big = identify_linear_ratio(9_007_199_254_740_993_i64, &[1_i64], 100, 1_000, &mut [0; 2], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }
