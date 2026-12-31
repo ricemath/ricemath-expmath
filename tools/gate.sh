@@ -61,7 +61,7 @@ $target
     cargo clippy --version >/dev/null 2>&1 || missing+=("clippy")
   fi
   if command -v gprls >/dev/null 2>&1; then
-    gprls -P ada/tests.gpr -s >/dev/null 2>&1 || missing+=("AUnit")
+    gprls -P aunit -s >/dev/null 2>&1 || missing+=("AUnit")
   fi
   if command -v php >/dev/null 2>&1; then
     php -r 'exit(extension_loaded("ffi") ? 0 : 1);' >/dev/null 2>&1 || missing+=("PHP ffi")

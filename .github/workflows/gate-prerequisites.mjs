@@ -26,6 +26,7 @@ function run({ missingTool, missingTools = [], missingTarget, rustupFails, workf
       if (tool === "rustup") body = rustupFails ? "exit 9\n" : `printf '%s\\n' ${targets.filter((target) => target !== missingTarget).join(" ")}\n`;
       if (tool === missingModule) body = "exit 8\n";
       if (missingImport && tool === missingImport[0]) body = `[[ "$*" != *'${missingImport[1]}'* ]]\n`;
+      if (tool === "gprls" && !missingImport) body = "[[ \"$*\" == '-P aunit -s' ]]\n";
       if (tool === "python3" && !missingModule && !missingImport) body = "[[ \"$*\" != *maturin* && \"$*\" != *'import build'* ]]\n";
       if (tool === "gnatcheck" && gnatcheckInOwnFolder) {
         const own = join(home, ".local/opt/gnatcheck/gate-bin");
@@ -361,7 +362,7 @@ for (const [program, token, name] of [
   ["python3", "import pip", "pip"],
   ["python3", "import venv", "venv"],
   ["Rscript", "codetools", "codetools"],
-  ["gprls", "ada/tests.gpr", "AUnit"],
+  ["gprls", "-P aunit", "AUnit"],
   ["php", "extension_loaded", "PHP ffi"],
 ]) {
   test(`Given absent ${name}, when preflight runs, then it fails and names it`, () => {
