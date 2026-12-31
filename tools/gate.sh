@@ -375,6 +375,9 @@ finally:
     shutil.rmtree(work, ignore_errors=True)
 PY_UNPACKED
 
+step "Number forms: f64, f32, uncertain, ratio and integer"
+python3 -I tools/gen_number_forms.py --check
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
