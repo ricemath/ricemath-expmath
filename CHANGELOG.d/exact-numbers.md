@@ -1,5 +1,5 @@
 - Add the exact-number gate check and in-memory self-tests for 14 handwritten Rust source files.
 - Leave src/constants.rs outside the scope: 30 refused decimal literals; no library values change.
-- Leave src/lll.rs outside the scope: 1 refused decimal literals; no library values change.
-- Leave src/pslq.rs outside the scope: 1 refused decimal literals; no library values change.
+- Leave src/lll.rs outside the scope: 1 refused decimal literal; no library values change.
+- Leave src/pslq.rs outside the scope: 1 refused decimal literal; no library values change.
 - Exclude seven source files under src/generated/ because tools generate them.

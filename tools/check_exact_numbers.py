@@ -93,7 +93,7 @@ def tokens(text: str) -> Iterator[tuple[int, str, str]]:
                 pattern = INTEGER if previous == "." else NUMBER
                 match = pattern.match(text, pos)
                 if match:
-                    yield line, "number", match[0] if previous != "." else "0"
+                    yield line, "number", match[0]
             end = match.end() if match else pos + 1
             if not text[pos:end].isspace():
                 previous = text[pos:end]
