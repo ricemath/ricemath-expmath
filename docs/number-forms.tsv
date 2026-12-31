@@ -1,0 +1,33 @@
+module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+batch	batch_kernel	-	-	-	-	-			no real number
+batch	pade_eval_batch	yes	native	-	rounded	yes		&[1.0], &[1.0], &[0.0], &mut out	uncertain: discrete per-item results have no propagated real uncertainty
+batch	series_reciprocal_batch	yes	native	-	-	-		&[&[1.0, -1.0]], &mut [&mut coefficients], &mut results	ratio/integer: nested input and output slices are unsupported by generated forms; uncertain: per-item errors have no propagated real uncertainty
+constants	constant	yes	native	-	-	-			no real parameter
+constants	constant_dd	yes	rounded	-	-	-		Constant::E	no real parameter
+contfrac	cf_terms	yes	native	-	rounded	yes		2.75, &mut [0; 4]	uncertain: discrete integer output has no propagated real uncertainty
+contfrac	convergents	-	-	-	-	-			no real number
+contfrac	cf_value	yes	native	-	-	-			no real parameter
+identify	find_poly	yes	native	-	rounded	yes		1.5, 100, 1000, &mut [0; 2]	uncertain: discrete integer output has no propagated real uncertainty
+identify	identify_linear	yes	native	-	rounded	yes		1.5, &[1.0], 100, 1000, &mut [0; 2]	uncertain: discrete integer output has no propagated real uncertainty
+lll	lll_reduce	-	-	-	-	-			no real number
+lll	hermite_normal_form	-	-	-	-	-			no real number
+lll	smith_normal_form	-	-	-	-	-			no real number
+lll	integer_kernel	-	-	-	-	-			no real number
+lll	solve_integer	-	-	-	-	-			no real number
+pade	pade	yes	native	-	-	-		&[1.0, 1.0, 0.5], &mut [0.0; 2], &mut [0.0; 2], &mut [0.0; 2]	ratio/integer: generated tests leave unused f32 output buffers and fail warnings-as-errors; uncertain: to do
+pade	pade_eval	yes	native	-	rounded	yes		&[1.0_f64, 0.5], &[1.0, -0.5], 0.5	uncertain: to do
+pade	series_reciprocal	yes	native	-	-	-		&[1.0, 1.0, 0.0], &mut [0.0; 3]	ratio/integer: generated tests leave unused f32 output buffers and fail warnings-as-errors; uncertain: to do
+pade	series_exp	yes	native	-	-	-		&[0.0, 1.0, 0.0], &mut [0.0; 3]	ratio/integer: generated tests leave unused f32 output buffers and fail warnings-as-errors; uncertain: to do
+pade	series_log	yes	native	-	-	-		&[1.0, 1.0, 0.0], &mut [0.0; 3]	ratio/integer: generated tests leave unused f32 output buffers and fail warnings-as-errors; uncertain: to do
+pslq	pslq	yes	native	-	rounded	yes		&[1.0, 1.5], 100, 1000, &mut [0; 2]	uncertain: the result is not a real number
+quadratic	sqrt_cf	-	-	-	-	-			no real number
+quadratic	pell	-	-	-	-	-			no real number
+quadratic	quadratic_cf	-	-	-	-	-			no real number
+quadratic	pell_negative	-	-	-	-	-			no real number
+quadratic	pell_nth	-	-	-	-	-			no real number
+quadratic	pell_general	-	-	-	-	-			no real number
+quadratic	pell_general_next	-	-	-	-	-			no real number
+rational	farey_neighbors	-	-	-	-	-			no real number
+rational	simplest_between	-	-	-	-	-			no real number
+rational	best_rational	yes	native	-	rounded	yes		2.75, 100	uncertain: discrete integer output has no propagated real uncertainty
+rational	rational_within	yes	native	-	rounded	yes		2.75, 0.125	uncertain: discrete integer output has no propagated real uncertainty
