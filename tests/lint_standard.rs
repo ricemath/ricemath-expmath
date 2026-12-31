@@ -225,8 +225,8 @@ fn baseline_counts_every_lint_and_marker() {
 
 #[test]
 #[cfg(unix)]
-fn absent_javascript_has_a_skip_reason() {
-    // Given no JavaScript files, when the gate lint step runs, then it explains the skip.
+fn absent_javascript_needs_no_syntax_check() {
+    // Given no JavaScript files, when the shared lint function runs, then no syntax check runs.
     if !tool_present("bash", "--version") {
         return;
     }
@@ -234,19 +234,23 @@ fn absent_javascript_has_a_skip_reason() {
     let output = javascript_step(&tree, "");
     assert!(output.status.success(), "{output:?}");
     let text = String::from_utf8(output.stdout).expect("UTF-8 output");
-    assert!(text.contains("SKIPPED: no JavaScript files"), "{text}");
+    assert!(text.is_empty(), "{text}");
 }
 
 #[cfg(unix)]
 fn javascript_step(tree: &LintTree, setup: &str) -> Output {
-    let gate = include_str!("../tools/gate.sh");
-    let (_, rest) = gate
-        .split_once("step \"JavaScript lint v1\"\n")
-        .expect("JavaScript step");
-    // The step ends at the next `step "` header; the Python steps may be inserted after it.
-    let (step, _) = rest.split_once("\nstep \"").expect("next gate step");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script = fs::read_to_string(root.join("tools/lint.sh")).expect("read language lint script");
+    let (_, rest) = script
+        .split_once("lint_wasm() {\n")
+        .expect("wasm lint function");
+    let (step, _) = rest.split_once("\n}\n").expect("end of wasm lint function");
+    // Isolate syntax checking from repository enumeration and TypeScript checking.
+    let setup = format!(
+        "{setup}\nfiles() {{ find \"$1\" -type f \\( -name '*.js' -o -name '*.mjs' \\) 2>/dev/null || true; }}\ntsc() {{ :; }}\ntype_check() {{ :; }}\nlint_wasm() {{\n{step}\n}}"
+    );
     Command::new("bash")
-        .args(["-euo", "pipefail", "-c", &format!("{setup}\n{step}")])
+        .args(["-euo", "pipefail", "-c", &format!("{setup}\nlint_wasm")])
         .current_dir(&tree.0)
         .output()
         .expect("run JavaScript lint step")
@@ -265,7 +269,7 @@ fn missing_node_fails_the_step() {
         &tree,
         "node() { echo 'node: command not found' >&2; return 127; }",
     );
-    assert_eq!(output.status.code(), Some(127), "{output:?}");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
     let text = String::from_utf8(output.stdout).expect("UTF-8 output");
     assert!(!text.contains("SKIPPED"), "{text}");
 }
@@ -280,7 +284,7 @@ fn javascript_syntax_failure_stops_the_gate() {
     let tree = LintTree::new();
     tree.write("tools/probe.js", "const = ;\n");
     let output = javascript_step(&tree, "node() { echo \"$*\"; return 23; }");
-    assert_eq!(output.status.code(), Some(23), "{output:?}");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
     let text = String::from_utf8(output.stdout).expect("UTF-8 output");
     assert!(text.contains("--check tools/probe.js"), "{text}");
 }

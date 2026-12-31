@@ -84,7 +84,8 @@ await test("Office error factories may return structured error objects", (): voi
 });
 
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
-const excelGate = gate.slice(gate.indexOf('step "Excel: functions.json'), gate.indexOf("XLL_CC="));
+const lint = await readFile(new URL("../../tools/lint.sh", import.meta.url), "utf8");
+const excelLint = lint.slice(lint.indexOf("lint_excel() {"), lint.indexOf("lint_xll() {"));
 await test("Given missing Excel tools, when prerequisites run, then the gate fails before builds", (): void => {
   const helpers = gate.slice(gate.indexOf("fail()"), gate.indexOf("require_target()"));
   const prerequisites = gate.slice(gate.indexOf("for tool in c++"), gate.indexOf("for target in"));
@@ -107,7 +108,7 @@ echo 'unexpected build'`,
   }
 });
 await test("gate rejects lint exceptions without a rule or reason and reports the line", (): void => {
-  const check = /awk '([\s\S]*?)' "\$file"/u.exec(excelGate)?.[1];
+  const check = /awk '([\s\S]*?)' "\$file"/u.exec(excelLint)?.[1];
   assert.ok(check);
   const directive = "// eslint-" + "disable-next-line";
   for (const text of [
@@ -132,6 +133,33 @@ await test("gate rejects lint exceptions without a rule or reason and reports th
       }).status,
       0,
     );
+  }
+});
+
+await test("Given Excel lint tools, when one fails, then later checks do not run", (): void => {
+  const expected = ["tsc", "tsc", "eslint", "prettier"];
+  for (const failure of ["", "tsc", "eslint", "prettier"]) {
+    const result = spawnSync(
+      "/bin/sh",
+      [
+        "-c",
+        `
+failure=$1
+files() { :; }
+tsc() { echo tsc; [ tsc != "$failure" ]; }
+eslint() { echo eslint; [ eslint != "$failure" ]; }
+prettier() { echo prettier; [ prettier != "$failure" ]; }
+JS_TOOLS=unused
+${excelLint}
+lint_excel`,
+        "excel-lint-test",
+        failure,
+      ],
+      { encoding: "utf8" },
+    );
+    const end = failure ? expected.indexOf(failure) + 1 : expected.length;
+    assert.equal(result.status, failure ? 1 : 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split("\n"), expected.slice(0, end));
   }
 });
 

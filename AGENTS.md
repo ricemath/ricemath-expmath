@@ -132,6 +132,10 @@ or the lint tables.
     A restricted FFM warning may be suppressed on the smallest private method with
     `@SuppressWarnings("restricted")` and a one-line reason.
 
+15. Before ending source changes, run `sh tools/lint.sh` to check changed language folders.
+    Run `sh tools/lint.sh --all` before hand-in; the gate runs the same command.
+    Missing lint tools are errors. Rust and Python keep their own gate checks.
+
 ## 7. Where things are
 
 | Path | Content |
