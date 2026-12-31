@@ -347,6 +347,12 @@ fn conversion_errors_preserve_outputs_and_report_argument_positions() {
         )),
         771
     );
+    assert_eq!((out.num, out.den), (7, 9));
+    assert_eq!((terms, n, complete, coeffs), ([7; 4], 11, 12, [7; 2]));
+}
+
+#[test]
+fn single_precision_rejects_above_range_input() {
     let mut f = 7.0_f32;
     // A value above f32 range arrives as infinity and must be rejected by the core.
     assert_ne!(
@@ -362,7 +368,4 @@ fn conversion_errors_preserve_outputs_and_report_argument_positions() {
         0
     );
     assert_eq!(f.to_bits(), 7.0_f32.to_bits());
-
-    assert_eq!((out.num, out.den), (7, 9));
-    assert_eq!((terms, n, complete, coeffs), ([7; 4], 11, 12, [7; 2]));
 }
