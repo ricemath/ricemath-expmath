@@ -1,0 +1,1 @@
+- Added assistant descriptions for every Python base function, 32 plain-language search questions, checked return values and output buffers, and an installed-wheel resource test.

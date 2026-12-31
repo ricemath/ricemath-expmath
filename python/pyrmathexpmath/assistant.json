@@ -1,0 +1,1248 @@
+{
+ "library": "pyrmathexpmath",
+ "groups": [
+  {
+   "id": "continued",
+   "title": "Continued fractions"
+  },
+  {
+   "id": "rational",
+   "title": "Rational approximations"
+  },
+  {
+   "id": "pell",
+   "title": "Square roots and Pell equations"
+  },
+  {
+   "id": "series",
+   "title": "Power series and polynomial fractions"
+  },
+  {
+   "id": "recognition",
+   "title": "Recognizing numbers and integer relations"
+  },
+  {
+   "id": "lattice",
+   "title": "Lattice bases"
+  },
+  {
+   "id": "matrix",
+   "title": "Whole-number matrices"
+  }
+ ],
+ "functions": [
+  {
+   "function": "best_rational",
+   "summary": "Closest fraction with a denominator no larger than your limit",
+   "other_names": [
+    "nearest fraction",
+    "bounded denominator",
+    "decimal to fraction",
+    "EXPMATH.BEST_RATIONAL"
+   ],
+   "group": "rational",
+   "whole_task": true,
+   "inputs": [
+    {"name": "x", "unit": "1", "meaning": "Number to approximate: zero or 2^-30 <= abs(x) < 2^30"},
+    {"name": "max_den", "unit": "1", "meaning": "Largest allowed denominator from 1 through 2^31"}
+   ],
+   "outputs": [
+    {"name": "p", "unit": "1", "meaning": "Numerator of the closest fraction"},
+    {"name": "q", "unit": "1", "meaning": "Positive denominator of the closest fraction"}
+   ],
+   "forms": [
+    "best_rational_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": 3.141592653589793,
+     "max_den": 113
+    },
+    "result": [
+     355,
+     113
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "cf_terms",
+   "summary": "Whole-number terms that express a number as a continued fraction",
+   "other_names": [
+    "continued fraction expansion",
+    "simple fraction terms",
+    "number expansion",
+    "EXPMATH.CF_TERMS"
+   ],
+   "group": "continued",
+   "whole_task": false,
+   "inputs": [
+    {"name": "x", "unit": "1", "meaning": "Finite number to expand: zero or 2^-62 <= abs(x) < 2^62"},
+    {"name": "terms", "unit": "1", "meaning": "Mutable output buffer with room for at least one integer term"}
+   ],
+   "outputs": [
+    {"name": "n", "unit": "1", "meaning": "Count of terms written"},
+    {"name": "complete", "unit": "1", "meaning": "Whether the buffer contains the entire expansion"},
+    {"name": "terms", "unit": "1", "meaning": "Output buffer filled with continued-fraction terms"}
+   ],
+   "forms": [
+    "cf_terms_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": 3.141592653589793,
+     "terms": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "result": [
+     4,
+     false
+    ],
+    "written": {
+     "terms": [
+      3,
+      7,
+      15,
+      1
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "cf_value",
+   "summary": "Number represented by a list of continued-fraction terms",
+   "other_names": [
+    "continued fraction value",
+    "fraction reconstruction",
+    "evaluate continued fraction",
+    "EXPMATH.CF_VALUE"
+   ],
+   "group": "continued",
+   "whole_task": false,
+   "inputs": [
+    {"name": "terms", "unit": "1", "meaning": "Nonempty integer continued-fraction terms; terms after the first are positive"}
+   ],
+   "outputs": [
+    {"name": "value", "unit": "1", "meaning": "Floating-point value represented by the terms"}
+   ],
+   "forms": [
+    "cf_value_f32"
+   ],
+   "example": {
+    "arguments": {
+     "terms": [
+      3,
+      7,
+      15,
+      1
+     ]
+    },
+    "result": 3.1415929203539825
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "convergents",
+   "summary": "Fractions obtained by stopping a continued fraction at each term",
+   "other_names": [
+    "continued fraction convergents",
+    "successive approximations",
+    "partial fractions",
+    "EXPMATH.CONVERGENTS"
+   ],
+   "group": "continued",
+   "whole_task": false,
+   "inputs": [
+    {"name": "terms", "unit": "1", "meaning": "Nonempty integer continued-fraction terms; terms after the first are positive"},
+    {"name": "p", "unit": "1", "meaning": "Mutable numerator buffer with one entry per term"},
+    {"name": "q", "unit": "1", "meaning": "Mutable denominator buffer with one entry per term"}
+   ],
+   "outputs": [
+    {"name": "p", "unit": "1", "meaning": "Output buffer of successive numerators"},
+    {"name": "q", "unit": "1", "meaning": "Output buffer of successive denominators"}
+   ],
+   "forms": [
+    "convergents_f32"
+   ],
+   "example": {
+    "arguments": {
+     "terms": [
+      3,
+      7,
+      15,
+      1
+     ],
+     "p": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "q": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "result": null,
+    "written": {
+     "p": [
+      3,
+      22,
+      333,
+      355
+     ],
+     "q": [
+      1,
+      7,
+      106,
+      113
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "farey_neighbors",
+   "summary": "Fractions immediately to the left and right of a reduced fraction at a denominator limit",
+   "other_names": [
+    "Farey neighbors",
+    "adjacent fractions",
+    "left right fractions",
+    "EXPMATH.FAREY_NEIGHBORS"
+   ],
+   "group": "rational",
+   "whole_task": true,
+   "inputs": [
+    {"name": "p", "unit": "1", "meaning": "Numerator coprime to q with absolute value at most 2^31"},
+    {"name": "q", "unit": "1", "meaning": "Denominator from 1 through 2^31"},
+    {"name": "n", "unit": "1", "meaning": "Largest neighbor denominator from q through 2^31"}
+   ],
+   "outputs": [
+    {"name": "left", "unit": "1", "meaning": "Returned pair of left numerator and denominator"},
+    {"name": "right", "unit": "1", "meaning": "Returned pair of right numerator and denominator"}
+   ],
+   "forms": [
+    "farey_neighbors_f32"
+   ],
+   "example": {
+    "arguments": {
+     "p": 1,
+     "q": 2,
+     "n": 5
+    },
+    "result": [
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      5
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "find_poly",
+   "summary": "Whole-number polynomial whose root is close to your number",
+   "other_names": [
+    "algebraic number recognition",
+    "integer polynomial",
+    "guess exact formula",
+    "EXPMATH.FIND_POLY"
+   ],
+   "group": "recognition",
+   "whole_task": true,
+   "inputs": [
+    {"name": "x", "unit": "1", "meaning": "Finite number whose polynomial is sought"},
+    {"name": "max_coeff", "unit": "1", "meaning": "Positive upper bound on the absolute integer coefficients"},
+    {"name": "max_iter", "unit": "1", "meaning": "Maximum number of search steps"},
+    {"name": "coeffs", "unit": "1", "meaning": "Mutable buffer of 2 to 8 coefficients in increasing powers; degree is length minus one"}
+   ],
+   "outputs": [
+    {"name": "coeffs", "unit": "1", "meaning": "Output buffer of polynomial coefficients in increasing powers"}
+   ],
+   "forms": [
+    "find_poly_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": 1.4142135623730951,
+     "max_coeff": 100,
+     "max_iter": 1000,
+     "coeffs": [
+      0,
+      0,
+      0
+     ]
+    },
+    "result": null,
+    "written": {
+     "coeffs": [
+      -2,
+      0,
+      1
+     ]
+    }
+   },
+   "source": "ferguson1999",
+   "notice": "PSLQ and recognition results are candidates at the input precision. They are not proofs, and they do not guarantee a minimal polynomial."
+  },
+  {
+   "function": "hermite_normal_form",
+   "summary": "Standard row form and rank of a whole-number matrix",
+   "other_names": [
+    "Hermite normal form",
+    "row echelon integer matrix",
+    "independent row count",
+    "EXPMATH.HERMITE_NORMAL_FORM"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {"name": "a", "unit": "1", "meaning": "Whole-number matrix entries stored row by row; absolute value at most 2^20"},
+    {"name": "cols", "unit": "1", "meaning": "Number of matrix columns; dimensions must satisfy the limits on the function page"}
+   ],
+   "outputs": [
+    {"name": "rank", "unit": "1", "meaning": "Returned number of independent rows"},
+    {"name": "a", "unit": "1", "meaning": "Matrix buffer replaced with its standard row form"}
+   ],
+   "forms": [
+    "hermite_normal_form_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      2,
+      4,
+      6,
+      8
+     ],
+     "cols": 2
+    },
+    "result": 2,
+    "written": {
+     "a": [
+      2,
+      0,
+      0,
+      4
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "identify_linear",
+   "summary": "Rational combination of known constants that matches your number",
+   "other_names": [
+    "constant recognition",
+    "rational linear combination",
+    "recognize a decimal",
+    "EXPMATH.IDENTIFY_LINEAR"
+   ],
+   "group": "recognition",
+   "whole_task": true,
+   "inputs": [
+    {"name": "x", "unit": "1", "meaning": "Finite number to express in the known basis"},
+    {"name": "basis", "unit": "1", "meaning": "One to seven finite known numbers"},
+    {"name": "max_coeff", "unit": "1", "meaning": "Positive upper bound on the absolute integer coefficients"},
+    {"name": "max_iter", "unit": "1", "meaning": "Maximum number of search steps"},
+    {"name": "coeffs", "unit": "1", "meaning": "Mutable factor buffer with one entry for x and one per basis number"}
+   ],
+   "outputs": [
+    {"name": "coeffs", "unit": "1", "meaning": "Output factors of x then basis values whose weighted sum is zero"}
+   ],
+   "forms": [
+    "identify_linear_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": 6.783185307179586,
+     "basis": [
+      1.0,
+      3.141592653589793
+     ],
+     "max_coeff": 100,
+     "max_iter": 1000,
+     "coeffs": [
+      0,
+      0,
+      0
+     ]
+    },
+    "result": null,
+    "written": {
+     "coeffs": [
+      2,
+      -1,
+      -4
+     ]
+    }
+   },
+   "source": "ferguson1999",
+   "notice": "PSLQ and recognition results are candidates at the input precision. They are not proofs, and they do not guarantee a minimal polynomial."
+  },
+  {
+   "function": "integer_kernel",
+   "summary": "Whole-number vectors that a matrix sends to zero",
+   "other_names": [
+    "integer nullspace",
+    "null space basis",
+    "homogeneous integer equations",
+    "EXPMATH.INTEGER_KERNEL"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {"name": "a", "unit": "1", "meaning": "Whole-number matrix entries stored row by row; absolute value at most 2^20"},
+    {"name": "cols", "unit": "1", "meaning": "Number of matrix columns; dimensions must satisfy the limits on the function page"},
+    {"name": "kernel", "unit": "1", "meaning": "Mutable output buffer of at least cols times cols entries"}
+   ],
+   "outputs": [
+    {"name": "rank", "unit": "1", "meaning": "Returned kernel dimension"},
+    {"name": "kernel", "unit": "1", "meaning": "Output buffer with rank row vectors of length cols followed by zeros"}
+   ],
+   "forms": [
+    "integer_kernel_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      2
+     ],
+     "cols": 2,
+     "kernel": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "result": 1,
+    "written": {
+     "kernel": [
+      2,
+      -1,
+      0,
+      0
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "lll_reduce",
+   "summary": "Short nearly perpendicular whole-number vectors that span the same lattice",
+   "other_names": [
+    "lattice basis reduction",
+    "short vectors",
+    "nearly orthogonal basis",
+    "EXPMATH.LLL_REDUCE"
+   ],
+   "group": "lattice",
+   "whole_task": true,
+   "inputs": [
+    {"name": "basis", "unit": "1", "meaning": "Mutable row-major integer basis: 1 to 8 independent vectors; entries bounded by 2^20"},
+    {"name": "dim", "unit": "1", "meaning": "Number of coordinates per lattice vector from 1 through 8"}
+   ],
+   "outputs": [
+    {"name": "swaps", "unit": "1", "meaning": "Returned count of vector swaps"},
+    {"name": "basis", "unit": "1", "meaning": "Input buffer replaced with the reduced lattice basis"}
+   ],
+   "forms": [
+    "lll_reduce_f32"
+   ],
+   "example": {
+    "arguments": {
+     "basis": [
+      1,
+      0,
+      5,
+      1
+     ],
+     "dim": 2
+    },
+    "result": 0,
+    "written": {
+     "basis": [
+      1,
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "pade",
+   "summary": "Fraction of two short polynomials that matches the start of a power series",
+   "other_names": [
+    "Pade approximant",
+    "rational approximation of a series",
+    "series to rational function",
+    "EXPMATH.PADE"
+   ],
+   "group": "series",
+   "whole_task": false,
+   "inputs": [
+    {"name": "c", "unit": "1", "meaning": "Finite input series coefficients in increasing powers; at least len(num)+len(den)-1 entries"},
+    {"name": "num", "unit": "1", "meaning": "Numerator coefficients in increasing powers; mutable output for approximation construction"},
+    {"name": "den", "unit": "1", "meaning": "Denominator coefficients in increasing powers; mutable output for approximation construction"},
+    {"name": "work", "unit": "1", "meaning": "Mutable scratch buffer of at least M times (M+1) entries where M is denominator degree"}
+   ],
+   "outputs": [
+    {"name": "num", "unit": "1", "meaning": "Output numerator coefficients in increasing powers"},
+    {"name": "den", "unit": "1", "meaning": "Output denominator coefficients in increasing powers with den[0] equal to one"}
+   ],
+   "forms": [
+    "pade_f32"
+   ],
+   "example": {
+    "arguments": {
+     "c": [
+      1.0,
+      1.0,
+      0.5
+     ],
+     "num": [
+      0.0,
+      0.0
+     ],
+     "den": [
+      0.0,
+      0.0
+     ],
+     "work": [
+      0.0,
+      0.0
+     ]
+    },
+    "result": null,
+    "written": {
+     "num": [
+      1.0,
+      0.5
+     ],
+     "den": [
+      1.0,
+      -0.5
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "pade_eval",
+   "summary": "Value of a fraction of two polynomials at a point",
+   "other_names": [
+    "rational function value",
+    "polynomial quotient",
+    "evaluate rational approximation",
+    "EXPMATH.PADE_EVAL"
+   ],
+   "group": "series",
+   "whole_task": true,
+   "inputs": [
+    {"name": "num", "unit": "1", "meaning": "Numerator coefficients in increasing powers; mutable output for approximation construction"},
+    {"name": "den", "unit": "1", "meaning": "Denominator coefficients in increasing powers; mutable output for approximation construction"},
+    {"name": "x", "unit": "1", "meaning": "Finite evaluation point"}
+   ],
+   "outputs": [
+    {"name": "value", "unit": "1", "meaning": "Numerator polynomial divided by denominator polynomial at x"}
+   ],
+   "forms": [
+    "pade_eval_f32"
+   ],
+   "example": {
+    "arguments": {
+     "num": [
+      1.0,
+      0.5
+     ],
+     "den": [
+      1.0,
+      -0.5
+     ],
+     "x": 1.0
+    },
+    "result": 3.0
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "pell",
+   "summary": "Smallest positive whole-number solution of x squared minus n times y squared equals one",
+   "other_names": [
+    "Pell equation",
+    "fundamental positive solution",
+    "quadratic Diophantine equation",
+    "EXPMATH.PELL"
+   ],
+   "group": "pell",
+   "whole_task": true,
+   "inputs": [
+    {"name": "n", "unit": "1", "meaning": "Nonsquare equation parameter or square-root input; denominator limit for Farey neighbors"}
+   ],
+   "outputs": [
+    {"name": "x", "unit": "1", "meaning": "First coordinate of the returned smallest solution"},
+    {"name": "y", "unit": "1", "meaning": "Positive second coordinate of the returned smallest solution"}
+   ],
+   "forms": [
+    "pell_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2
+    },
+    "result": [
+     3,
+     2
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "pell_general",
+   "summary": "Primitive solution representatives of x squared minus n times y squared equals c",
+   "other_names": [
+    "generalized Pell equation",
+    "primitive solution pairs",
+    "nonunit right hand side",
+    "EXPMATH.PELL_GENERAL"
+   ],
+   "group": "pell",
+   "whole_task": true,
+   "inputs": [
+    {"name": "n", "unit": "1", "meaning": "Nonsquare integer from 2 through 2^64-1"},
+    {"name": "c", "unit": "1", "meaning": "Nonzero integer right hand side with c*c < n"},
+    {"name": "out", "unit": "1", "meaning": "Mutable buffer of coordinate pairs; may be empty or short"}
+   ],
+   "outputs": [
+    {"name": "count", "unit": "1", "meaning": "Returned full count of primitive solution representatives"},
+    {"name": "out", "unit": "1", "meaning": "Output buffer of coordinate pairs truncated to capacity with unused pairs unchanged"}
+   ],
+   "forms": [
+    "pell_general_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 13,
+     "c": -3,
+     "out": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    },
+    "result": 2,
+    "written": {
+     "out": [
+      [
+       7,
+       2
+      ],
+      [
+       137,
+       38
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "pell_general_next",
+   "summary": "Next solution in a Pell family from a given pair of coordinates",
+   "other_names": [
+    "next generalized Pell solution",
+    "fundamental unit multiplication",
+    "solution family successor",
+    "EXPMATH.PELL_GENERAL_NEXT"
+   ],
+   "group": "pell",
+   "whole_task": false,
+   "inputs": [
+    {"name": "n", "unit": "1", "meaning": "Nonsquare integer from 2 through 2^64-1"},
+    {"name": "x", "unit": "1", "meaning": "Current first coordinate from 0 through 2^64-1; residual and primitivity are not checked"},
+    {"name": "y", "unit": "1", "meaning": "Positive second coordinate of the current solution"}
+   ],
+   "outputs": [
+    {"name": "x", "unit": "1", "meaning": "First coordinate of the returned next solution"},
+    {"name": "y", "unit": "1", "meaning": "Second coordinate of the returned next solution"}
+   ],
+   "forms": [
+    "pell_general_next_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 13,
+     "x": 7,
+     "y": 2
+    },
+    "result": [
+     9223,
+     2558
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "pell_negative",
+   "summary": "Smallest positive whole-number solution of x squared minus n times y squared equals minus one",
+   "other_names": [
+    "negative Pell equation",
+    "negative unit equation",
+    "minus one quadratic solution",
+    "EXPMATH.PELL_NEGATIVE"
+   ],
+   "group": "pell",
+   "whole_task": true,
+   "inputs": [
+    {"name": "n", "unit": "1", "meaning": "Nonsquare equation parameter or square-root input; denominator limit for Farey neighbors"}
+   ],
+   "outputs": [
+    {"name": "x", "unit": "1", "meaning": "First coordinate of the returned smallest negative-equation solution"},
+    {"name": "y", "unit": "1", "meaning": "Positive second coordinate of the returned solution"}
+   ],
+   "forms": [
+    "pell_negative_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2
+    },
+    "result": [
+     1,
+     1
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "pell_nth",
+   "summary": "Whole-number solution number k of x squared minus n times y squared equals one",
+   "other_names": [
+    "nth Pell solution",
+    "higher Pell solutions",
+    "positive equation sequence",
+    "EXPMATH.PELL_NTH"
+   ],
+   "group": "pell",
+   "whole_task": true,
+   "inputs": [
+    {"name": "n", "unit": "1", "meaning": "Nonsquare equation parameter or square-root input; denominator limit for Farey neighbors"},
+    {"name": "k", "unit": "1", "meaning": "Solution index starting at 1"}
+   ],
+   "outputs": [
+    {"name": "x", "unit": "1", "meaning": "First coordinate of the returned kth positive solution"},
+    {"name": "y", "unit": "1", "meaning": "Second coordinate of the returned kth positive solution"}
+   ],
+   "forms": [
+    "pell_nth_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2,
+     "k": 2
+    },
+    "result": [
+     17,
+     12
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "pslq",
+   "summary": "Whole-number factors that combine a list of numbers into zero",
+   "other_names": [
+    "integer relation",
+    "zero weighted sum",
+    "whole number relation",
+    "EXPMATH.PSLQ"
+   ],
+   "group": "recognition",
+   "whole_task": true,
+   "inputs": [
+    {"name": "x", "unit": "1", "meaning": "Two to eight finite numbers to combine"},
+    {"name": "max_coeff", "unit": "1", "meaning": "Positive upper bound on the absolute integer coefficients"},
+    {"name": "max_iter", "unit": "1", "meaning": "Maximum number of search steps"},
+    {"name": "rel", "unit": "1", "meaning": "Mutable integer relation buffer with one entry per input number"}
+   ],
+   "outputs": [
+    {"name": "steps", "unit": "1", "meaning": "Returned search step count"},
+    {"name": "rel", "unit": "1", "meaning": "Output buffer of primitive integer factors with first nonzero factor positive"}
+   ],
+   "forms": [
+    "pslq_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1.0,
+      2.0
+     ],
+     "max_coeff": 10,
+     "max_iter": 1000,
+     "rel": [
+      0,
+      0
+     ]
+    },
+    "result": 1,
+    "written": {
+     "rel": [
+      2,
+      -1
+     ]
+    }
+   },
+   "source": "ferguson1999",
+   "notice": "PSLQ and recognition results are candidates at the input precision. They are not proofs, and they do not guarantee a minimal polynomial."
+  },
+  {
+   "function": "quadratic_cf",
+   "summary": "Prefix and repeating terms of a number of the form (p plus square root of d) divided by q",
+   "other_names": [
+    "quadratic irrational expansion",
+    "periodic continued fraction",
+    "surd expansion",
+    "EXPMATH.QUADRATIC_CF"
+   ],
+   "group": "continued",
+   "whole_task": false,
+   "inputs": [
+    {"name": "p", "unit": "1", "meaning": "Integer offset with absolute value at most 2^20"},
+    {"name": "q", "unit": "1", "meaning": "Nonzero divisor of d-p*p with absolute value at most 2^20"},
+    {"name": "d", "unit": "1", "meaning": "Nonsquare radicand at most 2^40"},
+    {"name": "terms", "unit": "1", "meaning": "Mutable output storage for prefix then period; may be empty or short"}
+   ],
+   "outputs": [
+    {"name": "n", "unit": "1", "meaning": "Returned nonrepeating prefix length"},
+    {"name": "period", "unit": "1", "meaning": "Returned repeating part length"},
+    {"name": "terms", "unit": "1", "meaning": "Output buffer containing prefix then period truncated to capacity"}
+   ],
+   "forms": [
+    "quadratic_cf_f32"
+   ],
+   "example": {
+    "arguments": {
+     "p": 0,
+     "q": 1,
+     "d": 2,
+     "terms": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "result": [
+     1,
+     1
+    ],
+    "written": {
+     "terms": [
+      1,
+      2,
+      0,
+      0
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "rational_within",
+   "summary": "Fraction with the smallest denominator within your allowed error",
+   "other_names": [
+    "simplest fraction",
+    "fraction within tolerance",
+    "decimal approximation error",
+    "EXPMATH.RATIONAL_WITHIN"
+   ],
+   "group": "rational",
+   "whole_task": true,
+   "inputs": [
+    {"name": "x", "unit": "1", "meaning": "Number to approximate: zero or 2^-30 <= abs(x) < 2^30"},
+    {"name": "tol", "unit": "1", "meaning": "Finite absolute error limit from 2^-30 through 2^30"}
+   ],
+   "outputs": [
+    {"name": "p", "unit": "1", "meaning": "Numerator of the simplest fraction in the closed error interval"},
+    {"name": "q", "unit": "1", "meaning": "Smallest positive denominator in the closed error interval"}
+   ],
+   "forms": [
+    "rational_within_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": 3.141592653589793,
+     "tol": 0.002
+    },
+    "result": [
+     22,
+     7
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "series_exp",
+   "summary": "Power-series coefficients of the exponential of a given series",
+   "other_names": [
+    "exponential series",
+    "exp of power series",
+    "Taylor exponential coefficients",
+    "EXPMATH.SERIES_EXP"
+   ],
+   "group": "series",
+   "whole_task": false,
+   "inputs": [
+    {"name": "f", "unit": "1", "meaning": "Series coefficients in increasing powers; at least as many as output entries"},
+    {"name": "out", "unit": "1", "meaning": "Mutable output buffer; its length selects coefficient count or solution-pair capacity"}
+   ],
+   "outputs": [
+    {"name": "out", "unit": "1", "meaning": "Output buffer of exponential series coefficients in increasing powers"}
+   ],
+   "forms": [
+    "series_exp_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ],
+     "out": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null,
+    "written": {
+     "out": [
+      1.0,
+      1.0,
+      0.5,
+      0.16666666666666666
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "series_log",
+   "summary": "Power-series coefficients of the natural logarithm of a given series",
+   "other_names": [
+    "logarithmic series",
+    "log of power series",
+    "Taylor logarithm coefficients",
+    "EXPMATH.SERIES_LOG"
+   ],
+   "group": "series",
+   "whole_task": false,
+   "inputs": [
+    {"name": "f", "unit": "1", "meaning": "Series coefficients in increasing powers; at least as many as output entries"},
+    {"name": "out", "unit": "1", "meaning": "Mutable output buffer; its length selects coefficient count or solution-pair capacity"}
+   ],
+   "outputs": [
+    {"name": "out", "unit": "1", "meaning": "Output buffer of logarithm series coefficients in increasing powers"}
+   ],
+   "forms": [
+    "series_log_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": [
+      1.0,
+      1.0,
+      0.0,
+      0.0
+     ],
+     "out": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null,
+    "written": {
+     "out": [
+      0.0,
+      1.0,
+      -0.5,
+      0.3333333333333333
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "series_reciprocal",
+   "summary": "Power-series coefficients of one divided by a given series",
+   "other_names": [
+    "reciprocal series",
+    "inverse power series",
+    "one over series",
+    "EXPMATH.SERIES_RECIPROCAL"
+   ],
+   "group": "series",
+   "whole_task": false,
+   "inputs": [
+    {"name": "f", "unit": "1", "meaning": "Series coefficients in increasing powers; at least as many as output entries"},
+    {"name": "out", "unit": "1", "meaning": "Mutable output buffer; its length selects coefficient count or solution-pair capacity"}
+   ],
+   "outputs": [
+    {"name": "out", "unit": "1", "meaning": "Output buffer of reciprocal series coefficients in increasing powers"}
+   ],
+   "forms": [
+    "series_reciprocal_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": [
+      1.0,
+      -1.0,
+      0.0,
+      0.0
+     ],
+     "out": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null,
+    "written": {
+     "out": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "simplest_between",
+   "summary": "Fraction with the smallest denominator strictly between two given fractions",
+   "other_names": [
+    "simplest fraction between bounds",
+    "open rational interval",
+    "smallest denominator between fractions",
+    "EXPMATH.SIMPLEST_BETWEEN"
+   ],
+   "group": "rational",
+   "whole_task": true,
+   "inputs": [
+    {"name": "p1", "unit": "1", "meaning": "Left endpoint numerator coprime to q1 with absolute value at most 2^31"},
+    {"name": "q1", "unit": "1", "meaning": "Left endpoint denominator from 1 through 2^31"},
+    {"name": "p2", "unit": "1", "meaning": "Right endpoint numerator coprime to q2 with absolute value at most 2^31"},
+    {"name": "q2", "unit": "1", "meaning": "Right endpoint denominator from 1 through 2^31"}
+   ],
+   "outputs": [
+    {"name": "p", "unit": "1", "meaning": "Numerator of the simplest fraction strictly inside the interval"},
+    {"name": "q", "unit": "1", "meaning": "Smallest positive denominator strictly inside the interval"}
+   ],
+   "forms": [
+    "simplest_between_f32"
+   ],
+   "example": {
+    "arguments": {
+     "p1": 1,
+     "q1": 3,
+     "p2": 2,
+     "q2": 3
+    },
+    "result": [
+     1,
+     2
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "smith_normal_form",
+   "summary": "Divisibility-ordered diagonal factors and rank of a whole-number matrix",
+   "other_names": [
+    "Smith normal form",
+    "invariant factors",
+    "integer matrix diagonalization",
+    "EXPMATH.SMITH_NORMAL_FORM"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {"name": "a", "unit": "1", "meaning": "Whole-number matrix entries stored row by row; absolute value at most 2^20"},
+    {"name": "cols", "unit": "1", "meaning": "Number of matrix columns; dimensions must satisfy the limits on the function page"},
+    {"name": "diag", "unit": "1", "meaning": "Mutable diagonal-factor output buffer with at least min(rows, cols) entries"}
+   ],
+   "outputs": [
+    {"name": "rank", "unit": "1", "meaning": "Returned count of nonzero diagonal factors"},
+    {"name": "diag", "unit": "1", "meaning": "Output positive diagonal factors each dividing the next followed by zeros"},
+    {"name": "a", "unit": "1", "meaning": "Overwritten work matrix without a promised final form"}
+   ],
+   "forms": [
+    "smith_normal_form_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      2,
+      0,
+      0,
+      6
+     ],
+     "cols": 2,
+     "diag": [
+      0,
+      0
+     ]
+    },
+    "result": 2,
+    "written": {
+     "diag": [
+      2,
+      6
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "solve_integer",
+   "summary": "Whole-number solution of a matrix equation A times x equals b",
+   "other_names": [
+    "integer linear system",
+    "inhomogeneous Diophantine equations",
+    "whole number matrix solution",
+    "EXPMATH.SOLVE_INTEGER"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {"name": "a", "unit": "1", "meaning": "Whole-number matrix entries stored row by row; absolute value at most 2^20"},
+    {"name": "cols", "unit": "1", "meaning": "Number of matrix columns; dimensions must satisfy the limits on the function page"},
+    {"name": "b", "unit": "1", "meaning": "Right-hand-side vector with one integer per matrix row and absolute values at most 2^20"},
+    {"name": "x", "unit": "1", "meaning": "Mutable integer solution buffer with at least cols entries"}
+   ],
+   "outputs": [
+    {"name": "x", "unit": "1", "meaning": "Output buffer containing one integer solution with extra entries zero"}
+   ],
+   "forms": [
+    "solve_integer_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      2
+     ],
+     "cols": 2,
+     "b": [
+      5
+     ],
+     "x": [
+      0,
+      0
+     ]
+    },
+    "result": null,
+    "written": {
+     "x": [
+      5,
+      0
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "sqrt_cf",
+   "summary": "Repeating continued-fraction terms of the square root of a whole number",
+   "other_names": [
+    "square root expansion",
+    "square root period",
+    "repeating square root terms",
+    "EXPMATH.SQRT_CF"
+   ],
+   "group": "continued",
+   "whole_task": false,
+   "inputs": [
+    {"name": "n", "unit": "1", "meaning": "Integer radicand from 0 through 2^64-1"},
+    {"name": "terms", "unit": "1", "meaning": "Mutable output storage for repeating terms; may be empty or short"}
+   ],
+   "outputs": [
+    {"name": "a0", "unit": "1", "meaning": "Returned integer part of the square root"},
+    {"name": "period", "unit": "1", "meaning": "Returned full period length zero for a perfect square"},
+    {"name": "terms", "unit": "1", "meaning": "Output buffer filled with at most one period and unused entries unchanged"}
+   ],
+   "forms": [
+    "sqrt_cf_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 7,
+     "terms": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "result": [
+     2,
+     4
+    ],
+    "written": {
+     "terms": [
+      1,
+      1,
+      1,
+      4
+     ]
+    }
+   },
+   "source": "derivation"
+  }
+ ]
+}
