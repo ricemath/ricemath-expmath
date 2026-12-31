@@ -1,5 +1,8 @@
 //! Stateless C boundary for experimental mathematics; buffers belong to the caller.
 #![cfg_attr(not(feature = "std"), no_std)]
+mod number_forms;
+pub use number_forms::*;
+
 use core::ffi::c_char;
 use ricemath_expmath::{Constant, Error, Float, constants, contfrac};
 #[cfg(all(not(feature = "std"), target_os = "none"))]
