@@ -12,7 +12,24 @@ It runs on the desktop and server JVM, Java 22 or later. It does not run on Andr
 
 ## Install
 
-The package is not on Maven Central or on another package index. Build it from the source folder.
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-expmath</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+repositories { mavenCentral() }
+dependencies { implementation 'com.ricemath:ricemath-expmath:0.1.2' }
+```
+
+If the registry does not have this version, build it from the source:
 You need a JDK 22 or later, `kotlinc`, and a copy of this repository:
 
 ```sh
@@ -182,7 +199,7 @@ The sections below give the use of the main functions.
 
 ## Release notes
 
-Version 0.1.2 is the first Kotlin layer. It is not on a package index: build it from the source folder.
+Version 0.1.2 is the first Kotlin layer. Use the Maven or Gradle install command above. If the registry does not have this version, build it from the source.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
