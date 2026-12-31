@@ -1,0 +1,4 @@
+Read PLAN.md and repository constraints, then inspect the dependency, error, and root exports.
+Implement the supplied exact number API only where it fits this checkout and authorized paths.
+Keep the work journal current as required and avoid the prohibited full gate.
+Run focused Rust and lint checks, then report exact evidence and any blocked scope.
