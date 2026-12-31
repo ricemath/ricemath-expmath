@@ -4,7 +4,7 @@ use 5.020;
 use strict;
 use warnings;
 
-use Exporter qw(import);
+use Exporter     qw(import);
 use Scalar::Util qw(looks_like_number);
 
 our $VERSION = 'v0.1.2';
@@ -17,33 +17,39 @@ use Math::RiceMath::Expmath::Identify qw(find_poly identify_linear);
 use Math::RiceMath::Expmath::Quadratic @Math::RiceMath::Expmath::Quadratic::EXPORT_OK;
 use Math::RiceMath::Expmath::Rational @Math::RiceMath::Expmath::Rational::EXPORT_OK;
 our @EXPORT_OK = (
-    qw(constant_dd pslq find_poly identify_linear),             qw(cf_terms convergents cf_value),
+    qw(constant_dd pslq find_poly identify_linear), qw(cf_terms convergents cf_value),
     @Math::RiceMath::Expmath::Lll::EXPORT_OK,       @Math::RiceMath::Expmath::Pade::EXPORT_OK,
     @Math::RiceMath::Expmath::Quadratic::EXPORT_OK, @Math::RiceMath::Expmath::Rational::EXPORT_OK
 );
 
 # Components follow the constant table in src/constants.rs, in C enum order.
 my @CONSTANT_PAIRS = (
-    [ 3.141592653589793, 1.224_646_799_147_353_2e-16 ],
-    [ 2.718281828459045, 1.445_646_891_729_250_2e-16 ],
-    [ 0.6931471805599453, 2.319_046_813_846_299_6e-17 ],
-    [ 2.302585092994046, -2.170_756_223_382_249_4e-16 ],
-    [ 1.4142135623730951, -9.667_293_313_452_913e-17 ],
-    [ 1.732_050_807_568_877_2, 1.003_508_422_180_690_3e-16 ],
-    [ 1.618_033_988_749_895, -5.432_115_203_682_506e-17 ],
+    [ 3.141592653589793,        1.224_646_799_147_353_2e-16 ],
+    [ 2.718281828459045,        1.445_646_891_729_250_2e-16 ],
+    [ 0.6931471805599453,       2.319_046_813_846_299_6e-17 ],
+    [ 2.302585092994046,       -2.170_756_223_382_249_4e-16 ],
+    [ 1.4142135623730951,      -9.667_293_313_452_913e-17 ],
+    [ 1.732_050_807_568_877_2,  1.003_508_422_180_690_3e-16 ],
+    [ 1.618_033_988_749_895,   -5.432_115_203_682_506e-17 ],
     [ 0.577_215_664_901_532_9, -4.942_915_152_430_645e-18 ],
-    [ 0.915_965_594_177_219, 3.747_558_421_514_984e-18 ],
-    [ 1.202_056_903_159_594_2, 4.875_891_010_379_532e-17 ],
-    [ 2.685_452_001_065_306_2, 2.074_616_521_706_293_2e-16 ],
-    [ 1.282_427_129_100_622_6, 1.654_738_868_664_539_8e-17 ],
+    [ 0.915_965_594_177_219,    3.747_558_421_514_984e-18 ],
+    [ 1.202_056_903_159_594_2,  4.875_891_010_379_532e-17 ],
+    [ 2.685_452_001_065_306_2,  2.074_616_521_706_293_2e-16 ],
+    [ 1.282_427_129_100_622_6,  1.654_738_868_664_539_8e-17 ],
 );
 
 sub constant_dd {
     my ($code) = @_;
-    if ( !defined $code || !looks_like_number($code) || $code != $code
-        || $code < 0 || $code > 11 || int($code) != $code ) {
+    if (   !defined $code
+        || !looks_like_number($code)
+        || $code != $code
+        || $code < 0
+        || $code > 11
+        || int($code) != $code )
+    {
         Math::RiceMath::Expmath::Error::InvalidInput->throw(
-            name => 'c', reason => 'must be 0 to 11 (an RM_EXPMATH_CONSTANT_* code)'
+            name   => 'c',
+            reason => 'must be 0 to 11 (an RM_EXPMATH_CONSTANT_* code)'
         );
     }
     return @{ $CONSTANT_PAIRS[$code] };
