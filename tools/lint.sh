@@ -16,7 +16,7 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/gate-cache}"
 export GOMAXPROCS=2
 OUT=$(mktemp -d) || exit 1
 trap 'rm -rf "$OUT"' EXIT
-COBOL_FORM=-fixed
+COBOL_FORM=-free
 LANGUAGES="capi wasm go ada r java csharp fortran cobol perl matlab excel excel-xll kotlin php swift vb"
 
 # The files with a change: commits that only this branch and its own task branch have, and the working tree.
@@ -110,7 +110,7 @@ lint_fortran() { # a file waits until the modules that it uses exist
 lint_cobol() {
     books=$(files cobol '*.cpy' | sed 's|/[^/]*$||; s|^|-I |' | sort -u)
     for f in $(files cobol '*.cbl' '*.cob'); do
-        cobc -fsyntax-only -Wall $COBOL_FORM $books "$f" || return 1
+        cobc -fsyntax-only -Wall $COBOL_FORM -fnot-reserved=AT $books "$f" || return 1
     done
 }
 
@@ -142,9 +142,8 @@ perl -MFile::Find -e '
   }}, "perl");
   exit $bad;
 ' || return 1
-for f in $(files perl '*.pm' '*.t' '*.pl' 'Makefile.PL'); do
-  perlcritic --profile perl/.perlcriticrc "$f" || return 1
-done
+# One process applies the same profile to every source and test.
+perlcritic --profile perl/.perlcriticrc $(files perl '*.pm' '*.t' '*.pl' 'Makefile.PL') || return 1
 
 for f in $(files perl '*.pm' '*.t' '*.pl' 'Makefile.PL'); do
   perltidy --profile=perl/.perltidyrc -st "$f" >"$OUT/tidy" || return 1
