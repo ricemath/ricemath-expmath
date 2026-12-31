@@ -54,6 +54,9 @@ function out_dir = external_directory(out_dir, root)
         suffix = fullfile(leaf, suffix);
         ancestor = parent;
     end
+    % An unresolved parent traversal must not escape an allowed target prefix.
+    assert(~any(strcmp(strsplit(suffix, filesep()), '..')), ...
+           'package output must be outside the checkout');
     out_dir = fullfile(canonicalize_file_name(ancestor), suffix);
     root = canonicalize_file_name(root);
     % target/ is ignored build output; canonical paths still reject escapes.

@@ -82,3 +82,15 @@ end
 %! root = fileparts(fileparts(fileparts(which('test_pkg'))));
 %! fail("build_pkg(fullfile(root, 'target', 'missing', '..', '..', 'matlab'), '')", ...
 %!      'package output must be outside the checkout');
+
+%!test
+%! % Given a symlink into source, when staging below target, then it is rejected.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! folder = tempname(fullfile(root, 'target'));
+%! mkdir(folder);
+%! cleanup = onCleanup(@() rmdir(folder, 's'));
+%! link = fullfile(folder, 'source');
+%! [status, message] = symlink(fullfile(root, 'matlab'), link);
+%! assert(status == 0, message);
+%! fail("build_pkg(fullfile(link, 'rejected'), '')", ...
+%!      'package output must be outside the checkout');

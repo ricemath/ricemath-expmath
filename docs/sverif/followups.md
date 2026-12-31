@@ -110,12 +110,14 @@ CRITERIA:
 KEY_TAIL: SVERIF-FIX-R4-5-MATLAB-PKG-RUN-LOCAL-TMPDIR
 
 repaired: with `TMPDIR="$PWD/target/sverif-tmp"`, the focused Octave
-`test('matlab/tests/test_pkg.m')` passes the package integration and both new
+`test('matlab/tests/test_pkg.m')` passes the package integration and five path
 regressions. Before repair the integration and target-output regression failed
 with `package output must be outside the checkout`. `build_pkg` now accepts only
 canonical descendants of the ignored target directory inside the checkout;
 tracked-source output remains rejected. Existing ancestor canonicalization keeps
-symlink destinations subject to the same check. D7.7's complete run-local gate
+symlink destinations subject to the same check; unresolved parent traversals
+are rejected before the target-prefix check. Tests also reject target-like
+prefixes, parent traversal and a symlink into tracked source. D7.7's complete run-local gate
 cannot be certified in this session: the owner explicitly reserves the whole
 gate for factory merge tests. Its final exit code/last line remain to be measured
 there; no historical gate result is substituted for this head's result.
