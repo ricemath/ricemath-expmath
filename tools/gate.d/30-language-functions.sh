@@ -1,0 +1,5 @@
+step "each language has each function of the C header (tools/check_language_functions.py)"
+python3 -I tools/check_language_functions.py --self-test
+python3 -I tools/check_language_functions.py
+cargo build --offline --locked $J --release -p ricemath-expmath-capi
+python3 -I tools/check_language_functions.py --exports target/release/libricemath_expmath_capi.so

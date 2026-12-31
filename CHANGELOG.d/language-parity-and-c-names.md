@@ -1,0 +1,1 @@
+- CHANGELOG: added tools/check_language_functions.py, the gap list and docs/language-coverage.md; the gate compares each language and the C library with the C header.

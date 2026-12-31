@@ -1,0 +1,28 @@
+# Functions of the C header that a language does not have yet. Write them; add no line.
+best_rational_f32: ada cobol excel excel-xll go matlab perl r wasm
+cf_terms_f32: ada cobol excel excel-xll go matlab perl r wasm
+cf_value_f32: ada cobol excel excel-xll go matlab perl r wasm
+constant: excel excel-xll wasm
+constant_dd: excel excel-xll perl wasm
+constant_f32: ada cobol excel excel-xll go matlab perl r wasm
+farey_neighbors_f32: ada cobol excel excel-xll go matlab perl r wasm
+find_poly_f32: ada cobol excel excel-xll go matlab perl r wasm
+hermite_normal_form_f32: ada cobol excel excel-xll go matlab perl r wasm
+identify_linear_f32: ada cobol excel excel-xll go matlab perl r wasm
+integer_kernel_f32: ada cobol excel excel-xll go matlab perl r wasm
+pade_eval_f32: ada cobol excel excel-xll go matlab perl r wasm
+pade_f32: cobol excel excel-xll go matlab perl r wasm
+pell_general_f32: ada cobol excel excel-xll go matlab perl r wasm
+pell_general_next_f32: ada cobol excel excel-xll go matlab perl r wasm
+pell_negative_f32: ada cobol excel excel-xll go matlab perl r wasm
+pell_nth_f32: ada cobol excel excel-xll go matlab perl r wasm
+pslq_f32: ada cobol excel excel-xll go matlab perl r wasm
+quadratic_cf_f32: ada cobol excel excel-xll go matlab perl r wasm
+rational_within_f32: ada cobol excel excel-xll go matlab perl r wasm
+series_exp_f32: ada cobol excel excel-xll go matlab perl r wasm
+series_log_f32: ada cobol excel excel-xll go matlab perl r wasm
+series_reciprocal_f32: ada cobol excel excel-xll go matlab perl r wasm
+simplest_between_f32: ada cobol excel excel-xll go matlab perl r wasm
+smith_normal_form_f32: ada cobol excel excel-xll go matlab perl r wasm
+solve_integer_f32: ada cobol excel excel-xll go matlab perl r wasm
+version: cobol excel-xll
