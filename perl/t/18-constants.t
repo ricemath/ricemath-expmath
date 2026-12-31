@@ -6,7 +6,7 @@ use Test2::V0;
 use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
-use Fixture qw(rows check_value error_matches);
+use Fixture                 qw(rows check_value error_matches);
 use Math::RiceMath::Expmath qw(constant_dd);
 
 # Given generated constant rows, when split, then both components match the oracle bits.
