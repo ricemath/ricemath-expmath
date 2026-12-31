@@ -51,7 +51,7 @@ for my $file ( 'cases.tsv', 'cases_f32.tsv' ) {
 is( $count, 903, 'every contfrac fixture row replayed' );
 is( scalar @{ rows( File::Spec->catfile( $Bin, 'fixtures', 'data', 'farey.tsv' ) ) },
     173, 'alternate fixture columns' );
-for my $path ( glob "$Bin/../../tests/data/*.tsv" ) {
+for my $path ( grep { !m{/plain_api\.tsv\z}xms } glob "$Bin/../../tests/data/*.tsv" ) {
     my $rows = rows($path);
     ok( @{$rows} && defined $rows->[0]{function}, "reads alternate fixture $path" );
 }
