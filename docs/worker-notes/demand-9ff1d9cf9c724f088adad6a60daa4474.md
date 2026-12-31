@@ -1,0 +1,4 @@
+Read the verification findings and repository constraints, then repair open findings with focused proof.
+Use independent oracle points and regression tests where the requested work is permitted.
+Record findings that cannot be closed here with a concrete reason and validation command.
+Run focused checks only; the full project gate is reserved for factory validation.
