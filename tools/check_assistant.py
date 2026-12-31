@@ -92,11 +92,17 @@ def same(a: object, b: object) -> bool:
     return a == b
 
 
-def run(function: Function, entry: Entry) -> object:
-    """Call the example with fresh buffers, preserving its stored input arguments."""
+def execute(function: Function, entry: Entry) -> tuple[object, Entry]:
+    """Call with fresh buffers and return both the scalar result and written arguments."""
     kinds = typing.get_type_hints(function)
     arguments = copy.deepcopy(entry["example"]["arguments"])
-    return simple(function(**{k: build(kinds.get(k), v) for k, v in arguments.items()}))
+    arguments = {k: build(kinds.get(k), v) for k, v in arguments.items()}
+    return simple(function(**arguments)), arguments
+
+
+def run(function: Function, entry: Entry) -> object:
+    """Call the function with the arguments of the example."""
+    return execute(function, entry)[0]
 
 
 def search(entries: list[Entry], question: str) -> list[str]:
@@ -145,6 +151,11 @@ def check_entry(entry: Entry, functions: dict[str, Function], groups: set[str]) 
     result = run(functions[name], entry)
     if not same(result, entry["example"].get("result")):
         out.append(f"{name}: the example gives {result}")
+    if "written" in entry["example"]:
+        _, arguments = execute(functions[name], entry)
+        for field, expected in entry["example"]["written"].items():
+            if not same(simple(arguments[field]), expected):
+                out.append(f"{name}: the written buffer {field} differs")
     return out
 
 
@@ -194,8 +205,17 @@ def main() -> None:
     questions = [x.split("\t") for x in lines if x]
     if mode == "--write":
         for entry in data["functions"]:
-            entry["example"]["result"] = run(functions[entry["function"]], entry)
+            result, arguments = execute(functions[entry["function"]], entry)
+            entry["example"]["result"] = result
+            for field in entry["example"].get("written", {}):
+                entry["example"]["written"][field] = simple(arguments[field])
         text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+        # Keep the two committed copies within the task line limit without losing fields.
+        text = re.sub(
+            r'\{\n +"name": [^\n]+\n +"unit": [^\n]+\n +"meaning": [^\n]+\n +\}',
+            lambda match: json.dumps(json.loads(match[0]), ensure_ascii=False),
+            text,
+        )
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")
     errors = (self_test if mode == "--self-test" else check)(data, questions, functions)
