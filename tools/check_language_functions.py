@@ -9,7 +9,6 @@ This list only becomes shorter: --write takes lines away, and makes the file whe
 """
 
 import re
-import subprocess
 import sys
 from collections import Counter
 from fnmatch import fnmatch
@@ -168,11 +167,43 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     return out
 
 
+def dynamic_names(library: str) -> set[str]:
+    """Return the defined names in the dynamic symbol table of a 64-bit little-endian ELF file."""
+    data = Path(library).read_bytes()
+    if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
+        sys.exit(f"{library}: not a 64-bit little-endian ELF file")
+    shoff, shentsize, shnum = (
+        int.from_bytes(data[i:j], "little") for i, j in ((0x28, 0x30), (0x3A, 0x3C), (0x3C, 0x3E))
+    )
+    sections = []
+    for i in range(shnum):
+        base = shoff + i * shentsize
+        sections.append(
+            (
+                int.from_bytes(data[base + 4 : base + 8], "little"),
+                int.from_bytes(data[base + 0x18 : base + 0x20], "little"),
+                int.from_bytes(data[base + 0x20 : base + 0x28], "little"),
+                int.from_bytes(data[base + 0x28 : base + 0x2C], "little"),
+            )
+        )
+    found: set[str] = set()
+    for kind, offset, size, link in sections:
+        if kind != 11:  # SHT_DYNSYM
+            continue
+        str_offset = sections[link][1]
+        for pos in range(offset, offset + size, 24):
+            name = int.from_bytes(data[pos : pos + 4], "little")
+            index = int.from_bytes(data[pos + 6 : pos + 8], "little")
+            if index == 0 or name == 0:
+                continue
+            end = data.index(b"\0", str_offset + name)
+            found.add(data[str_offset + name : end].decode("ascii", "replace"))
+    return {x for x in found if x.startswith("rm_")}
+
+
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
-    command = ["nm", "--dynamic", "--defined-only", "--format=posix", library]
-    done = subprocess.run(command, capture_output=True, text=True, check=True)
-    there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
+    there = dynamic_names(library)
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
     return out + [f"{n} is in the library and not in the header" for n in sorted(there - want)]
