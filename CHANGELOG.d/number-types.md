@@ -1,0 +1,1 @@
+- Rust: `_ratio` forms accept `i32`, `u32`, `i64`, `u64`, exact `Fraction` values and integer pairs; `_f32` forms use `f32` inputs.

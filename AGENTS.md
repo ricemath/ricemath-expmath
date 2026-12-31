@@ -19,8 +19,9 @@
 3. No upstream code is ported. Write the Rust code new from the mathematics in the spec and the stub doc.
    Do not write the code of mpmath (`pslq`, `identify`, `pade`) or of another library from memory.
    mpmath, numpy and scipy are reference value sources only: call them, do not read their source.
-4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
-   dev-dependency and no other ricemath crate without the owner's approval. Tests may call `libm`.
+4. Dependencies of the library: `libm` and the shared number crate `ricemath-core` (alias `num_core`),
+   using the checked copy in `vendor/generated/num-core/`. No other dependency, no dev-dependency and
+   no other ricemath crate without the owner's approval. Tests may call `libm`.
 5. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section
    in `docs/methods/` (see `docs/bibliography/README.md`). `tools/bibliography.py --check` is in the gate.
 6. Code and comments name no build box, no person other than the copyright holder and the authors of
@@ -192,3 +193,7 @@ git), and put the lines that your branch added into your own part. In src/MODULE
 the text at run time from `python3 -I tools/parts.py --show NAME` (std::process::Command, current_dir CARGO_MANIFEST_DIR); it uses no
 `include_str!` and no read_to_string of a joined file. A test that reads files outside of the package gets a line `"!/tests/NAME.rs"` in
 `include` of Cargo.toml when it cannot pass in the package.
+
+## Number forms
+
+Each public function with real numbers has the forms `name` (`f64`), `name_f32`, `name_u` (measured numbers) and `name_ratio` (integers of 32 and 64 bits and exact ratios). `tools/gen_number_forms.py --write MODULE` writes `name_f32` and `name_ratio` to src/generated/ and the list to docs/number-forms/MODULE.tsv. Edit only the columns formula, example and reason of that list. Never edit a generated file. When you change a public function, run `--write` for its module, then `--join` when docs/number-forms.tsv exists.
