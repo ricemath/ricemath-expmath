@@ -1,8 +1,8 @@
 """Run each Python block on the worked examples page and check its printed result."""
 
+import re
 import subprocess
 import sys
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,13 +16,20 @@ def test_python_blocks_match_printed_results() -> None:
         r"^## .+?\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
     )
     assert len(examples) >= 3
-    for index, example in enumerate(examples, 1):
+    scripts = [
+        ROOT / "python/examples/worked_circle.py",
+        ROOT / "python/examples/worked_panel.py",
+        ROOT / "python/examples/worked_growth.py",
+    ]
+    assert len(examples) == len(scripts)
+    for index, (example, script) in enumerate(zip(examples, scripts, strict=True), 1):
         python = re.search(r"```python\n(.*?)\n```", example, re.DOTALL)
         result = re.search(r"```text\n(.*?)\n```", example, re.DOTALL)
         assert python, f"example {index} has no Python block"
         assert result, f"example {index} has no printed result"
+        assert script.read_text(encoding="utf-8").rstrip() == python.group(1)
         run = subprocess.run(
-            [sys.executable, "-c", python.group(1)],
+            [sys.executable, str(script)],
             cwd=ROOT,
             capture_output=True,
             text=True,

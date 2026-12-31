@@ -14,6 +14,8 @@ println!("{p}/{q}");
 ```
 
 ```python
+"""Estimate circumference from a measured diameter."""
+
 import math
 import pyrmathexpmath as rm
 
@@ -39,6 +41,8 @@ println!("x={x}, y={y}");
 ```
 
 ```python
+"""Check a panel diagonal with a Pell solution."""
+
 import pyrmathexpmath as rm
 
 x, y = rm.pell(3)
@@ -66,6 +70,8 @@ println!("{value:.10}");
 ```
 
 ```python
+"""Estimate a growth step with a Padé fraction."""
+
 import pyrmathexpmath as rm
 
 numerator, denominator = [0.0] * 2, [0.0] * 2
