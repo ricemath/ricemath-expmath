@@ -1,1 +1,10 @@
 # function	reason (one line each for a C function that the Java package does not have)
+rm_expmath_cf_terms_ratio	the forms of this language come with its own task
+rm_expmath_cf_terms_i64	the forms of this language come with its own task
+rm_expmath_find_poly_ratio	the forms of this language come with its own task
+rm_expmath_find_poly_i64	the forms of this language come with its own task
+rm_expmath_best_rational_ratio	the forms of this language come with its own task
+rm_expmath_best_rational_i64	the forms of this language come with its own task
+rm_expmath_rational_within_ratio	the forms of this language come with its own task
+rm_expmath_rational_within_i64	the forms of this language come with its own task
+rm_expmath_constant_dd_f32	the forms of this language come with its own task
