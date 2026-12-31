@@ -74,23 +74,12 @@ Not in this language: constant
 The scalar constant function is not exported. `constant_dd` returns a constant as two
 components; keep both to retain the extra precision.
 
-### constant_dd
-
-**In plain words:** Gives a well-known constant with about twice the digits of an `f64`. Use it when one `f64` does not hold enough digits.
-
-Import `constant_dd` from `Math::RiceMath::Expmath` and call
-`my ($hi, $lo) = constant_dd($c)` in list context. Integer codes 0 through 11 select
-Pi, E, Ln2, Ln10, Sqrt2, Sqrt3, GoldenRatio, EulerGamma, Catalan, Zeta3, Khinchin
-and Glaisher, in that order. The result is two double-precision numbers whose exact
-sum represents about 106 bits. Adding them into a single Perl number rounds to
-one double. An invalid code raises `InvalidInput` with argument name `c`.
-
-
 Output lists are array references. You make them with the size that the function needs, for example `my @terms = (0) x 4;`, and the function writes into them. A function that returns a list gives it in list context.
 Each name links to its section.
 
 | Function | What it does |
 |---|---|
+| [`constant_dd`](#constant_dd) | Returns a constant as high and low double-precision components. |
 | [`cf_terms`](#cfterms) | Writes a number as a continued fraction, a list of whole numbers. |
 | [`convergents`](#convergents) | Turns a list of continued-fraction terms into the simple fractions that they give. |
 | [`cf_value`](#cfvalue) | Gives the number that a list of continued-fraction terms stands for. |
@@ -120,6 +109,17 @@ Each name links to its section.
 | [`identify_linear`](#identifylinear) | Looks for a simple rule that ties your number to known numbers, such as pi. |
 
 PSLQ and recognition give candidates, not proofs.
+
+### `constant_dd`
+
+**In plain words:** Gives a well-known constant with about twice the digits of an `f64`. Use it when one `f64` does not hold enough digits.
+
+Import `constant_dd` from `Math::RiceMath::Expmath` and call
+`my ($hi, $lo) = constant_dd($c)` in list context. Integer codes 0 through 11 select
+Pi, E, Ln2, Ln10, Sqrt2, Sqrt3, GoldenRatio, EulerGamma, Catalan, Zeta3, Khinchin
+and Glaisher, in that order. The result is two double-precision numbers whose exact
+sum represents about 106 bits. Adding them into a single Perl number rounds to
+one double. An invalid code raises `InvalidInput` with argument name `c`.
 
 ### `cf_terms`
 
