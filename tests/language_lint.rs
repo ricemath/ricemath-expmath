@@ -182,13 +182,14 @@ fn tracked_and_committed_changes_select_their_language() {
             "change",
         ],
     ] {
-        assert!(repo
-            .command("git")
-            .args(args)
-            .output()
-            .unwrap()
-            .status
-            .success());
+        assert!(
+            repo.command("git")
+                .args(args)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
     }
     let out = repo.lint(&[]);
     assert!(out.status.success());
