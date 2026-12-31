@@ -11,6 +11,9 @@ done
 export PATH LC_ALL=C.UTF-8
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
+# Standalone lint uses the same writable cache location as the gate.
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/gate-cache}"
+export GOMAXPROCS=2
 OUT=$(mktemp -d) || exit 1
 trap 'rm -rf "$OUT"' EXIT
 COBOL_FORM=-fixed
@@ -190,9 +193,9 @@ cppcheck --platform=win64 --enable=warning,style,performance,portability --error
 }
 
 lint_kotlin() {
-    # Kotlin has no independent lint command in its gate; compilation needs Java classes.
-    command -v kotlinc >/dev/null 2>&1 || return 1
-    kotlinc -version
+    javac --release 22 -d "$OUT/kotlin-java" java/src/main/java/com/ricemath/expmath/*.java || return 1
+    kotlinc -Werror -jvm-target 22 -cp "$OUT/kotlin-java" -d "$OUT/kotlin" \
+      kotlin/src/main/kotlin/com/ricemath/expmath/kotlin/*.kt kotlin/src/test/kotlin/*.kt
 }
 
 lint_php() {
