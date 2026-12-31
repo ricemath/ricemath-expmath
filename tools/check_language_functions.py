@@ -194,7 +194,7 @@ def dynamic_names(library: str) -> set[str]:
         for pos in range(offset, offset + size, 24):
             name = int.from_bytes(data[pos : pos + 4], "little")
             index = int.from_bytes(data[pos + 6 : pos + 8], "little")
-            if index == 0 or name == 0:
+            if 0 in (index, name):
                 continue
             end = data.index(b"\0", str_offset + name)
             found.add(data[str_offset + name : end].decode("ascii", "replace"))
