@@ -1,7 +1,7 @@
 """Run each Python block on the worked examples page and check its printed result."""
 
-import contextlib
-import io
+import subprocess
+import sys
 import re
 from pathlib import Path
 
@@ -21,7 +21,12 @@ def test_python_blocks_match_printed_results() -> None:
         result = re.search(r"```text\n(.*?)\n```", example, re.DOTALL)
         assert python, f"example {index} has no Python block"
         assert result, f"example {index} has no printed result"
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            exec(compile(python.group(1), f"worked-example-{index}", "exec"), {})
-        assert output.getvalue().rstrip("\n") == result.group(1)
+        run = subprocess.run(
+            [sys.executable, "-c", python.group(1)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=20,
+        )
+        assert run.stdout.rstrip("\n") == result.group(1)
