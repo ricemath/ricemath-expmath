@@ -123,8 +123,10 @@ def check_page(root: Path, f: Path, words: dict[str, str]) -> list[str]:
     for line in text.split(TECH)[0].splitlines():
         if line.lstrip().startswith("|"):
             continue  # Platform availability tables are allowed to list source-only targets.
-        for match in REGISTRY_ABSENCE.finditer(line):
-            errs.append(f"{rel}: registry absence claim '{match.group(0)}'")
+        errs.extend(
+            f"{rel}: registry absence claim '{match.group(0)}'"
+            for match in REGISTRY_ABSENCE.finditer(line)
+        )
     if f.name not in {"functions.md", "under-construction.md"} and "\n## Release notes" not in text:
         errs.append(f"{rel}: ## Release notes missing")
     errs += [f"{rel}: banned text '{b}'" for b in BANNED if b in text.split(TECH)[0]]
@@ -169,7 +171,11 @@ def self_test() -> int:
         ("no languages", r("**Languages:**", "Languages:"), "Languages line"),
         ("no release notes", r("## Release notes", "## Notes"), "Release notes"),
         ("banned", r(o, "fixture\n" + o), "banned text 'fixture'"),
-        ("registry absence", r(o, "The package is not on NuGet yet.\n" + o), "registry absence claim"),
+        (
+            "registry absence",
+            r(o, "The package is not on NuGet yet.\n" + o),
+            "registry absence claim",
+        ),
         ("platform registry note", r(o, "| source | not on PyPI yet |\n" + o), ""),
         ("in preparation", prep, ""),
         ("prep mark gone", prep.replace(PREP + "\n", ""), "no section for function"),
