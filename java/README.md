@@ -9,29 +9,6 @@ engineering and scientific calculations.
 
 ## Install
 
-Use a JDK version 22 or later. There are no third-party Java dependencies.
-
-Until then, build it from the source. Use a copy of this repository:
-
-```sh
-cargo build --release -p ricemath-expmath-capi
-mkdir -p build/classes
-javac --release 22 -d build/classes $(find java/src/main/java -name '*.java')
-jar --create --file build/ricemath-expmath.jar -C build/classes .
-```
-
-Then run your program with the jar and name the C library with the system property
-`ricemath.expmath.lib`:
-
-```sh
-java --enable-native-access=ALL-UNNAMED -Dricemath.expmath.lib="$PWD/target/release/libricemath_expmath_capi.so" -cp .:build/ricemath-expmath.jar Example
-```
-
-Use the file name for your system (see below). The jar from the source has no C library inside.
-
-When the package is on Maven Central, this command installs it. The jar then includes the
-C library, so you do not need a separate C installation. Add this dependency:
-
 Maven:
 
 ```xml
@@ -48,6 +25,25 @@ Gradle:
 repositories { mavenCentral() }
 dependencies { implementation 'com.ricemath:ricemath-expmath:0.1.2' }
 ```
+
+If the registry does not have this version, build it from the source. Use a JDK version 22 or later,
+and a copy of this repository:
+
+```sh
+cargo build --release -p ricemath-expmath-capi
+mkdir -p build/classes
+javac --release 22 -d build/classes $(find java/src/main/java -name '*.java')
+jar --create --file build/ricemath-expmath.jar -C build/classes .
+```
+
+Then run your program with the jar and name the C library with the system property
+`ricemath.expmath.lib`:
+
+```sh
+java --enable-native-access=ALL-UNNAMED -Dricemath.expmath.lib="$PWD/target/release/libricemath_expmath_capi.so" -cp .:build/ricemath-expmath.jar Example
+```
+
+Use the file name for your system (see below). The jar from the source has no C library inside.
 
 Run with `--enable-native-access=ALL-UNNAMED`. For example, with the jar on disk:
 

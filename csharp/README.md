@@ -9,9 +9,12 @@ engineering and scientific calculations. You can call it from F# and Visual Basi
 
 ## Install
 
-Use the .NET SDK version 10 or later.
+```sh
+dotnet add package RiceMath.Expmath
+```
 
-Until then, build it from the source. Use a copy of this repository:
+If the registry does not have this version, build it from the source. Use the .NET SDK version 10 or later
+and a copy of this repository:
 
 ```sh
 cargo build --release -p ricemath-expmath-capi
@@ -23,13 +26,6 @@ export RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so"
 The first command builds the C library in `target/release/`. The last command names it for
 the loader. Use the file name for your system (see below). Run `dotnet add reference` in
 your own project folder.
-
-When the package is on NuGet, this command installs it. The package holds the C library,
-so you install no C library, and it has no package dependency:
-
-```sh
-dotnet add package RiceMath.Expmath
-```
 
 The package holds the C library `ricemath_expmath_capi` in `runtimes/<rid>/native/` for
 these platforms:
