@@ -126,10 +126,10 @@ def test_fresh_points_f64() -> None:
 def test_error_contract_and_reset(suffix: str) -> None:
     """Core failures keep their C details, and the next call has fresh output."""
     call = getattr(rm, "cf_terms" + suffix)
-    for x, kind, code, name, reason in [
+    for x, kind, code, name, reason in (
         (math.nan, rm.InvalidInputError, 257, "x", "must be finite"),
         (2.0**-63, rm.NoValueError, 2, "", "x is outside the range 2^-62 <= |x| < 2^62"),
-    ]:
+    ):
         with pytest.raises(kind) as caught:
             call(x, [0] * 4)
         error = caught.value
