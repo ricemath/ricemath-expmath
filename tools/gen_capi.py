@@ -232,7 +232,9 @@ def main() -> int:
         header = generate(SOURCE.read_text(encoding="utf-8"))
         forms = runpy.run_path(str(ROOT / "tools/gen_capi_forms.py"))
         rust, declarations = forms["generate"](header)
-        header = header.replace("#ifdef __cplusplus\n}\n", declarations + "\n\n#ifdef __cplusplus\n}\n")
+        header = header.replace(
+            "#ifdef __cplusplus\n}\n", declarations + "\n\n#ifdef __cplusplus\n}\n"
+        )
         generated = ROOT / "capi/src/number_forms.rs"
         if args.check:
             if not generated.is_file() or generated.read_text(encoding="utf-8") != rust:
