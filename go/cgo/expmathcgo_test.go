@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -357,3 +358,96 @@ func BenchmarkCfTermsCgo(b *testing.B) { bench(b, "cf_terms", true) }
 // measure FareyNeighbors; see docs/go.md.
 func BenchmarkFareyNeighborsGo(b *testing.B)  { bench(b, "best_rational", false) }
 func BenchmarkFareyNeighborsCgo(b *testing.B) { bench(b, "best_rational", true) }
+
+// TestFreshPointsCgo checks each supported function against independent column O.
+func TestFreshPointsCgo(t *testing.T) {
+	text, err := os.ReadFile("../../tests/sverif/generated/fresh_points.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]int{}
+	for _, line := range strings.Split(string(text), "\n") {
+		fields := strings.Split(line, "\t")
+		if fields[0] != "f64" {
+			continue
+		}
+		if len(fields) != 13 {
+			t.Fatalf("bad fresh row: %s", line)
+		}
+		name := fields[1]
+		pair, ok := functions[name]
+		if !ok {
+			continue
+		}
+		args := []string{}
+		for _, v := range fields[2:9] {
+			if v != "-" {
+				args = append(args, v)
+			}
+		}
+		switch name {
+		case "convergents":
+			size := strconv.Itoa(len(args))
+			args = append([]string{size, size}, args...)
+		case "pade":
+			args = append([]string{strconv.FormatInt(integer(args[0])-1, 10), strconv.FormatInt(integer(args[1])-1, 10), "64"}, args[2:]...)
+		case "pade_eval":
+			args = append([]string{"1", "1"}, args...)
+		case "pslq":
+			args = append([]string{"1000", "1000"}, args...)
+		case "find_poly":
+			args = append([]string{"1000", "1000", "1"}, args...)
+		case "identify_linear":
+			args = append([]string{"1000", "1000", "2"}, args...)
+		}
+		got := invoke(pair.cgoImpl, []string{name, "fresh", strings.Join(args, ",")})
+		if got.err != nil {
+			t.Fatalf("%s: %v", name, got.err)
+		}
+		want := strings.Split(fields[9], ",")
+		if len(got.values) != len(want) {
+			t.Fatalf("%s: output widths %d != %d", name, len(got.values), len(want))
+		}
+		bound := num(fields[11]) * 0x1p-52 * num(fields[10])
+		for j, value := range got.values {
+			if v, isFloat := value.(float64); isFloat {
+				o := num(want[j])
+				if !(math.Abs(v-o) <= bound) || bound == 0 && math.Float64bits(v) != math.Float64bits(o) {
+					t.Errorf("%s[%d]: %v oracle %v bound %v", name, j, v, o, bound)
+				}
+			} else if fmt.Sprint(value) != want[j] {
+				t.Errorf("%s[%d]: %v oracle %s", name, j, value, want[j])
+			}
+		}
+		seen[name]++
+	}
+	for name := range functions {
+		if seen[name] < 3 {
+			t.Errorf("fresh coverage %s: %d", name, seen[name])
+		}
+	}
+	t.Logf("fresh cgo coverage: %d functions", len(seen))
+}
+
+// TestErrorDetailsAndReset checks C field/reason conversion and later success.
+func TestErrorDetailsAndReset(t *testing.T) {
+	for _, x := range []float64{math.NaN(), 0x1p-63} {
+		_, _, err := CfTerms(x, make([]int64, 4))
+		if math.IsNaN(x) {
+			var invalid *expmath.InvalidInputError
+			if !errors.As(err, &invalid) || !errors.Is(err, expmath.ErrInvalidInput) || invalid.Name != "x" || invalid.Reason != "must be finite" || err.Error() != "invalid input x: must be finite" {
+				t.Fatalf("C invalid detail: %v", err)
+			}
+		} else {
+			var none *expmath.NoValueError
+			if !errors.As(err, &none) || !errors.Is(err, expmath.ErrNoValue) || none.Reason != "x is outside the range 2^-62 <= |x| < 2^62" || err.Error() != "no value: "+none.Reason {
+				t.Fatalf("C no-value detail: %v", err)
+			}
+		}
+		terms := make([]int64, 4)
+		n, done, err := CfTerms(1.5, terms)
+		if err != nil || !done || n != 2 || terms[0] != 1 || terms[1] != 2 {
+			t.Fatalf("C success after error: %v %v %v %v", n, done, terms, err)
+		}
+	}
+}

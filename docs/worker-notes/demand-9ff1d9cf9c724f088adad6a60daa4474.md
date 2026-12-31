@@ -3,3 +3,4 @@ Use independent oracle points and regression tests where the requested work is p
 Record findings that cannot be closed here with a concrete reason and validation command.
 Run focused checks only; the full project gate is reserved for factory validation.
 Identified five current binding/package follow-ups; earlier numerical repairs already have replay coverage. Adding contract tests and a MATLAB target-directory regression before its fix.
+Added Go/Python and wasm contract witnesses. Confirmed MATLAB rejects target/sverif-tmp before the MEX check; builds of the native and wasm libraries are in progress for executable regression proof.
