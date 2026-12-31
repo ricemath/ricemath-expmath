@@ -70,6 +70,23 @@ def ignored_end(text: str, pos: int) -> int | None:
     return char.end() if char else None
 
 
+def code_token(text: str, pos: int, previous: str) -> tuple[int, str, str]:
+    """Return the end, kind and preceding-token state of one Rust code token."""
+    if text.startswith("..", pos):
+        end = pos + (3 if text.startswith("..=", pos) else 2)
+        return end, "", text[pos:end]
+    match = IDENT.match(text, pos)
+    kind = ""
+    if not match:
+        pattern = INTEGER if previous == "." else NUMBER
+        match = pattern.match(text, pos)
+        if match:
+            kind = "number"
+    end = match.end() if match else pos + 1
+    value = text[pos:end]
+    return end, kind, previous if value.isspace() else value
+
+
 def tokens(text: str) -> Iterator[tuple[int, str, str]]:
     """Yield numbers and line comments before a real test-module boundary."""
     pos, line, previous = 0, 1, ""
@@ -84,19 +101,10 @@ def tokens(text: str) -> Iterator[tuple[int, str, str]]:
             end = end_ignored
             if not text.startswith("/*", pos):
                 previous = "literal"
-        elif text.startswith("..", pos):
-            end = pos + (3 if text.startswith("..=", pos) else 2)
-            previous = text[pos:end]
         else:
-            match = IDENT.match(text, pos)
-            if not match:
-                pattern = INTEGER if previous == "." else NUMBER
-                match = pattern.match(text, pos)
-                if match:
-                    yield line, "number", match[0]
-            end = match.end() if match else pos + 1
-            if not text[pos:end].isspace():
-                previous = text[pos:end]
+            end, kind, previous = code_token(text, pos, previous)
+            if kind:
+                yield line, kind, text[pos:end]
         line += text.count("\n", pos, end)
         pos = end
 
