@@ -5,7 +5,7 @@ dir=${BASH_SOURCE[0]}
 case $dir in */*) dir=${dir%/*} ;; *) dir=. ;; esac
 cd "$dir/.."
 
-command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
+command -v php >/dev/null 2>&1 || { echo "MISSING TOOL: php" >&2; exit 1; }
 
 fail() { echo "PHP gate: $*" >&2; exit 1; }
 
