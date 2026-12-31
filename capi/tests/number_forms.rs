@@ -338,15 +338,7 @@ fn conversion_errors_preserve_outputs_and_report_argument_positions() {
         )),
         257
     );
-    assert_eq!(
-        call!(rm_expmath_best_rational_ratio(
-            RmRatio { num: 1, den: 0 },
-            100,
-            null_mut(),
-            null_mut()
-        )),
-        771
-    );
+
     assert_eq!((out.num, out.den), (7, 9));
     assert_eq!((terms, n, complete, coeffs), ([7; 4], 11, 12, [7; 2]));
 }
@@ -368,4 +360,17 @@ fn single_precision_rejects_above_range_input() {
         0
     );
     assert_eq!(f.to_bits(), 7.0_f32.to_bits());
+}
+
+#[test]
+fn null_output_precedes_conversion_failure() {
+    assert_eq!(
+        call!(rm_expmath_best_rational_ratio(
+            RmRatio { num: 1, den: 0 },
+            100,
+            null_mut(),
+            null_mut()
+        )),
+        771
+    );
 }
