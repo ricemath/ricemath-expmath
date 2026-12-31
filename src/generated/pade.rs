@@ -3,22 +3,6 @@
 
 use crate::{Error, ExactNumber, number};
 
-/// [`pade`](super::pade) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn pade_ratio(
-    c: &[impl ExactNumber],
-    num: &mut [f64],
-    den: &mut [f64],
-    work: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(), Error> {
-    let (c_f64, _work_f64) = number::fill(c, work_f64, "c")?;
-    super::pade(c_f64, num, den, work)
-}
-
 /// [`pade_eval`](super::pade_eval) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -35,86 +19,12 @@ pub fn pade_eval_ratio(
     super::pade_eval(num_f64, den_f64, number::real(x, "x")?)
 }
 
-/// [`series_reciprocal`](super::series_reciprocal) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn series_reciprocal_ratio(
-    f: &[impl ExactNumber],
-    out: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (f_f64, _work) = number::fill(f, work, "f")?;
-    super::series_reciprocal(f_f64, out)
-}
-
-/// [`series_exp`](super::series_exp) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn series_exp_ratio(
-    f: &[impl ExactNumber],
-    out: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (f_f64, _work) = number::fill(f, work, "f")?;
-    super::series_exp(f_f64, out)
-}
-
-/// [`series_log`](super::series_log) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn series_log_ratio(
-    f: &[impl ExactNumber],
-    out: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (f_f64, _work) = number::fill(f, work, "f")?;
-    super::series_log(f_f64, out)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn pade_forms() {
-        let (mut num_f64, mut num_f32) = ([0.0; 2], [0.0; 2]);
-        let (mut den_f64, mut den_f32) = ([0.0; 2], [0.0; 2]);
-        let (mut work_f64, mut work_f32) = ([0.0; 2], [0.0; 2]);
-        assert_eq!(pade_ratio(&[(1, 1), (1, 1), (1, 2)], &mut num_f64, &mut den_f64, &mut work_f64, &mut [0.0; 64]), super::super::pade(&[1.0, 1.0, 0.5], &mut num_f64, &mut den_f64, &mut work_f64));
-    }
-
-    #[test]
     fn pade_eval_forms() {
         assert_eq!(pade_eval_ratio(&[(1, 1), (1, 2)], &[(1, 1), (-1, 2)], (1, 2), &mut [0.0; 64]), super::super::pade_eval(&[1.0, 0.5], &[1.0, -0.5], 0.5));
-    }
-
-    #[test]
-    fn series_reciprocal_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
-        assert_eq!(series_reciprocal_ratio(&[1_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_reciprocal(&[1.0, 1.0, 0.0], &mut out_f64));
-        let big = series_reciprocal_ratio(&[9_007_199_254_740_993_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("f")));
-    }
-
-    #[test]
-    fn series_exp_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
-        assert_eq!(series_exp_ratio(&[0_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_exp(&[0.0, 1.0, 0.0], &mut out_f64));
-        let big = series_exp_ratio(&[9_007_199_254_740_993_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("f")));
-    }
-
-    #[test]
-    fn series_log_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
-        assert_eq!(series_log_ratio(&[1_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_log(&[1.0, 1.0, 0.0], &mut out_f64));
-        let big = series_log_ratio(&[9_007_199_254_740_993_i64, 1_i64, 0_i64], &mut out_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("f")));
     }
 }

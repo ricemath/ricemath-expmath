@@ -55,7 +55,12 @@ def root_functions(root: Path) -> list[str]:
     names: list[str] = []
     for m in re.finditer(r"^pub use \w+::(\{[^}]*\}|\w+);", text, re.MULTILINE):
         names += [n.strip() for n in m.group(1).strip("{}").split(",")]
-    return [n for n in names if re.fullmatch(r"[a-z][a-z0-9_]*", n)]
+    # Generated forms follow their plain functions in each language's documentation.
+    generated = {
+        n for path in (root / "src/generated").glob("*.rs")
+        for n in re.findall(r"^pub fn (\w+)", path.read_text(), re.MULTILINE)
+    }
+    return [n for n in names if re.fullmatch(r"[a-z][a-z0-9_]*", n) and n not in generated]
 
 
 def plain(section: str) -> str | None:

@@ -81,14 +81,14 @@ pub use number::{ExactNumber, Fraction};
 
 // Root-level re-exports of the main functions, and of `Constant` (design point E4).
 pub use batch::{BatchError, batch_kernel, pade_eval_batch, series_reciprocal_batch};
-pub use constants::{Constant, constant, constant_dd};
-pub use contfrac::{cf_terms, cf_value, convergents};
-pub use identify::{find_poly, identify_linear};
+pub use constants::{Constant, constant, constant_dd, constant_dd_f32};
+pub use contfrac::{cf_terms, cf_terms_ratio, cf_value, convergents};
+pub use identify::{find_poly, find_poly_ratio, identify_linear, identify_linear_ratio};
 pub use lll::lll_reduce;
-pub use pade::{pade, pade_eval};
-pub use pslq::pslq;
+pub use pade::{pade, pade_eval, pade_eval_ratio};
+pub use pslq::{pslq, pslq_ratio};
 pub use quadratic::{pell, sqrt_cf};
-pub use rational::{best_rational, rational_within};
+pub use rational::{best_rational, best_rational_ratio, rational_within, rational_within_ratio};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

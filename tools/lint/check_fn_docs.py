@@ -135,7 +135,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     root = parser.parse_args().root
-    files = sorted((root / "src").rglob("*.rs"))
+    # Generated forms inherit the documentation of their plain functions.
+    files = sorted(p for p in (root / "src").rglob("*.rs")
+                   if not p.is_relative_to(root / "src/generated"))
     if not files:
         print(f"{root / 'src'}: no Rust source files")
         return 1
