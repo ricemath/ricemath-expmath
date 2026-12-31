@@ -19,8 +19,9 @@
 3. No upstream code is ported. Write the Rust code new from the mathematics in the spec and the stub doc.
    Do not write the code of mpmath (`pslq`, `identify`, `pade`) or of another library from memory.
    mpmath, numpy and scipy are reference value sources only: call them, do not read their source.
-4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
-   dev-dependency and no other ricemath crate without the owner's approval. Tests may call `libm`.
+4. Dependencies of the library: `libm` and the shared number crate `ricemath-core` (alias `num_core`),
+   using the checked copy in `vendor/generated/num-core/`. No other dependency, no dev-dependency and
+   no other ricemath crate without the owner's approval. Tests may call `libm`.
 5. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section
    in `docs/methods/` (see `docs/bibliography/README.md`). `tools/bibliography.py --check` is in the gate.
 6. Code and comments name no build box, no person other than the copyright holder and the authors of

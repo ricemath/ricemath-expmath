@@ -37,6 +37,8 @@
 //! gives the output slices. All transcendental math goes through `libm`, so results are the
 //! same bits on every platform.
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! ```
 //! use ricemath_expmath::{cf_terms, convergents};
 //! let mut t = [0_i64; 4];
@@ -52,6 +54,7 @@
 
 mod error;
 mod float;
+mod number;
 #[cfg(feature = "simd")]
 #[cfg_attr(
     any(target_arch = "x86_64", target_arch = "aarch64"),
@@ -74,6 +77,7 @@ pub mod rational;
 
 pub use error::Error;
 pub use float::Float;
+pub use number::{ExactNumber, Fraction};
 
 // Root-level re-exports of the main functions, and of `Constant` (design point E4).
 pub use batch::{BatchError, batch_kernel, pade_eval_batch, series_reciprocal_batch};
