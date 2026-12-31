@@ -28,7 +28,7 @@ mod tests {
 
     #[test]
     fn pade_eval_batch_forms() {
-        assert_eq!(pade_eval_batch_ratio(&[1_i64], &[1_i64], &[0_i64], &mut [Ok(0.0)], &mut [0.0; 64]), super::super::pade_eval_batch(&[1.0], &[1.0], &[0.0], &mut [Ok(0.0)]));
+        assert_eq!(pade_eval_batch_ratio(&[1_i64], &[1_i64], &[0_i64], &mut [Ok(0.0)], &mut [0.0; 64]), Ok(super::super::pade_eval_batch(&[1.0], &[1.0], &[0.0], &mut [Ok(0.0)])));
         let big = pade_eval_batch_ratio(&[9_007_199_254_740_993_i64], &[1_i64], &[0_i64], &mut [Ok(0.0)], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("num")));
     }
