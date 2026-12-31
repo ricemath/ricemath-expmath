@@ -1,0 +1,3 @@
+- Clear the WebAssembly exported error detail after a successful dispatch; previously a success returned status zero but retained the preceding failure detail. Cover both precisions and malformed dispatch with regression tests.
+- Permit Octave package staging below the canonical ignored target directory when TMPDIR is run-local; retain rejection of tracked source directories and test package installation in isolation.
+- Add missing independent fresh cgo replay, Go/Python error contracts, and C header/layout/version/error-reset checks; record repair proof and remaining source/gate limitations in the verification follow-ups.

@@ -1,4 +1,22 @@
+# Repair evidence for the open independent-check findings
+
+The entries below retain the original follow-up requirements. Their repair notes
+record executed checks, not a new grade. The full gate is reserved for the factory.
+No test in `tests/sverif.rs` is ignored; no ignore was removed in this repair.
+
 KEY_TAIL: SVERIF-FIX-R4-1-WASM-STATUS-ERRORS
+
+repaired: `node wasm/tests/replay.mjs` passes 3887 fixture rows, 84 fresh f64
+rows and error contracts in both precisions; `node wasm/tests/check-types.mjs`
+checks status literal values against the declaration. InvalidInput (257, kind 1),
+NoValue (2) and malformed dispatch (100) preserve code/input/reason. The regression
+failed before the repair with `successful dispatch must clear the previous error
+detail`: `wasm/src/lib.rs` now clears all exported detail fields on success.
+NULL_POINTER, PANIC and UNKNOWN_ERROR are declared constants, but safe public wasm
+calls do not produce them: wasm owns its buffers, and only core InvalidInput,
+NoValue and dispatch BadCall are mapped. The status-name export returns `unknown`
+for those unsupported kinds; the test records that behavior without unsafe calls.
+
 TITLE: Check the wasm status codes, ExpmathError fields and error-state reset
 SIZE: m
 DEPENDS_ON: none
@@ -14,6 +32,16 @@ CRITERIA:
 4. Given the head, when docs/sverif/report.md is read, then D5.6 is yes or SKIPPED with a reason.
 
 KEY_TAIL: SVERIF-FIX-R4-2-GO-ERRORS-AND-CGO-REPLAY
+
+repaired: from `go/`, `go test -p 2 -tags ricemath_capi -run
+'TestFresh|TestErrorDetailsAndReset' ./...` passes both packages.
+`TestFreshErrorContract` checks errors.As, errors.Is, exact Name/Reason and Error
+text, and success after each failure. `TestFreshPointsCgo` evaluates the existing
+independent fresh column O for all 13 declared cgo functions, with at least three
+rows per function, exact integers and each row's k * eps * scale float bound.
+`TestErrorDetailsAndReset` checks C field/reason conversion and later success.
+No new reference values were typed and no numerical implementation changed.
+
 TITLE: Check the Go error types and replay fresh points through go/cgo
 SIZE: m
 DEPENDS_ON: none
@@ -29,6 +57,16 @@ CRITERIA:
 4. Given the head, when docs/sverif/report.md is read, then D5.8 and D5.9 are yes or SKIPPED with a reason.
 
 KEY_TAIL: SVERIF-FIX-R4-3-PYTHON-ERROR-CONTRACT
+
+repaired: `PYTHONPATH=python RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so"
+python3 -m pytest -q -p no:cacheprovider python/tests/test_fresh_points.py`
+passes four cases. Both precisions preserve typed ExpmathError classification,
+full status, parameter position, name, reason, text and unset numeric fields;
+a later successful call leaves the saved exception unchanged.
+`test_missing_native_library` sets an isolated missing explicit override, asserts
+LibraryNotFoundError with its OSError cause, and verifies the existing library
+still works. This tests the loader directly without relying on import-cache state.
+
 TITLE: Check the Python ExpmathError and LibraryNotFoundError contract
 SIZE: m
 DEPENDS_ON: none
@@ -44,6 +82,17 @@ CRITERIA:
 4. Given the head, when docs/sverif/report.md is read, then D5.11 is yes or SKIPPED with a reason.
 
 KEY_TAIL: SVERIF-FIX-R4-4-C-TYPES-AND-ERROR-RESET
+
+repaired: `cargo test --offline --locked -j 2 -p ricemath-expmath-capi
+--test replay` includes header_constants_layout_and_version,
+header_detail_layout_and_widths and error_then_success_with_separate_outputs.
+The checks compare all status constants to the header and documented kinds,
+compare the native version to the core version, verify the complete header detail
+declaration and Rust field offsets/widths, and retain independent failed-call
+outputs/details after later success. The only C result structure is the 208-byte
+error detail; mathematical results use caller-owned scalar/slice outputs.
+D5.12 also uses the wasm, Go and Python error-reset tests above.
+
 TITLE: Check the C header types, constants and error-state reset
 SIZE: m
 DEPENDS_ON: none
@@ -59,6 +108,18 @@ CRITERIA:
 4. Given the head, when docs/sverif/report.md is read, then D5.12 is yes or SKIPPED with a reason.
 
 KEY_TAIL: SVERIF-FIX-R4-5-MATLAB-PKG-RUN-LOCAL-TMPDIR
+
+repaired: with `TMPDIR="$PWD/target/sverif-tmp"`, the focused Octave
+`test('matlab/tests/test_pkg.m')` passes the package integration and both new
+regressions. Before repair the integration and target-output regression failed
+with `package output must be outside the checkout`. `build_pkg` now accepts only
+canonical descendants of the ignored target directory inside the checkout;
+tracked-source output remains rejected. Existing ancestor canonicalization keeps
+symlink destinations subject to the same check. D7.7's complete run-local gate
+cannot be certified in this session: the owner explicitly reserves the whole
+gate for factory merge tests. Its final exit code/last line remain to be measured
+there; no historical gate result is substituted for this head's result.
+
 TITLE: Let the MATLAB package test pass with a run-local TMPDIR
 SIZE: m
 DEPENDS_ON: none
@@ -70,3 +131,22 @@ CRITERIA:
 1. Given TMPDIR inside target/ of the checkout, when matlab/tests/test_pkg.m runs, then it passes 1 of 1 (matlab/tests/test_pkg.m).
 2. Given an output folder in a tracked folder of the checkout, when build_pkg runs, then it still fails with `package output must be outside the checkout` (matlab/tests/test_pkg.m).
 3. Given run-local temporary and cache folders, when tools/gate.sh runs, then it exits 0, its last line is GATE GREEN, and D7.7 is yes (docs/sverif/report.md).
+
+## Other recorded limitations
+
+F1, F3 and F4: repaired by the earlier rows recorded in report.md; the existing
+Rust sverif replay retains their numerical witnesses. Historical SKIPPED entries
+in earlier recheck paragraphs describe those earlier runs, not reopened findings.
+
+Pinned upstream documentation/paper text (dod.md preamble and D1.13): cannot be
+closed from this repository offline. No local source text is available, and the
+repository forbids invented citations. No exhaustive upstream-coverage claim is
+made; sources with no text read retain their existing honest read status.
+
+Unavailable route X entries in the route map: cannot be closed by pretending the
+oracle is a second implementation. numpy/scipy have no corresponding API for
+the named integer/recognition operations and constant double-double splitting;
+independent O/S and algebraic P evidence remains as recorded in the route map.
+The pinned-oracle version and prior fresh points are already checked by
+`tests/sverif.rs::fresh_points_record_the_pinned_oracle`; regeneration is not
+needed for the binding gaps repaired here.
