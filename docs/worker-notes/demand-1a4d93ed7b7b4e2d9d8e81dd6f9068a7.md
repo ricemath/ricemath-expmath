@@ -3,3 +3,4 @@ Implement the supplied exact number API only where it fits this checkout and aut
 Keep the work journal current as required and avoid the prohibited full gate.
 Run focused Rust and lint checks, then report exact evidence and any blocked scope.
 Verified the shared crate's fraction API and the existing Error variants. Next: add the module and manifests.
+Formatting and lint-table checks passed; clippy caught an Option assertion in the new pair/Fraction test. Fixed its expected Some value; rerunning checks now.
