@@ -273,8 +273,10 @@ def allowed(path):
 
 
 try:
+    repo = os.getcwd()
+    core_patch = f"patch.crates-io.ricemath-core.path='{repo}/vendor/generated/num-core'"
     listing = subprocess.run(
-        ["cargo", "package", "--list", "--allow-dirty", "--offline"],
+        ["cargo", "package", "--list", "--allow-dirty", "--offline", "--config", core_patch],
         capture_output=True, text=True, check=False,
     )
 except OSError as error:
@@ -315,11 +317,12 @@ import tarfile
 import tempfile
 
 repo = os.getcwd()
+core_patch = f"patch.crates-io.ricemath-core.path='{repo}/vendor/generated/num-core'"
 target = os.path.join(repo, "target", "package-test")
 for old in glob.glob(os.path.join(repo, "target", "package", "ricemath-expmath-*.crate")):
     os.remove(old)
 done = subprocess.run(
-    ["cargo", "package", "--no-verify", "--allow-dirty", "--offline"],
+    ["cargo", "package", "--no-verify", "--allow-dirty", "--offline", "--config", core_patch],
     capture_output=True, text=True, check=False,
 )
 if done.returncode != 0:
@@ -356,7 +359,7 @@ try:
         capture_output=True, text=True, check=False,
     )
     run = subprocess.run(
-        ["cargo", "test", "--offline"], cwd=roots[0], env=env,
+        ["cargo", "test", "--offline", "--config", core_patch], cwd=roots[0], env=env,
         capture_output=True, text=True, check=False,
     )
     if run.returncode != 0:
