@@ -8,6 +8,7 @@ JS_TOOLS=${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}
 for place in "$JS_TOOLS/node_modules/.bin" "$HOME/.local/bin" "$HOME/.local/opt/gnatcheck/gate-bin" "$HOME/.local/rlang/bin" "$HOME/perl5/bin" "$HOME/.local/go/bin" "$HOME/go/bin"; do
     PATH="$PATH:$place"
 done
+PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$PATH"
 export PATH LC_ALL=C.UTF-8
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath

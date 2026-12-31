@@ -159,3 +159,56 @@ fn missing_tool_fails() {
     assert!(text.contains("node"), "{text}");
     assert!(text.contains("lint: wasm has findings"), "{text}");
 }
+
+#[test]
+fn tracked_and_committed_changes_select_their_language() {
+    let Some(repo) = Repo::new() else { return };
+    fs::write(repo.0.join("cobol/test.cob"), "changed\n").unwrap();
+    let out = repo.lint(&[]);
+    assert!(out.status.success());
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        "lint: cobol is done\n"
+    );
+    for args in [
+        vec!["add", "cobol/test.cob"],
+        vec![
+            "-c",
+            "user.name=Lint Test",
+            "-c",
+            "user.email=lint@example.invalid",
+            "commit",
+            "-qm",
+            "change",
+        ],
+    ] {
+        assert!(repo
+            .command("git")
+            .args(args)
+            .output()
+            .unwrap()
+            .status
+            .success());
+    }
+    let out = repo.lint(&[]);
+    assert!(out.status.success());
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        "lint: cobol is done\n"
+    );
+}
+
+#[test]
+fn all_runs_each_language_and_keeps_failures() {
+    let Some(repo) = Repo::new() else { return };
+    repo.fake("node", "exit 1");
+    let out = repo.lint(&["--all"]);
+    assert_eq!(out.status.code(), Some(1));
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(text.contains("lint: wasm has findings"), "{text}");
+    assert!(text.contains("lint: cobol is done"), "{text}");
+    assert!(!text.contains("lint: cobol has findings"), "{text}");
+    let listed = repo.lint(&["--list"]);
+    assert!(listed.status.success());
+    assert_eq!(String::from_utf8(listed.stdout).unwrap(), "wasm\ncobol\n");
+}
