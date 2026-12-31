@@ -110,7 +110,7 @@ CRITERIA:
 KEY_TAIL: SVERIF-FIX-R4-5-MATLAB-PKG-RUN-LOCAL-TMPDIR
 
 repaired: with `TMPDIR="$PWD/target/sverif-tmp"`, the focused Octave
-`test('matlab/tests/test_pkg.m')` passes the package integration and five path
+`test('matlab/tests/test_pkg.m')` passes all six checks: the package integration and five path
 regressions. Before repair the integration and target-output regression failed
 with `package output must be outside the checkout`. `build_pkg` now accepts only
 canonical descendants of the ignored target directory inside the checkout;

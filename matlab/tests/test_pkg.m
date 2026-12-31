@@ -56,7 +56,7 @@ function run_isolated()
 end
 
 %!test
-%! % Given a MEX, when built and installed outside the tree, then pkg load works.
+%! % Given a MEX, when installed in isolated build output, then pkg load works.
 %! test_pkg();
 
 %!test
