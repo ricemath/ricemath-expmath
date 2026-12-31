@@ -1,27 +1,26 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const tools = "aarch64-linux-gnu-gcc qemu-aarch64 c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc gfortran fpm cobc".split(" ");
+const tools = "aarch64-linux-gnu-gcc qemu-aarch64 c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc gfortran fpm cobc gprbuild gprls gnatformat gnatcheck gnatprove javac java javadoc jar dotnet pyright maturin kotlinc php swift swiftc pkg-config git bash sh dirname awk sed grep sort find cmp diff cp mkdir mktemp tar env nice readlink basename head tail cut touch uname".split(" ");
 const targets = ["aarch64-unknown-linux-gnu", "thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
 
-function run({ missingTool, missingTarget, rustupFails, workflow, missingModule, missingComponent, missingPackage } = {}) {
+function run({ missingTool, missingTools = [], missingTarget, rustupFails, workflow, missingModule, missingComponent, missingPackage } = {}) {
   const home = mkdtempSync(join(tmpdir(), "gate-prerequisites-"));
   try {
     const bin = join(home, "bin");
     mkdirSync(bin);
-    symlinkSync("/usr/bin/dirname", join(bin, "dirname"));
     for (const tool of [...tools, "eslint", "prettier"]) {
-      if (tool === missingTool) continue;
+      if (tool === missingTool || missingTools.includes(tool)) continue;
       let body = "exit 0\n";
       if (tool === "cargo") {
-        body = workflow !== undefined || missingComponent || missingPackage
+        body = true
           ? `if [[ "$2" == --version ]]; then [[ "$1" != '${missingComponent ?? ""}' ]]; exit; fi\n`
           : "";
         body += "echo 'unexpected cargo invocation' >&2\nexit 73\n";
@@ -34,14 +33,13 @@ function run({ missingTool, missingTarget, rustupFails, workflow, missingModule,
     for (const name of ["@types/node", "typescript-eslint"]) {
       if (name !== missingPackage) mkdirSync(join(jsTools, "node_modules", name), { recursive: true });
     }
-    let script = join(root, "tools/gate.sh");
-    if (workflow !== undefined) {
-      mkdirSync(join(home, "tools"));
-      mkdirSync(join(home, ".github/workflows"), { recursive: true });
-      if (workflow !== null) writeFileSync(join(home, ".github/workflows/ci.yml"), workflow);
-      script = join(home, "tools/gate.sh");
-      writeFileSync(script, gate.split('step "release files:')[0] + "exit 0\n");
-    }
+    mkdirSync(join(home, "tools"));
+    mkdirSync(join(home, ".github/workflows"), { recursive: true });
+    if (workflow != null) writeFileSync(join(home, ".github/workflows/ci.yml"), workflow);
+    const script = join(home, "tools/gate.sh");
+    const preflight = gate.split('python3 -I tools/parts.py --write')[0];
+    const workflowStep = gate.slice(gate.indexOf('step "workflow actions are pinned'), gate.indexOf('step "workflow action pins:'));
+    writeFileSync(script, preflight + (workflow !== undefined ? workflowStep : "") + "exit 0\n");
     return spawnSync("/bin/bash", [script], {
       env: { HOME: home, PATH: bin, RICEMATH_JS_TOOLS: jsTools },
       encoding: "utf8", timeout: 5000,
@@ -54,39 +52,39 @@ function run({ missingTool, missingTarget, rustupFails, workflow, missingModule,
 function rejected(options, message) {
   const result = run(options);
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.ok(result.stderr.includes(`gate: ERROR: ${message}`), result.stderr);
+  assert.ok(result.stderr.includes(`MISSING TOOL: ${message}`), result.stderr);
   assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN|unexpected cargo invocation/);
 }
 
 for (const tool of [...tools, "eslint", "prettier"]) {
   test(`Given missing ${tool}, when the gate runs, then it fails before cargo`, () => {
-    rejected({ missingTool: tool }, `required tool ${tool} is not installed`);
+    rejected({ missingTool: tool }, tool);
   });
 }
 for (const target of targets) {
   test(`Given missing ${target}, when the gate runs, then it fails before cargo`, () => {
-    rejected({ missingTarget: target }, `required Rust target ${target} is not installed (rustup target add ${target})`);
+    rejected({ missingTarget: target }, target);
   });
 }
 test("Given failing rustup, when the gate runs, then it reports the list failure", () => {
-  rejected({ rustupFails: true }, "cannot list installed Rust targets");
+  rejected({ rustupFails: true }, "rustup target list --installed");
 });
 for (const [tool, module] of [["perl", "Test2::V0"], ["python3", "pytest"]]) {
   test(`Given missing ${module}, when the gate runs, then it reports the module`, () => {
-    rejected({ missingModule: tool }, `required ${tool === "perl" ? "Perl" : "Python"} module ${module} is missing`);
+    rejected({ missingModule: tool }, module);
   });
 }
 test("Given missing testthat, when the gate runs, then it reports the R package", () => {
-  rejected({ missingModule: "Rscript" }, "required R package testthat is missing");
+  rejected({ missingModule: "Rscript" }, "testthat");
 });
 for (const [component, name] of [["fmt", "rustfmt"], ["clippy", "clippy"]]) {
   test(`Given missing ${name}, when the gate runs, then it reports the component`, () => {
-    rejected({ missingComponent: component }, `required Rust component ${name} is not installed`);
+    rejected({ missingComponent: component }, name);
   });
 }
 for (const name of ["@types/node", "typescript-eslint"]) {
   test(`Given missing ${name}, when the gate runs, then it reports the package`, () => {
-    rejected({ missingPackage: name }, `required JavaScript package ${name} is not installed`);
+    rejected({ missingPackage: name }, name);
   });
 }
 test("Given an unpinned action, when the workflow check runs, then it fails", () => {
@@ -103,6 +101,10 @@ test("Given no workflows, when the workflow check runs, then it passes", () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 test("Given gate steps, when inspected, then only repository-file guards may skip", () => {
+  assert.doesNotMatch(gate, /SKIPPED:/);
+  for (const language of ["kotlin", "php", "swift", "vb"]) {
+    assert.doesNotMatch(readFileSync(join(root, language, "gate.sh"), "utf8"), /SKIPPED:/);
+  }
   assert.doesNotMatch(gate, /(?:if|elif|&&|!)\s+have\b|have_go|xll_ready|SKIPPED:.*(?:installed|unavailable)|if.*rustup target list/);
 });
 
@@ -331,4 +333,18 @@ test("Given gate-setup.sh, when inspected, then it installs no tool and only fet
     assert.doesNotMatch(setup, pattern);
   }
   assert.match(setup, /cargo fetch --locked --manifest-path "\$folder\/Cargo\.toml"/);
+});
+
+ test("Given several absent programs, when preflight runs, then it names every missing program", () => {
+  const result = run({ missingTools: ["maturin", "gnatprove", "swift"] });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  for (const name of ["maturin", "gnatprove", "swift"]) assert.ok(result.stderr.includes(`MISSING TOOL: ${name}`), result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /unexpected cargo invocation|GATE GREEN/);
+});
+
+test("Given all prerequisites, when preflight runs, then it succeeds without importing maturin or build", () => {
+  const result = run();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const preflight = gate.split('python3 -I tools/parts.py --write')[0];
+  assert.doesNotMatch(preflight, /import (?:maturin|build)\b/);
 });
