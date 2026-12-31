@@ -58,3 +58,15 @@ end
 %!test
 %! % Given a MEX, when built and installed outside the tree, then pkg load works.
 %! test_pkg();
+
+%!test
+%! % Given output in a tracked folder, when staging, then it is rejected.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! fail("build_pkg(fullfile(root, 'matlab', 'rejected'), '')", ...
+%!      'package output must be outside the checkout');
+
+%!test
+%! % Given TMPDIR in target, when staging there, then the MEX check is reached.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! fail("build_pkg(fullfile(root, 'target', 'sverif-tmp', 'package'), '')", ...
+%!      'MEX file does not exist');

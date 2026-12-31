@@ -2,3 +2,4 @@ Read the verification findings and repository constraints, then repair open find
 Use independent oracle points and regression tests where the requested work is permitted.
 Record findings that cannot be closed here with a concrete reason and validation command.
 Run focused checks only; the full project gate is reserved for factory validation.
+Identified five current binding/package follow-ups; earlier numerical repairs already have replay coverage. Adding contract tests and a MATLAB target-directory regression before its fix.

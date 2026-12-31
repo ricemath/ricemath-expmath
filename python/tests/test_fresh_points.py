@@ -1,6 +1,8 @@
 """Replay the f64 rows of tests/sverif/generated/fresh_points.tsv against column O."""
 
 import math
+
+import pytest
 from collections.abc import Callable
 from itertools import chain
 from pathlib import Path
@@ -118,3 +120,43 @@ def test_fresh_points_f64() -> None:
             else:
                 assert abs(g - float(w)) <= bound, label
     assert len(rows) >= 60, "fresh f64 coverage"
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_error_contract_and_reset(suffix: str) -> None:
+    """Core failures keep their C details, and the next call has fresh output."""
+    call = getattr(rm, "cf_terms" + suffix)
+    for x, kind, code, name, reason in [
+        (math.nan, rm.InvalidInputError, 257, "x", "must be finite"),
+        (2.0**-63, rm.NoValueError, 2, "", "x is outside the range 2^-62 <= |x| < 2^62"),
+    ]:
+        with pytest.raises(kind) as caught:
+            call(x, [0] * 4)
+        error = caught.value
+        assert isinstance(error, rm.ExpmathError)
+        assert error.status == code
+        assert error.kind == (code & 255)
+        assert error.kind_name == ("invalid_input" if code == 257 else "no_value")
+        assert error.name == name
+        assert error.reason == reason
+        assert error.position == (0 if code == 257 else None)
+        assert str(error) == f"{error.kind_name}: {name}: {reason}"
+        assert (error.expected, error.found, error.index) == (None, None, None)
+        assert (error.expected_value, error.found_value) == (None, None)
+        out = [0] * 4
+        assert call(1.5, out) == (2, True)
+        assert out[:2] == [1, 2]
+        assert error.reason == reason  # A later call cannot mutate the exception.
+
+
+def test_missing_native_library(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """An explicit missing override cannot fall back to an available library."""
+    from pyrmathexpmath import _native
+
+    missing = str(tmp_path / "missing-native-library")
+    monkeypatch.setenv("RICEMATH_EXPMATH_LIB", missing)
+    with pytest.raises(rm.LibraryNotFoundError) as caught:
+        _native.load()
+    assert missing in str(caught.value)
+    assert isinstance(caught.value.__cause__, OSError)
+    assert rm.cf_value([1, 2]) == 1.5
