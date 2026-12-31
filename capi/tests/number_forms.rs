@@ -41,9 +41,11 @@ fn every_index_form_has_a_declaration_or_a_documented_reason() {
                 continue;
             }
             let export = format!("rm_expmath_{name}_{suffix}");
-            assert!(header.contains(&format!(" {export}("))
-                || page.contains(&format!("| `{name}` | `{suffix}` |")),
-                "no declaration or reason for {export}");
+            assert!(
+                header.contains(&format!(" {export}("))
+                    || page.contains(&format!("| `{name}` | `{suffix}` |")),
+                "no declaration or reason for {export}"
+            );
         }
     }
 }
@@ -56,16 +58,37 @@ fn scalar_examples_agree_with_plain_and_exact_outputs() {
     let ratio = |num, den| RmRatio { num, den };
     // SAFETY: all buffers are live, disjoint and sized by their lengths.
     unsafe {
-        assert_eq!(rm_expmath_best_rational(2.75, 100, &mut p, &mut q, null_mut()), 0);
-        assert_eq!(rm_expmath_best_rational_ratio(ratio(11, 4), 100, &mut exact, null_mut()), 0);
+        assert_eq!(
+            rm_expmath_best_rational(2.75, 100, &mut p, &mut q, null_mut()),
+            0
+        );
+        assert_eq!(
+            rm_expmath_best_rational_ratio(ratio(11, 4), 100, &mut exact, null_mut()),
+            0
+        );
         assert_eq!((exact.num, exact.den), (p, i64::from(q)));
-        assert_eq!(rm_expmath_best_rational_i64(2, 100, &mut exact, null_mut()), 0);
+        assert_eq!(
+            rm_expmath_best_rational_i64(2, 100, &mut exact, null_mut()),
+            0
+        );
         assert_eq!((exact.num, exact.den), (2, 1));
-        assert_eq!(rm_expmath_rational_within(2.75, 0.125, &mut p, &mut q, null_mut()), 0);
-        assert_eq!(rm_expmath_rational_within_ratio(ratio(11, 4), ratio(1, 8), &mut exact, null_mut()), 0);
+        assert_eq!(
+            rm_expmath_rational_within(2.75, 0.125, &mut p, &mut q, null_mut()),
+            0
+        );
+        assert_eq!(
+            rm_expmath_rational_within_ratio(ratio(11, 4), ratio(1, 8), &mut exact, null_mut()),
+            0
+        );
         assert_eq!((exact.num, exact.den), (p, i64::from(q)));
-        assert_eq!(rm_expmath_rational_within_i64(2, 1, &mut exact, null_mut()), 0);
-        assert_eq!(rm_expmath_rational_within(2.0, 1.0, &mut p, &mut q, null_mut()), 0);
+        assert_eq!(
+            rm_expmath_rational_within_i64(2, 1, &mut exact, null_mut()),
+            0
+        );
+        assert_eq!(
+            rm_expmath_rational_within(2.0, 1.0, &mut p, &mut q, null_mut()),
+            0
+        );
         assert_eq!((exact.num, exact.den), (p, i64::from(q)));
         let mut plain = [0; 4];
         let mut terms = [0; 4];
@@ -73,25 +96,62 @@ fn scalar_examples_agree_with_plain_and_exact_outputs() {
         let mut done = 0;
         let mut m = 0;
         let mut complete = 0;
-        assert_eq!(rm_expmath_cf_terms(2.75, plain.as_mut_ptr(), 4, &mut n, &mut done, null_mut()), 0);
-        assert_eq!(rm_expmath_cf_terms_ratio(ratio(11, 4), terms.as_mut_ptr(), 4, &mut m, &mut complete, null_mut()), 0);
+        assert_eq!(
+            rm_expmath_cf_terms(2.75, plain.as_mut_ptr(), 4, &mut n, &mut done, null_mut()),
+            0
+        );
+        assert_eq!(
+            rm_expmath_cf_terms_ratio(
+                ratio(11, 4),
+                terms.as_mut_ptr(),
+                4,
+                &mut m,
+                &mut complete,
+                null_mut()
+            ),
+            0
+        );
         assert_eq!((terms, m, complete), (plain, n, done));
-        assert_eq!(rm_expmath_cf_terms_i64(2, terms.as_mut_ptr(), 4, &mut m, &mut complete, null_mut()), 0);
+        assert_eq!(
+            rm_expmath_cf_terms_i64(2, terms.as_mut_ptr(), 4, &mut m, &mut complete, null_mut()),
+            0
+        );
         assert_eq!((terms[0], m, complete), (2, 1, 1));
         let mut a = [0; 2];
         let mut b = [0; 2];
-        assert_eq!(rm_expmath_find_poly(1.5, 100, 1000, a.as_mut_ptr(), 2, null_mut()), 0);
-        assert_eq!(rm_expmath_find_poly_ratio(ratio(3, 2), 100, 1000, b.as_mut_ptr(), 2, null_mut()), 0);
+        assert_eq!(
+            rm_expmath_find_poly(1.5, 100, 1000, a.as_mut_ptr(), 2, null_mut()),
+            0
+        );
+        assert_eq!(
+            rm_expmath_find_poly_ratio(ratio(3, 2), 100, 1000, b.as_mut_ptr(), 2, null_mut()),
+            0
+        );
         assert_eq!(a, b);
-        assert_eq!(rm_expmath_find_poly_i64(2, 100, 1000, b.as_mut_ptr(), 2, null_mut()), 0);
-        assert_eq!(rm_expmath_find_poly(2.0, 100, 1000, a.as_mut_ptr(), 2, null_mut()), 0);
+        assert_eq!(
+            rm_expmath_find_poly_i64(2, 100, 1000, b.as_mut_ptr(), 2, null_mut()),
+            0
+        );
+        assert_eq!(
+            rm_expmath_find_poly(2.0, 100, 1000, a.as_mut_ptr(), 2, null_mut()),
+            0
+        );
         assert_eq!(a, b);
         let mut hi = 0.0;
         let mut lo = 0.0;
-        assert_eq!(rm_expmath_constant_dd_f32(1, &mut hi, &mut lo, null_mut()), 0);
+        assert_eq!(
+            rm_expmath_constant_dd_f32(1, &mut hi, &mut lo, null_mut()),
+            0
+        );
         let (h, l) = ricemath_expmath::constants::constant_dd(ricemath_expmath::Constant::E);
-        assert_eq!(hi.to_bits(), <f32 as ricemath_expmath::Float>::from_f64(h).to_bits());
-        assert_eq!(lo.to_bits(), <f32 as ricemath_expmath::Float>::from_f64(l).to_bits());
+        assert_eq!(
+            hi.to_bits(),
+            <f32 as ricemath_expmath::Float>::from_f64(h).to_bits()
+        );
+        assert_eq!(
+            lo.to_bits(),
+            <f32 as ricemath_expmath::Float>::from_f64(l).to_bits()
+        );
     }
 }
 
@@ -105,18 +165,73 @@ fn conversion_errors_preserve_outputs_and_report_argument_positions() {
     let big = 9_007_199_254_740_993;
     // SAFETY: all outputs are valid and disjoint; null is used only to test null rejection.
     unsafe {
-        for value in [RmRatio { num: 1, den: 0 }, RmRatio { num: big, den: 1 }, RmRatio { num: -big, den: -1 }] {
-            assert_eq!(rm_expmath_rational_within_ratio(value, RmRatio { num: 1, den: 8 }, &mut out, null_mut()), 257);
-            assert_eq!(rm_expmath_cf_terms_ratio(value, terms.as_mut_ptr(), 4, &mut n, &mut complete, null_mut()), 257);
-            assert_eq!(rm_expmath_find_poly_ratio(value, 100, 1000, coeffs.as_mut_ptr(), 2, null_mut()), 257);
+        for value in [
+            RmRatio { num: 1, den: 0 },
+            RmRatio { num: big, den: 1 },
+            RmRatio { num: -big, den: -1 },
+        ] {
+            assert_eq!(
+                rm_expmath_rational_within_ratio(
+                    value,
+                    RmRatio { num: 1, den: 8 },
+                    &mut out,
+                    null_mut()
+                ),
+                257
+            );
+            assert_eq!(
+                rm_expmath_cf_terms_ratio(
+                    value,
+                    terms.as_mut_ptr(),
+                    4,
+                    &mut n,
+                    &mut complete,
+                    null_mut()
+                ),
+                257
+            );
+            assert_eq!(
+                rm_expmath_find_poly_ratio(value, 100, 1000, coeffs.as_mut_ptr(), 2, null_mut()),
+                257
+            );
         }
-        assert_eq!(rm_expmath_rational_within_i64(1, big, &mut out, null_mut()), 513);
-        assert_eq!(rm_expmath_cf_terms_i64(big, terms.as_mut_ptr(), 4, &mut n, &mut complete, null_mut()), 257);
-        assert_eq!(rm_expmath_find_poly_i64(big, 100, 1000, coeffs.as_mut_ptr(), 2, null_mut()), 257);
-        assert_eq!(rm_expmath_best_rational_ratio(RmRatio { num: 1, den: 0 }, 100, null_mut(), null_mut()), 771);
+        assert_eq!(
+            rm_expmath_rational_within_i64(1, big, &mut out, null_mut()),
+            513
+        );
+        assert_eq!(
+            rm_expmath_cf_terms_i64(
+                big,
+                terms.as_mut_ptr(),
+                4,
+                &mut n,
+                &mut complete,
+                null_mut()
+            ),
+            257
+        );
+        assert_eq!(
+            rm_expmath_find_poly_i64(big, 100, 1000, coeffs.as_mut_ptr(), 2, null_mut()),
+            257
+        );
+        assert_eq!(
+            rm_expmath_best_rational_ratio(RmRatio { num: 1, den: 0 }, 100, null_mut(), null_mut()),
+            771
+        );
         let mut f = 7.0_f32;
         // A value above f32 range arrives as infinity and must be rejected by the core.
-        assert_ne!(rm_expmath_pade_eval_f32([1.0].as_ptr(), 1, [1.0].as_ptr(), 1, f32::INFINITY, &mut f, null_mut()), 0);
+        assert_ne!(
+            rm_expmath_pade_eval_f32(
+                [1.0].as_ptr(),
+                1,
+                [1.0].as_ptr(),
+                1,
+                f32::INFINITY,
+                &mut f,
+                null_mut()
+            ),
+            0
+        );
         assert_eq!(f.to_bits(), 7.0_f32.to_bits());
     }
     assert_eq!((out.num, out.den), (7, 9));

@@ -1,0 +1,1 @@
+- Generate C scalar `_ratio` and `_i64` forms from the shared number-form index, reject inexact integer conversion, and add the double-double `_f32` form. Document unavailable list forms and preserve the plain ABI.
