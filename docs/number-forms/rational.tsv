@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+farey_neighbors	-	-	-	-	-			no real number
+simplest_between	-	-	-	-	-			no real number
+best_rational	yes	native	-	rounded	yes		2.75, 100	uncertain: discrete integer output has no propagated real uncertainty
+rational_within	yes	native	-	rounded	yes		2.75, 0.125	uncertain: discrete integer output has no propagated real uncertainty

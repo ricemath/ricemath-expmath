@@ -1,0 +1,8 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+sqrt_cf	-	-	-	-	-			no real number
+pell	-	-	-	-	-			no real number
+quadratic_cf	-	-	-	-	-			no real number
+pell_negative	-	-	-	-	-			no real number
+pell_nth	-	-	-	-	-			no real number
+pell_general	-	-	-	-	-			no real number
+pell_general_next	-	-	-	-	-			no real number

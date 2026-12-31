@@ -441,3 +441,8 @@ fn series<T: Float>(f: &[T], out: &mut [T], method: Series) -> Result<(), Error>
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/pade.rs"]
+mod forms;
+pub use forms::*;

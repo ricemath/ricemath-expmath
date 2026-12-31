@@ -55,7 +55,12 @@ def root_functions(root: Path) -> list[str]:
     names: list[str] = []
     for m in re.finditer(r"^pub use \w+::(\{[^}]*\}|\w+);", text, re.MULTILINE):
         names += [n.strip() for n in m.group(1).strip("{}").split(",")]
-    return [n for n in names if re.fullmatch(r"[a-z][a-z0-9_]*", n)]
+    # Generated forms follow their plain functions in each language's documentation.
+    generated = {
+        n for path in (root / "src/generated").glob("*.rs")
+        for n in re.findall(r"^pub fn (\w+)", path.read_text(), re.MULTILINE)
+    }
+    return [n for n in names if re.fullmatch(r"[a-z][a-z0-9_]*", n) and n not in generated]
 
 
 def plain(section: str) -> str | None:
@@ -189,6 +194,18 @@ def self_test() -> int:
             ok = any(want in e for e in errs) if want else not errs
             print(("ok    " if ok else "FAIL  ") + name, "" if ok else errs)
             bad += not ok
+    with tempfile.TemporaryDirectory() as t:
+        d = Path(t)
+        build(d, good)
+        (d / "src/generated").mkdir()
+        (d / "src/generated/a.rs").write_text("pub fn rafter_length_ratio() {}\n")
+        (d / "src/lib.rs").write_text(
+            "pub use a::{rafter_length, other_fn, rafter_length_ratio, handwritten_f32};\n"
+        )
+        # Only names declared by the generator inherit their plain function's page.
+        ok = root_functions(d) == [*NAMES, "handwritten_f32"]
+        print(("ok    " if ok else "FAIL  ") + "generated forms follow plain functions")
+        bad += not ok
     return bad
 
 
