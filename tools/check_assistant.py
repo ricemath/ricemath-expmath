@@ -151,12 +151,19 @@ def check_entry(entry: Entry, functions: dict[str, Function], groups: set[str]) 
     result = run(functions[name], entry)
     if not same(result, entry["example"].get("result")):
         out.append(f"{name}: the example gives {result}")
-    if "written" in entry["example"]:
-        _, arguments = execute(functions[name], entry)
-        for field, expected in entry["example"]["written"].items():
-            if not same(simple(arguments[field]), expected):
-                out.append(f"{name}: the written buffer {field} differs")
-    return out
+    return out + check_written(functions[name], entry)
+
+
+def check_written(function: Function, entry: Entry) -> list[str]:
+    """Check meaningful output buffers as well as the Python return value."""
+    if "written" not in entry["example"]:
+        return []
+    _, arguments = execute(function, entry)
+    return [
+        f"{entry['function']}: the written buffer {field} differs"
+        for field, expected in entry["example"]["written"].items()
+        if not same(simple(arguments[field]), expected)
+    ]
 
 
 def check(data: Entry, questions: list[list[str]], functions: dict[str, Function]) -> list[str]:
