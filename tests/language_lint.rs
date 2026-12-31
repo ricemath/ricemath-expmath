@@ -213,3 +213,19 @@ fn all_runs_each_language_and_keeps_failures() {
     assert!(listed.status.success());
     assert_eq!(String::from_utf8(listed.stdout).unwrap(), "wasm\ncobol\n");
 }
+
+#[test]
+fn gate_retains_excel_eslint_check() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools").is_dir() {
+        eprintln!("Excel ESLint gate: tools/ is absent from this package");
+        return;
+    }
+    let gate = fs::read_to_string(root.join("tools/gate.sh")).expect("read gate script");
+    assert!(root.join("excel/eslint.config.mjs").is_file());
+    assert!(
+        gate.lines().any(|line| line
+            == "eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests"),
+        "the gate must retain the Excel ESLint invocation"
+    );
+}

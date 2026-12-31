@@ -1,1 +1,2 @@
 - Add tools/lint.sh for independent language lint checks, changed-language selection, and fail-closed diagnostics; run it in the gate.
+- Restore the explicit Excel ESLint gate check alongside shared language lint and test that the gate retains it.

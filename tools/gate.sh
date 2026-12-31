@@ -860,6 +860,9 @@ awk '
 test -s target/fortran/example.expected
 diff -u target/fortran/example.expected target/fortran/example.actual
 
+step "Excel: ESLint with type information"
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs functions-json --check
