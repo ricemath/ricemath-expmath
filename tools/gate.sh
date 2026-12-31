@@ -81,7 +81,7 @@ require_tools c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports
   eslint prettier aarch64-linux-gnu-gcc qemu-aarch64 gfortran fpm \
   gprbuild gprls gnatformat gnatcheck gnatprove javac java javadoc jar dotnet pyright maturin \
   kotlinc php swift swiftc pkg-config git bash sh dirname awk sed grep sort find cmp diff \
-  cp mkdir mktemp tar env nice readlink basename head tail cut touch uname cat rm chmod gzip
+  cp mkdir mktemp tar env nice readlink basename head tail cut touch uname cat rm mv rmdir
 
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
