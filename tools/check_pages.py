@@ -194,6 +194,18 @@ def self_test() -> int:
             ok = any(want in e for e in errs) if want else not errs
             print(("ok    " if ok else "FAIL  ") + name, "" if ok else errs)
             bad += not ok
+    with tempfile.TemporaryDirectory() as t:
+        d = Path(t)
+        build(d, good)
+        (d / "src/generated").mkdir()
+        (d / "src/generated/a.rs").write_text("pub fn rafter_length_ratio() {}\n")
+        (d / "src/lib.rs").write_text(
+            "pub use a::{rafter_length, other_fn, rafter_length_ratio, handwritten_f32};\n"
+        )
+        # Only names declared by the generator inherit their plain function's page.
+        ok = root_functions(d) == [*NAMES, "handwritten_f32"]
+        print(("ok    " if ok else "FAIL  ") + "generated forms follow plain functions")
+        bad += not ok
     return bad
 
 

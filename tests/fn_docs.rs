@@ -149,3 +149,32 @@ fn example_headings_and_previous_item_docs_do_not_count() {
         assert!(message.contains(heading), "{message}");
     }
 }
+
+#[test]
+fn generated_forms_inherit_docs_but_handwritten_forms_need_sections() {
+    // Given generated and handwritten forms, when checked, then only generated documentation is inherited.
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tools")
+        .is_dir()
+    {
+        eprintln!("tools/ is absent from the unpacked crate; skipping documentation checker");
+        return;
+    }
+    if !tool_present("python3", "--version") {
+        return;
+    }
+    let tree = SourceTree::new("pub fn handwritten_ratio() {}\n");
+    fs::create_dir_all(tree.0.join("src/generated")).expect("create generated folder");
+    fs::write(
+        tree.0.join("src/generated/sample.rs"),
+        "pub fn sample_ratio() {}\n",
+    )
+    .expect("write generated form");
+    let output = tree.check();
+    assert!(!output.status.success());
+    let message = String::from_utf8(output.stdout).expect("UTF-8 diagnostics");
+    assert!(message.contains("handwritten_ratio"), "{message}");
+    assert!(!message.contains("sample_ratio"), "{message}");
+    fs::write(tree.0.join("src/nested/sample.rs"), "").expect("remove handwritten declaration");
+    assert!(tree.check().status.success());
+}
