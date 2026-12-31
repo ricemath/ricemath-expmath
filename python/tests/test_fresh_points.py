@@ -1,13 +1,13 @@
 """Replay the f64 rows of tests/sverif/generated/fresh_points.tsv against column O."""
 
 import math
-
-import pytest
 from collections.abc import Callable
 from itertools import chain
 from pathlib import Path
 
 import pyrmathexpmath as rm
+import pytest
+from pyrmathexpmath import _native
 
 FRESH = Path(__file__).resolve().parents[2] / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 FLOATS = frozenset(
@@ -151,8 +151,6 @@ def test_error_contract_and_reset(suffix: str) -> None:
 
 def test_missing_native_library(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """An explicit missing override cannot fall back to an available library."""
-    from pyrmathexpmath import _native
-
     missing = str(tmp_path / "missing-native-library")
     monkeypatch.setenv("RICEMATH_EXPMATH_LIB", missing)
     with pytest.raises(rm.LibraryNotFoundError) as caught:
