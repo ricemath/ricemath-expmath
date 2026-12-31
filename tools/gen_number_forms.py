@@ -566,11 +566,13 @@ def ratio_test(f: Function, args: list[str], formula: str) -> list[str]:
     call = f"{f.name}_ratio({call_args(f, args, 'ratio', '')})"
     plain = f"super::super::{f.name}({call_args(f, args, 'f64', '')})"
     checked = f.result.startswith("Result")
+    nested_result = f.result.startswith("Result<Result<")
     if formula:
         plain += ".unwrap()" * checked
         return [f"        number::agrees({call}, {plain});"]
     first = f.reals()[0].name
-    lines = [f"        assert_eq!({call}, {plain if checked else f'Ok({plain})'});"]
+    expected = f"Ok({plain})" if nested_result or not checked else plain
+    lines = [f"        assert_eq!({call}, {expected});"]
     big = call_args(f, args, "ratio", first)
     if BIG not in big:
         return lines
