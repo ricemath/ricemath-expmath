@@ -1,0 +1,1 @@
+- Update the Excel prerequisite regression test to exercise the shared tool check and require its current missing-tool diagnostic.
