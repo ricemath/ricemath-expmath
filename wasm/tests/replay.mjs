@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { load, ExpmathError } from '../js/expmath.js';
+import { load, ExpmathError, STATUS } from '../js/expmath.js';
 const module = await WebAssembly.compile(await readFile(process.argv[2] ?? 'target/wasm/ricemath_expmath_wasm.wasm'));
 assert.deepEqual(WebAssembly.Module.imports(module), [], 'module must have no imports');
 const m = await load(module);
@@ -167,3 +167,54 @@ for (const line of fresh) {
 }
 assert.ok(freshCount >= 60, 'fresh f64 coverage');
 console.log(`wasm replay: ${freshCount} fresh f64 rows equal column O to the row bound`);
+
+
+// Given core and dispatch failures, each precision preserves details and clears them on success.
+assert.deepEqual(STATUS, { OK: 0, INVALID_INPUT: 1, NO_VALUE: 2, NULL_POINTER: 3,
+  PANIC: 4, UNKNOWN_ERROR: 5, BAD_CALL: 100 });
+const cString = ptr => {
+  const raw = new Uint8Array(e.memory.buffer, Number(ptr));
+  return new TextDecoder().decode(raw.subarray(0, raw.indexOf(0)));
+};
+assert.equal(cString(e.rm_expmath_wasm_version()), m.version);
+for (const [status, name] of [[0, 'ok'], [257, 'invalid_input'], [2, 'no_value'],
+  [100, 'bad_call'], [3, 'unknown'], [4, 'unknown'], [5, 'unknown']]) {
+  assert.equal(cString(e.rm_expmath_wasm_status_name(status)), name);
+}
+for (const precision of ['f64', 'f32']) {
+  const p = m[precision];
+  for (const [x, status, code, input, reason] of [
+    [NaN, 257, 'invalid_input', 'x', 'must be finite'],
+    [2 ** -63, 2, 'no_value', '', 'x is outside the range 2^-62 <= |x| < 2^62'],
+  ]) {
+    assert.throws(() => p.cfTerms(x, 4), error => {
+      assert.ok(error instanceof ExpmathError);
+      assert.deepEqual([error.status, error.code, error.input, error.reason],
+        [status, code, input, reason]);
+      const detail = Number(e.rm_expmath_wasm_error_ptr());
+      assert.equal(new DataView(e.memory.buffer).getInt32(detail, true), status);
+      return true;
+    });
+    assert.equal(p.cfValue([1n, 2n]), 1.5);
+    const detail = Number(e.rm_expmath_wasm_error_ptr());
+    assert.ok(new Uint8Array(e.memory.buffer, detail, 208).every(v => v === 0),
+      'successful dispatch must clear the previous error detail');
+  }
+  for (const [name, args, reason] of [
+    ['missing', [], 'unknown function name'], ['cf_value', [], 'wrong argument count'],
+  ]) {
+    assert.throws(() => p.call(name, args), error => {
+      assert.ok(error instanceof ExpmathError);
+      assert.deepEqual([error.status, error.code, error.input, error.reason],
+        [STATUS.BAD_CALL, 'bad_call', name, reason]);
+      return true;
+    });
+  }
+  e.rm_expmath_wasm_args(0);
+  const call = precision === 'f64' ? e.rm_expmath_wasm_call : e.rm_expmath_wasm_call_f32;
+  assert.equal(call(0xffffffff), STATUS.BAD_CALL);
+  assert.equal(cString(e.rm_expmath_wasm_error_ptr() + 80), 'unknown function number');
+  assert.equal(e.rm_expmath_wasm_result_len(), 0);
+  assert.equal(p.cfValue([1n, 2n]), 1.5);
+}
+console.log('wasm error contracts: both precisions, malformed dispatch, success reset');
