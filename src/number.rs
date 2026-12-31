@@ -153,7 +153,7 @@ pub(crate) fn narrow(from: &[f64], to: &mut [f32]) -> Result<(), Error> {
 pub(crate) fn agrees(exact: Result<Fraction, Error>, plain: f64) {
     let value = exact.map(nearest).unwrap();
     assert!(
-        (value - plain).abs() <= plain.abs() * 1e-12,
+        libm::fabs(value - plain) <= libm::fabs(plain) * 1e-12,
         "exact {value}, plain {plain}"
     );
 }
