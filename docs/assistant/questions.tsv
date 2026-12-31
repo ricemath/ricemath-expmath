@@ -1,0 +1,32 @@
+What fraction is closest to pi if the denominator cannot exceed 113?	best_rational
+Can you turn a decimal into continued fraction terms?	cf_terms
+What number does this list of continued fraction terms represent?	cf_value
+Which fractions come from stopping this continued fraction at each step?	convergents
+What fractions sit immediately left and right of one half with denominators at most five?	farey_neighbors
+What whole number polynomial has my decimal as a root?	find_poly
+What is the standard row form and rank of this integer matrix?	hermite_normal_form
+Can you express my number as a rational combination of known constants?	identify_linear
+Which whole number vectors does this matrix send to zero?	integer_kernel
+Can you shorten these lattice vectors while keeping the same lattice?	lll_reduce
+Can you replace this power series by a fraction of two short polynomials?	pade
+What is the value of this polynomial quotient at a point?	pade_eval
+What is the smallest positive solution of x squared minus two times y squared equals one?	pell
+What primitive solution pairs solve x squared minus thirteen times y squared equals minus three?	pell_general
+What is the next solution in this generalized quadratic equation family?	pell_general_next
+What is the smallest solution of x squared minus two times y squared equals minus one?	pell_negative
+What is the second positive solution of x squared minus two times y squared equals one?	pell_nth
+Which whole number factors combine these numbers into zero?	pslq
+What prefix and period describe a quadratic irrational expansion?	quadratic_cf
+What is the simplest fraction within my allowed error of pi?	rational_within
+What are the exponential power series coefficients for this input series?	series_exp
+What are the natural logarithm power series coefficients for this input series?	series_log
+What are the coefficients of one divided by this series?	series_reciprocal
+What fraction has the smallest denominator strictly between one third and two thirds?	simplest_between
+What are the divisibility ordered diagonal factors of this integer matrix?	smith_normal_form
+Can you find whole number coordinates that solve this matrix equation with a right hand side?	solve_integer
+What are the repeating terms of the square root of seven?	sqrt_cf
+How do I approximate a decimal with a bounded denominator?	best_rational
+Which integer relation makes a weighted sum of these values zero?	pslq
+Can I get an integer nullspace basis for this matrix?	integer_kernel
+What are the invariant factors of this whole number matrix?	smith_normal_form
+Can I guess an exact formula for this algebraic number?	find_poly
