@@ -322,6 +322,11 @@ fn check_terms(terms: &[i64]) -> Result<(), Error> {
     Ok(())
 }
 
+#[rustfmt::skip]
+#[path = "generated/contfrac.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{TWO_62, binary_fraction, cf_terms};

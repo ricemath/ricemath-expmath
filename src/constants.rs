@@ -271,3 +271,8 @@ pub fn constant_dd(c: Constant) -> (f64, f64) {
     let (hi, lo, _) = c.parts();
     (hi, lo)
 }
+
+#[rustfmt::skip]
+#[path = "generated/constants.rs"]
+mod forms;
+pub use forms::*;

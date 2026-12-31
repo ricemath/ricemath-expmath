@@ -343,6 +343,11 @@ pub fn pslq<T: Float>(
     Err(no_value("iteration limit reached"))
 }
 
+#[rustfmt::skip]
+#[path = "generated/pslq.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod mutation_tests {
     use super::State;

@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+lll_reduce	-	-	-	-	-			no real number
+hermite_normal_form	-	-	-	-	-			no real number
+smith_normal_form	-	-	-	-	-			no real number
+integer_kernel	-	-	-	-	-			no real number
+solve_integer	-	-	-	-	-			no real number

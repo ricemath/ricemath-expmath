@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+constant	yes	native	-	-	-			no real parameter
+constant_dd	yes	rounded	-	-	-		Constant::E	no real parameter

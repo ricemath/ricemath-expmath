@@ -437,3 +437,8 @@ fn simplest_positive_open(lo: i128, ld: i128, hi: i128, hd: i128) -> Result<(i64
         i128::from(inner.0),
     )
 }
+
+#[rustfmt::skip]
+#[path = "generated/rational.rs"]
+mod forms;
+pub use forms::*;

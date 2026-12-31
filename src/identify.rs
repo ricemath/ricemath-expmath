@@ -253,3 +253,8 @@ pub fn identify_linear<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/identify.rs"]
+mod forms;
+pub use forms::*;
