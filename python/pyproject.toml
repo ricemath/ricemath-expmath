@@ -51,4 +51,7 @@ python-packages = ["pyrmathexpmath"]
 features = ["pyo3/extension-module"]
 exclude = ["pyrmathexpmath/__pycache__/**"]
 # The ctypes layer's C library and header, staged (gitignored) in pyrmathexpmath/_lib/ before the build.
-include = [{ path = "pyrmathexpmath/_lib/*", format = "wheel" }]
+include = [
+    { path = "pyrmathexpmath/_lib/*", format = "wheel" },
+    { path = "pyrmathexpmath/assistant.json", format = "wheel" },
+]
