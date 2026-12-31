@@ -914,4 +914,6 @@ The [bibliography](https://github.com/ricemath/ricemath-expmath/blob/main/docs/p
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-expmath/blob/main/LICENSE-APACHE), at your option.
 
+See [Worked examples](https://github.com/ricemath/ricemath-expmath/blob/main/docs/pages/examples.md) for applied examples across several function groups.
+
 <!-- user-page -->

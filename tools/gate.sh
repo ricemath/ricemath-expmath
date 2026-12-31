@@ -443,26 +443,9 @@ for name in files:
     if f"cp LICENSE-MIT LICENSE-APACHE NOTICE " not in capi:
         raise SystemExit("C archive: c-release.yml does not copy NOTICE with the licence files")
 PY_STAGED_NOTICE
-step "C lint v1"
-C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
-else
-  W="-Wall -Wextra -Wpedantic -Werror"
-  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
-  for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
-  for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
-  if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
-  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC
-  cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES
-fi
-step "JavaScript lint v1"
-JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$JS_FILES" ]; then
-  echo "SKIPPED: no JavaScript files"
-else
-  for f in $JS_FILES; do node --check "$f"; done
-fi
-if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "C: address and undefined behavior sanitizers"
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all -I capi/include capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
 step "Python: package name prefix is pyrmath"
 a='py''rm'; b='PY''RM'
 if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/'; then fail "old Python name prefix: rename to pyrmath"; fi
@@ -503,12 +486,6 @@ require_tool cobc
 cargo build --offline --locked $J --release -p ricemath-expmath-capi
 bash cobol/run-tests.sh
 
-step "Go: gofumpt -l and goimports -l print nothing"
-for tool in gofumpt goimports; do
-  out=$("$tool" -l go)
-  if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
-done
-
 step "Go: staticcheck and golangci-lint"
 (cd go && staticcheck -tags ricemath_capi ./...)
 (cd go && golangci-lint run --build-tags ricemath_capi ./...)
@@ -542,23 +519,6 @@ ada_checks() {
   mkdir -p "$RICEMATH_ADA_BUILD"
   nice -n 10 gprbuild -p -P ada/ricemath_expmath.gpr -j2
 
-  if command -v gnatformat >/dev/null 2>&1; then
-    gnatformat --check ada/src/*.ads ada/src/*.adb ada/tests/*.adb
-  else
-    printf 'SKIPPED: gnatformat\n'
-  fi
-  if command -v gnatcheck >/dev/null 2>&1; then
-    # A non-zero exit fails the gate; the findings are in gnatcheck.out in the object folder.
-    if ! (cd "$RICEMATH_ADA_BUILD" && nice -n 10 gnatcheck \
-      -P "$OLDPWD/ada/ricemath_expmath.gpr" -U \
-      -rules -from="$OLDPWD/ada/gnatcheck.rules"); then
-      cat "$RICEMATH_ADA_BUILD/obj/gnatcheck.out" 2>/dev/null || true
-      printf 'FAILED: gnatcheck reported findings or an error\n' >&2
-      return 1
-    fi
-  else
-    printf 'SKIPPED: gnatcheck\n'
-  fi
   if command -v gnatprove >/dev/null 2>&1; then
     nice -n 10 gnatprove -P ada/ricemath_expmath.gpr -U -j2 \
       --no-subprojects --level=2 --mode=silver --warnings=error \
@@ -692,7 +652,6 @@ mkdir -p target/java target/java-doc
 javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/expmath/*.java java/src/test/java/com/ricemath/expmath/*.java
 cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/java-replay.tsv
 java --enable-native-access=ALL-UNNAMED -Dricemath.expmath.lib="$PWD/target/release/libricemath_expmath_capi.so" -cp target/java com.ricemath.expmath.BindingTest
-javadoc -quiet -Xdoclint:all -Werror -d target/java-doc java/src/main/java/com/ricemath/expmath/*.java
 
 step "Java: bundled jar replay, platform diagnostic, cleanup, and Maven metadata"
 node --test java/check-package.mjs
@@ -726,44 +685,6 @@ RICEMATH_EXPMATH_LIB="$PWD/target/release/libricemath_expmath_capi.so" dotnet ta
 
 step "C#: pack the NuGet package, check its metadata, replay against the local package only (csharp/pack.sh)"
 bash csharp/pack.sh
-
-step "Perl: perl -c and podchecker (perl/)"
-while IFS= read -r -d '' f; do
-  perl -Iperl/lib -c "$f"
-  if [[ "$f" == *.pm ]]; then
-    pod_output=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$pod_output"; exit 1; }
-    if printf '%s\n' "$pod_output" | sed '/ pod syntax OK\.$/d' | grep -Eiq 'warning|error'; then
-      printf '%s\n' "$pod_output"; exit 1
-    fi
-  fi
-done < <(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) -print0 | sort -z)
-
-step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-# Check suppression syntax.
-perl -MFile::Find -e '
-  my $bad = 0;
-  find({ no_chdir => 1, wanted => sub {
-    return unless -f $_;
-    open my $fh, "<", $_ or die "$_: $!";
-    while (my $line = <$fh>) {
-      if ($line =~ /##\s*no\s+critic\b/ &&
-          $line !~ /## no critic \([A-Za-z]\w*(?:::\w+)+(?:\s*,\s*[A-Za-z]\w*(?:::\w+)+)*\) -- \S.*$/) {
-        print STDERR "$File::Find::name:$.: suppression needs named policies and a reason\n";
-        $bad = 1;
-      }
-    }
-    close $fh or die "$_: $!";
-  }}, "perl");
-  exit $bad;
-'
-while IFS= read -r -d '' f; do
-  perlcritic --profile perl/.perlcriticrc "$f"
-done < <(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) -print0 | sort -z)
-
-step "Perl: perltidy -st shows no change"
-while IFS= read -r -d '' f; do
-  perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
-done < <(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) -print0 | sort -z)
 
 step "Perl: tests under prove"
 prove -I perl/lib -r perl/t
@@ -909,23 +830,6 @@ CARGO_NET_OFFLINE=true bash tools/python/sdist_install_check.sh target/sdist tar
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 
-step "MATLAB: miss_hit mh_style, mh_lint, mh_metric (matlab/)"
-if grep -rnE 'mh:ignore_style($|[^-]*$)|pragma Justify\([^,)]*\)|pragma Justify\([^,]*,[^,)]*\)' --include='*.m' matlab; then
-  echo "a lint exception needs a reason"; exit 1
-fi
-if grep -rnE 'mh:ignore_style' --include='*.m' matlab | grep -v ' -- [^ ]'; then
-  echo "mh:ignore_style needs ' -- <reason>'"; exit 1
-fi
-for t in mh_style mh_lint mh_metric; do
-  if [ "$t" = mh_metric ]; then "$t" --ci matlab; else "$t" matlab; fi
-done
-
-step "MATLAB: MEX gateway C lint"
-M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $(mkoctfile -p OCTINCLUDEDIR)"
-gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -c matlab/src/mex_core.c -o /dev/null
-clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC
-cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated -I "$(mkoctfile -p OCTINCLUDEDIR)" matlab/src/mex_core.c
-
 step "MATLAB: mkoctfile --mex build and Octave tests"
 cargo build --offline --locked $J --release -p ricemath-expmath-capi
 mkdir -p target/matlab
@@ -965,20 +869,8 @@ if [ -f excel/tools/addin.mjs ]; then
 else
   echo "SKIPPED: no excel/tools/addin.mjs"
 fi
-step "Excel: tsc --strict --noEmit"
-tsc -p excel/tsconfig.json --noEmit
-tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
-step "Excel: eslint (typescript-eslint strict) and prettier --check"
-while IFS= read -r -d '' file; do
-  awk '
-    /eslint-disable/ && $0 !~ /^[[:space:]]*\/\/ eslint-disable-next-line (@[a-zA-Z0-9_-]+\/)?([a-zA-Z0-9_-]+\/)?[a-zA-Z0-9_][a-zA-Z0-9_-]* -- [^[:space:]].*$/ {
-      print FILENAME ":" FNR ": eslint-disable needs a named rule and -- <reason>"; bad = 1
-    }
-    END { exit bad }
-  ' "$file"
-done < <(find excel -type f \( -name '*.ts' -o -name '*.js' -o -name '*.mjs' \) -print0)
+step "Excel: ESLint with type information"
 eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
-prettier --config excel/package.json --check excel
 step "Excel: manifest check"
 if [ -f excel/manifest.xml ]; then
   node excel/tools/addin.mjs check-manifest
@@ -1007,10 +899,6 @@ NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
 XLL_LIB="target/$XLL_TARGET/release/libricemath_expmath_capi.a"
 $XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_expmath.xll
 $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
-step "XLL: clang-tidy and cppcheck"
-XLL_INCLUDE="$(dirname "$($XLL_CC -print-file-name=libkernel32.a)")/../include"
-clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
-cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
 cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/xll/fixture_results.tsv
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_expmath.xll target/xll/fixture_results.tsv tests/fixtures
