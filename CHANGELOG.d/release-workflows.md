@@ -1,0 +1,1 @@
+- Release workflows: cpan installs cpanm and PERL5LIB, tag step strips v on both sides, maven uses setup-java temurin 25; new test tests/release_workflows.rs. Other workflows (release, npm, wheels, nuget) pass the new checks; no faults found.

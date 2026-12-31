@@ -16,7 +16,7 @@ function checkWorkflow(text) {
   assert.match(publish, /needs: replay/);
   assert.match(publish, /node java\/publish.mjs --publish/);
   for (const line of text.split('\n').filter(line => /^\s*-?\s*uses:/.test(line))) {
-    assert.match(line, /uses: (actions\/(?:checkout|upload-artifact|download-artifact)|dtolnay\/rust-toolchain)@[a-f0-9]{40} # /);
+    assert.match(line, /uses: (actions\/(?:checkout|upload-artifact|download-artifact|setup-java)|dtolnay\/rust-toolchain)@[a-f0-9]{40} # /);
     assert.ok(!line.includes('/.github/workflows/'));
   }
   const c = readFileSync('.github/workflows/c-release.yml', 'utf8');

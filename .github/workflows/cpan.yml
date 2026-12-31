@@ -13,6 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install Test2::V0
         run: cpanm --notest Test2::V0
       - name: Build the tarball from perl/
@@ -54,6 +59,11 @@ jobs:
         with:
           name: cpan-tarball
           path: perl
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install CPAN::Uploader
         run: cpanm --notest CPAN::Uploader
       - name: Tag version matches the tarball version and PAUSE has no copy yet
@@ -63,10 +73,11 @@ jobs:
           set -euo pipefail
           tag_ver="${TAG#perl-}"
           tag_ver="${tag_ver#v}"
-          tarball="$(ls perl/Math-RiceMath-Expmath-*.tar.gz)"
+          tarball="$(basename "$(ls perl/Math-RiceMath-Expmath-*.tar.gz)")"
           file_ver="$(basename "$tarball" .tar.gz)"
           file_ver="${file_ver#Math-RiceMath-Expmath-}"
-          if [ "$tag_ver" != "$file_ver" ]; then
+          cmp_ver="${file_ver#v}"
+          if [ "$tag_ver" != "$cmp_ver" ]; then
             echo "Tag version $tag_ver does not match tarball version $file_ver" >&2
             exit 1
           fi
