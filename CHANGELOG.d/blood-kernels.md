@@ -1,0 +1,1 @@
+- Add private native Blood exponential and trigonometric kernels with exact locked-libm replay, source notices and boundary tests.

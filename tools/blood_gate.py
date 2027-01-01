@@ -155,11 +155,11 @@ def policy() -> None:
     print("Blood package policy: ok")
 
 
-def tests(output: str) -> None:
+def tests(output: str, root: str) -> None:
     """Require every declared test to execute now, rather than reuse stored results."""
     count = sum(
         len(re.findall(r'^\s*test\s+"', uncomment(path.read_text()), re.MULTILINE))
-        for path in Path("blood").rglob("*.blood")
+        for path in Path(root).rglob("*.blood")
         if ".blood" not in path.parts
     )
     summaries = re.findall(
@@ -183,8 +183,8 @@ def main() -> None:
     """Dispatch the gate's source and current-output checks."""
     if sys.argv[1:] == ["policy"]:
         policy()
-    elif len(sys.argv) == 3 and sys.argv[1] == "tests":
-        tests(sys.argv[2])
+    elif len(sys.argv) in (3, 4) and sys.argv[1] == "tests":
+        tests(sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else "blood")
     else:
         message = "usage: blood_gate.py policy | tests CURRENT_OUTPUT"
         raise SystemExit(message)

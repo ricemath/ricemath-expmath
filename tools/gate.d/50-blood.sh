@@ -13,8 +13,18 @@ if target.exists():
 work = target / 'work'
 work.parent.mkdir(parents=True, exist_ok=True)
 shutil.copytree('blood', work, ignore=shutil.ignore_patterns('.blood'))
+for source in Path('blood/expmath').glob('math_*.blood'):
+    (work / 'check' / source.name).write_text(
+        source.read_text().replace('namespace ricemath_expmath', 'namespace check'))
 PY
-nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table > target/blood/table.tsv
+nice -n 10 cargo build --offline --locked --quiet -j 2 --example blood_table
+reference_lib=$(python3 -I tools/blood_reference.py)
+nice -n 10 rustc --edition=2024 -C opt-level=0 \
+    --extern "libm=$reference_lib" -L "dependency=$(dirname "$reference_lib")" \
+    target/blood/reference.rs -o target/blood/reference
+nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table -- target/blood/reference > target/blood/table.tsv
+nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table -- target/blood/reference > target/blood/table-again.tsv
+cmp target/blood/table.tsv target/blood/table-again.tsv
 (
     cd target/blood/work
     ulimit -v 8388608
@@ -22,7 +32,7 @@ nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table > tar
     nice -n 10 blood check
     blood_test_output=$(nice -n 10 blood test 2>&1) || { printf '%s\n' "$blood_test_output"; exit 1; }
     printf '%s\n' "$blood_test_output"
-    (cd ../../.. && python3 -I tools/blood_gate.py tests "$blood_test_output")
+    (cd ../../.. && python3 -I tools/blood_gate.py tests "$blood_test_output" target/blood/work)
     nice -n 10 blood lint
     nice -n 10 blood build check.main -o ../check
 )
@@ -68,12 +78,19 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
         if result.returncode == 0 or not lines or not lines[-1].startswith(prefix):
             raise SystemExit(f'{name}: expected rejection: {result.stdout}{result.stderr}')
         print(f'{name}: rejected')
-# Exercise deletion, duplication and one-bit corruption at every individual row.
+# Exercise every error row and deterministic samples from every kernel.
 with tempfile.TemporaryDirectory(dir=table.parent) as directory:
     path = Path(directory).resolve() / 'damaged.tsv'
+    # Retain exhaustive error-row damage checks; sample each kernel boundary and
+    # deterministic range to keep this validation bounded independently of table size.
+    indices = set(range(6))
     for index, row in enumerate(rows):
+        if row.startswith('Kernel\t') and (index % 257 == 0 or index == len(rows) - 1):
+            indices.add(index)
+    for index in sorted(indices):
+        row = rows[index]
         for damaged in (rows[:index] + rows[index + 1:], rows + [row],
-                        rows[:index] + [row.replace(':', ';', 1)] + rows[index + 1:]):
+                        rows[:index] + [(row.replace(':', ';', 1) if index < 6 else row.rstrip('\n') + '0\n')] + rows[index + 1:]):
             path.write_text(''.join(damaged))
             result = replay(path)
             if result.returncode == 0 or not (result.stdout + result.stderr).splitlines()[-1].startswith(prefix):

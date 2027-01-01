@@ -5,6 +5,7 @@ import {
   cpSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -99,11 +100,23 @@ test("Given clean sources, when policy runs, then it accepts comments and reject
 });
 
 test("Given current test output, when checked, then cached, partial and empty runs fail", () => {
-  const good = "picked=4 executed=4 passed=4 failed=0 skipped=0 refused=0";
+  const count = readdirSync(join(root, "blood"), { recursive: true })
+    .filter((p) => p.endsWith(".blood") && !p.split("/").includes(".blood"))
+    .reduce(
+      (n, p) =>
+        n +
+        (
+          readFileSync(join(root, "blood", p), "utf8").match(
+            /^\s*test\s+"/gm,
+          ) || []
+        ).length,
+      0,
+    );
+  const good = `picked=${count} executed=${count} passed=${count} failed=0 skipped=0 refused=0`;
   assert.equal(run(["tests", good]).status, 0);
   for (const bad of [
-    good.replace("executed=4", "executed=0"),
-    good.replace("passed=4", "passed=3"),
+    good.replace(`executed=${count}`, "executed=0"),
+    good.replace(`passed=${count}`, `passed=${count - 1}`),
     good.replace("skipped=0", "skipped=1"),
     "",
     `${good}\n${good}`,
