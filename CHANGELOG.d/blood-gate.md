@@ -1,0 +1,1 @@
+- Enforce the offline native Blood gate with isolated stores, executed-test counts, source policy and fresh Rust replay fault checks.

@@ -430,19 +430,9 @@ python3 -I tools/bibliography.py --check
 # A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
 for part in tools/gate.d/[0-9][0-9]-*.sh; do
     [ -f "$part" ] || continue
+    [ "$part" != tools/gate.d/50-blood.sh ] || continue
     (. "./$part")
 done
-
-step "user pages: plain words, Languages line, footer (standard-library check)"
-python3 -I tools/check_pages.py --self-test
-python3 -I tools/check_pages.py
-
-step "user text: no plan row, no task name, no Row or task before a task name (standard-library check)"
-python3 -I tools/check_user_text.py --self-test
-python3 -I tools/check_user_text.py
-
-step "public functions have Usage, Examples, See also and required Errors sections"
-python3 -I tools/lint/check_fn_docs.py
 
 step "cargo fmt --check"
 cargo fmt --all --check
@@ -941,5 +931,19 @@ step "Swift package tests"
 if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gate.sh, the package is in preparation"; fi
 step "Visual Basic package tests"
 if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
+
+step "Blood: offline native tests and fresh Rust replay"
+(. ./tools/gate.d/50-blood.sh)
+
+step "user pages: plain words, Languages line, footer (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
+step "user text: no plan row, no task name, no Row or task before a task name (standard-library check)"
+python3 -I tools/check_user_text.py --self-test
+python3 -I tools/check_user_text.py
+
+step "public functions have Usage, Examples, See also and required Errors sections"
+python3 -I tools/lint/check_fn_docs.py
 
 printf '\nGATE GREEN\n'

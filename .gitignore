@@ -30,3 +30,7 @@ swift/.build/
 /docs/pages/bibliography.md
 docs/commit-msg-refactory-18.txt
 docs/commit-msg-refactory-18-final.txt
+
+# Compiler stores stay outside the Blood source tree.
+blood/.blood/
+blood/*/.blood/

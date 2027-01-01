@@ -111,6 +111,7 @@ fn native_sources_restrictions() {
 fn error_port_is_separate_and_batch_waits_for_pade() {
     // Given absent Padé math dependencies, when the port is read, then Error is standalone.
     if !root().exists() {
+        eprintln!("blood_package skipped: blood/ is not in this package");
         return;
     }
     assert!(!root().join("expmath/batch.blood").exists());

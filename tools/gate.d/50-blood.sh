@@ -1,13 +1,16 @@
 # Native Blood replay. Rust supplies the fresh expected values on every run.
 set -eu
-command -v blood >/dev/null 2>&1 || { echo 'ERROR: required offline tool blood is missing'; exit 1; }
+require_tool blood
+python3 -I tools/blood_gate.py policy
+node --test tests/blood_gate.mjs
 python3 -I - <<'PY'
 import shutil
 from pathlib import Path
 
-work = Path('target/blood/work')
-if work.exists():
-    shutil.rmtree(work)
+target = Path('target/blood')
+if target.exists():
+    shutil.rmtree(target)
+work = target / 'work'
 work.parent.mkdir(parents=True, exist_ok=True)
 shutil.copytree('blood', work, ignore=shutil.ignore_patterns('.blood'))
 PY
@@ -17,7 +20,9 @@ nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table > tar
     ulimit -v 8388608
     export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1
     nice -n 10 blood check
-    nice -n 10 blood test
+    blood_test_output=$(nice -n 10 blood test 2>&1) || { printf '%s\n' "$blood_test_output"; exit 1; }
+    printf '%s\n' "$blood_test_output"
+    (cd ../../.. && python3 -I tools/blood_gate.py tests "$blood_test_output")
     nice -n 10 blood lint
     nice -n 10 blood build check.main -o ../check
 )
@@ -35,7 +40,9 @@ rows = table.read_text().splitlines(keepends=True)
 prefix = 'ERROR: the Blood functions and the table'
 
 def replay(path):
-    return subprocess.run([str(program), str(path)], cwd=work, capture_output=True,
+    return subprocess.run(['bash', '-c', 'ulimit -v 8388608 && exec nice -n 10 "$@"',
+                           'blood-replay', str(program), str(path)],
+                          cwd=work, capture_output=True,
                           text=True, timeout=30, check=False)
 
 clean = replay(table)
@@ -46,7 +53,7 @@ print(clean.stdout, end='')
 mutations = {
     'removed': rows[1:],
     'duplicated': rows + rows[:1],
-    'bit': [rows[0].replace('invalid', 'Invalid', 1)] + rows[1:],
+    'bit': [rows[0].replace('invalid', 'hnvalid', 1)] + rows[1:],
     'unknown': [rows[0].replace('InvalidInput', 'Unknown', 1)] + rows[1:],
     'missing': [row for row in rows if not row.startswith('NoValue\t')],
     'reason': [rows[0].replace('\tr\t', '\twrong reason\t')] + rows[1:],
