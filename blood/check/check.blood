@@ -39,12 +39,12 @@ priv fn compare(table: str) -> Option<u64> {
     .Some(count)
 }
 
-priv fn reject() -> i32 needs { std.sys.Stdio } fails { std.sys.IoError } {
+priv fn reject() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out(std.bytes.of_str("ERROR: the Blood functions and the table differ or case coverage is incomplete\n"))?
     1
 }
 
-pub fn main() -> i32 fails { std.sys.IoError } {
+pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
         if args.len() != 1 { return reject()? }

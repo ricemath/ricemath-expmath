@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
         path = Path(directory).resolve() / f'{name}.tsv'
         path.write_text(''.join(damaged))
         result = replay(path)
-        lines = result.stdout.splitlines()
+        lines = (result.stdout + result.stderr).splitlines()
         if result.returncode == 0 or not lines or not lines[-1].startswith(prefix):
             raise SystemExit(f'{name}: expected rejection: {result.stdout}{result.stderr}')
         print(f'{name}: rejected')
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
                         rows[:index] + [row.replace(':', ';', 1)] + rows[index + 1:]):
             path.write_text(''.join(damaged))
             result = replay(path)
-            if result.returncode == 0 or not result.stdout.splitlines()[-1].startswith(prefix):
+            if result.returncode == 0 or not (result.stdout + result.stderr).splitlines()[-1].startswith(prefix):
                 raise SystemExit(f'row {index}: damaged table accepted')
 print('Blood replay: coverage, multiplicity, dispatch and reasons checked')
 PY
