@@ -40,6 +40,9 @@ def parse(text: str) -> dict:
         if not d:
             continue
         name, args = d.groups()
+        # The forms of this language come with its own task (docs/language-coverage.md).
+        if name.endswith(("_ratio", "_i64")) or name == "constant_dd_f32":
+            continue
         params = []
         for a in args.split(", "):
             t, _, n = a.rpartition(" ")

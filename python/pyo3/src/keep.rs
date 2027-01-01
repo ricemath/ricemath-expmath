@@ -7,7 +7,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// Pointers to every exported C function.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 56] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 65] = [
     AtomicPtr::new(ricemath_expmath_capi::rm_expmath_error_kind as *mut ()),
     AtomicPtr::new(ricemath_expmath_capi::rm_expmath_error_kind_name as *mut ()),
     AtomicPtr::new(ricemath_expmath_capi::rm_expmath_version as *mut ()),
@@ -64,4 +64,13 @@ pub(crate) static KEEP: [AtomicPtr<()>; 56] = [
     AtomicPtr::new(ricemath_expmath_capi::rm_expmath_quadratic_cf_f32 as *mut ()),
     AtomicPtr::new(ricemath_expmath_capi::rm_expmath_pell_general as *mut ()),
     AtomicPtr::new(ricemath_expmath_capi::rm_expmath_pell_general_f32 as *mut ()),
+    AtomicPtr::new(ricemath_expmath_capi::rm_expmath_cf_terms_ratio as *mut ()),
+    AtomicPtr::new(ricemath_expmath_capi::rm_expmath_cf_terms_i64 as *mut ()),
+    AtomicPtr::new(ricemath_expmath_capi::rm_expmath_find_poly_ratio as *mut ()),
+    AtomicPtr::new(ricemath_expmath_capi::rm_expmath_find_poly_i64 as *mut ()),
+    AtomicPtr::new(ricemath_expmath_capi::rm_expmath_best_rational_ratio as *mut ()),
+    AtomicPtr::new(ricemath_expmath_capi::rm_expmath_best_rational_i64 as *mut ()),
+    AtomicPtr::new(ricemath_expmath_capi::rm_expmath_rational_within_ratio as *mut ()),
+    AtomicPtr::new(ricemath_expmath_capi::rm_expmath_rational_within_i64 as *mut ()),
+    AtomicPtr::new(ricemath_expmath_capi::rm_expmath_constant_dd_f32 as *mut ()),
 ];

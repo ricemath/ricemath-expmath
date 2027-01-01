@@ -92,6 +92,9 @@ internal static class Program
         {
             string c = m.Groups[1].Value;
             string name = m.Groups[2].Value;
+            // The forms of this language come with its own task (docs/language-coverage.md).
+            if (name.EndsWith("_ratio", StringComparison.Ordinal)
+                || name.EndsWith("_i64", StringComparison.Ordinal) || name == "constant_dd_f32") continue;
             string parameters = m.Groups[3].Value;
             bool floatInput = Regex.IsMatch(parameters, @"const float \*|float \w+[,)]|float \w+$");
             string cs = Pascal(Regex.Replace(name, "_f32$", string.Empty))

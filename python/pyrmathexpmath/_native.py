@@ -28,13 +28,22 @@ class Detail(ct.Structure):
 
     _fields_ = [
         (name, getattr(ct, "c_" + kind.removesuffix("_t")))
-        for kind, name in re.findall(r"^    (\w+) (\w+);", HEADER, re.MULTILINE)
+        for kind, name in re.findall(
+            r"^    (\w+) (\w+);",
+            HEADER.split("typedef struct rm_expmath_error_detail {", 1)[1].split("}", 1)[0],
+            re.MULTILINE,
+        )
     ] + [("field", ct.c_char * 32), ("reason", ct.c_char * 128)]
 
 
 # The generated header preserves export order, with outputs and detail last.
 PROTOTYPES = tuple(
-    re.findall(r"^(int32_t |const char \*)rm_expmath_(\w+)\(([^;]+)\);", HEADER, re.MULTILINE)
+    (result, name, args)
+    for result, name, args in re.findall(
+        r"^(int32_t |const char \*)rm_expmath_(\w+)\(([^;]+)\);", HEADER, re.MULTILINE
+    )
+    # The forms of this language come with its own task.
+    if not name.endswith(("_ratio", "_i64")) and name != "constant_dd_f32"
 )
 
 
