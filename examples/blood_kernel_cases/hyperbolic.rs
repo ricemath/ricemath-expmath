@@ -7,7 +7,7 @@ const NAMES: [&str; 8] = [
 ];
 
 fn evaluate(name: &str, x: u64) -> io::Result<u64> {
-    let a = f32::from_bits(x as u32);
+    let a = f32::from_bits(u32::try_from(x & 0xffff_ffff).map_err(io::Error::other)?);
     let b = f64::from_bits(x);
     Ok(match name {
         "expm1" => libm::expm1(b).to_bits(),
@@ -25,7 +25,13 @@ fn evaluate(name: &str, x: u64) -> io::Result<u64> {
 // Branch words read from locked libm 0.2.16; f64 entries are high words.
 fn thresholds(name: &str) -> &'static [u64] {
     match name {
-        "expm1" => &[0x4043_687a, 0x3fd6_2e42, 0x3ff0_a2b2, 0x3c90_0000, 0x0010_0000],
+        "expm1" => &[
+            0x4043_687a,
+            0x3fd6_2e42,
+            0x3ff0_a2b2,
+            0x3c90_0000,
+            0x0010_0000,
+        ],
         "expm1f" => &[
             0x4195_b844,
             0x7f80_0000,
@@ -57,18 +63,35 @@ fn range(name: &str) -> (f64, f64) {
     }
 }
 
+fn to_single(v: f64) -> f32 {
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "correctly rounded narrowing is the intended conversion"
+    )]
+    let single = v as f32;
+    single
+}
+
 fn encode(single: bool, v: f64) -> u64 {
     if single {
-        u64::from((v as f32).to_bits())
+        u64::from(to_single(v).to_bits())
     } else {
         v.to_bits()
     }
 }
 
-fn inputs(name: &str) -> Vec<u64> {
+fn inputs(name: &str) -> io::Result<Vec<u64>> {
     let single = name.ends_with('f');
     let (sign, one, max, inf, nan, sub, normal) = if single {
-        (0x8000_0000u64, 0x3f80_0000u64, 0x7f7f_ffffu64, 0x7f80_0000u64, 0x7fc0_0001u64, 0x007f_ffffu64, 0x0080_0000u64)
+        (
+            0x8000_0000u64,
+            0x3f80_0000u64,
+            0x7f7f_ffffu64,
+            0x7f80_0000u64,
+            0x7fc0_0001u64,
+            0x007f_ffffu64,
+            0x0080_0000u64,
+        )
     } else {
         (
             0x8000_0000_0000_0000,
@@ -102,18 +125,18 @@ fn inputs(name: &str) -> Vec<u64> {
     }
     // Overflow and reduction boundaries: every multiple of ln 2 with neighbours,
     // the exp overflow threshold and the quarter point of the expm1 k = 1 branch.
-    let ln2 = std::f64::consts::LN_2;
+    let ln2 = core::f64::consts::LN_2;
     let (lo, hi) = range(name);
-    let mut k = (lo / ln2).floor() as i64;
-    while (k as f64) * ln2 <= hi {
-        let centre = encode(single, k as f64 * ln2);
+    let mut k = (lo / ln2).floor();
+    while k * ln2 <= hi {
+        let centre = encode(single, k * ln2);
         for adjacent in [centre.wrapping_sub(1), centre, centre + 1] {
             cases.push(adjacent);
         }
-        k += 1;
+        k += 1.0;
     }
     for v in [
-        709.782712893383973096,
+        709.782_712_893_384,
         88.722_839_052_068_35,
         -0.25,
         0.25,
@@ -131,15 +154,27 @@ fn inputs(name: &str) -> Vec<u64> {
             }
         }
     }
+    cases.extend(tiny(single, sign)?);
+    cases.extend(sequence(single, lo, hi));
+    Ok(cases)
+}
+
+fn tiny(single: bool, sign: u64) -> io::Result<Vec<u64>> {
+    let mut cases = Vec::new();
     // Tiny inputs: powers of two down through the subnormal range.
     let (low_exp, step) = if single { (149u32, 3usize) } else { (1074, 17) };
     for e in (1..=low_exp).step_by(step) {
-        let v = 2f64.powi(-(e as i32));
-        let c = if single { u64::from((v as f32).to_bits()) } else { v.to_bits() };
+        let v = 2f64.powi(-i32::try_from(e).map_err(io::Error::other)?);
+        let c = encode(single, v);
         for s in [0, sign] {
             cases.push(c | s);
         }
     }
+    Ok(cases)
+}
+
+fn sequence(single: bool, lo: f64, hi: f64) -> Vec<u64> {
+    let mut cases = Vec::new();
     // A fixed xorshift sequence with a fixed start: no RNG or runtime seed.
     let mut state = 0x243f_6a88_85a3_08d3u64;
     for _ in 0..2048 {
@@ -154,7 +189,7 @@ fn inputs(name: &str) -> Vec<u64> {
 
 pub(super) fn emit(out: &mut impl Write) -> io::Result<()> {
     for name in NAMES {
-        for (index, x) in inputs(name).into_iter().enumerate() {
+        for (index, x) in inputs(name)?.into_iter().enumerate() {
             let result = evaluate(name, x)?;
             writeln!(out, "Hyper\t{name}\t{index}\t{x}\t0\t0\t{result}\tbits")?;
         }
