@@ -62,6 +62,49 @@ fn every_assigned_list_has_complete_form_decisions() {
 }
 
 #[test]
+fn uncertain_rest_functions_have_specific_reasons() {
+    // Given the four remaining functions, when their lists are read, then each has an applicable reason.
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/number-forms");
+    if !folder.is_dir() {
+        eprintln!("number-form lists are absent from the unpacked crate; skipping metadata check");
+        return;
+    }
+    for (module, name, expected) in [
+        (
+            "contfrac",
+            "cf_terms",
+            "uncertain: discrete integer output has no propagated real uncertainty",
+        ),
+        (
+            "pade",
+            "pade_eval",
+            "uncertain: list input, use Monte Carlo of the caller",
+        ),
+        (
+            "rational",
+            "best_rational",
+            "uncertain: discrete integer output has no propagated real uncertainty",
+        ),
+        (
+            "rational",
+            "rational_within",
+            "uncertain: discrete integer output has no propagated real uncertainty",
+        ),
+    ] {
+        let text = std::fs::read_to_string(folder.join(format!("{module}.tsv")))
+            .expect("read module's number forms");
+        let cells: Vec<_> = text
+            .lines()
+            .find(|line| line.split('\t').next() == Some(name))
+            .expect("function is listed")
+            .split('\t')
+            .collect();
+        assert_eq!(cells.get(3), Some(&"-"), "{module}::{name}");
+        assert_eq!(cells.last(), Some(&expected), "{module}::{name}");
+    }
+}
+
+#[test]
 fn ratio_examples_preserve_integer_output_buffers() {
     // Given exact ratio examples, when called, then return values and all integer outputs match.
     let (mut plain, mut ratio) = ([0; 4], [0; 4]);

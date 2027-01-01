@@ -35,3 +35,4 @@ t/fixtures/data/quadratic_cf.tsv
 t/fixtures/data/series.tsv
 t/fixtures/data/series_f32.tsv
 t/22-pod.t
+t/18-constants.t

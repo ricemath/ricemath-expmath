@@ -7,6 +7,7 @@ table below with the technical reason. The check is `tools/check_language_functi
 
 | language | function | reason |
 | --- | --- | --- |
+<<<<<<< HEAD
 | wasm | cf_terms_ratio | the forms of this language come with its own task |
 | wasm | cf_terms_i64 | the forms of this language come with its own task |
 | wasm | find_poly_ratio | the forms of this language come with its own task |
@@ -115,3 +116,9 @@ table below with the technical reason. The check is `tools/check_language_functi
 | excel-xll | rational_within_ratio | the forms of this language come with its own task |
 | excel-xll | rational_within_i64 | the forms of this language come with its own task |
 | excel-xll | constant_dd_f32 | the forms of this language come with its own task |
+=======
+| excel | constant | The Office.js add-in has no enum argument interface and its wasm engine exports no constants; see docs/excel.md. |
+| excel | constant_dd | The Office.js add-in has no enum argument interface and its wasm engine exports no constant pairs; see docs/excel.md. |
+| excel-xll | constant | The XLL registers the same worksheet functions as Office.js and has no constant enum argument interface; see docs/excel-xll.md. |
+| excel-xll | constant_dd | The XLL registers the same worksheet functions as Office.js and has no constant enum argument interface for pairs; see docs/excel-xll.md. |
+>>>>>>> 4fa773d64ddbed142ad30ecf34dfd38ce80caa5f

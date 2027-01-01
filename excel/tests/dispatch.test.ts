@@ -87,23 +87,29 @@ const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "ut
 const lint = await readFile(new URL("../../tools/lint.sh", import.meta.url), "utf8");
 const excelLint = lint.slice(lint.indexOf("lint_excel() {"), lint.indexOf("lint_xll() {"));
 await test("Given missing Excel tools, when prerequisites run, then the gate fails before builds", (): void => {
-  const helpers = gate.slice(gate.indexOf("fail()"), gate.indexOf("require_target()"));
-  const prerequisites = gate.slice(gate.indexOf("for tool in c++"), gate.indexOf("for target in"));
+  const helpers = gate.slice(gate.indexOf("require_tools() {"), gate.indexOf("\nrequire_tool() {"));
+  const prerequisites = gate.slice(
+    gate.indexOf("\nrequire_tools c++"),
+    gate.indexOf("\n# A review names"),
+  );
+  assert.ok(helpers.startsWith("require_tools() {"));
   for (const tool of ["tsc", "eslint", "prettier", "node"]) {
+    assert.ok(prerequisites.split(/\s+/u).includes(tool), `${tool} must be a prerequisite`);
     const result = spawnSync(
       "/bin/bash",
       [
         "-c",
         `set -euo pipefail
-command() { [[ "$2" != '${tool}' ]]; }
+command() { return 1; }
+JS_TOOLS=
 ${helpers}
-${prerequisites}
+require_tools ${tool}
 echo 'unexpected build'`,
       ],
       { encoding: "utf8" },
     );
     assert.equal(result.status, 1, result.stderr);
-    assert.ok(result.stderr.includes(`gate: ERROR: required tool ${tool} is not installed`));
+    assert.ok(result.stderr.includes(`MISSING TOOL: ${tool}`));
     assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN|unexpected build/u);
   }
 });

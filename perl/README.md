@@ -22,6 +22,13 @@ my ( $x, $y ) = pell(61);
 print "pell(61) x=$x y=$y\n";
 ```
 
+## Constants
+
+`constant_dd($c)` returns `(hi, lo)` in list context. Keep both components to retain
+about 106 bits; their sum in one Perl number rounds to double precision. Codes
+0 through 11 select Pi, E, Ln2, Ln10, Sqrt2, Sqrt3, GoldenRatio, EulerGamma,
+Catalan, Zeta3, Khinchin and Glaisher. Other codes raise `InvalidInput` for `c`.
+
 ## Documentation
 
 Read <https://github.com/ricemath/ricemath-expmath/blob/HEAD/docs/perl.md>.
