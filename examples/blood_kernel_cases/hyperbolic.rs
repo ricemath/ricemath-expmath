@@ -64,12 +64,8 @@ fn range(name: &str) -> (f64, f64) {
 }
 
 fn to_single(v: f64) -> f32 {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "correctly rounded narrowing is the intended conversion"
-    )]
-    let single = v as f32;
-    single
+    // The decimal text round-trips the f64, so the input is fixed and deterministic.
+    format!("{v:e}").parse().unwrap_or(f32::NAN)
 }
 
 fn encode(single: bool, v: f64) -> u64 {
