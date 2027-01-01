@@ -27,6 +27,7 @@ fn successful_native_replay_and_damaged_tables_are_checked_in_gate() {
         .join("blood")
         .exists()
     {
+        eprintln!("blood_replay skipped: blood/ is not in this package");
         return;
     }
     let Some(step) = text("tools/gate.d/50-blood.sh") else {
@@ -58,6 +59,7 @@ fn replay_guardrails_and_deferred_dependencies() {
     // Given missing Padé math, when the workspace is read, then batch has no private stand-ins.
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     if !root.join("blood").exists() {
+        eprintln!("blood_replay skipped: blood/ is not in this package");
         return;
     }
     assert!(!root.join("blood/expmath/batch.blood").exists());
