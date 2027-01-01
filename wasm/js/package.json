@@ -9,6 +9,8 @@
   "files": [
     "expmath.js",
     "expmath.d.ts",
+    "forms.js",
+    "forms.d.ts",
     "expmath.wasm",
     "README.md",
     "LICENSE-MIT",
