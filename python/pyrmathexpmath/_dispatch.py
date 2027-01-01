@@ -70,7 +70,7 @@ def _factory(name: str, public: dict[str, Callable[..., object]]) -> Callable[..
             except errors.ExpmathError as error:
                 layer = sys.modules.get("pyrmathexpmath._native_pyo3")
                 if layer is not None:
-                    layer._raise_for_status(error.status, error.name, error.reason)
+                    vars(layer)["_raise_for_status"](error.status, error.name, error.reason)
                 raise
         if exact and not mixed and any(isinstance(v, Fraction) for v in values):
             message = f"{base} has no ratio form for its present aggregate ABI"
