@@ -1,7 +1,13 @@
 // Given/When/Then integration checks use Node because this project has no pytest suite.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -10,7 +16,9 @@ const root = resolve(import.meta.dirname, "..");
 const checker = join(root, "tools/blood_gate.py");
 function run(args, cwd = root) {
   return spawnSync("python3", ["-I", checker, ...args], {
-    cwd, encoding: "utf8", timeout: 10000,
+    cwd,
+    encoding: "utf8",
+    timeout: 10000,
   });
 }
 
@@ -24,12 +32,51 @@ test("Given clean sources, when policy runs, then it accepts comments and reject
     ["workspace.blood", (s) => s.replace("0.0.25", "0.0.24")],
     ["expmath/package.blood", (s) => s.replace("0.1.2", "0.1.1")],
     ["expmath/package.blood", (s) => s.replace("caps: []", "caps: [.Fs]")],
-    ["expmath/package.blood", (s) => s.replace("caps: []", "caps: [], deps: []")],
-    ["expmath/package.blood", (s) => s.replace("caps: []", "caps: [], test_deps: []")],
-    ["check/package.blood", (s) => s.replace("Package {", "Package { ffi: [],")],
+    [
+      "expmath/package.blood",
+      (s) => s.replace("caps: []", "caps: [], deps: []"),
+    ],
+    [
+      "expmath/package.blood",
+      (s) => s.replace("caps: []", "caps: [], test_deps: []"),
+    ],
+    [
+      "check/package.blood",
+      (s) => s.replace("Package {", "Package { ffi: [],"),
+    ],
     ["expmath/error.blood", (s) => `${s}\nextern fn foreign()\n`],
-    ["expmath/error.blood", (s) => `${s}\nfn bad() { std.sys.Fs.read_text("x") }\n`],
-    ...["exp", "exp2", "expm1", "ln", "log1p", "log2", "log10", "pow", "sin", "cos", "sin_cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "cbrt", "hypot", "erf", "erfc"].map((name) => ["expmath/error.blood", (s) => `${s}\nfn bad() { std.f64.${name} (1.0) }\n`]),
+    [
+      "expmath/error.blood",
+      (s) => `${s}\nfn bad() { std.sys.Fs.read_text("x") }\n`,
+    ],
+    ...[
+      "exp",
+      "exp2",
+      "expm1",
+      "ln",
+      "log1p",
+      "log2",
+      "log10",
+      "pow",
+      "sin",
+      "cos",
+      "sin_cos",
+      "tan",
+      "asin",
+      "acos",
+      "atan",
+      "atan2",
+      "sinh",
+      "cosh",
+      "tanh",
+      "cbrt",
+      "hypot",
+      "erf",
+      "erfc",
+    ].map((name) => [
+      "expmath/error.blood",
+      (s) => `${s}\nfn bad() { std.f64.${name} (1.0) }\n`,
+    ]),
   ];
   for (const [name, change] of trials) {
     const path = join(work, "blood", name);
@@ -37,18 +84,30 @@ test("Given clean sources, when policy runs, then it accepts comments and reject
     writeFileSync(path, change(original));
     const result = run(["policy"], work);
     assert.notEqual(result.status, 0, name);
-    assert.match(result.stdout + result.stderr, new RegExp(name.replaceAll(".", "\\.")));
+    assert.match(
+      result.stdout + result.stderr,
+      new RegExp(name.replaceAll(".", "\\.")),
+    );
     writeFileSync(path, original);
   }
   const path = join(work, "blood/expmath/error.blood");
-  writeFileSync(path, `${readFileSync(path, "utf8")}\n// extern std.sys.Fs\n/* extern /* nested */ std.sys.Fs */\n`);
+  writeFileSync(
+    path,
+    `${readFileSync(path, "utf8")}\n// extern std.sys.Fs\n/* extern /* nested */ std.sys.Fs */\n`,
+  );
   assert.equal(run(["policy"], work).status, 0);
 });
 
 test("Given current test output, when checked, then cached, partial and empty runs fail", () => {
   const good = "picked=4 executed=4 passed=4 failed=0 skipped=0 refused=0";
   assert.equal(run(["tests", good]).status, 0);
-  for (const bad of [good.replace("executed=4", "executed=0"), good.replace("passed=4", "passed=3"), good.replace("skipped=0", "skipped=1"), "", `${good}\n${good}`]) {
+  for (const bad of [
+    good.replace("executed=4", "executed=0"),
+    good.replace("passed=4", "passed=3"),
+    good.replace("skipped=0", "skipped=1"),
+    "",
+    `${good}\n${good}`,
+  ]) {
     assert.notEqual(run(["tests", bad]).status, 0);
   }
 });
@@ -63,18 +122,26 @@ test("Given joined integration, when inspected, then Blood follows languages and
   assert.match(step, /blood_gate.py tests/);
   assert.match(step, /node --test tests\/blood_gate.mjs/);
   const ignore = readFileSync(join(root, ".gitignore"), "utf8");
-  assert.ok(ignore.includes("blood/.blood/") && ignore.includes("blood/*/.blood/"));
+  assert.ok(
+    ignore.includes("blood/.blood/") && ignore.includes("blood/*/.blood/"),
+  );
 });
-
 
 test("Given PATH without blood, when the step starts, then it fails naming blood", (t) => {
   const empty = mkdtempSync(join(tmpdir(), "blood-path-"));
   t.after(() => rmSync(empty, { recursive: true, force: true }));
   const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
   const helper = gate.match(/^require_tool\(\) \{[\s\S]*?^\}/m)[0];
-  const result = spawnSync("/bin/bash", ["-c", `${helper}\n. ./tools/gate.d/50-blood.sh`], {
-    cwd: root, env: { PATH: empty }, encoding: "utf8", timeout: 1000,
-  });
+  const result = spawnSync(
+    "/bin/bash",
+    ["-c", `${helper}\n. ./tools/gate.d/50-blood.sh`],
+    {
+      cwd: root,
+      env: { PATH: empty },
+      encoding: "utf8",
+      timeout: 1000,
+    },
+  );
   assert.notEqual(result.status, 0);
   assert.match(result.stdout + result.stderr, /MISSING TOOL: blood/);
   assert.doesNotMatch(result.stdout + result.stderr, /skipped|passed|Compared/);
