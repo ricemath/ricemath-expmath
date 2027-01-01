@@ -90,6 +90,9 @@ test "incomplete and unknown tables fail" {
 
 // Diagnostics repeat only the failed pure calculation; no expected values are altered.
 priv fn first_mismatch(table: str) -> str {
+    let report = ""
+    let seen: Vec<str> = []
+    let failures: u64 = 0
     for line in table.lines() {
         let f = line.split("\t")
         if f.len() != 8 || f[0] != "Kernel" { continue }
@@ -99,10 +102,16 @@ priv fn first_mismatch(table: str) -> str {
         let .Some(expected) = parse_bits(f[6]) else { continue }
         let .Some(actual) = math_result(f[1], std.f64.from_bits(x), std.f64.from_bits(y), mode) else { continue }
         if actual != expected {
-            return "Mismatch ${f[1]} index=${f[2]} x=$x y=$y mode=$mode Rust=$expected Blood=$actual\n"
+            failures += 1
+            if !seen.contains(f[1]) {
+                report.push("Mismatch ${f[1]} index=${f[2]} x=$x y=$y mode=$mode Rust=$expected Blood=$actual\n")
+                seen.push(f[1].clone())
+            }
         }
     }
-    "Coverage, syntax or multiplicity mismatch\n"
+    if failures > 0 { report.push("Total differing rows: $failures\n")
+        report }
+    else { "Coverage, syntax or multiplicity mismatch\n" }
 }
 
 priv fn parse_bits(text: str) -> Option<u64> {
