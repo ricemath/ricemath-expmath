@@ -1,0 +1,1 @@
+- Independently recheck the repaired verification findings with fresh Rust, C, wasm, Go, Python, MATLAB and oracle evidence; retain grade B for the disclosed source/inventory limit and pending factory full-gate validation.
