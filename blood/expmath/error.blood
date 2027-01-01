@@ -1,0 +1,35 @@
+namespace ricemath_expmath
+
+// Port of src/error.rs. Batch waits for pade.pade_eval and pade.series_reciprocal;
+// the Padé module in turn needs the native exp and ln implementations.
+
+/// Why a function gave no value.
+@derive(Eq, Show)
+pub enum Error {
+    InvalidInput { name: str, reason: str },
+    NoValue { reason: str },
+}
+
+/// Rust Display text, including the reason provided by the caller.
+pub fn Error.display(e: Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "invalid input $name: $reason",
+        .NoValue { reason } => "no value: $reason",
+    }
+}
+
+priv fn invalid(name: str, reason: str) -> Error {
+    .InvalidInput { name: name.clone(), reason: reason.clone() }
+}
+
+priv fn no_value(reason: str) -> Error {
+    .NoValue { reason: reason.clone() }
+}
+
+priv fn check_finite(name: str, v: f64) -> Result<(), Error> {
+    if v.is_finite() { .Ok(()) } else { .Err(invalid(name, "must be finite")) }
+}
+
+priv fn check_finite_f32(name: str, v: f32) -> Result<(), Error> {
+    if v.is_finite() { .Ok(()) } else { .Err(invalid(name, "must be finite")) }
+}

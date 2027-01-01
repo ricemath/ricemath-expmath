@@ -1,9 +1,62 @@
 namespace check
 
-// Test program of the gate. The replay of the table file is not written yet:
-// this program claims no successful comparison.
-pub fn main() fails { std.sys.IoError } {
-    provide { std.sys.Host } {
-        std.sys.Stdio.write_out(std.bytes.of_str("check: replay not implemented, no comparison made\n"))?
+// The accepted inputs are the three cases of each public Error variant in the
+// Rust example. Expected Display text always comes from the fresh Rust table.
+priv fn compare(table: str) -> Option<u64> {
+    let seen: Vec<bool> = Vec.filled(6, false)
+    let count: u64 = 0
+    for line in table.lines() {
+        let fields = line.split("\t")
+        if fields.len() < 3 { return .None }
+        let index: u64 = 6
+        let actual = ""
+        if fields[0] == "InvalidInput" {
+            if fields.len() != 4 { return .None }
+            index = match (fields[1], fields[2]) {
+                ("x", "r") => 0,
+                ("a", "b") => 1,
+                ("f", "must be finite") => 2,
+                _ => return .None,
+            }
+            let e = ricemath_expmath.Error.InvalidInput { name: fields[1].clone(), reason: fields[2].clone() }
+            actual = e.display()
+        } else if fields[0] == "NoValue" {
+            if fields.len() != 3 { return .None }
+            index = match fields[1] {
+                "r" => 3,
+                "c" => 4,
+                "an integer result is outside i64" => 5,
+                _ => return .None,
+            }
+            let e = ricemath_expmath.Error.NoValue { reason: fields[1].clone() }
+            actual = e.display()
+        } else { return .None }
+        if seen[index] || actual != fields[fields.len() - 1] { return .None }
+        seen[index] = true
+        count += 1
     }
+    if count != 6 { return .None }
+    .Some(count)
+}
+
+pub enum ReplayError { Mismatch }
+
+priv fn reject() fails { std.sys.IoError, ReplayError } needs { std.sys.Stdio } {
+    std.sys.Stdio.write_out(std.bytes.of_str("ERROR: the Blood functions and the table differ or case coverage is incomplete\n"))?
+    fail .Mismatch
+}
+
+pub fn main() fails { std.sys.IoError, ReplayError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 1 { return reject() }
+        let table = std.sys.Fs.read_text(args[0]) catch { _ => return reject() }
+        let .Some(count) = compare(table) else { return reject() }
+        std.sys.Stdio.write_out(std.bytes.of_str("Compared $count lines\n"))?
+    }
+}
+
+test "incomplete and unknown tables fail" {
+    assert compare("") == .None
+    assert compare("unknown\tx\tr") == .None
 }
