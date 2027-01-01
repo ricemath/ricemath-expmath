@@ -68,6 +68,10 @@ Package { name: "nan_payload", entry: "nan_payload.main", caps: [.Env, .Stdio] }
 `nan_payload.blood` (the trig polynomial has been reduced to zero coefficients):
 
 ```blood
+// Copyright 2004 Sun Microsystems, Inc. All Rights Reserved.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
 namespace nan_payload
 
 priv fn k_tan(x_input: f64, y_input: f64, odd: i32) -> f64 {
@@ -109,6 +113,10 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow } {
 The matching standalone Rust source, `nan_payload.rs`:
 
 ```rust
+// Copyright 2004 Sun Microsystems, Inc. All Rights Reserved.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
 fn correction(x: f64, y: f64, odd: i32) -> f64 {
     let z = x * x;
     let r = 0.0;

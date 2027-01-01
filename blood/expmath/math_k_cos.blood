@@ -45,4 +45,3 @@ priv fn math_result(name: str, x: f64, y: f64, mode: i32) -> Option<u64> {
         _ => .None,
     }
 }
-

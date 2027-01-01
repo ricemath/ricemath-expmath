@@ -1,5 +1,5 @@
 // origin: FreeBSD /usr/src/lib/msun/src/e_exp.c
-// 
+//
 // ====================================================
 // Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
 // *
@@ -7,7 +7,7 @@
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-// 
+//
 // exp(x)
 // Returns the exponential of x.
 // *
@@ -63,7 +63,7 @@
 //      For IEEE double
 //          if x >  709.782712893383973096 then exp(x) overflows
 //          if x < -745.133219101941108420 then exp(x) underflows
-// 
+//
 
 
 // Native Blood translation of locked libm 0.2.16.

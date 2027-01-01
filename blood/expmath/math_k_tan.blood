@@ -75,11 +75,11 @@ priv fn k_tan(x_input: f64, y_input: f64, odd: i32) -> f64 {
     }
     let z = x * x
     let w = z * z
-    // 
+    //
 // Break x^5*(T[1]+x^2*T[2]+...) into
 // x^5(T[1]+x^4*T[3]+...+x^20*T[11]) +
 // x^5(x^2*(T[2]+x^4*T[4]+...+x^22*[T12]))
-// 
+//
     let r = T[1] + w * (T[3] + w * (T[5] + w * (T[7] + w * (T[9] + w * T[11]))))
     let v = z * (T[2] + w * (T[4] + w * (T[6] + w * (T[8] + w * (T[10] + w * T[12])))))
     let s = z * x
