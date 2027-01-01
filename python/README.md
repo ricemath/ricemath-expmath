@@ -77,6 +77,62 @@ except rm.InvalidInputError as error:
 n must not be a perfect square
 ```
 
+## Number types
+
+Keep the same function name and choose the number type of its real inputs.
+Python `float` inputs use the existing f64 calculation and keep the same result bits.
+An `int` or `fractions.Fraction` selects the ratio form when the C binding has one.
+A float mixed with an integer or fraction selects f64; integers must fit f64 exactly.
+An integer such as `2**53 + 1` raises an error rather than losing a digit.
+Boolean inputs are refused. Fractions have signed 64-bit numerator and denominator
+limits at the C boundary; a denominator of zero is an error.
+
+```python
+from fractions import Fraction
+
+import pyrmathexpmath as rm
+
+print(rm.best_rational(2.75, 100))
+print(rm.best_rational(2, 100))
+print(rm.best_rational(Fraction(11, 4), 100))
+```
+
+```text
+(11, 4)
+2
+11/4
+```
+
+When all real inputs are `numpy.float32`, the same name selects f32.
+The package never imports NumPy itself. The old `_f32` names also work without NumPy.
+Finite inputs above the f32 range raise `OverflowError`.
+
+```python
+import numpy as np
+
+import pyrmathexpmath as rm
+
+print(rm.best_rational(np.float32(2.75), 100))
+```
+
+```text
+(11, 4)
+```
+
+The forms follow `docs/number-forms.tsv`; `-` means no such form.
+The present aggregate bindings retain f64 and f32 for `pade`, `pade_eval`,
+`series_reciprocal`, `series_exp`, `series_log`, `pslq`, and `identify_linear`.
+Ratio and integer forms of `pade_eval`, `pslq`, and `identify_linear` cannot use
+the present C ABI: their input arrays contain floating elements, with no ratio
+array entry point. Integer elements are checked before the existing float conversion;
+Fraction-only aggregate inputs raise `TypeError`.
+`pade_eval_batch` and `series_reciprocal_batch` have no Python binding: their
+per-item result arrays and nested mutable slices have no present C entry point.
+`constant` and `constant_dd` (including `constant_dd_f32`) have no Python binding:
+the present package has no constant enum interface. `cf_value` has no real inputs,
+so use its existing `_f32` name for the f32 output. Integer-only functions keep
+their current exact integer results. No uncertainty forms are listed for this API.
+
 ## Functions
 
 An output buffer is a list that the call fills in place. Allocate its entries before the call.
