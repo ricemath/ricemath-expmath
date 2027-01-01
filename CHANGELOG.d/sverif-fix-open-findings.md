@@ -1,3 +1,4 @@
 - Clear the WebAssembly exported error detail after a successful dispatch; previously a success returned status zero but retained the preceding failure detail. Cover both precisions and malformed dispatch with regression tests.
 - Permit Octave package staging below the canonical ignored target directory when TMPDIR is run-local; retain rejection of tracked source directories and test package installation in isolation.
 - Add missing independent fresh cgo replay, Go/Python error contracts, and C header/layout/version/error-reset checks; record repair proof and remaining source/gate limitations in the verification follow-ups.
+- Put the Octave package helper on the test runner path temporarily and restore the caller path afterward; the five package path regressions now reach their assertions instead of failing with an undefined build_pkg, and the MATLAB gate step passes all 33 tests.

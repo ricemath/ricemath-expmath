@@ -122,6 +122,27 @@ cannot be certified in this session: the owner explicitly reserves the whole
 gate for factory merge tests. Its final exit code/last line remain to be measured
 there; no historical gate result is substituted for this head's result.
 
+repaired (retained exit-5 review): `matlab/tests/run_tests.m` now adds
+`matlab/pkg` for the duration of the suite and restores the caller's path on
+exit. With the gate's original path list, a direct package regression previously
+failed with `build_pkg undefined`, rather than reaching its expected rejection.
+The isolated package-install test added this path only in its child interpreter;
+the five parent-interpreter regressions could not find the helper. No assertion
+or package-output restriction was relaxed.
+
+Focused proof on this head, after the MEX build and fixture-results generation:
+
+```sh
+TMPDIR="$PWD/target/sverif-tmp" \
+RICEMATH_EXPMATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" \
+octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); before = path(); failures = run_tests(); assert(path(), before); exit(failures)"
+```
+
+Exit 0: docs 2/2, errors 2/2, part1 9/9, package 6/6, replay 2/2,
+shapes 12/12 (33 tests total); native replay 3887 rows, zero differences.
+The path equality assertion also passes. `sh tools/lint.sh matlab` checks the
+changed language folder. The full gate and D7.7 remain for the factory to verify.
+
 TITLE: Let the MATLAB package test pass with a run-local TMPDIR
 SIZE: m
 DEPENDS_ON: none
