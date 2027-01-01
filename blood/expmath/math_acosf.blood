@@ -1,0 +1,63 @@
+// origin: FreeBSD /usr/src/lib/msun/src/e_acosf.c
+//
+// Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+//
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+//
+
+// Native Blood translation of locked libm 0.2.16.
+namespace ricemath_expmath
+
+priv fn acosf_r(z: f32) -> f32 {
+    let P_S0: f32 = 1.6666586697e-01
+    let P_S1: f32 = -4.2743422091e-02
+    let P_S2: f32 = -8.6563630030e-03
+    let Q_S1: f32 = -7.0662963390e-01
+    let p: f32 = z * (P_S0 + z * (P_S1 + z * P_S2))
+    let q: f32 = 1.0f32 + z * Q_S1
+    p / q
+}
+
+priv fn acosf(x: f32) -> f32 {
+    let PIO2_HI: f32 = 1.5707962513e+00 // 0x3fc90fda
+    let PIO2_LO: f32 = 7.5497894159e-08 // 0x33a22168
+    let x1p_120: f32 = std.f32.from_bits(0x03800000)
+    let hx: u32 = x.to_bits()
+    let ix: u32 = hx & 0x7fffffff
+    if ix >= 0x3f800000 {
+        if ix == 0x3f800000 {
+            if (hx >> 31) != 0 {
+                return 2.0f32 * PIO2_HI + x1p_120
+            }
+            return 0.0f32
+        }
+        return 0.0f32 / (x - x)
+    }
+    if ix < 0x3f000000 {
+        if ix <= 0x32800000 {
+            return PIO2_HI + x1p_120
+        }
+        return PIO2_HI - (x - (PIO2_LO - x * acosf_r(x * x)))
+    }
+    if (hx >> 31) != 0 {
+        let z: f32 = (1.0f32 + x) * 0.5f32
+        let s: f32 = z.sqrt()
+        let w: f32 = acosf_r(z) * s - PIO2_LO
+        return 2.0f32 * (PIO2_HI - (s + w))
+    }
+    let z: f32 = (1.0f32 - x) * 0.5f32
+    let s: f32 = z.sqrt()
+    let df: f32 = std.f32.from_bits(s.to_bits() & 0xfffff000)
+    let c: f32 = (z - df * df) / (s + df)
+    let w: f32 = acosf_r(z) * s + c
+    2.0f32 * (df + w)
+}
