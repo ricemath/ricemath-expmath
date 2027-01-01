@@ -1,6 +1,5 @@
 // Used only by the standalone locked-source oracle built in target/blood.
 use std::io::{self, Write};
-
 fn evaluate(name: &str, x: f64, y: f64, mode: i32) -> u64 {
     match name {
         "k_cos" => k_cos(x, y).to_bits(),
@@ -16,8 +15,6 @@ fn evaluate(name: &str, x: f64, y: f64, mode: i32) -> u64 {
         _ => unreachable!(),
     }
 }
-
-
 // Reduction integer (sign extended) and result bits for the reduction and inverse rows.
 fn reduce_eval(name: &str, x: u64) -> (u64, u64, u64) {
     match name {
@@ -42,7 +39,6 @@ fn reduce_eval(name: &str, x: u64) -> (u64, u64, u64) {
         _ => unreachable!(),
     }
 }
-
 // Threshold words (high word of an f64 or the whole f32 word) taken from the locked sources.
 fn reduce_thresholds(name: &str) -> &'static [u64] {
     match name {
@@ -62,7 +58,6 @@ fn reduce_thresholds(name: &str) -> &'static [u64] {
         _ => &[0x3f800000, 0x3f000000, 0x32800000, 0x00800000, 0x39800000],
     }
 }
-
 fn emit_reduce(out: &mut impl Write) -> io::Result<()> {
     for name in ["rem_pio2", "rem_pio2f", "acos", "acosf", "asin", "asinf", "log", "log1p", "asinh", "logf", "log1pf", "asinhf"].iter() {
         let name = *name;
@@ -159,8 +154,6 @@ fn emit_reduce(out: &mut impl Write) -> io::Result<()> {
     }
     Ok(())
 }
-
-
 // Direct large-reduction replay includes all four precision modes and 1..3 chunks.
 // Zero, NaN and infinities are dispatched by rem_pio2/f before this private kernel.
 fn emit_large(out: &mut impl Write) -> io::Result<()> {
@@ -194,7 +187,6 @@ fn emit_large(out: &mut impl Write) -> io::Result<()> {
     assert_eq!(index, 2516);
     Ok(())
 }
-
 fn main() -> io::Result<()> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     // Every special input crosses all mode and signed/tiny tail combinations.
