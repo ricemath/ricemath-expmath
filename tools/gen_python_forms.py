@@ -2,9 +2,9 @@
 
 import argparse
 import ast
+import asyncio
 import csv
 import re
-import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -68,16 +68,19 @@ def generate() -> dict[Path, str]:
         PACKAGE / "_forms.py": code,
         PACKAGE / "__init__.pyi": _hints(signatures, functions, metadata),
     }
-    return {
-        path: subprocess.run(
-            ["ruff", "format", "--stdin-filename", str(path), "-"],
-            input=text,
-            text=True,
-            capture_output=True,
-            check=True,
-        ).stdout
-        for path, text in files.items()
-    }
+    return {path: asyncio.run(_format(path, text)) for path, text in files.items()}
+
+
+async def _format(path: Path, text: str) -> str:
+    """Format generated Python with the repository's installed lint tool."""
+    pipe = asyncio.subprocess.PIPE
+    process = await asyncio.create_subprocess_exec(
+        "ruff", "format", "--stdin-filename", str(path), "-", stdin=pipe, stdout=pipe, stderr=pipe
+    )
+    output, error = await process.communicate(text.encode())
+    if process.returncode:
+        raise ValueError(error.decode())
+    return output.decode()
 
 
 def main() -> int:

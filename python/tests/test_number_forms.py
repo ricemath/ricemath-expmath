@@ -19,4 +19,4 @@ def test_integer_precision_and_bool() -> None:
         with pytest.raises((ValueError, OverflowError)):
             rm.cf_terms(value, [0] * 4)
     with pytest.raises(TypeError):
-        rm.best_rational(True, 100)
+        rm.best_rational(x=True, max_den=100)

@@ -6,7 +6,8 @@ import sys
 from collections.abc import Callable
 from fractions import Fraction
 from functools import wraps
-from typing import Any
+from importlib import import_module
+from typing import cast
 
 from ._forms import FORMS
 
@@ -18,12 +19,12 @@ def _is_float32(value: object) -> bool:
     return kind is not None and isinstance(value, kind)
 
 
-def _real(value: Any, *, single: bool = False) -> float:
+def _real(value: object, *, single: bool = False) -> float:
     """Reject boolean and lossy integer conversions before entering native code."""
     if isinstance(value, bool):
         message = "bool is not a real argument"
         raise TypeError(message)
-    result = float(value)
+    result = float(cast("float", value))
     if isinstance(value, int) and (not math.isfinite(result) or int(result) != value):
         message = "integer is not exactly representable in f64"
         raise OverflowError(message)
@@ -35,7 +36,7 @@ def _real(value: Any, *, single: bool = False) -> float:
     return result
 
 
-def _factory(name: str, public: dict[str, Callable[..., Any]]) -> Callable[..., Any]:
+def _factory(name: str, public: dict[str, Callable[..., object]]) -> Callable[..., object]:
     """Wrap one existing function using only the generated input metadata."""
     function = public[name]
     signature = inspect.signature(function)
@@ -43,7 +44,7 @@ def _factory(name: str, public: dict[str, Callable[..., Any]]) -> Callable[..., 
     reals, ratio, single_available = FORMS.get(base, ({}, False, False))
 
     @wraps(function)
-    def call(*args: Any, **kwargs: Any) -> Any:
+    def call(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
         values = [
             v
@@ -62,8 +63,7 @@ def _factory(name: str, public: dict[str, Callable[..., Any]]) -> Callable[..., 
         mixed = any(isinstance(v, float) or _is_float32(v) for v in values)
         if exact and not mixed and ratio:
             # Imported lazily: the plain PyO3 path does not need the ctypes layer.
-            from ._functions import ratio_call
-
+            ratio_call = import_module("pyrmathexpmath._functions").ratio_call
             return ratio_call(base, bound.arguments)
         if exact and not mixed and any(isinstance(v, Fraction) for v in values):
             message = f"{base} has no ratio form for its present aggregate ABI"
@@ -82,6 +82,6 @@ def _factory(name: str, public: dict[str, Callable[..., Any]]) -> Callable[..., 
     return call
 
 
-def _install(public: dict[str, Callable[..., Any]]) -> dict[str, Callable[..., Any]]:
+def _install(public: dict[str, Callable[..., object]]) -> dict[str, Callable[..., object]]:
     """Keep raw callables as targets so precision dispatch cannot recurse."""
     return {name: _factory(name, public) for name in public}
