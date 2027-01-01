@@ -1,0 +1,1 @@
+- Python selects scalar ratio forms for integers and Fraction inputs, and f32 forms for NumPy float32 inputs without importing NumPy. Generated dispatch metadata and hints follow the number-form index; manifest examples and conversion limits are tested.
