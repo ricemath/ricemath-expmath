@@ -17,6 +17,8 @@ export class ExpmathError extends Error {
   }
 }
 
+import { FORMS } from './forms.js';
+
 /** @typedef {number | bigint | readonly number[] | readonly bigint[]} Argument */
 /** @typedef {number | bigint | boolean | readonly number[] | readonly bigint[] | readonly object[]} Field */
 /** @typedef {number | readonly number[] | readonly bigint[] | Readonly<Record<string, Field>>} Result */
@@ -59,6 +61,69 @@ function bad(reason, input = '') {
   throw new ExpmathError(STATUS.BAD_CALL, 'bad_call', input, reason);
 }
 
+
+const TWO_53 = 1n << 53n;
+
+/** Read a `bigint` or `{ num, den }` and give the number that is nearest to it; refuse what is not exact.
+ * @param {unknown} value @param {string} field @returns {number}
+ */
+function ratioNumber(value, field) {
+  let num;
+  let den = 1n;
+  if (typeof value === 'bigint') num = value;
+  else if (value !== null && typeof value === 'object' && 'num' in value && 'den' in value &&
+    typeof value.num === 'bigint' && typeof value.den === 'bigint') ({ num, den } = value);
+  else return bad('expected bigint or { num, den } with bigint parts', field);
+  for (const part of [num, den]) {
+    if (part < -(1n << 63n) || part > (1n << 63n) - 1n) bad('integer outside 64-bit range', field);
+  }
+  if (den === 0n) bad('denominator is zero', field);
+  if (den < 0n) { num = -num; den = -den; }
+  if ((num < 0n ? -num : num) > TWO_53 || den > TWO_53) bad('integer is not exact as a number', field);
+  return Number(num) / Number(den);
+}
+
+/** Round one real input to single precision; a finite value above the range is an error.
+ * @param {unknown} value @param {string} field @returns {number}
+ */
+function single(value, field) {
+  if (typeof value !== 'number') return bad('expected number', field);
+  const rounded = Math.fround(value);
+  if (!Number.isFinite(rounded) && Number.isFinite(value)) bad('value is outside the range of f32', field);
+  return rounded;
+}
+
+/** @param {unknown} value @returns {unknown} */
+function roundAll(value) {
+  return Array.isArray(value) ? Object.freeze(value.map(Math.fround)) : typeof value === 'number' ? Math.fround(value) : value;
+}
+
+/** Build the forms `nameF32` and `nameRatio` from the generated table; no function has its own wrapper.
+ * @param {Functions} f64 @param {Functions} f32 @returns {Readonly<Record<string, Function>>}
+ */
+function makeForms(f64, f32) {
+  /** @type {Record<string, Function>} */
+  const forms = {};
+  for (const entry of FORMS) {
+    forms[entry.name] = /** @param {...any} args */ (...args) => {
+      if (args.length !== entry.args.length) bad('wrong argument count', entry.name);
+      const converted = args.map((value, i) => {
+        const field = entry.args[i];
+        if (!entry.real.includes(field)) return value;
+        if (entry.form === 'ratio') return ratioNumber(value, field);
+        return Array.isArray(value) ? value.map(v => single(v, field)) : single(value, field);
+      });
+      const result = (entry.form === 'f32' ? f32 : f64)[entry.base](...converted);
+      if (entry.form === 'ratio') return entry.exact ? Object.freeze({ num: result.p, den: BigInt(result.q) }) : result;
+      if (entry.round.length === 0) return result;
+      if (entry.round[0] === '') return roundAll(result);
+      return Object.freeze(Object.fromEntries(Object.entries(result).map(
+        ([key, value]) => [key, entry.round.includes(key) ? roundAll(value) : value])));
+    };
+  }
+  return Object.freeze(forms);
+}
+
 /** File name of the module packaged next to this file. */
 const PACKAGED = 'expmath.wasm';
 
@@ -81,7 +146,7 @@ async function packagedBytes() {
 
 /** Load bytes or a compiled module without imports; with no argument, load the packaged module.
  * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
- * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: readonly string[], f64: Functions, f32: Functions}>}
+ * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: readonly string[], f64: Functions, f32: Functions, forms: Readonly<Record<string, Function>>}>}
  */
 export async function load(source) {
   if (source === undefined) source = await packagedBytes();
@@ -193,5 +258,7 @@ export async function load(source) {
     }
     return Object.freeze(api);
   }
-  return Object.freeze({ version, exports, functionNames, f64: functions('call'), f32: functions('call_f32') });
+  const f64 = functions('call');
+  const f32 = functions('call_f32');
+  return Object.freeze({ version, exports, functionNames, f64, f32, forms: makeForms(f64, f32) });
 }

@@ -742,6 +742,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_expmath_wasm.wasm target/wasm/
 node wasm/tests/check-types.mjs
 cargo run --offline --locked $J --quiet -p ricemath-expmath-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs
+node wasm/tests/forms.mjs target/wasm/ricemath_expmath_wasm.wasm
 node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"

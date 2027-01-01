@@ -1179,6 +1179,31 @@ Results are frozen copies. Arrays keep the requested capacity, including unused 
 One instance must not run two calls at the same time. Call `load` in each worker.
 A list or length is limited to 16,777,216 values. Core limits also apply.
 
+Each function that takes real numbers has extra forms in `forms`, next to `f64` and `f32`.
+The form `nameF32` takes numbers, rounds each real input with `Math.fround`, and gives a single-precision result.
+A finite input above the range of `f32` is an error.
+The form `nameRatio` takes each real input as a `bigint` or as `{ num, den }` with `bigint` parts, also mixed.
+An exact result is `{ num, den }`. Each other result is a `number`.
+A part outside the range of a 64-bit integer is an error. A zero denominator is an error.
+A part above 2^53 is an error too, because the input would not be exact as a number.
+
+```js
+const { forms } = m;
+console.log(forms.cfTermsF32(Math.PI, 4).terms);
+console.log(forms.bestRationalRatio({ num: 11n, den: 4n }, 100));
+try { forms.bestRationalRatio(2n ** 53n + 1n, 100); } catch (error) { console.log(String(error)); }
+```
+
+```text
+[ 3n, 7n, 15n, 1n ]
+{ num: 11n, den: 4n }
+ExpmathError: bad_call x: integer is not exact as a number
+```
+
+The forms follow `docs/number-forms.tsv`; a form marked `-` there does not exist.
+The list forms `padeEval`, `pslq` and `identifyLinear` have no `Ratio` form: their real inputs are lists, and a list of fractions would need a new buffer in this package.
+The functions with no real number (`lllReduce`, `hermiteNormalForm`, `smithNormalForm`, `integerKernel`, `solveInteger`, `sqrtCf`, `pell`, `quadraticCf`, `pellNegative`, `pellNth`, `pellGeneral`, `pellGeneralNext`, `fareyNeighbors`, `simplestBetween`, `convergents`) have no such form.
+
 ## Accuracy
 
 The C and JavaScript results are checked against the Rust results, bit for bit.
