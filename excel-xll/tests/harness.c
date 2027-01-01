@@ -77,6 +77,8 @@ static void check_exports(void) {
         if (strncmp(line, prefix, sizeof prefix - 1) != 0 || paren == NULL) { continue; }
         *paren = '\0'; size_t n = strlen(name); int found = 0;
         if ((n > 4 && strcmp(name + n - 4, "_f32") == 0) || strncmp(name, "constant", 8) == 0 || strncmp(name, "error_", 6) == 0) { continue; }
+        /* The forms of this language come with its own task (docs/language-coverage.md). */
+        if ((n > 6 && strcmp(name + n - 6, "_ratio") == 0) || (n > 4 && strcmp(name + n - 4, "_i64") == 0)) { continue; }
         for (size_t i = 0; i < UDFS; ++i) { found |= strcmp(udfs[i].name, name) == 0; }
         if (!found) { (void)printf("no UDF row for rm_expmath_%s\n", name); check(0); }
     }

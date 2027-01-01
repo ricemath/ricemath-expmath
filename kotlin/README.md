@@ -97,6 +97,12 @@ note of uncertainty to read. Each result is the value that the function states.
 The library has no `bulk` call and no `batch` call in its C header.
 Not in this language: batch_kernel, pade_eval_batch, series_reciprocal_batch
 
+These C forms have no Kotlin call: `cf_terms_ratio`, `cf_terms_i64`,
+`find_poly_ratio`, `find_poly_i64`, `best_rational_ratio`, `best_rational_i64`,
+`rational_within_ratio`, `rational_within_i64`, and `constant_dd_f32`.
+The forms of this language come with its own task. The existing `Double`, `Float`,
+and `Long` calls keep the input and result types shown below.
+
 ## Functions
 
 The table shows each Kotlin call with its inputs and its result. A `Float` form shares the line of

@@ -21,7 +21,7 @@ test('Given each user page, When read, Then sections, links and function contrac
     ['wasm/js/README.md', names],
     ['docs/c-api.md', [...readFileSync(join(root, 'capi/include/ricemath_expmath.h'), 'utf8')
       .matchAll(/^(?:int32_t |const char \*)(rm_expmath_\w+)\(/gm)]
-      .map(m => m[1]).filter(n => !n.endsWith('_f32')).map(n => n.replace('rm_expmath_', ''))],
+      .map(m => m[1]).filter(n => !['_f32', '_ratio', '_i64'].some(ending => n.endsWith(ending))).map(n => n.replace('rm_expmath_', ''))],
   ]) {
     const text = readFileSync(join(root, path), 'utf8');
     const sections = ['Install', 'Quick start', 'Functions', 'Errors', 'Number types', 'Accuracy', 'Release notes', 'Help', 'Technical notes'];

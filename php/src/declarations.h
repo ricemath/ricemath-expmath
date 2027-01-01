@@ -66,3 +66,16 @@ int32_t rm_expmath_quadratic_cf(int64_t p, int64_t q, uint64_t d, int64_t *terms
 int32_t rm_expmath_quadratic_cf_f32(int64_t p, int64_t q, uint64_t d, int64_t *terms, size_t terms_len, size_t *out_k, size_t *out_period, rm_expmath_error_detail *detail);
 int32_t rm_expmath_pell_general(uint64_t n, int64_t c, uint64_t *out, size_t out_len, size_t *out_count, rm_expmath_error_detail *detail);
 int32_t rm_expmath_pell_general_f32(uint64_t n, int64_t c, uint64_t *out, size_t out_len, size_t *out_count, rm_expmath_error_detail *detail);
+typedef struct rm_ratio {
+    int64_t num;
+    int64_t den;
+} rm_ratio;
+int32_t rm_expmath_cf_terms_ratio(rm_ratio x, int64_t *terms, size_t terms_len, size_t *out_n, int32_t *out_complete, rm_expmath_error_detail *detail);
+int32_t rm_expmath_cf_terms_i64(int64_t x, int64_t *terms, size_t terms_len, size_t *out_n, int32_t *out_complete, rm_expmath_error_detail *detail);
+int32_t rm_expmath_find_poly_ratio(rm_ratio x, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len, rm_expmath_error_detail *detail);
+int32_t rm_expmath_find_poly_i64(int64_t x, int64_t max_coeff, uint32_t max_iter, int64_t *coeffs, size_t coeffs_len, rm_expmath_error_detail *detail);
+int32_t rm_expmath_best_rational_ratio(rm_ratio x, uint32_t max_den, rm_ratio *out, rm_expmath_error_detail *detail);
+int32_t rm_expmath_best_rational_i64(int64_t x, uint32_t max_den, rm_ratio *out, rm_expmath_error_detail *detail);
+int32_t rm_expmath_rational_within_ratio(rm_ratio x, rm_ratio tol, rm_ratio *out, rm_expmath_error_detail *detail);
+int32_t rm_expmath_rational_within_i64(int64_t x, int64_t tol, rm_ratio *out, rm_expmath_error_detail *detail);
+int32_t rm_expmath_constant_dd_f32(int32_t c, float *out_hi, float *out_lo, rm_expmath_error_detail *detail);
