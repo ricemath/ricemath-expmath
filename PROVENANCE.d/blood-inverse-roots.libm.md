@@ -1,0 +1,1 @@
+| libm Rust inverse tangents and cube roots | 0.2.16 (Cargo.lock) | MIT, retained Sun/FreeBSD notices | src/math/{atan,atanf,atan2,atan2f,atanh,atanhf,cbrt,cbrtf}.rs | private native Blood translations; source read directly offline; exact Rust replay |
