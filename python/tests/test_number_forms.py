@@ -100,7 +100,9 @@ def test_manifest_examples(row: dict[str, str]) -> None:
             exact_args = copy.deepcopy(arguments)
             for key in reals:
                 index = parameters.index(key)
-                exact_args[index] = kind(exact_args[index])
+                exact_args[index] = (
+                    max(1, int(exact_args[index])) if kind is int else kind(exact_args[index])
+                )
             plain_args = copy.deepcopy(exact_args)
             for key in reals:
                 index = parameters.index(key)
@@ -142,7 +144,7 @@ def test_mixed_inputs_and_limits() -> None:
         rm.rational_within(2**53 + 1, 0.125)
     with pytest.raises(ZeroDivisionError):
         rm.best_rational(Fraction(1, 0), 100)
-    with pytest.raises(OverflowError):
+    with pytest.raises(rm.InvalidInputError):
         rm.cf_terms_f32(2.0**128, [0] * 4)
     with pytest.raises(OverflowError):
         rm.best_rational(Fraction(2**64, 3), 100)

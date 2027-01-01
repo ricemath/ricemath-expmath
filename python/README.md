@@ -77,62 +77,6 @@ except rm.InvalidInputError as error:
 n must not be a perfect square
 ```
 
-## Number types
-
-Keep the same function name and choose the number type of its real inputs.
-Python `float` inputs use the existing f64 calculation and keep the same result bits.
-An `int` or `fractions.Fraction` selects the ratio form when the C binding has one.
-A float mixed with an integer or fraction selects f64; integers must fit f64 exactly.
-An integer such as `2**53 + 1` raises an error rather than losing a digit.
-Boolean inputs are refused. Fractions have signed 64-bit numerator and denominator
-limits at the C boundary; a denominator of zero is an error.
-
-```python
-from fractions import Fraction
-
-import pyrmathexpmath as rm
-
-print(rm.best_rational(2.75, 100))
-print(rm.best_rational(2, 100))
-print(rm.best_rational(Fraction(11, 4), 100))
-```
-
-```text
-(11, 4)
-2
-11/4
-```
-
-When all real inputs are `numpy.float32`, the same name selects f32.
-The package never imports NumPy itself. The old `_f32` names also work without NumPy.
-Finite inputs above the f32 range raise `OverflowError`.
-
-```python
-import numpy as np
-
-import pyrmathexpmath as rm
-
-print(rm.best_rational(np.float32(2.75), 100))
-```
-
-```text
-(11, 4)
-```
-
-The forms follow `docs/number-forms.tsv`; `-` means no such form.
-The present aggregate bindings retain f64 and f32 for `pade`, `pade_eval`,
-`series_reciprocal`, `series_exp`, `series_log`, `pslq`, and `identify_linear`.
-Ratio and integer forms of `pade_eval`, `pslq`, and `identify_linear` cannot use
-the present C ABI: their input arrays contain floating elements, with no ratio
-array entry point. Integer elements are checked before the existing float conversion;
-Fraction-only aggregate inputs raise `TypeError`.
-`pade_eval_batch` and `series_reciprocal_batch` have no Python binding: their
-per-item result arrays and nested mutable slices have no present C entry point.
-`constant` and `constant_dd` (including `constant_dd_f32`) have no Python binding:
-the present package has no constant enum interface. `cf_value` has no real inputs,
-so use its existing `_f32` name for the f32 output. Integer-only functions keep
-their current exact integer results. No uncertainty forms are listed for this API.
-
 ## Functions
 
 An output buffer is a list that the call fills in place. Allocate its entries before the call.
@@ -164,7 +108,7 @@ The [Errors](#errors) section describes common exception attributes and unexpect
 - **Call:**
 
 ```text
-cf_terms(x: float, terms: list[int]) -> tuple[int, bool]
+cf_terms(x: SupportsFloat | Fraction, terms: list[int]) -> tuple[int, bool]
 cf_terms_f32(x: float, terms: list[int]) -> tuple[int, bool]
 ```
 
@@ -277,7 +221,7 @@ print(rm.cf_value_f32([3, 7, 15, 1]))
 - **Call:**
 
 ```text
-best_rational(x: float, max_den: int) -> tuple[int, int]
+best_rational(x: SupportsFloat | Fraction, max_den: int) -> tuple[int, int] | Fraction
 best_rational_f32(x: float, max_den: int) -> tuple[int, int]
 ```
 
@@ -315,7 +259,7 @@ print(rm.best_rational(math.pi, 113))
 - **Call:**
 
 ```text
-rational_within(x: float, tol: float) -> tuple[int, int]
+rational_within(x: SupportsFloat | Fraction, tol: SupportsFloat | Fraction) -> tuple[int, int] | Fraction
 rational_within_f32(x: float, tol: float) -> tuple[int, int]
 ```
 
@@ -683,7 +627,7 @@ print(rm.simplest_between(1, 3, 1, 2))
 - **Call:**
 
 ```text
-pade(c: list[float], num: list[float], den: list[float], work: list[float]) -> None
+pade(c: Sequence[SupportsFloat], num: list[float], den: list[float], work: list[float]) -> None
 pade_f32(c: list[float], num: list[float], den: list[float], work: list[float]) -> None
 ```
 
@@ -723,7 +667,7 @@ print(num, den)
 - **Call:**
 
 ```text
-pade_eval(num: list[float], den: list[float], x: float) -> float
+pade_eval(num: Sequence[SupportsFloat], den: Sequence[SupportsFloat], x: SupportsFloat) -> float
 pade_eval_f32(num: list[float], den: list[float], x: float) -> float
 ```
 
@@ -760,7 +704,7 @@ print(rm.pade_eval([1.0, 0.5], [1.0, -0.5], 0.5))
 - **Call:**
 
 ```text
-series_reciprocal(f: list[float], out: list[float]) -> None
+series_reciprocal(f: Sequence[SupportsFloat], out: list[float]) -> None
 series_reciprocal_f32(f: list[float], out: list[float]) -> None
 ```
 
@@ -798,7 +742,7 @@ print(out)
 - **Call:**
 
 ```text
-series_exp(f: list[float], out: list[float]) -> None
+series_exp(f: Sequence[SupportsFloat], out: list[float]) -> None
 series_exp_f32(f: list[float], out: list[float]) -> None
 ```
 
@@ -836,7 +780,7 @@ print(out)
 - **Call:**
 
 ```text
-series_log(f: list[float], out: list[float]) -> None
+series_log(f: Sequence[SupportsFloat], out: list[float]) -> None
 series_log_f32(f: list[float], out: list[float]) -> None
 ```
 
@@ -874,7 +818,7 @@ print(out)
 - **Call:**
 
 ```text
-pslq(x: Sequence[float], max_coeff: int, max_iter: int, rel: list[int]) -> int
+pslq(x: Sequence[SupportsFloat], max_coeff: int, max_iter: int, rel: list[int]) -> int
 pslq_f32(x: Sequence[float], max_coeff: int, max_iter: int, rel: list[int]) -> int
 ```
 
@@ -914,7 +858,7 @@ print(steps, rel)
 - **Call:**
 
 ```text
-find_poly(x: float, max_coeff: int, max_iter: int, coeffs: list[int]) -> None
+find_poly(x: SupportsFloat | Fraction, max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 find_poly_f32(x: float, max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 ```
 
@@ -956,7 +900,7 @@ print(coeffs)
 - **Call:**
 
 ```text
-identify_linear(x: float, basis: Sequence[float], max_coeff: int, max_iter: int, coeffs: list[int]) -> None
+identify_linear(x: SupportsFloat, basis: Sequence[SupportsFloat], max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 identify_linear_f32(x: float, basis: Sequence[float], max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 ```
 
@@ -1231,15 +1175,59 @@ None None
 
 ## Number types
 
-- Float arguments are Python `float` values. The usual names calculate in f64, with about 15 decimal digits.
-- The `_f32` names round float inputs and results to f32, with about 7 decimal digits. They still return Python `float` values.
-- Integer arguments and results are Python `int` values. The package never narrows an integer silently.
-- Signed 64-bit integers range from `-2^63` to `2^63 - 1`. Unsigned 64-bit integers range from 0 to `2^64 - 1`.
-- Integer lists use signed 64-bit entries, except `sqrt_cf` terms and `pell_general` pairs, which use unsigned 64-bit entries.
-- Counts use nonnegative integers. Search step limits and `k` fit unsigned 32-bit integers.
-- `NaN` means a value that is not a number. Finite values exclude `NaN` and positive or negative infinity.
-- Powers in this text use mathematical notation. In Python code, write `2**31`, not `2^31`.
+Keep the same function name and choose the number type of its real inputs.
+Python `float` inputs use the existing f64 calculation and keep the same result bits.
+An `int` or `fractions.Fraction` selects the ratio form when the C binding has one.
+A float mixed with an integer or fraction selects f64; integers must fit f64 exactly.
+An integer such as `2**53 + 1` raises an error rather than losing a digit.
+Boolean inputs are refused. Fractions have signed 64-bit numerator and denominator
+limits at the C boundary; a denominator of zero is an error.
 
+```python
+from fractions import Fraction
+
+import pyrmathexpmath as rm
+
+print(rm.best_rational(2.75, 100))
+print(rm.best_rational(2, 100))
+print(rm.best_rational(Fraction(11, 4), 100))
+```
+
+```text
+(11, 4)
+2
+11/4
+```
+
+When all real inputs are `numpy.float32`, the same name selects f32.
+The package never imports NumPy itself. The old `_f32` names also work without NumPy.
+Inputs above the f32 range raise an error.
+
+```python
+import numpy as np
+
+import pyrmathexpmath as rm
+
+print(rm.best_rational(np.float32(2.75), 100))
+```
+
+```text
+(11, 4)
+```
+
+The forms follow `docs/number-forms.tsv`; `-` means no such form.
+The present aggregate bindings retain f64 and f32 for `pade`, `pade_eval`,
+`series_reciprocal`, `series_exp`, `series_log`, `pslq`, and `identify_linear`.
+Ratio and integer forms of `pade_eval`, `pslq`, and `identify_linear` cannot use
+the present C ABI: their input arrays contain floating elements, with no ratio
+array entry point. Integer elements are checked before the existing float conversion;
+Fraction-only aggregate inputs raise `TypeError`.
+`pade_eval_batch` and `series_reciprocal_batch` have no Python binding: their
+per-item result arrays and nested mutable slices have no present C entry point.
+`constant` and `constant_dd` (including `constant_dd_f32`) have no Python binding:
+the present package has no constant enum interface. `cf_value` has no real inputs,
+so use its existing `_f32` name for the f32 output. Integer-only functions keep
+their current exact integer results. No uncertainty forms are listed for this API.
 ## Accuracy
 
 The validation report records more than 1,000 checked values for each of f64 and f32.

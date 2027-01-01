@@ -71,9 +71,9 @@ def _factory(name: str, public: dict[str, Callable[..., object]]) -> Callable[..
         for key, sequence in reals.items():
             value = bound.arguments[key]
             bound.arguments[key] = (
-                [_real(v, single=single) for v in value]
+                [_real(v, single=single and not name.endswith("_f32")) for v in value]
                 if sequence
-                else _real(value, single=single)
+                else _real(value, single=single and not name.endswith("_f32"))
             )
         target = public[base + "_f32"] if single else function
         return target(*bound.args, **bound.kwargs)
