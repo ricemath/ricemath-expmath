@@ -185,3 +185,64 @@ test "logarithm and asinh threshold neighbours and extrema do not trap" {
         }
     }
 }
+test "inverse tangents and cube roots preserve signed zeros" {
+    for x in [0.0f64, -0.0] {
+        assert atan(x).to_bits() == x.to_bits()
+        assert atanh(x).to_bits() == x.to_bits()
+        assert cbrt(x).to_bits() == x.to_bits()
+    }
+    for x in [0.0f32, -0.0] {
+        assert atanf(x).to_bits() == x.to_bits()
+        assert atanhf(x).to_bits() == x.to_bits()
+        assert cbrtf(x).to_bits() == x.to_bits()
+    }
+}
+
+test "inverse tangents and cube roots cover special values and every input threshold" {
+    // Exact result bits for the same cases are checked by the fresh Rust table.
+    let names = ["atan", "atan2", "atanh", "cbrt"]
+    let words: [u64; 20] = [1, 0x000fffffffffffff, 0x0010000000000000,
+        0x7fefffffffffffff, 0x7ff0000000000000, 0x7ff8000000000001,
+        0x4410000000000000, 0x3fdc000000000000, 0x3e40000000000000,
+        0x3ff3000000000000, 0x3fe6000000000000, 0x4003800000000000,
+        0x43f0000000000000, 0x3bf0000000000000, 0x3fe0000000000000,
+        0x3df0000000000000, 0x3ff0000000000000, 0x4000000000000000,
+        0x4009b78223aa307c, 0x401a202bfc89ddff]
+    for word in words {
+        for adjacent in [word - 1, word, word + 1] {
+            for sign in [0u64, 0x8000000000000000u64] {
+                for name in names { assert inverse_result(name, adjacent | sign, 0x3ff0000000000000) is .Some(_) }
+            }
+        }
+    }
+    let names32 = ["atanf", "atan2f", "atanhf", "cbrtf"]
+    let words32: [u32; 17] = [1, 0x007fffff, 0x00800000, 0x7f7fffff,
+        0x7f800000, 0x7fc00001, 0x4c800000, 0x3ee00000, 0x39800000,
+        0x3f980000, 0x3f300000, 0x401c0000, 0x32800000, 0x3f000000,
+        0x2f800000, 0x3f800000, 0x40000000]
+    for word in words32 {
+        for adjacent in [word - 1, word, word + 1] {
+            for sign in [0u32, 0x80000000u32] {
+                for name in names32 { assert inverse_result(name, (adjacent | sign).to_u64(), 0x3f800000) is .Some(_) }
+            }
+        }
+    }
+}
+
+test "atan2 signed zero and infinity quadrants use the locked pi bits" {
+    let pi: f64 = 3.1415926535897931160E+00
+    let pi32: f32 = 3.1415927410e+00
+    for y in [0.0f64, -0.0, 1.0, -1.0, std.f64.from_bits(0x7ff0000000000000), std.f64.from_bits(0xfff0000000000000)] {
+        for x in [0.0f64, -0.0, 1.0, -1.0, std.f64.from_bits(0x7ff0000000000000), std.f64.from_bits(0xfff0000000000000)] {
+            let a = atan2(y, x)
+            let b = atan2f(y.to_f32(), x.to_f32())
+            assert !a.is_nan() && !b.is_nan()
+            if y.to_bits() & 0x7fffffffffffffff == 0 {
+                let expected = if x.to_bits() >> 63 != 0 { pi.copysign(y) } else { y }
+                let expected32 = if x.to_bits() >> 63 != 0 { pi32.copysign(y.to_f32()) } else { y.to_f32() }
+                assert a.to_bits() == expected.to_bits()
+                assert b.to_bits() == expected32.to_bits()
+            }
+        }
+    }
+}

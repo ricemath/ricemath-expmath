@@ -6,6 +6,9 @@
 use ricemath_expmath::Error;
 use std::io::{self, Write};
 
+#[path = "blood_kernel_cases/inverse_roots.rs"]
+mod inverse_roots;
+
 fn main() -> io::Result<()> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     for (name, reason) in [("x", "r"), ("a", "b"), ("f", "must be finite")] {
@@ -26,5 +29,6 @@ fn main() -> io::Result<()> {
         ));
     }
     out.write_all(&result.stdout)?;
+    inverse_roots::emit(&mut out)?;
     out.flush()
 }

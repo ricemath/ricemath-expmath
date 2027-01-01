@@ -35,6 +35,11 @@ new from the mathematics. The private Blood math kernels translate libm 0.2.16.
    reduction uses libm's generic scalbn and floor operations in plain form.
    The logarithms (log, log1p, logf, log1pf) retain their Sun/FreeBSD notices;
    asinh and asinhf have no per-file source notice and use the libm MIT licence.
+   The inverse tangents (atan, atanf, atan2, atan2f) and cbrtf retain their
+   Sun/FreeBSD notices. Atanh and atanhf have no per-file source notice.
+   The MIT cbrt translation originates in core-math:
+   Copyright (c) 2021-2022 Alexei Sibidanov.
+   Ported to Rust in 2025 by Trevor Gross.
    Copyright (C) 1993, 2004 Sun Microsystems, Inc. All rights reserved.
    Permission to use, copy, modify, and distribute this software is freely granted,
    provided that this notice is preserved.

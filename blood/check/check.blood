@@ -3,6 +3,7 @@ namespace check
 // The accepted inputs are the three cases of each public Error variant in the
 // Rust example. Expected Display text always comes from the fresh Rust table.
 priv fn compare(table: str) -> Option<u64> {
+    let inverse_seen: Vec<u64> = Vec.filled(8, 0)
     let seen: Vec<bool> = Vec.filled(6, false)
     let count: u64 = 0
     let kernel_count: u64 = 0
@@ -13,6 +14,22 @@ priv fn compare(table: str) -> Option<u64> {
     for line in table.lines() {
         let fields = line.split("\t")
         if fields.len() < 3 { return .None }
+        if fields[0] == "Inverse" {
+            if fields.len() != 8 || fields[7] != "bits" { return .None }
+            let names = ["atan", "atanf", "atan2", "atan2f", "atanh", "atanhf", "cbrt", "cbrtf"]
+            let slot: u64 = 8
+            for i in 0u64..8u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 8 { return .None }
+            let .Some(index) = parse_bits(fields[2]) else { return .None }
+            let .Some(x) = parse_bits(fields[3]) else { return .None }
+            let .Some(y) = parse_bits(fields[4]) else { return .None }
+            let .Some(expected) = parse_bits(fields[6]) else { return .None }
+            if fields[5] != "0" || index != inverse_seen[slot] { return .None }
+            let .Some(actual) = inverse_result(fields[1], x, y) else { return .None }
+            if actual != expected { return .None }
+            inverse_seen[slot] += 1
+            continue
+        }
         if fields[0] == "Large" {
             if fields.len() != 14 || fields[1] != "rem_pio2_large" || fields[13] != "bits" { return .None }
             let .Some(index) = parse_bits(fields[2]) else { return .None }
@@ -96,6 +113,11 @@ priv fn compare(table: str) -> Option<u64> {
     let reduce_expected: [u64; 12] = [2987, 2849, 2174, 2096, 2174, 2096, 2138, 2174, 2120, 2090, 2102, 2084]
     for i in 0u64..12u64 { if reduce_seen[i] != reduce_expected[i] { return .None } }
     if large_count != 2516 { return .None }
+    let inverse_expected: [u64; 8] = [2150, 2108, 2552, 2456, 2114, 2090, 2825, 2078]
+    for i in 0u64..8u64 {
+        if inverse_seen[i] != inverse_expected[i] { return .None }
+        count += inverse_seen[i]
+    }
     count += kernel_count + reduce_count + large_count
     .Some(count)
 }
@@ -132,6 +154,20 @@ priv fn first_mismatch(table: str) -> str {
     let failures: u64 = 0
     for line in table.lines() {
         let f = line.split("\t")
+        if f.len() == 8 && f[0] == "Inverse" {
+            let .Some(x) = parse_bits(f[3]) else { continue }
+            let .Some(y) = parse_bits(f[4]) else { continue }
+            let .Some(expected) = parse_bits(f[6]) else { continue }
+            let .Some(actual) = inverse_result(f[1], x, y) else { continue }
+            if actual != expected {
+                failures += 1
+                if !seen.contains(f[1]) {
+                    report.push("Mismatch ${f[1]} index=${f[2]} x=$x y=$y Rust=$expected Blood=$actual\n")
+                    seen.push(f[1].clone())
+                }
+            }
+            continue
+        }
         if f.len() == 14 && f[0] == "Large" {
             let .Some((n, y0, y1, y2)) = large_result(f) else { continue }
             let .Some(en) = parse_bits(f[9]) else { continue }
