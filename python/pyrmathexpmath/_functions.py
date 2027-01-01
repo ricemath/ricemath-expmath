@@ -30,9 +30,9 @@ INTEGER_ALIASES = ("convergents", "lll_reduce", "sqrt_cf", "pell")
 def converted(ctype: type, value: object) -> object:
     """Convert a scalar or buffer, rejecting silent integer narrowing."""
     if ctype is Ratio:
-        fraction = Fraction(value)
-        numerator = converted(ct.c_int64, fraction.numerator)
-        denominator = converted(ct.c_int64, fraction.denominator)
+        fraction = Fraction(cast("int | Fraction", value))
+        numerator = cast("ct.c_int64", converted(ct.c_int64, fraction.numerator))
+        denominator = cast("ct.c_int64", converted(ct.c_int64, fraction.denominator))
         return Ratio(numerator.value, denominator.value)
     scalar = getattr(ctype, "_type_", None)
     if isinstance(scalar, type):

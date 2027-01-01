@@ -46,7 +46,7 @@ def test_installed_wheel_uses_the_pyo3_module() -> None:
     assert vars(rm)["_BACKEND"] == "pyo3"
     assert vars(rm)["_layer"] is native
     assert Path(str(native.__file__)).name.startswith("_native_pyo3.")
-    assert rm.cf_terms.__wrapped__ is native.cf_terms
+    assert vars(rm.cf_terms)["__wrapped__"] is native.cf_terms
     assert rm.ExpmathError is native.ExpmathError
     # Other test modules can load ctypes during collection; isolate the plain import.
     subprocess.run(

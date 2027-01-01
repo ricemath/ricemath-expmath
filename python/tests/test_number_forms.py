@@ -113,6 +113,7 @@ def test_manifest_examples(row: dict[str, str]) -> None:
             actual = getattr(rm, name)(*exact_args)
             if name in {"best_rational", "rational_within"}:
                 assert isinstance(actual, Fraction)
+                assert isinstance(expected, tuple)
                 assert actual == Fraction(*expected)
             else:
                 assert actual == expected
