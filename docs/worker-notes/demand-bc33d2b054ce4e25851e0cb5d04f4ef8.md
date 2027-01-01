@@ -8,3 +8,4 @@ All ten kernels pass blood check; native tests and replay infrastructure added, 
 Standalone oracle includes unchanged locked private Rust kernels; 3552 cases per function include 2048 fixed-sequence range inputs.
 Blood replay stays private by staging identical kernel sources in the check package; no exports or foreign linkage added.
 Focused workspace tests started; the existing Node test summary fixture now counts current Blood tests instead of assuming four.
+Workspace run found existing source-policy tests require namespace first; retained notices must move after namespace. Investigating the separate documentation-links failure.

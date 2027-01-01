@@ -36,7 +36,6 @@ def main() -> None:
     file.write_text("\n".join(code) + "\n")
     deps_root = Path(metadata["target_directory"])
     candidates = list(deps_root.glob("debug/**/liblibm-*.rlib"))
-    deps = candidates[0].parent if candidates else deps_root / "debug/deps"
     libraries = sorted(candidates, key=lambda p: p.stat().st_mtime)
     if not libraries:
         message = "build the blood_table example before the reference oracle"

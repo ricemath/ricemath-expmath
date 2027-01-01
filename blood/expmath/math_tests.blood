@@ -43,7 +43,7 @@ test "exponential infinities and NaN payloads" {
     assert expf(nan32).to_bits() == nan32.to_bits()
 }
 
-// The exact expected bits for this boundary sweep come from the external Rust replay.
+// The exact expected bits for this boundary sweep come from the Rust replay outside Blood.
 test "all kernels exercise special inputs and threshold neighbours without traps" {
     let names = ["k_cos", "k_cosf", "exp", "k_expo2", "expf", "k_expo2f", "k_sin", "k_sinf", "k_tan", "k_tanf"]
     let boundaries: [u64; 19] = [0, 1, 0x000fffffffffffff, 0x0010000000000000,
