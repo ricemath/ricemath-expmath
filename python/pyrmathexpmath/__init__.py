@@ -32,6 +32,10 @@ else:
     _BACKEND = "ctypes"
     __version__ = LIB.rm_expmath_version().decode()
 
+from ._dispatch import _install
+
+PUBLIC = _install(PUBLIC)
+
 EXPORTS = (
     PUBLIC
     | {error.__name__: error for error in ERRORS}

@@ -25,7 +25,15 @@ PLATFORMS = {
     "windows-x64",
     "windows-arm64",
 }
-CTYPES_FILES = {"__init__.py", "_errors.py", "_functions.py", "_native.py", "_notfound.py"}
+CTYPES_FILES = {
+    "__init__.py",
+    "_errors.py",
+    "_functions.py",
+    "_native.py",
+    "_notfound.py",
+    "_dispatch.py",
+    "_forms.py",
+}
 installed = pytest.mark.skipif(
     "site-packages" not in rm.__file__, reason="runs against the installed wheel only"
 )
@@ -38,9 +46,23 @@ def test_installed_wheel_uses_the_pyo3_module() -> None:
     assert vars(rm)["_BACKEND"] == "pyo3"
     assert vars(rm)["_layer"] is native
     assert Path(str(native.__file__)).name.startswith("_native_pyo3.")
-    assert rm.cf_terms is native.cf_terms
+    assert vars(rm.cf_terms)["__wrapped__"] is native.cf_terms
     assert rm.ExpmathError is native.ExpmathError
-    assert "pyrmathexpmath._native" not in sys.modules, "the ctypes layer must not load"
+    # Other test modules can load ctypes during collection; isolate the plain import.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys, pyrmathexpmath as rm; "
+                "assert rm._BACKEND == 'pyo3'; rm.best_rational(2.75, 100); "
+                "assert 'pyrmathexpmath._native' not in sys.modules"
+            ),
+        ],
+        check=True,
+        capture_output=True,
+        timeout=10,
+    )
 
 
 @installed
@@ -48,7 +70,9 @@ def test_replay_through_pyo3_has_equal_bits() -> None:
     """Given the installed wheel, when the fixture replay runs, then every f64/f32 line passes."""
     for name in test_replay.FUNCTIONS:
         for suffix in ("", "_f32"):
-            assert getattr(rm, name + suffix) is getattr(vars(rm)["_layer"], name + suffix)
+            assert getattr(rm, name + suffix).__wrapped__ is getattr(
+                vars(rm)["_layer"], name + suffix
+            )
     rows, _ = test_replay.read_rows()
     assert {row.precision for row in rows} == {"f64", "f32"}
     test_replay.test_fixture_rows_replay()
@@ -59,7 +83,10 @@ def test_import_falls_back_to_the_ctypes_layer() -> None:
     library = ROOT / "target/release/libricemath_expmath_capi.so"
     if not library.is_file():
         pytest.skip("needs the C library of target/release")
-    env = dict(os.environ, PYTHONPATH=str(ROOT / "python"), RICEMATH_EXPMATH_LIB=str(library))
+    env = os.environ | {
+        "PYTHONPATH": str(ROOT / "python"),
+        "RICEMATH_EXPMATH_LIB": str(library),
+    }
     out = subprocess.run(
         [
             sys.executable,

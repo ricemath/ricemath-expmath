@@ -2,11 +2,12 @@
 
 import ctypes as ct
 from collections.abc import Callable, Sequence
+from fractions import Fraction
 from inspect import Parameter, Signature
 from typing import cast
 
 from ._errors import check
-from ._native import LIB, PROTOTYPES, Detail, argument
+from ._native import LIB, PROTOTYPES, Detail, Ratio, argument
 
 PARAMETERS = (
     "cf_terms:x terms;convergents:terms p q;cf_value:terms;lll_reduce:basis dim;"
@@ -28,6 +29,11 @@ INTEGER_ALIASES = ("convergents", "lll_reduce", "sqrt_cf", "pell")
 
 def converted(ctype: type, value: object) -> object:
     """Convert a scalar or buffer, rejecting silent integer narrowing."""
+    if ctype is Ratio:
+        fraction = Fraction(cast("int | Fraction", value))
+        numerator = cast("ct.c_int64", converted(ct.c_int64, fraction.numerator))
+        denominator = cast("ct.c_int64", converted(ct.c_int64, fraction.denominator))
+        return Ratio(numerator.value, denominator.value)
     scalar = getattr(ctype, "_type_", None)
     if isinstance(scalar, type):
         values: Sequence[object] = cast("Sequence[object]", value)
@@ -51,16 +57,13 @@ def returned(base: str, result: list) -> object:
 
 def factory(name: str, params: str) -> Callable[..., object]:
     """Create a callable that owns every buffer and error detail for its call."""
+    base = name.removesuffix("_f32").removesuffix("_ratio")
     signature = Signature(
-        [
-            Parameter(p, Parameter.POSITIONAL_OR_KEYWORD)
-            for p in (FUNCTIONS | PART2)[name.removesuffix("_f32")].split()
-        ]
+        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in (FUNCTIONS | PART2)[base].split()]
     )
 
     def call(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
-        base = name.removesuffix("_f32")
         pairs = bound.get("out") if base == "pell_general" else None
         if pairs is not None:
             bound["out"] = [v for x, y in pairs for v in (x, y)]
@@ -91,6 +94,8 @@ def factory(name: str, params: str) -> Callable[..., object]:
         if pairs is not None:
             pairs[:] = list(zip(bound["out"][::2], bound["out"][1::2], strict=True))
         check(code, detail)
+        if outputs and isinstance(outputs[0], Ratio):
+            return Fraction(outputs[0].num, outputs[0].den)
         result = [out.value for out in outputs]
         return returned(base, result)
 
@@ -112,3 +117,9 @@ PUBLIC.update(
         if name in INTEGER_ALIASES
     }
 )
+
+
+def _ratio_call(name: str, bound: dict) -> object:
+    """Use the scalar ratio ABI and preserve its exact fraction result."""
+    params = next(p for _, n, p in PROTOTYPES if n == name + "_ratio")
+    return factory(name + "_ratio", params)(**bound)

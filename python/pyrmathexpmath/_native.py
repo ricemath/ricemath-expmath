@@ -36,14 +36,18 @@ class Detail(ct.Structure):
     ] + [("field", ct.c_char * 32), ("reason", ct.c_char * 128)]
 
 
+class Ratio(ct.Structure):
+    """The C ABI's caller-owned signed fraction."""
+
+    _fields_ = [("num", ct.c_int64), ("den", ct.c_int64)]
+
+
 # The generated header preserves export order, with outputs and detail last.
 PROTOTYPES = tuple(
     (result, name, args)
     for result, name, args in re.findall(
         r"^(int32_t |const char \*)rm_expmath_(\w+)\(([^;]+)\);", HEADER, re.MULTILINE
     )
-    # The forms of this language come with its own task.
-    if not name.endswith(("_ratio", "_i64")) and name != "constant_dd_f32"
 )
 
 
@@ -51,7 +55,9 @@ def argument(declaration: str) -> tuple[str, type, bool]:
     """Resolve one generated C argument into its name, ctypes type and mutability."""
     kind, name = declaration.replace("const ", "").replace("*", " *").rsplit(" ", 1)
     scalar = (
-        Detail
+        Ratio
+        if kind.strip() == "rm_ratio"
+        else Detail
         if kind.strip() == "rm_expmath_error_detail"
         else getattr(
             ct, "c_" + kind.strip().replace("int32_t", "int32").replace("int64_t", "int64")
