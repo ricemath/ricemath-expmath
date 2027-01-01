@@ -20,3 +20,4 @@ All differing rows are being counted by kernel, and the first full input/result 
 Exact diagnostic scan: only k_tan differs, on 48 special NaN-tail rows. Added explicit left-payload selection after the original arithmetic and signed-payload regression tests.
 Native Blood tests now pass 14/14, including the signed NaN payload regressions; native lint has zero findings. A simple NaN sum matches Rust, so the reproducer must retain reciprocal correction structure.
 Exact replay passes all 40646 rows and every deletion/duplication/corruption mutation. Two generated tables compare byte for byte. All ten assigned kernels are implemented; no omissions.
+Recorded a standalone original-k_tan runtime reproducer: Blood prints payload 9221120237041090561; Rust plain replay prints 9221120237041090560. This is NaN payload selection, not a finite-result discrepancy.
