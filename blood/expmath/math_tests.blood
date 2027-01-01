@@ -305,3 +305,82 @@ test "expm1 and hyperbolic thresholds neighbours never trap" {
     }
     assert hyper_result("unknown", 0) == .None
 }
+test "trigonometric signed zeros, subnormals, largest values and non-finite inputs" {
+    let inf = std.f64.from_bits(0x7ff0000000000000)
+    let nan = std.f64.from_bits(0x7ff8000000000001)
+    let max = std.f64.from_bits(0x7fefffffffffffff)
+    let tiny = std.f64.from_bits(1)
+    assert cos(0.0).to_bits() == 0x3ff0000000000000
+    assert cos(-0.0).to_bits() == 0x3ff0000000000000
+    assert sin(0.0).to_bits() == 0
+    assert sin(-0.0).to_bits() == 0x8000000000000000
+    assert tan(-0.0).to_bits() == 0x8000000000000000
+    assert sin(tiny).to_bits() == 1
+    assert tan(tiny).to_bits() == 1
+    assert cos(tiny).to_bits() == 0x3ff0000000000000
+    assert cos(inf).is_nan() && sin(-inf).is_nan() && tan(inf).is_nan()
+    assert cos(nan).to_bits() == nan.to_bits()
+    assert sin(nan).to_bits() == nan.to_bits()
+    assert !sin(max).is_nan() && !cos(max).is_nan() && !tan(max).is_nan()
+    let inf32 = std.f32.from_bits(0x7f800000)
+    let nan32 = std.f32.from_bits(0x7fc00001)
+    assert cosf(0.0f32).to_bits() == 0x3f800000
+    assert cosf(-0.0f32).to_bits() == 0x3f800000
+    assert sinf(-0.0f32).to_bits() == 0x80000000
+    assert tanf(-0.0f32).to_bits() == 0x80000000
+    assert sinf(std.f32.from_bits(1)).to_bits() == 1
+    assert cosf(inf32).is_nan() && sinf(inf32).is_nan() && tanf(-inf32).is_nan()
+    assert sinf(nan32).to_bits() == nan32.to_bits()
+    assert !sinf(std.f32.from_bits(0x7f7fffff)).is_nan()
+}
+test "trigonometric thresholds and argument reduction are reachable" {
+    // Exact result bits for the same cases are checked by the fresh Rust table.
+    let words: [u64; 10] = [0x3e40000000000000, 0x3e46a09e00000000, 0x3e50000000000000,
+        0x3fe921fb00000000, 0x4003800000000000, 0x413921fb00000000,
+        0x7ff0000000000000, 0x0010000000000000, 0x000fffffffffffff, 0x7fefffffffffffff]
+    for word in words {
+        for adjacent in [word - 1, word, word + 1] {
+            for sign in [0u64, 0x8000000000000000u64] {
+                for name in ["cos", "sin", "tan"] {
+                    assert trig_result(name, adjacent | sign, 0) is .Some(_)
+                }
+            }
+        }
+    }
+    let words32: [u32; 10] = [0x39800000, 0x3f490fda, 0x4016cbe3, 0x407b53d1,
+        0x40afeddf, 0x40e231d5, 0x7f800000, 0x00800000, 0x4a800000, 0x7f7fffff]
+    for word in words32 {
+        for adjacent in [word - 1, word, word + 1] {
+            for sign in [0u32, 0x80000000u32] {
+                for name in ["cosf", "sinf", "tanf"] {
+                    assert trig_result(name, (adjacent | sign).to_u64(), 0) is .Some(_)
+                }
+            }
+        }
+    }
+    assert trig_result("unknown", 0, 0) == .None
+}
+test "hypot scaling, ordering and special values" {
+    let inf = std.f64.from_bits(0x7ff0000000000000)
+    let nan = std.f64.from_bits(0x7ff8000000000001)
+    let max = std.f64.from_bits(0x7fefffffffffffff)
+    assert hypot(3.0, 4.0) == 5.0
+    assert hypot(-4.0, -3.0) == 5.0
+    assert hypot(0.0, -0.0).to_bits() == 0
+    assert hypot(nan, inf) == inf
+    assert hypot(-inf, nan) == inf
+    assert hypot(nan, 1.0).is_nan()
+    assert hypot(max, max) == inf
+    assert hypot(1.0e300, 1.0e-300) == 1.0e300
+    assert hypot(3.0e200, 4.0e200) == 5.0e200
+    assert hypot(3.0e-200, 4.0e-200) == 5.0e-200
+    assert hypot(std.f64.from_bits(1), std.f64.from_bits(1)) == std.f64.from_bits(1)
+    assert hypotf(3.0f32, 4.0f32) == 5.0f32
+    assert hypotf(-4.0f32, 3.0f32) == 5.0f32
+    assert hypotf(std.f32.from_bits(0x7fc00001), std.f32.from_bits(0x7f800000)) == std.f32.from_bits(0x7f800000)
+    assert hypotf(std.f32.from_bits(0x7f7fffff), std.f32.from_bits(0x7f7fffff)) == std.f32.from_bits(0x7f800000)
+    assert hypotf(3.0e30f32, 4.0e30f32) == 5.0e30f32
+    assert hypotf(3.0e-30f32, 4.0e-30f32) == 5.0e-30f32
+    assert hypotf(1.0e20f32, 1.0f32) == 1.0e20f32
+    assert hypotf(0.0f32, -0.0f32).to_bits() == 0
+}

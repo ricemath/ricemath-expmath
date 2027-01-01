@@ -1,0 +1,1 @@
+- Add private Blood cosine, sine, tangent and hypotenuse ports from locked libm, with deterministic exact-bit replay of all 25 ported functions and native boundary tests.

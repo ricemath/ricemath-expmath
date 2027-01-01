@@ -1,0 +1,1 @@
+| libm Rust trigonometric and hypotenuse functions | 0.2.16 (Cargo.lock) | MIT, retained Sun/FreeBSD notices | src/math/{cos,cosf,sin,sinf,tan,tanf,hypot,hypotf}.rs | private native Blood translations; source read directly offline; exact Rust replay |
