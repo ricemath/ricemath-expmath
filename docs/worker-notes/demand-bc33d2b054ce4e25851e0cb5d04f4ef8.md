@@ -11,3 +11,4 @@ Focused workspace tests started; the existing Node test summary fixture now coun
 Workspace run found existing source-policy tests require namespace first; retained notices must move after namespace. Investigating the separate documentation-links failure.
 Individual page, user-text, bibliography, language-coverage and scope checks pass. Full workspace exposes a pre-existing missing documentation link; recording exact path.
 Source notices and NOTICE attribution retained. Scaling follows locked generic scalbn, including subnormal double-rounding prevention.
+Native Blood tests pass 10/10 in the staged workspace. Blood lint found silent parse catches and unused flag-only evaluations; replaced catches with checked decimal parsing and restored discarded evaluation expressions.

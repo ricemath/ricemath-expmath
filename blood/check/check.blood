@@ -16,13 +16,11 @@ priv fn compare(table: str) -> Option<u64> {
             let slot: u64 = 10
             for i in 0u64..10u64 { if names[i] == fields[1] { slot = i } }
             if slot == 10 { return .None }
-            let index = std.num.parse_u64(fields[2]) catch { _ => return .None }
-            let x = std.num.parse_u64(fields[3]) catch { _ => return .None }
-            let y = std.num.parse_u64(fields[4]) catch { _ => return .None }
-            let mode64 = std.num.parse_i64(fields[5]) catch { _ => return .None }
-            if mode64 < -1 || mode64 > 2 { return .None }
-            let mode = mode64.to_i32()
-            let expected = std.num.parse_u64(fields[6]) catch { _ => return .None }
+            let .Some(index) = parse_bits(fields[2]) else { return .None }
+            let .Some(x) = parse_bits(fields[3]) else { return .None }
+            let .Some(y) = parse_bits(fields[4]) else { return .None }
+            let mode: i32 = match fields[5] { "-1" => -1, "0" => 0, "1" => 1, "2" => 2, _ => return .None }
+            let .Some(expected) = parse_bits(fields[6]) else { return .None }
             if fields[7] != "bits" || index != kernel_seen[slot] { return .None }
             let .Some(actual_bits) = math_result(fields[1], std.f64.from_bits(x), std.f64.from_bits(y), mode) else { return .None }
             if actual_bits != expected {
@@ -95,14 +93,26 @@ priv fn first_mismatch(table: str) -> str {
     for line in table.lines() {
         let f = line.split("\t")
         if f.len() != 8 || f[0] != "Kernel" { continue }
-        let x = std.num.parse_u64(f[3]) catch { _ => continue }
-        let y = std.num.parse_u64(f[4]) catch { _ => continue }
-        let mode = std.num.parse_i64(f[5]) catch { _ => continue }
-        let expected = std.num.parse_u64(f[6]) catch { _ => continue }
+        let .Some(x) = parse_bits(f[3]) else { continue }
+        let .Some(y) = parse_bits(f[4]) else { continue }
+        let mode: i32 = match f[5] { "-1" => -1, "0" => 0, "1" => 1, "2" => 2, _ => continue }
+        let .Some(expected) = parse_bits(f[6]) else { continue }
         let .Some(actual) = math_result(f[1], std.f64.from_bits(x), std.f64.from_bits(y), mode.to_i32()) else { continue }
         if actual != expected {
             return "Mismatch ${f[1]} index=${f[2]} x=$x y=$y mode=$mode Rust=$expected Blood=$actual\n"
         }
     }
     "Coverage, syntax or multiplicity mismatch\n"
+}
+
+priv fn parse_bits(text: str) -> Option<u64> {
+    if text.is_empty() { return .None }
+    let result: u64 = 0
+    for byte in text.chars() {
+        if byte < 48 || byte > 57 { return .None }
+        let digit = (byte - 48).to_u64()
+        if result > (std.u64.MAX - digit) / 10 { return .None }
+        result = result * 10 + digit
+    }
+    .Some(result)
 }

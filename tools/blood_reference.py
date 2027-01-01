@@ -36,7 +36,7 @@ def main() -> None:
         "macro_rules! select_implementation { ($($t:tt)*) => {}; }",
         "macro_rules! force_eval { ($e:expr) => { let _ = core::hint::black_box($e); }; }",
         "macro_rules! i { ($a:expr, $i:expr) => { $a[$i] }; }",
-        "use libm::{scalbn, scalbnf};",
+        "use libm::{exp, expf};",
     ]
     names = [
         "k_cos",
@@ -50,7 +50,7 @@ def main() -> None:
         "k_tan",
         "k_tanf",
     ]
-    for name in names:
+    for name in (name for name in names if name not in {"exp", "expf"}):
         path = json.dumps(str(source / (name + ".rs")))
         code.append(f"mod m_{name} {{ include!({path}); }}")
         code.append(f"use m_{name}::{name};")
