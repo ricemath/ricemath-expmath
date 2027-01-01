@@ -56,5 +56,41 @@ function run_isolated()
 end
 
 %!test
-%! % Given a MEX, when built and installed outside the tree, then pkg load works.
+%! % Given a MEX, when installed in isolated build output, then pkg load works.
 %! test_pkg();
+
+%!test
+%! % Given output in a tracked folder, when staging, then it is rejected.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! fail("build_pkg(fullfile(root, 'matlab', 'rejected'), '')", ...
+%!      'package output must be outside the checkout');
+
+%!test
+%! % Given TMPDIR in target, when staging there, then the MEX check is reached.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! fail("build_pkg(fullfile(root, 'target', 'sverif-tmp', 'package'), '')", ...
+%!      'MEX file does not exist');
+
+%!test
+%! % Given a target-like source path, when staging, then it stays rejected.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! fail("build_pkg(fullfile(root, 'target-other', 'package'), '')", ...
+%!      'package output must be outside the checkout');
+
+%!test
+%! % Given parent traversal from target, when staging, then source stays rejected.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! fail("build_pkg(fullfile(root, 'target', 'missing', '..', '..', 'matlab'), '')", ...
+%!      'package output must be outside the checkout');
+
+%!test
+%! % Given a symlink into source, when staging below target, then it is rejected.
+%! root = fileparts(fileparts(fileparts(which('test_pkg'))));
+%! folder = tempname(fullfile(root, 'target'));
+%! mkdir(folder);
+%! cleanup = onCleanup(@() rmdir(folder, 's'));
+%! link = fullfile(folder, 'source');
+%! [status, message] = symlink(fullfile(root, 'matlab'), link);
+%! assert(status == 0, message);
+%! fail("build_pkg(fullfile(link, 'rejected'), '')", ...
+%!      'package output must be outside the checkout');

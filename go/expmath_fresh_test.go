@@ -1,6 +1,7 @@
 package expmath
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -218,5 +219,34 @@ func TestFreshPointsF64(t *testing.T) {
 	}
 	if count < 60 {
 		t.Fatalf("fresh f64 coverage: %d rows", count)
+	}
+}
+
+// TestFreshErrorContract checks public errors and success after each failure.
+func TestFreshErrorContract(t *testing.T) {
+	for _, x := range []float64{math.NaN(), 0x1p-63} {
+		_, _, err := CfTerms(x, make([]int64, 4))
+		if math.IsNaN(x) {
+			var invalid *InvalidInputError
+			if !errors.As(err, &invalid) || !errors.Is(err, ErrInvalidInput) || errors.Is(err, ErrNoValue) {
+				t.Fatalf("invalid classification: %v", err)
+			}
+			if invalid.Name != "x" || invalid.Reason != "must be finite" || err.Error() != "invalid input x: must be finite" {
+				t.Fatalf("invalid detail: %#v", invalid)
+			}
+		} else {
+			var none *NoValueError
+			if !errors.As(err, &none) || !errors.Is(err, ErrNoValue) || errors.Is(err, ErrInvalidInput) {
+				t.Fatalf("no-value classification: %v", err)
+			}
+			if none.Reason != "x is outside the range 2^-62 <= |x| < 2^62" || err.Error() != "no value: "+none.Reason {
+				t.Fatalf("no-value detail: %#v", none)
+			}
+		}
+		terms := make([]int64, 4)
+		n, done, err := CfTerms(1.5, terms)
+		if err != nil || !done || n != 2 || terms[0] != 1 || terms[1] != 2 {
+			t.Fatalf("success after error: %v %v %v %v", n, done, terms, err)
+		}
 	}
 }

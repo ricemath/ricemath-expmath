@@ -20,3 +20,10 @@ assert.deepEqual(members, Object.keys(m.f64).sort());
 assert.deepEqual(members, Object.keys(m.f32).sort());
 assert.equal(members.length, m.functionNames.length + 1);
 console.log(`types check: ${names(source).length} value exports, ${members.length} Functions members`);
+
+for (const [name, value] of Object.entries(api.STATUS)) {
+  assert.match(types, new RegExp(`\\b${name}: ${value}\\b`), `declared status ${name}`);
+}
+for (const field of ['status', 'code', 'input', 'reason']) {
+  assert.match(types, new RegExp(`\\b${field}: ${field === 'status' ? 'number' : 'string'};`));
+}

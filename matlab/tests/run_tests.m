@@ -9,6 +9,9 @@ function failures = run_tests()
     %
     %   Copyright (c) 2026 Kevin J. Rice
     here = fileparts(mfilename('fullpath'));
+    saved_path = path();
+    cleanup = onCleanup(@() path(saved_path));
+    addpath(fullfile(here, '..', 'pkg'));
     files = dir(fullfile(here, 'test_*.m'));
     failures = 0;
     for k = 1:numel(files)

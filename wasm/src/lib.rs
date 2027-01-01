@@ -411,7 +411,20 @@ fn run<T: Float>(function: u32) -> i32 {
     with_state(RM_EXPMATH_WASM_BAD_CALL, |s| {
         let outcome = call::<T>(function, &s.args, &mut s.out);
         s.detail = match outcome {
-            Ok(()) => return 0,
+            Ok(()) => {
+                // A successful call clears the caller-visible detail from a previous failure.
+                let detail = &mut s.detail;
+                detail.code = 0;
+                detail.set = 0;
+                detail.expected = 0;
+                detail.found = 0;
+                detail.index = 0;
+                detail.expected_value = 0.0;
+                detail.found_value = 0.0;
+                detail.field.fill(0);
+                detail.reason.fill(0);
+                return 0;
+            }
             Err(Fault::BadCall(reason)) => {
                 let mut d = fault_of(&Error::NoValue { reason }, &[]).detail();
                 d.code = RM_EXPMATH_WASM_BAD_CALL;

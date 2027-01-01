@@ -28,6 +28,121 @@ mod tests {
         ("find_poly", 13, 6),
         ("identify_linear", 11, 6),
     ];
+    #[test]
+    fn header_constants_layout_and_version() {
+        let header = include_str!("../include/ricemath_expmath.h");
+        for (name, value) in [
+            ("OK", c::RM_EXPMATH_OK),
+            ("INVALID_INPUT", c::RM_EXPMATH_INVALID_INPUT),
+            ("NO_VALUE", c::RM_EXPMATH_NO_VALUE),
+            ("NULL_POINTER", c::RM_EXPMATH_NULL_POINTER),
+            ("PANIC", c::RM_EXPMATH_PANIC),
+            ("UNKNOWN_ERROR", c::RM_EXPMATH_UNKNOWN_ERROR),
+        ] {
+            assert!(
+                header
+                    .lines()
+                    .any(|line| line == format!("#define RM_EXPMATH_{name} {value}"))
+            );
+        }
+        assert_eq!(
+            [
+                c::RM_EXPMATH_OK,
+                c::RM_EXPMATH_INVALID_INPUT,
+                c::RM_EXPMATH_NO_VALUE,
+                c::RM_EXPMATH_NULL_POINTER,
+                c::RM_EXPMATH_PANIC,
+                c::RM_EXPMATH_UNKNOWN_ERROR,
+            ],
+            [0, 1, 2, 3, 4, 5]
+        );
+        // SAFETY: the API returns a static NUL-terminated version string.
+        let version = unsafe { std::ffi::CStr::from_ptr(c::rm_expmath_version()) };
+        assert_eq!(version.to_bytes(), ricemath_expmath::VERSION.as_bytes());
+    }
+
+    #[test]
+    fn header_detail_layout_and_widths() {
+        let header = include_str!("../include/ricemath_expmath.h");
+        let declaration = header
+            .split("typedef struct rm_expmath_error_detail {")
+            .nth(1)
+            .unwrap()
+            .split("} rm_expmath_error_detail;")
+            .next()
+            .unwrap();
+        let fields: Vec<_> = declaration.split_whitespace().collect();
+        assert_eq!(
+            fields,
+            [
+                "int32_t",
+                "code;",
+                "uint32_t",
+                "set;",
+                "uint64_t",
+                "expected;",
+                "uint64_t",
+                "found;",
+                "uint64_t",
+                "index;",
+                "double",
+                "expected_value;",
+                "double",
+                "found_value;",
+                "char",
+                "field[32];",
+                "char",
+                "reason[128];"
+            ]
+        );
+        assert_eq!(size_of::<Detail>(), 208);
+        assert_eq!(core::mem::offset_of!(Detail, code), 0);
+        assert_eq!(core::mem::offset_of!(Detail, set), 4);
+        assert_eq!(core::mem::offset_of!(Detail, expected), 8);
+        assert_eq!(core::mem::offset_of!(Detail, found), 16);
+        assert_eq!(core::mem::offset_of!(Detail, index), 24);
+        assert_eq!(core::mem::offset_of!(Detail, expected_value), 32);
+        assert_eq!(core::mem::offset_of!(Detail, found_value), 40);
+        assert_eq!(core::mem::offset_of!(Detail, field), 48);
+        assert_eq!(core::mem::offset_of!(Detail, reason), 80);
+        let d = detail(0);
+        assert_eq!(size_of_val(&d.code), 4);
+        assert_eq!(size_of_val(&d.set), 4);
+        assert_eq!(size_of_val(&d.expected), 8);
+        assert_eq!(size_of_val(&d.found), 8);
+        assert_eq!(size_of_val(&d.index), 8);
+        assert_eq!(size_of_val(&d.expected_value), 8);
+        assert_eq!(size_of_val(&d.found_value), 8);
+    }
+
+    #[test]
+    fn error_then_success_with_separate_outputs() {
+        for x in [f64::NAN, 2.0_f64.powi(-63)] {
+            let (mut bad_p, mut bad_q, mut bad_detail) = (99, 99, detail(17));
+            // SAFETY: distinct live scalar outputs and detail do not overlap.
+            let code = unsafe {
+                c::rm_expmath_best_rational(
+                    x,
+                    10,
+                    &raw mut bad_p,
+                    &raw mut bad_q,
+                    &raw mut bad_detail,
+                )
+            };
+            assert_eq!(code, if x.is_nan() { 257 } else { 2 });
+            assert_eq!((bad_p, bad_q), (99, 99));
+            let saved = bad_detail;
+            let (mut p, mut q, mut good_detail) = (0, 0, detail(23));
+            // SAFETY: distinct live scalar outputs and detail do not overlap.
+            let code = unsafe {
+                c::rm_expmath_best_rational(0.5, 10, &raw mut p, &raw mut q, &raw mut good_detail)
+            };
+            assert_eq!((code, p, q), (0, 1, 2));
+            assert_eq!(good_detail, detail(0));
+            assert_eq!(bad_detail, saved);
+        }
+    }
+
     #[derive(Debug)]
     struct Case<'a> {
         function: &'a str,
