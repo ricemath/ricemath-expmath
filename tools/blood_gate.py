@@ -5,10 +5,31 @@ import sys
 import tomllib
 from pathlib import Path
 
-MATH = (
-    "exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan "
-    "atan2 sinh cosh tanh cbrt hypot erf erfc"
-).split()
+MATH = [
+    "exp",
+    "exp2",
+    "expm1",
+    "ln",
+    "log1p",
+    "log2",
+    "log10",
+    "pow",
+    "sin",
+    "cos",
+    "sin_cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "atan2",
+    "sinh",
+    "cosh",
+    "tanh",
+    "cbrt",
+    "hypot",
+    "erf",
+    "erfc",
+]
 TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[A-Za-z_]\w*|[^\s]')
 
 
@@ -37,14 +58,16 @@ def uncomment(text: str) -> str:
         elif text[pos] == '"':
             match = TOKEN.match(text, pos)
             if match is None:
-                raise ValueError("unterminated string")
+                message = "unterminated string"
+                raise ValueError(message)
             out.append(match[0])
             pos = match.end()
         else:
             out.append(text[pos])
             pos += 1
     if depth:
-        raise ValueError("unterminated comment")
+        message = "unterminated comment"
+        raise ValueError(message)
     return "".join(out)
 
 
@@ -53,26 +76,34 @@ def code(path: Path) -> str:
     try:
         return " ".join(TOKEN.findall(uncomment(path.read_text())))
     except (OSError, ValueError) as error:
-        raise SystemExit(f"{path}: {error}") from error
+        message = f"{path}: {error}"
+        raise SystemExit(message) from error
 
 
-def require(path: Path, condition: bool, reason: str) -> None:
+def require(path: Path, condition: object, reason: str) -> None:
     """Name the offending file on every policy failure."""
     if not condition:
-        raise SystemExit(f"{path}: {reason}")
+        message = f"{path}: {reason}"
+        raise SystemExit(message)
 
 
 def policy() -> None:
     """Reject foreign linkage, unpinned packages and non-native library operations."""
     workspace = Path("blood/workspace.blood")
-    require(workspace, code(workspace) == (
-        'Workspace { members : [ "expmath" , "check" ] , toolchain : "0.0.25" }'
-    ), "expected expmath/check workspace pinned to Blood 0.0.25")
+    require(
+        workspace,
+        code(workspace)
+        == ('Workspace { members : [ "expmath" , "check" ] , toolchain : "0.0.25" }'),
+        "expected expmath/check workspace pinned to Blood 0.0.25",
+    )
     library = Path("blood/expmath/package.blood")
     version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
-    require(library, code(library) == (
-        f'Package {{ name : "ricemath_expmath" , version : "{version}" , caps : [ ] }}'
-    ), "version must match Cargo.toml; caps must be []; no deps or test_deps")
+    require(
+        library,
+        code(library)
+        == (f'Package {{ name : "ricemath_expmath" , version : "{version}" , caps : [ ] }}'),
+        "version must match Cargo.toml; caps must be []; no deps or test_deps",
+    )
     for path in sorted(Path("blood").rglob("*.blood")):
         if ".blood" in path.parts:
             continue
@@ -84,37 +115,67 @@ def policy() -> None:
             require(path, re.search(r"\bffi\b", body) is None, "ffi is forbidden")
         if path.is_relative_to("blood/expmath") and path.name != "package.blood":
             for name in MATH:
-                require(path, re.search(rf"\b{name}\s*\(", body) is None,
-                        f"standard math call {name} is forbidden")
-                require(path, re.search(rf"\bstd\s*\.\s*\w+\s*\.\s*{name}\b", body)
-                        is None, f"standard math reference {name} is forbidden")
+                require(
+                    path,
+                    re.search(rf"\b{name}\s*\(", body) is None,
+                    f"standard math call {name} is forbidden",
+                )
+                require(
+                    path,
+                    re.search(rf"\bstd\s*\.\s*\w+\s*\.\s*{name}\b", body) is None,
+                    f"standard math reference {name} is forbidden",
+                )
             if not path.name.endswith("_tests.blood"):
-                require(path, re.search(r"\bstd\s*\.\s*sys\s*\.", body) is None,
-                        "non-test library system access is forbidden")
+                require(
+                    path,
+                    re.search(r"\bstd\s*\.\s*sys\s*\.", body) is None,
+                    "non-test library system access is forbidden",
+                )
     record = Path("blood/COMPILER-BUGS.md")
     text = record.read_text()
-    require(record, text.startswith("# ") and "<!-- user-page -->" not in text,
-            "expected developer record, not a user page")
-    for word in ("Blood developers", "Parts of a section", "reproducer", "package.blood",
-                 "Exact commands", "blood --version", "architecture", "Expected output",
-                 "Actual output", "Workaround", "Notes"):
+    require(
+        record,
+        text.startswith("# ") and "<!-- user-page -->" not in text,
+        "expected developer record, not a user page",
+    )
+    for word in (
+        "Blood developers",
+        "Parts of a section",
+        "reproducer",
+        "package.blood",
+        "Exact commands",
+        "blood --version",
+        "architecture",
+        "Expected output",
+        "Actual output",
+        "Workaround",
+        "Notes",
+    ):
         require(record, word in text, f"missing checklist item: {word}")
     print("Blood package policy: ok")
 
 
 def tests(output: str) -> None:
     """Require every declared test to execute now, rather than reuse stored results."""
-    count = sum(len(re.findall(r'\btest\s+"', uncomment(path.read_text())))
-                for path in Path("blood").rglob("*.blood") if ".blood" not in path.parts)
+    count = sum(
+        len(re.findall(r'^\s*test\s+"', uncomment(path.read_text()), re.MULTILINE))
+        for path in Path("blood").rglob("*.blood")
+        if ".blood" not in path.parts
+    )
     summaries = re.findall(
         r"picked=(\d+) executed=(\d+) passed=(\d+) failed=(\d+) skipped=(\d+) refused=(\d+)",
         output,
     )
-    if count == 0 or len(summaries) != 1 or tuple(map(int, summaries[0])) != (
-        count, count, count, 0, 0, 0
+    if (
+        count == 0
+        or len(summaries) != 1
+        or tuple(map(int, summaries[0])) != (count, count, count, 0, 0, 0)
     ):
-        raise SystemExit(f"Blood test summary: expected {count} picked/executed/passed, "
-                         "zero failed/skipped/refused and exactly one summary")
+        message = (
+            f"Blood test summary: expected {count} picked/executed/passed, "
+            "zero failed/skipped/refused and exactly one summary"
+        )
+        raise SystemExit(message)
     print(f"Blood tests: {count} declared, executed and passed")
 
 
@@ -125,7 +186,8 @@ def main() -> None:
     elif len(sys.argv) == 3 and sys.argv[1] == "tests":
         tests(sys.argv[2])
     else:
-        raise SystemExit("usage: blood_gate.py policy | tests CURRENT_OUTPUT")
+        message = "usage: blood_gate.py policy | tests CURRENT_OUTPUT"
+        raise SystemExit(message)
 
 
 if __name__ == "__main__":

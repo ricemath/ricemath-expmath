@@ -1,7 +1,7 @@
 // Given/When/Then integration checks use Node because this project has no pytest suite.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -14,8 +14,9 @@ function run(args, cwd = root) {
   });
 }
 
-test("Given clean sources, when policy runs, then it accepts comments and rejects isolated violations", () => {
+test("Given clean sources, when policy runs, then it accepts comments and rejects isolated violations", (t) => {
   const work = mkdtempSync(join(tmpdir(), "blood-policy-"));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
   cpSync(join(root, "blood"), join(work, "blood"), { recursive: true });
   cpSync(join(root, "Cargo.toml"), join(work, "Cargo.toml"));
   assert.equal(run(["policy"], work).status, 0);
@@ -63,4 +64,18 @@ test("Given joined integration, when inspected, then Blood follows languages and
   assert.match(step, /node --test tests\/blood_gate.mjs/);
   const ignore = readFileSync(join(root, ".gitignore"), "utf8");
   assert.ok(ignore.includes("blood/.blood/") && ignore.includes("blood/*/.blood/"));
+});
+
+
+test("Given PATH without blood, when the step starts, then it fails naming blood", (t) => {
+  const empty = mkdtempSync(join(tmpdir(), "blood-path-"));
+  t.after(() => rmSync(empty, { recursive: true, force: true }));
+  const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
+  const helper = gate.match(/^require_tool\(\) \{[\s\S]*?^\}/m)[0];
+  const result = spawnSync("/bin/bash", ["-c", `${helper}\n. ./tools/gate.d/50-blood.sh`], {
+    cwd: root, env: { PATH: empty }, encoding: "utf8", timeout: 1000,
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout + result.stderr, /MISSING TOOL: blood/);
+  assert.doesNotMatch(result.stdout + result.stderr, /skipped|passed|Compared/);
 });
