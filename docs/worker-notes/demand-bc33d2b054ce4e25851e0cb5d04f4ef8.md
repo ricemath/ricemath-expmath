@@ -18,3 +18,4 @@ Full offline workspace test rerun passes. Blood native tests pass 12/12 and lint
 Exact replay found a k_tan NaN-tail payload mismatch: x=0, y=0x7ff8000000000001, odd=1; Rust=0x7ff8000000000000, Blood=0x7ff8000000000001. Investigating NaN operand selection without relaxing bit checks.
 All differing rows are being counted by kernel, and the first full input/result tuple for each kernel is printed on replay failure.
 Exact diagnostic scan: only k_tan differs, on 48 special NaN-tail rows. Added explicit left-payload selection after the original arithmetic and signed-payload regression tests.
+Native Blood tests now pass 14/14, including the signed NaN payload regressions; native lint has zero findings. A simple NaN sum matches Rust, so the reproducer must retain reciprocal correction structure.
