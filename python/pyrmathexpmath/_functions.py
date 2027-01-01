@@ -120,7 +120,7 @@ PUBLIC.update(
 )
 
 
-def ratio_call(name: str, bound: dict) -> object:
+def _ratio_call(name: str, bound: dict) -> object:
     """Use the scalar ratio ABI and preserve its exact fraction result."""
     params = next(p for _, n, p in PROTOTYPES if n == name + "_ratio")
     native, outputs, buffers = [], [], []
