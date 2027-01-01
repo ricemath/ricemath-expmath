@@ -14,11 +14,11 @@
 // Input odd indicates whether tan (if odd = 0) or -1/tan (if odd = 1) is returned.
 //
 // Algorithm
-//      1. Since tan(-x) = -tan(x), we need only to consider positive x.
-//      2. Callers must return tan(-0) = -0 without calling here since our
-//         odd polynomial is not evaluated in a way that preserves -0.
+//      1.0 Since tan(-x) = -tan(x), we need only to consider positive x.
+//      2.0 Callers must return tan(-0) = -0 without calling here since our
+//         odd polynomial is not evaluated in a way that preserves -0.0
 //         Callers may do the optimization tan(x) ~ x for tiny x.
-//      3. tan(x) is approximated by a odd polynomial of degree 27 on
+//      3.0 tan(x) is approximated by a odd polynomial of degree 27 on
 //         [0,0.67434]
 //                               3             27
 //              tan(x) ~ x + T1*x + ... + T13*x
@@ -37,10 +37,20 @@
 //                                  3    2
 //              tan(x+y) = x + (T1*x + (x *(r+y)+y))
 //
-//      4. For x in [0.67434,pi/4],  let y = pi/4 - x, then
+//      4.0 For x in [0.67434,pi/4],  let y = pi/4 - x, then
 //              tan(x) = tan(pi/4-y) = (1-tan(y))/(1+tan(y))
 //                     = 1 - 2*(tan(y) - (tan(y)^2)/(1+tan(y)))
- 13] = [
+
+
+// Native Blood translation of locked libm 0.2.16.0
+namespace ricemath_expmath
+
+priv fn k_tan(x_input: f64, y_input: f64, odd: i32) -> f64 {
+    let PIO4: f64 = 7.85398163397448278999e-01 // 3FE921FB, 54442D18
+    let PIO4_LO: f64 = 3.06161699786838301793e-17 // 3C81A626, 33145C07
+    let y = y_input
+    let x = x_input
+    let T: [f64; 13] = [
     3.33333333333334091986e-01,  // 3FD55555, 55555563
     1.33333333333201242699e-01,  // 3FC11111, 1110FE7A
     5.39682539762260521377e-02,  // 3FABA1BA, 1BB341FE
@@ -54,18 +64,7 @@
     7.14072491382608190305e-05,  // 3F12B80F, 32F0A7E9
     -1.85586374855275456654e-05, // BEF375CB, DB605373
     2.59073051863633712884e-05,  // 3EFB2A70, 74BF7AD4
-];
- // 3FE921FB, 54442D18
- // 3C81A626, 33145C07
-
-
-// Native Blood translation of locked libm 0.2.16.
-namespace ricemath_expmath
-
-priv fn k_tan(x: f64, y: f64, odd: i32) -> f64 {
-    let T: [f64
-    let PIO4: f64 = 7.85398163397448278999e-01
-    let PIO4_LO: f64 = 3.06161699786838301793e-17
+]
     let hx = (x.to_bits() >> 32).to_u32()
     let big = (hx & 0x7fffffff) >= 0x3FE59428 // |x| >= 0.6744
     if big {
@@ -87,12 +86,12 @@ priv fn k_tan(x: f64, y: f64, odd: i32) -> f64 {
     let r = T[1] + w * (T[3] + w * (T[5] + w * (T[7] + w * (T[9] + w * T[11]))))
     let v = z * (T[2] + w * (T[4] + w * (T[6] + w * (T[8] + w * (T[10] + w * T[12])))))
     let s = z * x
-    r = y + z * (s * (r + v) + y) + s * T[0]
-    w = x + r
+    let r = y + z * (s * (r + v) + y) + s * T[0]
+    let w = x + r
     if big {
-        sign = hx >> 31
-        s = 1.0 - 2.0 * odd.to_f64()
-        v = s - 2.0 * (x + (r - w * w / (w + s)))
+        let sign = hx >> 31
+        let s = 1.0 - 2.0 * odd.to_f64()
+        let v = s - 2.0 * (x + (r - w * w / (w + s)))
         return if sign != 0 { -v } else { v }
     }
     if odd == 0 {
@@ -100,7 +99,7 @@ priv fn k_tan(x: f64, y: f64, odd: i32) -> f64 {
     }
     // -1.0/(x+r) has up to 2ulp error, so compute it accurately
     let w0 = zero_low_word(w)
-    v = r - (w0 - x) // w0+v = r+x
+    let v = r - (w0 - x) // w0+v = r+x
     let a = -1.0 / w
     let a0 = zero_low_word(a)
     a0 + a * (1.0 + a0 * w0 + a0 * v)

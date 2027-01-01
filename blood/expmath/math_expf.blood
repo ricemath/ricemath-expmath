@@ -1,0 +1,127 @@
+// origin: FreeBSD /usr/src/lib/msun/src/e_expf.c
+// 
+// Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+// 
+// 
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// *
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+// 
+
+
+// 
+// Domain [-0.34568, 0.34568], range ~[-4.278e-9, 4.447e-9]:
+// |x*(exp(x)+1)/(exp(x)-1) - p(x)| < 2**-27.74
+// 
+
+// Exponential, base *e* (f32)
+//
+// Calculate the exponential of `x`, that is, *e* raised to the power `x`
+// (where *e* is the base of the natural system of logarithms, approximately 2.71828).
+
+// Native Blood translation of locked libm 0.2.16.0
+namespace ricemath_expmath
+
+priv fn expf(x_input: f32) -> f32 {
+    let LN2_HI: f32 = 6.9314575195e-01 // 0x3f317200
+    let LN2_LO: f32 = 1.4286067653e-06 // 0x35bfbe8e
+    let INV_LN2: f32 = 1.4426950216e+00 // 0x3fb8aa3b
+    let P1: f32 = 1.6666625440e-1 // 0xaaaa8f.0p-26
+    let P2: f32 = -2.7667332906e-3 // -0xb55215.0p-32
+    let x = x_input
+    let HALF: [f32; 2] = [0.5, -0.5]
+
+    let x1p127 = std.f32.from_bits(0x7f000000) // 0x1p127f === 2 ^ 127
+    let x1p_126 = std.f32.from_bits(0x800000) // 0x1p-126f === 2 ^ -126  // original 0x1p-149f    ???????????
+    let hx = x.to_bits()
+    let sign = (hx >> 31).to_i32() // sign bit of x
+    let signb: bool = sign != 0
+    hx &= 0x7fffffff // high word of |x|
+
+    // special cases
+    if hx >= 0x42aeac50 {
+        // if |x| >= -87.33655f or NaN
+        if hx > 0x7f800000 {
+            // NaN
+            return x
+        }
+        if (hx >= 0x42b17218) && (!signb) {
+            // x >= 88.722839f
+            // overflow
+            x *= x1p127
+            return x
+        }
+        if signb {
+            // underflow
+            if hx >= 0x42cff1b5 {
+                // x <= -103.972084f
+                return 0.0
+            }
+        }
+    }
+
+    // argument reduction
+    let k: i32 = 0
+    let hi: f32 = 0.0
+    let lo: f32 = 0.0
+    if hx > 0x3eb17218 {
+        // if |x| > 0.5 ln2
+        if hx > 0x3f851592 {
+            // if |x| > 1.5 ln2
+            k = (INV_LN2 * x + HALF[sign.to_u64()]).to_i32()
+        } else {
+            k = 1 - sign - sign
+        }
+        let kf = k.to_f32()
+        hi = x - kf * LN2_HI // k*ln2hi is exact here
+        lo = kf * LN2_LO
+        x = hi - lo
+    } else if hx > 0x39000000 {
+        // |x| > 2**-14
+        k = 0
+        hi = x
+        lo = 0.0
+    } else {
+        // raise inexact
+        return 1.0 + x
+    }
+
+    // x is now in primary range
+    let xx = x * x
+    let c = x - xx * (P1 + xx * P2)
+    let y = 1.0 + (x * c / (2.0 - c) - lo + hi)
+    if k == 0 { y } else { scale_exp32(y, k) }
+}
+
+// Monomorphization of libm 0.2.16 src/math/generic/scalbn.rs.
+priv fn scale_exp32(value: f32, exponent: i32) -> f32 {
+    let x = value
+    let n = exponent
+    let f_exp_max = std.f32.from_bits(254u32 << 23)
+    let f_exp_min = std.f32.from_bits(1u32 << 23)
+    let f_pow_subnorm = std.f32.from_bits(151u32 << 23)
+    if n > 127 {
+        x *= f_exp_max
+        n -= 127
+        if n > 127 {
+            x *= f_exp_max
+            n -= 127
+            if n > 127 { n = 127 }
+        }
+    } else if n < -126 {
+        let mul = f_exp_min * f_pow_subnorm
+        x *= mul
+        n += 102
+        if n < -126 {
+            x *= mul
+            n += 102
+            if n < -126 { n = -126 }
+        }
+    }
+    x * std.f32.from_bits((127 + n).to_u32() << 23)
+}
