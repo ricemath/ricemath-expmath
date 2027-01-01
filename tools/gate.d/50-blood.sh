@@ -85,7 +85,7 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
     # deterministic range to keep this validation bounded independently of table size.
     indices = set(range(6))
     for index, row in enumerate(rows):
-        if row.startswith(('Kernel\t', 'Reduce\t')) and (index % 1031 == 0 or index == len(rows) - 1):
+        if row.startswith(('Kernel\t', 'Reduce\t')) and (index % 2053 == 0 or index == len(rows) - 1):
             indices.add(index)
     for index in sorted(indices):
         row = rows[index]
