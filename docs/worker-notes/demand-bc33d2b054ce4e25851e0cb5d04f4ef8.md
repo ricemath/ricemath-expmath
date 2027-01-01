@@ -12,3 +12,4 @@ Workspace run found existing source-policy tests require namespace first; retain
 Individual page, user-text, bibliography, language-coverage and scope checks pass. Full workspace exposes a pre-existing missing documentation link; recording exact path.
 Source notices and NOTICE attribution retained. Scaling follows locked generic scalbn, including subnormal double-rounding prevention.
 Native Blood tests pass 10/10 in the staged workspace. Blood lint found silent parse catches and unused flag-only evaluations; replaced catches with checked decimal parsing and restored discarded evaluation expressions.
+All requested generator --check commands completed; number forms report nine modules complete. Page and language coverage self-tests pass.
