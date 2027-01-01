@@ -104,6 +104,16 @@ def policy() -> None:
         == (f'Package {{ name : "ricemath_expmath" , version : "{version}" , caps : [ ] }}'),
         "version must match Cargo.toml; caps must be []; no deps or test_deps",
     )
+    for path in sorted(Path("blood").rglob("*")):
+        if path.is_file() and ".blood" not in path.parts:
+            require(
+                path,
+                path.suffix.lower() not in {
+                    ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".rs", ".a",
+                    ".so", ".dll", ".dylib", ".o", ".obj", ".lib", ".rlib",
+                },
+                "C or Rust source and linkage artifacts are forbidden",
+            )
     for path in sorted(Path("blood").rglob("*.blood")):
         if ".blood" in path.parts:
             continue

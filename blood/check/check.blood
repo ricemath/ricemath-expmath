@@ -95,7 +95,7 @@ priv fn compare(table: str) -> Option<u64> {
     for total in kernel_seen { if total != 4064 { return .None } }
     let reduce_expected: [u64; 12] = [2987, 2849, 2174, 2096, 2174, 2096, 2138, 2174, 2120, 2090, 2102, 2084]
     for i in 0u64..12u64 { if reduce_seen[i] != reduce_expected[i] { return .None } }
-    if large_count != 2444 { return .None }
+    if large_count != 2516 { return .None }
     count += kernel_count + reduce_count + large_count
     .Some(count)
 }
@@ -213,9 +213,16 @@ priv fn large_result(fields: [str]) -> Option<(u64, u64, u64, u64)> {
     let .Some(nx) = parse_bits(fields[6]) else { return .None }
     let .Some(prec) = parse_bits(fields[8]) else { return .None }
     let negative = fields[7].starts_with("-")
-    let exponent = if negative { fields[7].slice(1, fields[7].len()) } else { fields[7].clone() }
-    let .Some(e) = parse_bits(exponent) else { return .None }
-    if nx < 1 || nx > 3 || prec > 3 || e > 1000 { return .None }
+    let e: u64 = 0
+    let position: u64 = 0
+    for byte in fields[7].chars() {
+        if position == 0 && byte == 45 { position += 1; continue }
+        if byte < 48 || byte > 57 || e > 16360 { return .None }
+        e = e * 10 + (byte - 48).to_u64()
+        position += 1
+    }
+    if position == 0 || (negative && position == 1) { return .None }
+    if nx < 1 || nx > 3 || prec > 3 || e > 16360 { return .None }
     let e0: i32 = if negative { -e.to_i32() } else { e.to_i32() }
     let (n, y0, y1, y2) = rem_pio2_large([std.f64.from_bits(x0), std.f64.from_bits(x1), std.f64.from_bits(x2)], nx, e0, prec)
     .Some((n.to_u64(), y0.to_bits(), y1.to_bits(), y2.to_bits()))

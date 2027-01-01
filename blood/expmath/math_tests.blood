@@ -141,3 +141,59 @@ test "logarithm and asinh exact identities and signed zero" {
     assert log1p(-1.0).to_bits() == 0xfff0000000000000
     assert log1pf(-1.0f32).to_bits() == 0xff800000
 }
+
+test "logarithm and asinh exceptional inputs retain domain and payload semantics" {
+    let inf = std.f64.from_bits(0x7ff0000000000000)
+    let nan = std.f64.from_bits(0x7ff8000000000001)
+    assert log(inf).to_bits() == inf.to_bits()
+    assert log1p(inf).to_bits() == inf.to_bits()
+    assert asinh(inf).to_bits() == inf.to_bits()
+    assert asinh(-inf).to_bits() == (-inf).to_bits()
+    assert log(nan).to_bits() == nan.to_bits()
+    assert log1p(nan).to_bits() == nan.to_bits()
+    assert asinh(nan).to_bits() == nan.to_bits()
+    assert log(-1.0).is_nan()
+    assert log1p(std.f64.from_bits(0xbff0000000000001)).is_nan()
+    assert !log1p(std.f64.from_bits(0xbfefffffffffffff)).is_nan()
+    let inf32 = std.f32.from_bits(0x7f800000)
+    let nan32 = std.f32.from_bits(0x7fc00001)
+    assert logf(inf32).to_bits() == inf32.to_bits()
+    assert log1pf(inf32).to_bits() == inf32.to_bits()
+    assert asinhf(inf32).to_bits() == inf32.to_bits()
+    assert asinhf(-inf32).to_bits() == (-inf32).to_bits()
+    assert logf(nan32).to_bits() == nan32.to_bits()
+    assert log1pf(nan32).to_bits() == nan32.to_bits()
+    assert asinhf(nan32).to_bits() == nan32.to_bits()
+    assert logf(-1.0f32).is_nan()
+    assert log1pf(std.f32.from_bits(0xbf800001)).is_nan()
+    assert !log1pf(std.f32.from_bits(0xbf7fffff)).is_nan()
+}
+
+// Fresh Rust replay supplies the exact expected bits for these same boundaries.
+test "logarithm and asinh threshold neighbours and extrema do not trap" {
+    for word in [1u64, 0x000fffffffffffff, 0x0010000000000000,
+                 0x7fefffffffffffff, 0x7ff0000000000000, 0x7ff8000000000001,
+                 0x3ff0000000000000, 0x3fe6a09e00000000, 0x3fda827a00000000,
+                 0x3ca0000000000000, 0x3fd2bec400000000, 0x4350000000000000,
+                 0x4190000000000000, 0x4000000000000000, 0x3e50000000000000] {
+        for adjacent in [word - 1, word, word + 1] {
+            for sign in [0u64, 0x8000000000000000u64] {
+                let x = adjacent | sign
+                for name in ["log", "log1p", "asinh"] {
+                    assert reduction_result(name, x) is .Some(_)
+                }
+            }
+        }
+    }
+    for word in [1u32, 0x007fffff, 0x00800000, 0x7f7fffff, 0x7f800000, 0x7fc00001,
+                 0x3f800000, 0x3f3504f3, 0x3ed413d0, 0x33800000, 0x3e95f619,
+                 0x4c000000, 0x45800000, 0x40000000, 0x39800000] {
+        for adjacent in [word - 1, word, word + 1] {
+            for sign in [0u32, 0x80000000u32] {
+                for name in ["logf", "log1pf", "asinhf"] {
+                    assert reduction_result(name, (adjacent | sign).to_u64()) is .Some(_)
+                }
+            }
+        }
+    }
+}

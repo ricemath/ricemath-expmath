@@ -175,7 +175,7 @@ fn emit_large(out: &mut impl Write) -> io::Result<()> {
     };
     for prec in 0..4 {
         for nx in 1..=3 {
-            for e0 in [-24, -1, 0, 2, 3, 23, 24, 25, 47, 48, 1000] {
+            for e0 in [-24, -1, 0, 2, 3, 23, 24, 25, 47, 48, 1000, 16359, 16360] {
                 for x in [[8388608.0, 0.0, 1.0], [16777215.0; 3], [1.0, 0.0, 0.0]] {
                     emit(x, nx, e0, prec)?;
                 }
@@ -189,9 +189,9 @@ fn emit_large(out: &mut impl Write) -> io::Result<()> {
         state ^= state << 17;
         let x = [f64::from(((state >> 40) as u32) | 0x800000),
             f64::from(((state >> 16) & 0xffffff) as u32), f64::from((state & 0xffffff) as u32)];
-        emit(x, i % 3 + 1, ((state >> 32) % 1025) as i32 - 24, i % 4)?;
+        emit(x, i % 3 + 1, ((state >> 32) % 16385) as i32 - 24, i % 4)?;
     }
-    assert_eq!(index, 2444);
+    assert_eq!(index, 2516);
     Ok(())
 }
 
