@@ -1,6 +1,6 @@
 //! Fresh native Blood comparison values, computed only by the Rust library.
 //!
-//! Batch is deferred until the native Padé module and its math dependencies exist.
+//! Private kernel reference rows come from the locked plain Rust sources outside Blood.
 use ricemath_expmath::Error;
 use std::io::{self, Write};
 
@@ -14,5 +14,13 @@ fn main() -> io::Result<()> {
         let error = Error::NoValue { reason };
         writeln!(out, "NoValue\t{reason}\t{error}")?;
     }
+    let oracle = std::env::args_os().nth(1).ok_or_else(|| {
+        io::Error::other("supply target/blood/reference; build with tools/blood_reference.py")
+    })?;
+    let result = std::process::Command::new(oracle).output()?;
+    if !result.status.success() {
+        return Err(io::Error::other(String::from_utf8_lossy(&result.stderr).into_owned()));
+    }
+    out.write_all(&result.stdout)?;
     out.flush()
 }
