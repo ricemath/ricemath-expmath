@@ -48,3 +48,20 @@ priv fn hypot(x0: f64, y0: f64) -> f64 {
     let (hy, ly) = hypot_sq(y)
     z * (ly + lx + hy + hx).sqrt()
 }
+priv fn trig_result(name: str, x: u64, y: u64) -> Option<u64> {
+    let a = std.f64.from_bits(x)
+    let b = std.f64.from_bits(y)
+    let af = std.f32.from_bits(x.to_u32())
+    let bf = std.f32.from_bits(y.to_u32())
+    match name {
+        "cos" => .Some(cos(a).to_bits()),
+        "sin" => .Some(sin(a).to_bits()),
+        "tan" => .Some(tan(a).to_bits()),
+        "hypot" => .Some(hypot(a, b).to_bits()),
+        "cosf" => .Some(cosf(af).to_bits().to_u64()),
+        "sinf" => .Some(sinf(af).to_bits().to_u64()),
+        "tanf" => .Some(tanf(af).to_bits().to_u64()),
+        "hypotf" => .Some(hypotf(af, bf).to_bits().to_u64()),
+        _ => .None,
+    }
+}
