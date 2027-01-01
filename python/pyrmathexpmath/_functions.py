@@ -57,16 +57,16 @@ def returned(base: str, result: list) -> object:
 
 def factory(name: str, params: str) -> Callable[..., object]:
     """Create a callable that owns every buffer and error detail for its call."""
+    base = name.removesuffix("_f32").removesuffix("_ratio")
     signature = Signature(
         [
             Parameter(p, Parameter.POSITIONAL_OR_KEYWORD)
-            for p in (FUNCTIONS | PART2)[name.removesuffix("_f32")].split()
+            for p in (FUNCTIONS | PART2)[base].split()
         ]
     )
 
     def call(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
-        base = name.removesuffix("_f32")
         pairs = bound.get("out") if base == "pell_general" else None
         if pairs is not None:
             bound["out"] = [v for x, y in pairs for v in (x, y)]
@@ -97,6 +97,8 @@ def factory(name: str, params: str) -> Callable[..., object]:
         if pairs is not None:
             pairs[:] = list(zip(bound["out"][::2], bound["out"][1::2], strict=True))
         check(code, detail)
+        if outputs and isinstance(outputs[0], Ratio):
+            return Fraction(outputs[0].num, outputs[0].den)
         result = [out.value for out in outputs]
         return returned(base, result)
 
@@ -123,23 +125,4 @@ PUBLIC.update(
 def _ratio_call(name: str, bound: dict) -> object:
     """Use the scalar ratio ABI and preserve its exact fraction result."""
     params = next(p for _, n, p in PROTOTYPES if n == name + "_ratio")
-    native, outputs, buffers = [], [], []
-    for parameter, ctype, mutable in map(argument, params.split(", ")[:-1]):
-        if parameter.endswith("_len"):
-            native.append(len(bound[parameter[:-4]]))
-        elif parameter in bound:
-            value = converted(ctype, bound[parameter])
-            native.append(value)
-            if isinstance(value, ct.Array) and mutable:
-                buffers.append((bound[parameter], value))
-        else:
-            outputs.append(ctype._type_())
-            native.append(ct.byref(outputs[-1]))
-    detail = Detail()
-    code = getattr(LIB, "rm_expmath_" + name + "_ratio")(*native, ct.byref(detail))
-    check(code, detail)
-    for target, buffer in buffers:
-        target[:] = buffer[:]
-    if outputs and isinstance(outputs[0], Ratio):
-        return Fraction(outputs[0].num, outputs[0].den)
-    return returned(name, [out.value for out in outputs])
+    return factory(name + "_ratio", params)(**bound)
