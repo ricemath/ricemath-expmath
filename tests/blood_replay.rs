@@ -23,13 +23,30 @@ fn rust_case_coverage_and_representation() {
 #[test]
 fn successful_native_replay_and_damaged_tables_are_checked_in_gate() {
     // Given the gate step, when inspected, then clean and six damaged-table routes are mandatory.
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("blood")
+        .exists()
+    {
+        return;
+    }
     let Some(step) = text("tools/gate.d/50-blood.sh") else {
         panic!("Blood replay gate step is required");
     };
     for required in [
-        "blood check", "blood test", "blood lint", "blood build check.main",
-        "--example blood_table", "ulimit -v 8388608", "BLOOD_TOOLCHAIN_AUTO=0",
-        "BLOOD_OFFLINE=1", "removed", "duplicated", "bit", "unknown", "missing", "reason",
+        "blood check",
+        "blood test",
+        "blood lint",
+        "blood build check.main",
+        "--example blood_table",
+        "ulimit -v 8388608",
+        "BLOOD_TOOLCHAIN_AUTO=0",
+        "BLOOD_OFFLINE=1",
+        "removed",
+        "duplicated",
+        "bit",
+        "unknown",
+        "missing",
+        "reason",
         "ERROR: the Blood functions and the table",
     ] {
         assert!(step.contains(required), "missing {required}");

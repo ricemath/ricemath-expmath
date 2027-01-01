@@ -39,6 +39,7 @@ priv fn compare(table: str) -> Option<u64> {
     .Some(count)
 }
 
+@derive(Copy)
 pub enum ReplayError { Mismatch }
 
 priv fn reject() needs { std.sys.Stdio } fails { std.sys.IoError, ReplayError } {

@@ -1,0 +1,2 @@
+- Add a fresh offline Rust Error comparison table, native Blood error reason replay, and clean/corrupted-table gate checks.
+- Defer the batch module and its f32 forms until native `pade_eval` and `series_reciprocal` are available: their owning Padé module requires `exp` and `ln`. Remove the private Padé and Error copies from the earlier batch port; move Error to its own module with endpoint tests. No Rust API or fixtures change.
