@@ -17,6 +17,129 @@ fn evaluate(name: &str, x: f64, y: f64, mode: i32) -> u64 {
     }
 }
 
+
+// Reduction integer (sign extended) and result bits for the reduction and inverse rows.
+fn reduce_eval(name: &str, x: u64) -> (u64, u64, u64) {
+    match name {
+        "rem_pio2" => {
+            let (n, y0, y1) = rem_pio2(f64::from_bits(x));
+            (i64::from(n) as u64, y0.to_bits(), y1.to_bits())
+        }
+        "rem_pio2f" => {
+            let (n, y0) = rem_pio2f(f32::from_bits(x as u32));
+            (i64::from(n) as u64, y0.to_bits(), 0)
+        }
+        "acos" => (0, libm::acos(f64::from_bits(x)).to_bits(), 0),
+        "asin" => (0, libm::asin(f64::from_bits(x)).to_bits(), 0),
+        "acosf" => (0, u64::from(libm::acosf(f32::from_bits(x as u32)).to_bits()), 0),
+        "asinf" => (0, u64::from(libm::asinf(f32::from_bits(x as u32)).to_bits()), 0),
+        _ => unreachable!(),
+    }
+}
+
+// Threshold words (high word of an f64 or the whole f32 word) taken from the locked sources.
+fn reduce_thresholds(name: &str) -> &'static [u64] {
+    match name {
+        "rem_pio2" => &[0x400f6a7a, 0x4002d97c, 0x4012d97c, 0x4015fdbc, 0x401921fb, 0x401c463b,
+            0x413921fb, 0x7ff00000, 0x3ff921fb, 0x400921fb, 0x3fe921fb, 0x3e400000, 0x3ff00000],
+        "rem_pio2f" => &[0x4dc90fdb, 0x7f800000, 0x7f7fffff, 0x3fc90fdb, 0x4016cbe4, 0x3f490fdb,
+            0x00800000, 0x007fffff, 0x4b800000, 0x4a000000, 0x5d000000],
+        "acos" => &[0x3ff00000, 0x3fe00000, 0x3c600000, 0x3fef3333, 0x00100000, 0x3e500000],
+        "asin" => &[0x3ff00000, 0x3fe00000, 0x3c600000, 0x3fef3333, 0x00100000, 0x3e500000],
+        "acosf" => &[0x3f800000, 0x3f000000, 0x32800000, 0x00800000, 0x39800000],
+        _ => &[0x3f800000, 0x3f000000, 0x32800000, 0x00800000, 0x39800000],
+    }
+}
+
+fn emit_reduce(out: &mut impl Write) -> io::Result<()> {
+    for name in ["rem_pio2", "rem_pio2f", "acos", "acosf", "asin", "asinf"].iter() {
+        let name = *name;
+        let single = name.ends_with('f');
+        let mut index = 0u64;
+        let mut emit = |x: u64| -> io::Result<()> {
+            let (n, y0, y1) = reduce_eval(name, x);
+            writeln!(out, "Reduce\t{name}\t{index}\t{x}\t{n}\t{y0}\t{y1}\tbits")?;
+            index += 1;
+            Ok(())
+        };
+        let sign_bit: u64 = if single { 0x80000000 } else { 0x8000000000000000 };
+        let one_bits: u64 = if single { 0x3f800000 } else { 0x3ff0000000000000 };
+        let max_bits: u64 = if single { 0x7f7fffff } else { 0x7fefffffffffffff };
+        let inf_bits: u64 = if single { 0x7f800000 } else { 0x7ff0000000000000 };
+        let nan_bits: u64 = if single { 0x7fc00001 } else { 0x7ff8000000000001 };
+        // Zero, subnormal, smallest normal, largest, infinity and NaN, both signs.
+        let sub_max: u64 = if single { 0x007fffff } else { 0x000fffffffffffff };
+        let min_norm: u64 = if single { 0x00800000 } else { 0x0010000000000000 };
+        for bits in [0, 1, sub_max, min_norm, one_bits, max_bits, inf_bits, nan_bits, nan_bits + 1] {
+            for sign in [0, sign_bit] {
+                emit(bits | sign)?;
+            }
+        }
+        // Each threshold word and its neighbours; an f64 high word also gets a low word of
+        // zero and of all ones, so both sides of the word boundary are tried.
+        for word in reduce_thresholds(name) {
+            let fulls: Vec<u64> = if single { vec![*word] } else {
+                vec![word << 32, (word << 32) | 0xffffffff, (word << 32) | 0x54442d18] };
+            for full in fulls {
+                for adjacent in [full.wrapping_sub(1), full, full + 1] {
+                    for sign in [0, sign_bit] {
+                        emit((adjacent & !sign_bit) | sign)?;
+                    }
+                }
+            }
+        }
+        // Multiples of pi/2 and powers of two across the whole range.
+        if name.starts_with("rem_pio2") {
+            for k in 1..=40u64 {
+                let half_pi = if single { f64::from(f32::from_bits(0x3fc90fdb)) } else { f64::from_bits(0x3ff921fb54442d18) };
+                let v = half_pi * k as f64;
+                let bits = if single { u64::from((v as f32).to_bits()) } else { v.to_bits() };
+                for adjacent in [bits - 1, bits, bits + 1] {
+                    emit(adjacent)?;
+                    emit(adjacent | sign_bit)?;
+                }
+            }
+            let top = if single { 0xfe } else { 0x7fe };
+            let (shift, start) = if single { (23, 0x60u64) } else { (52, 0x3f0u64) };
+            for e in (start..=top).step_by(if single { 1 } else { 7 }) {
+                emit(e << shift)?;
+                emit((e << shift) | 1)?;
+                emit(((e << shift) | sign_bit) - 1)?;
+            }
+        }
+        // Xorshift64 with a fixed seed; 2048 more distinct inputs, half uniform in the
+        // interesting interval, half spread over the exponent range.
+        let mut state = 0x243f6a8885a308d3u64 ^ (name.len() as u64);
+        for i in 0..2048u64 {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let unit = f64::from_bits(0x3ff0000000000000 | (state >> 12)) - 1.0;
+            let bits = if name.starts_with("rem_pio2") {
+                if i % 2 == 0 {
+                    let span = if single { 3.0e8 } else { 3.3e6 };
+                    let v = (unit * 2.0 - 1.0) * span;
+                    if single { u64::from((v as f32).to_bits()) } else { v.to_bits() }
+                } else if single {
+                    ((0x60 + (state >> 40) % (0xff - 0x60)) << 23) | (state & 0x7fffff) | (((state >> 33) & 1) << 31)
+                } else {
+                    ((0x3e0 + (state >> 40) % (0x7ff - 0x3e0)) << 52) | (state & 0xfffffffffffff) | (((state >> 33) & 1) << 63)
+                }
+            } else if i % 2 == 0 {
+                let v = unit * 2.0 - 1.0;
+                if single { u64::from((v as f32).to_bits()) } else { v.to_bits() }
+            } else if single {
+                ((0x60 + (state >> 40) % (0x7f - 0x60)) << 23) | (state & 0x7fffff) | (((state >> 33) & 1) << 31)
+            } else {
+                ((0x380 + (state >> 40) % (0x3ff - 0x380)) << 52) | (state & 0xfffffffffffff) | (((state >> 33) & 1) << 63)
+            };
+            emit(bits)?;
+        }
+        eprintln!("reduce {name}: {index} rows");
+    }
+    Ok(())
+}
+
 fn main() -> io::Result<()> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     // Every special input crosses all mode and signed/tiny tail combinations.
@@ -91,5 +214,6 @@ fn main() -> io::Result<()> {
         }
         assert_eq!(index, 4064);
     }
+    emit_reduce(&mut out)?;
     out.flush()
 }

@@ -82,3 +82,47 @@ test "tan reciprocal branch retains the locked Rust left NaN payload" {
     assert k_tan(0.0, tail, 1).to_bits() == 0x7ff8000000000000
     assert k_tan(0.0, -tail, 1).to_bits() == 0xfff8000000000000
 }
+
+test "inverse trigonometric special values and domain endpoints" {
+    let inf = std.f64.from_bits(0x7ff0000000000000)
+    let nan = std.f64.from_bits(0x7ff8000000000001)
+    assert acos(1.0).to_bits() == 0
+    assert acos(-1.0).to_bits() == 0x400921fb54442d18
+    assert acos(0.0).to_bits() == 0x3ff921fb54442d18
+    assert acos(inf).to_bits() == 0x7ff8000000000000 || acos(inf).to_bits() == 0xfff8000000000000
+    assert acos(nan).to_bits() == nan.to_bits()
+    assert asin(0.0).to_bits() == 0
+    assert asin(-0.0).to_bits() == 0x8000000000000000
+    assert asin(1.0).to_bits() == 0x3ff921fb54442d18
+    assert asin(-1.0).to_bits() == 0xbff921fb54442d18
+    assert asin(nan).to_bits() == nan.to_bits()
+    assert asinf(0.0f32).to_bits() == 0
+    assert asinf(-0.0f32).to_bits() == 0x80000000
+    assert asinf(1.0f32).to_bits() == 0x3fc90fdb
+    assert acosf(1.0f32).to_bits() == 0
+    assert acosf(-1.0f32).to_bits() == 0x40490fda
+    assert acosf(0.0f32).to_bits() == 0x3fc90fda
+}
+
+test "reduction routines exercise every threshold, large arguments and exceptional values" {
+    let inf = std.f64.from_bits(0x7ff0000000000000)
+    let (n0, a0, b0) = rem_pio2(inf)
+    assert n0 == 0
+    assert a0.to_bits() == 0x7ff8000000000000 || a0.to_bits() == 0xfff8000000000000
+    let (n1, a1, b1) = rem_pio2(std.f64.from_bits(0x7fefffffffffffff))
+    assert n1 >= 0 && n1 <= 7
+    assert a1 == a1
+    let (n2, a2) = rem_pio2f(std.f32.from_bits(0x7f7fffff))
+    assert n2 >= 0 && n2 <= 7
+    assert a2 == a2
+    let (n3, a3) = rem_pio2f(std.f32.from_bits(0x7f800000))
+    assert n3 == 0
+    assert a3 != a3
+    for hw in [0x400f6a7au64, 0x4002d97c, 0x4012d97c, 0x4015fdbc, 0x401921fb, 0x401c463b, 0x413921fb, 0x3ff921fb] {
+        for adjacent in [(hw << 32) - 1, hw << 32, (hw << 32) + 1] {
+            let (n, y0, y1) = rem_pio2(std.f64.from_bits(adjacent))
+            assert n >= -1048577 && n <= 1048577
+            assert y0 == y0
+        }
+    }
+}

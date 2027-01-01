@@ -7,9 +7,29 @@ priv fn compare(table: str) -> Option<u64> {
     let count: u64 = 0
     let kernel_count: u64 = 0
     let kernel_seen: Vec<u64> = Vec.filled(10, 0)
+    let reduce_seen: Vec<u64> = Vec.filled(6, 0)
+    let reduce_count: u64 = 0
     for line in table.lines() {
         let fields = line.split("\t")
         if fields.len() < 3 { return .None }
+        if fields[0] == "Reduce" {
+            if fields.len() != 8 { return .None }
+            let slot: u64 = 6
+            let names = ["rem_pio2", "rem_pio2f", "acos", "acosf", "asin", "asinf"]
+            for i in 0u64..6u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 6 { return .None }
+            let .Some(index) = parse_bits(fields[2]) else { return .None }
+            let .Some(x) = parse_bits(fields[3]) else { return .None }
+            let .Some(en) = parse_bits(fields[4]) else { return .None }
+            let .Some(ey0) = parse_bits(fields[5]) else { return .None }
+            let .Some(ey1) = parse_bits(fields[6]) else { return .None }
+            if fields[7] != "bits" || index != reduce_seen[slot] { return .None }
+            let .Some((an, ay0, ay1)) = reduction_result(fields[1], x) else { return .None }
+            if an != en || ay0 != ey0 || ay1 != ey1 { return .None }
+            reduce_seen[slot] += 1
+            reduce_count += 1
+            continue
+        }
         if fields[0] == "Kernel" {
             if fields.len() != 8 { return .None }
             let names = ["k_cos", "k_cosf", "exp", "k_expo2", "expf", "k_expo2f", "k_sin", "k_sinf", "k_tan", "k_tanf"]
@@ -59,7 +79,9 @@ priv fn compare(table: str) -> Option<u64> {
     }
     if count != 6 { return .None }
     for total in kernel_seen { if total != 4064 { return .None } }
-    count += kernel_count
+    let reduce_expected: [u64; 6] = [2987, 2849, 2174, 2096, 2174, 2096]
+    for i in 0u64..6u64 { if reduce_seen[i] != reduce_expected[i] { return .None } }
+    count += kernel_count + reduce_count
     .Some(count)
 }
 
@@ -95,6 +117,21 @@ priv fn first_mismatch(table: str) -> str {
     let failures: u64 = 0
     for line in table.lines() {
         let f = line.split("\t")
+        if f.len() == 8 && f[0] == "Reduce" {
+            let .Some(x) = parse_bits(f[3]) else { continue }
+            let .Some(en) = parse_bits(f[4]) else { continue }
+            let .Some(ey0) = parse_bits(f[5]) else { continue }
+            let .Some(ey1) = parse_bits(f[6]) else { continue }
+            let .Some((an, ay0, ay1)) = reduction_result(f[1], x) else { continue }
+            if an != en || ay0 != ey0 || ay1 != ey1 {
+                failures += 1
+                if !seen.contains(f[1]) {
+                    report.push("Mismatch ${f[1]} index=${f[2]} x=$x Rust=($en,$ey0,$ey1) Blood=($an,$ay0,$ay1)\n")
+                    seen.push(f[1].clone())
+                }
+            }
+            continue
+        }
         if f.len() != 8 || f[0] != "Kernel" { continue }
         let .Some(x) = parse_bits(f[3]) else { continue }
         let .Some(y) = parse_bits(f[4]) else { continue }

@@ -31,7 +31,10 @@ def main() -> None:
     source = Path(package["manifest_path"]).parent / "src/math"
     target = ROOT / "target/blood"
     target.mkdir(parents=True, exist_ok=True)
-    code = ["use libm::{exp, expf};"]
+    macros = (source / "mod.rs").read_text()
+    start = macros.index("#[cfg(debug_assertions)]\nmacro_rules! i")
+    stop = macros.index("// `support` may be public")
+    code = ["use libm::{exp, expf, floor, scalbn};", macros[start:stop]]
     names = [
         "k_cos",
         "k_cosf",
@@ -43,10 +46,20 @@ def main() -> None:
         "k_sinf",
         "k_tan",
         "k_tanf",
+        "rem_pio2_large",
+        "rem_pio2",
+        "rem_pio2f",
     ]
     for name in (name for name in names if name not in {"exp", "expf"}):
-        path = json.dumps(str(source / (name + ".rs")))
-        code.extend((f"mod m_{name} {{ include!({path}); }}", f"use m_{name}::{name};"))
+        text = (source / (name + ".rs")).read_text()
+        original = source / (name + ".rs")
+        if text.startswith("#![allow(unused_unsafe)]"):
+            # An inner attribute cannot sit inside include!; the body is otherwise unchanged.
+            original = target / (name + ".rs")
+            original.write_text(text.split("\n", 1)[1])
+        path = json.dumps(str(original))
+        module = f"#[allow(unused_unsafe)] mod m_{name} {{ include!({path}); }}"
+        code.extend((module, f"use m_{name}::{name};"))
     cases = json.dumps(str(ROOT / "examples/blood_kernel_cases/mod.rs"))
     code.append(f"include!({cases});")
     file = target / "reference.rs"
