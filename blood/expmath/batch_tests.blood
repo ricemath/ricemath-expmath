@@ -59,3 +59,41 @@ test "series_reciprocal_batch normal case and lane errors" {
     assert results[1] == .Err(Error.InvalidInput { name: "f", reason: "constant outside the series domain" })
     assert results[2] == .Err(Error.InvalidInput { name: "f", reason: "must be finite" })
 }
+
+test "series_reciprocal_batch inner length and overflow errors" {
+    let f: Vec<Vec<f64>> = [[1.0, 2.0], [1.0], [1.0e-300, 1.0e300]]
+    let outs: Vec<Vec<f64>> = [[7.0, 7.0], [7.0, 7.0], [7.0, 7.0]]
+    let results: Vec<Result<(), Error>> = Vec.filled(3, .Ok(()))
+    series_reciprocal_batch(f, mut outs, mut results)?
+    assert results[0] == .Ok(())
+    assert outs[0][1] == -2.0
+    assert results[1] == .Err(Error.InvalidInput { name: "f", reason: "too few coefficients" })
+    assert outs[1][0] == 7.0
+    assert results[2] == .Err(Error.NoValue { reason: "nonfinite series coefficient" })
+    let empty: Vec<Vec<f64>> = [[]]
+    let fe: Vec<Vec<f64>> = [[1.0]]
+    let re: Vec<Result<(), Error>> = Vec.filled(1, .Ok(()))
+    series_reciprocal_batch(fe, mut empty, mut re)?
+    assert re[0] == .Err(Error.InvalidInput { name: "out", reason: "length must be in 1..=32" })
+}
+
+test "series_reciprocal_batch wrong outer lengths write nothing" {
+    let f: Vec<Vec<f64>> = [[1.0, 1.0], [1.0, 1.0]]
+    let outs: Vec<Vec<f64>> = [[7.0, 7.0]]
+    let results: Vec<Result<(), Error>> = Vec.filled(2, .Ok(()))
+    series_reciprocal_batch(f, mut outs, mut results) catch { BatchError.Length { .. } => () }
+    assert outs[0][0] == 7.0
+    let outs2: Vec<Vec<f64>> = [[7.0, 7.0], [7.0, 7.0]]
+    let results2: Vec<Result<(), Error>> = Vec.filled(3, .Ok(()))
+    series_reciprocal_batch(f, mut outs2, mut results2) catch { BatchError.Length { .. } => () }
+    assert outs2[1][1] == 7.0
+}
+
+test "series_reciprocal_batch_f32 normal case" {
+    let f: Vec<Vec<f32>> = [[1.0f32, -1.0f32]]
+    let outs: Vec<Vec<f32>> = [[7.0f32, 7.0f32]]
+    let results: Vec<Result<(), Error>> = Vec.filled(1, .Ok(()))
+    series_reciprocal_batch_f32(f, mut outs, mut results)?
+    assert results[0] == .Ok(())
+    assert outs[0][1] == 1.0f32
+}

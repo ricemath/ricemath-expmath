@@ -3,7 +3,8 @@ namespace ricemath_expmath
 // Port of src/batch.rs. Plain path only. `hook.force_scalar_kernel` needs the
 // `simd` feature and is not ported. The scalar lane functions `pade_eval` and
 // `series_reciprocal` of src/pade.rs are private helpers here, because the
-// batch functions need them.
+// batch functions need them. Slices of slices are `[Vec<f64>]` (a `[[f64]]`
+// cannot be built from a `Vec<Vec<f64>>`).
 
 /// The error of one lane (the `Error` type of the Rust crate).
 @derive(Eq, Show)
