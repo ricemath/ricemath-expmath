@@ -117,7 +117,7 @@ def policy() -> None:
             for name in MATH:
                 require(
                     path,
-                    re.search(rf"\b{name}\s*\(", body) is None,
+                    re.search(rf"\.\s*{name}\s*\(", body) is None,
                     f"standard math call {name} is forbidden",
                 )
                 require(

@@ -146,3 +146,26 @@ test("Given PATH without blood, when the step starts, then it fails naming blood
   assert.match(result.stdout + result.stderr, /MISSING TOOL: blood/);
   assert.doesNotMatch(result.stdout + result.stderr, /skipped|passed|Compared/);
 });
+
+test("Given Blood sources and page paths, when scope resolves them, then Blood is selected", () => {
+  const result = spawnSync(
+    "python3",
+    [
+      "-I",
+      "-c",
+      `
+import importlib.util
+spec = importlib.util.spec_from_file_location("scope", "tools/gate_scope.py")
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+assert m.owner("blood/expmath/error.blood") == "blood"
+assert m.owner("docs/blood.md") == "blood"
+assert m.language("Blood: offline replay") == "blood"
+assert m.kept(["blood/check/check.blood"]) == {"blood"}
+print("Blood scope: ok")
+`,
+    ],
+    { cwd: root, encoding: "utf8", timeout: 10000 },
+  );
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
