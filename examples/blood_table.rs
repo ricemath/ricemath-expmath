@@ -1,11 +1,14 @@
 //! Fresh native Blood comparison values, computed only by the Rust library.
 //!
-//! All 23 private routines are replayed, including direct large argument reduction.
+//! All 24 private routines are replayed, including direct large argument reduction.
+//! Exponential-minus-one and hyperbolic rows use libm exports; `expo2` is a private kernel.
 //! Logarithm/asinh rows use libm exports; private kernels use the locked plain sources.
 //! Each routine has special/threshold cases and 2048 additional fixed-sequence inputs.
 use ricemath_expmath::Error;
 use std::io::{self, Write};
 
+#[path = "blood_kernel_cases/hyperbolic.rs"]
+mod hyperbolic;
 #[path = "blood_kernel_cases/inverse_roots.rs"]
 mod inverse_roots;
 
@@ -30,5 +33,6 @@ fn main() -> io::Result<()> {
     }
     out.write_all(&result.stdout)?;
     inverse_roots::emit(&mut out)?;
+    hyperbolic::emit(&mut out)?;
     out.flush()
 }

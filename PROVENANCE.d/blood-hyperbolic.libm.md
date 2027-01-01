@@ -1,0 +1,1 @@
+| libm Rust exponential-minus-one and hyperbolic functions | 0.2.16 (Cargo.lock) | MIT, retained Sun/FreeBSD notices | src/math/{expm1,expm1f,expo2,cosh,coshf,sinh,sinhf,tanh,tanhf}.rs | private native Blood translations; source read directly offline; exact Rust replay |

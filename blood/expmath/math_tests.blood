@@ -246,3 +246,62 @@ test "atan2 signed zero and infinity quadrants use the locked pi bits" {
         }
     }
 }
+
+test "expm1 and hyperbolic ports keep signed zero, tiny, overflow and special results" {
+    let inf = std.f64.from_bits(0x7ff0000000000000)
+    let nan = std.f64.from_bits(0x7ff8000000000001)
+    let inf32 = std.f32.from_bits(0x7f800000)
+    let nan32 = std.f32.from_bits(0x7fc00001)
+    let big = std.f64.from_bits(0x7fefffffffffffff)
+    let tiny = std.f64.from_bits(1)
+    assert expm1(0.0).to_bits() == 0 && expm1(-0.0).to_bits() == 0x8000000000000000
+    assert expm1(tiny).to_bits() == 1 && expm1(-tiny).to_bits() == 0x8000000000000001
+    assert expm1(-inf) == -1.0 && expm1(inf).to_bits() == inf.to_bits()
+    assert expm1(710.0).to_bits() == inf.to_bits() && expm1(-100.0) == -1.0
+    assert expm1(nan).to_bits() == nan.to_bits()
+    assert expm1f(0.0f32).to_bits() == 0 && expm1f(-0.0f32).to_bits() == 0x80000000
+    assert expm1f(-inf32) == -1.0f32 && expm1f(inf32).to_bits() == 0x7f800000
+    assert expm1f(89.0f32).to_bits() == 0x7f800000 && expm1f(nan32).to_bits() == nan32.to_bits()
+    assert cosh(0.0) == 1.0 && cosh(-0.0) == 1.0 && cosh(tiny) == 1.0
+    assert cosh(inf).to_bits() == inf.to_bits() && cosh(-inf).to_bits() == inf.to_bits()
+    assert cosh(big).to_bits() == inf.to_bits() && cosh(nan).is_nan()
+    assert coshf(0.0f32) == 1.0f32 && coshf(-inf32).to_bits() == 0x7f800000 && coshf(nan32).is_nan()
+    assert sinh(0.0).to_bits() == 0 && sinh(-0.0).to_bits() == 0x8000000000000000
+    assert sinh(tiny).to_bits() == 1 && sinh(-tiny).to_bits() == 0x8000000000000001
+    assert sinh(inf).to_bits() == inf.to_bits() && sinh(-big).to_bits() == 0xfff0000000000000
+    assert sinh(nan).is_nan()
+    assert sinhf(-0.0f32).to_bits() == 0x80000000 && sinhf(-inf32).to_bits() == 0xff800000
+    assert sinhf(nan32).is_nan()
+    assert tanh(0.0).to_bits() == 0 && tanh(-0.0).to_bits() == 0x8000000000000000
+    assert tanh(tiny).to_bits() == 1 && tanh(inf) == 1.0 && tanh(-inf) == -1.0
+    assert tanh(-big) == -1.0 && tanh(nan).is_nan()
+    assert tanhf(-0.0f32).to_bits() == 0x80000000 && tanhf(inf32) == 1.0f32
+    assert tanhf(-inf32) == -1.0f32 && tanhf(nan32).is_nan()
+    assert expo2(710.0).to_bits() == k_expo2(710.0).to_bits()
+    assert expo2(inf).to_bits() == inf.to_bits() && expo2(nan).is_nan()
+}
+test "expm1 and hyperbolic thresholds neighbours never trap" {
+    let words: [u64; 12] = [0x4043687a, 0x3fd62e42, 0x3ff0a2b2, 0x3c900000, 0x00100000,
+        0x3fe62e42, 0x3e500000, 0x40862e42, 0x3ff00000, 0x3fe193ea, 0x40340000, 0x3fd058ae]
+    for word in words {
+        for adjacent in [(word << 32) - 1, word << 32, (word << 32) + 1, (word << 32) | 0xffffffff] {
+            for sign in [0u64, 0x8000000000000000u64] {
+                for name in ["expm1", "cosh", "sinh", "tanh"] {
+                    assert hyper_result(name, adjacent | sign) is .Some(_)
+                }
+            }
+        }
+    }
+    let words32: [u32; 11] = [0x4195b844, 0x42b17217, 0x3eb17218, 0x3f851592, 0x33000000,
+        0x00800000, 0x3f317217, 0x39800000, 0x3f800000, 0x3f0c9f54, 0x3e82c578]
+    for word in words32 {
+        for adjacent in [word - 1, word, word + 1] {
+            for sign in [0u32, 0x80000000u32] {
+                for name in ["expm1f", "coshf", "sinhf", "tanhf"] {
+                    assert hyper_result(name, (adjacent | sign).to_u64()) is .Some(_)
+                }
+            }
+        }
+    }
+    assert hyper_result("unknown", 0) == .None
+}

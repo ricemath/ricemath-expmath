@@ -1,0 +1,9 @@
+// libm 0.2.16, MIT. This upstream file has no per-file source notice.
+// Native Blood translation of locked libm 0.2.16.
+namespace ricemath_expmath
+priv fn expo2(x: f64) -> f64 {
+    let K: i32 = 2043
+    let kln2 = std.f64.from_bits(0x40962066151add8b)
+    let scale = std.f64.from_bits(((((0x3ff + K / 2).to_u32()) << 20).to_u64()) << 32)
+    exp(x - kln2) * scale * scale
+}
