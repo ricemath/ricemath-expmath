@@ -31,13 +31,7 @@ def main() -> None:
     source = Path(package["manifest_path"]).parent / "src/math"
     target = ROOT / "target/blood"
     target.mkdir(parents=True, exist_ok=True)
-    # These selection hooks expose the plain path only; source files stay unchanged.
-    code = [
-        "macro_rules! select_implementation { ($($t:tt)*) => {}; }",
-        "macro_rules! force_eval { ($e:expr) => { let _ = core::hint::black_box($e); }; }",
-        "macro_rules! i { ($a:expr, $i:expr) => { $a[$i] }; }",
-        "use libm::{exp, expf};",
-    ]
+    code = ["use libm::{exp, expf};"]
     names = [
         "k_cos",
         "k_cosf",

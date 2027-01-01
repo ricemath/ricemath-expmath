@@ -19,7 +19,7 @@ for source in Path('blood/expmath').glob('math_*.blood'):
 PY
 nice -n 10 cargo build --offline --locked --quiet -j 2 --example blood_table
 reference_lib=$(python3 -I tools/blood_reference.py)
-nice -n 10 rustc --edition=2024 -Awarnings -C opt-level=0 \
+nice -n 10 rustc --edition=2024 -C opt-level=0 \
     --extern "libm=$reference_lib" -L "dependency=$(dirname "$reference_lib")" \
     target/blood/reference.rs -o target/blood/reference
 nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table -- target/blood/reference > target/blood/table.tsv
@@ -78,7 +78,7 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
         if result.returncode == 0 or not lines or not lines[-1].startswith(prefix):
             raise SystemExit(f'{name}: expected rejection: {result.stdout}{result.stderr}')
         print(f'{name}: rejected')
-# Exercise deletion, duplication and one-bit corruption at every individual row.
+# Exercise every error row and deterministic samples from every kernel.
 with tempfile.TemporaryDirectory(dir=table.parent) as directory:
     path = Path(directory).resolve() / 'damaged.tsv'
     # Retain exhaustive error-row damage checks; sample each kernel boundary and
