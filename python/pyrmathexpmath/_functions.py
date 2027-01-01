@@ -2,11 +2,12 @@
 
 import ctypes as ct
 from collections.abc import Callable, Sequence
+from fractions import Fraction
 from inspect import Parameter, Signature
 from typing import cast
 
 from ._errors import check
-from ._native import LIB, PROTOTYPES, Detail, argument
+from ._native import LIB, PROTOTYPES, Detail, Ratio, argument
 
 PARAMETERS = (
     "cf_terms:x terms;convergents:terms p q;cf_value:terms;lll_reduce:basis dim;"
@@ -28,6 +29,11 @@ INTEGER_ALIASES = ("convergents", "lll_reduce", "sqrt_cf", "pell")
 
 def converted(ctype: type, value: object) -> object:
     """Convert a scalar or buffer, rejecting silent integer narrowing."""
+    if ctype is Ratio:
+        fraction = Fraction(value)
+        numerator = converted(ct.c_int64, fraction.numerator)
+        denominator = converted(ct.c_int64, fraction.denominator)
+        return Ratio(numerator.value, denominator.value)
     scalar = getattr(ctype, "_type_", None)
     if isinstance(scalar, type):
         values: Sequence[object] = cast("Sequence[object]", value)
@@ -112,3 +118,28 @@ PUBLIC.update(
         if name in INTEGER_ALIASES
     }
 )
+
+
+def ratio_call(name: str, bound: dict) -> object:
+    """Use the scalar ratio ABI and preserve its exact fraction result."""
+    params = next(p for _, n, p in PROTOTYPES if n == name + "_ratio")
+    native, outputs, buffers = [], [], []
+    for parameter, ctype, mutable in map(argument, params.split(", ")[:-1]):
+        if parameter.endswith("_len"):
+            native.append(len(bound[parameter[:-4]]))
+        elif parameter in bound:
+            value = converted(ctype, bound[parameter])
+            native.append(value)
+            if isinstance(value, ct.Array) and mutable:
+                buffers.append((bound[parameter], value))
+        else:
+            outputs.append(ctype._type_())
+            native.append(ct.byref(outputs[-1]))
+    detail = Detail()
+    code = getattr(LIB, "rm_expmath_" + name + "_ratio")(*native, ct.byref(detail))
+    check(code, detail)
+    for target, buffer in buffers:
+        target[:] = buffer[:]
+    if outputs and isinstance(outputs[0], Ratio):
+        return Fraction(outputs[0].num, outputs[0].den)
+    return returned(name, [out.value for out in outputs])
