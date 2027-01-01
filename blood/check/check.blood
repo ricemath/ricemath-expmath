@@ -129,7 +129,7 @@ priv fn compare(table: str) -> Option<u64> {
     let reduce_expected: [u64; 12] = [2987, 2849, 2174, 2096, 2174, 2096, 2138, 2174, 2120, 2090, 2102, 2084]
     for i in 0u64..12u64 { if reduce_seen[i] != reduce_expected[i] { return .None } }
     if large_count != 2516 { return .None }
-    let hyper_expected: [u64; 8] = HYPER_COUNTS
+    let hyper_expected: [u64; 8] = [5692, 2799, 8458, 3024, 8458, 3024, 2494, 2346]
     for i in 0u64..8u64 {
         if hyper_seen[i] != hyper_expected[i] { return .None }
         count += hyper_seen[i]
