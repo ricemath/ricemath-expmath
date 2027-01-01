@@ -108,36 +108,17 @@ fn native_sources_restrictions() {
 }
 
 #[test]
-fn batch_port_has_tests_and_public_functions() {
-    // Given src/batch.rs, when its port is read, then each public function and f32 twin exists
-    // with a unit test.
-    let Some(text) = read(&root().join("expmath/batch.blood")) else {
-        eprintln!("blood_package skipped: blood/ is not in this package");
+fn error_port_is_separate_and_batch_waits_for_pade() {
+    // Given absent Padé math dependencies, when the port is read, then Error is standalone.
+    if !root().exists() {
         return;
-    };
-    let tests = read(&root().join("expmath/batch_tests.blood")).expect("batch tests");
-    for f in [
-        "batch_kernel",
-        "pade_eval_batch",
-        "series_reciprocal_batch",
-        "pade_eval_batch_f32",
-        "series_reciprocal_batch_f32",
-    ] {
-        assert!(text.contains(&format!("pub fn {f}(")), "{f}");
-        assert!(tests.contains(&format!("{f}(")), "{f} untested");
     }
-    for reason in [
-        "must not be empty",
-        "must be finite",
-        "zero or undefined denominator",
-        "nonfinite quotient",
-        "length must be in 1..=32",
-        "too few coefficients",
-        "constant outside the series domain",
-        "nonfinite series coefficient",
-    ] {
-        assert!(text.contains(reason), "{reason}");
-        assert!(tests.contains(reason), "{reason} untested");
+    assert!(!root().join("expmath/batch.blood").exists());
+    let source = read(&root().join("expmath/error.blood")).expect("error module");
+    let tests = read(&root().join("expmath/error_tests.blood")).expect("error tests");
+    for name in ["InvalidInput", "NoValue", "check_finite", "mul_add_i64"] {
+        assert!(source.contains(name), "{name}");
+        assert!(tests.contains(name), "{name} untested");
     }
 }
 
