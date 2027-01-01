@@ -9,3 +9,4 @@ Standalone oracle includes unchanged locked private Rust kernels; 3552 cases per
 Blood replay stays private by staging identical kernel sources in the check package; no exports or foreign linkage added.
 Focused workspace tests started; the existing Node test summary fixture now counts current Blood tests instead of assuming four.
 Workspace run found existing source-policy tests require namespace first; retained notices must move after namespace. Investigating the separate documentation-links failure.
+Individual page, user-text, bibliography, language-coverage and scope checks pass. Full workspace exposes a pre-existing missing documentation link; recording exact path.

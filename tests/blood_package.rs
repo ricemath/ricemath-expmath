@@ -86,10 +86,12 @@ fn native_sources_restrictions() {
             && !name.ends_with("_tests.blood");
         if library {
             assert!(
-                text.lines().find(|line| {
-                    let line = line.trim();
-                    !line.is_empty() && !line.starts_with("//")
-                }).is_some_and(|line| line.starts_with("namespace ricemath_expmath")),
+                text.lines()
+                    .find(|line| {
+                        let line = line.trim();
+                        !line.is_empty() && !line.starts_with("//")
+                    })
+                    .is_some_and(|line| line.starts_with("namespace ricemath_expmath")),
                 "{name}: namespace"
             );
             assert!(!text.contains("std.sys."), "{name}: std.sys.");

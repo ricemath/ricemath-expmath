@@ -9,9 +9,21 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main() -> None:
     """Preserve private visibility by including each source in its own Rust module."""
-    metadata = json.loads(subprocess.check_output(
-        ["/usr/bin/env", "cargo", "metadata", "--offline", "--locked", "--format-version", "1"],
-        cwd=ROOT, text=True))
+    metadata = json.loads(
+        subprocess.check_output(
+            [
+                "/usr/bin/env",
+                "cargo",
+                "metadata",
+                "--offline",
+                "--locked",
+                "--format-version",
+                "1",
+            ],
+            cwd=ROOT,
+            text=True,
+        )
+    )
     package = next(p for p in metadata["packages"] if p["name"] == "libm")
     if package["version"] != "0.2.16":
         message = "Blood kernel replay requires the locked libm 0.2.16"
@@ -20,12 +32,24 @@ def main() -> None:
     target = ROOT / "target/blood"
     target.mkdir(parents=True, exist_ok=True)
     # These selection hooks expose the plain path only; source files stay unchanged.
-    code = ["macro_rules! select_implementation { ($($t:tt)*) => {}; }",
-            "macro_rules! force_eval { ($e:expr) => { let _ = core::hint::black_box($e); }; }",
-            "macro_rules! i { ($a:expr, $i:expr) => { $a[$i] }; }",
-            "use libm::{scalbn, scalbnf};"]
-    names = ["k_cos", "k_cosf", "exp", "k_expo2", "expf", "k_expo2f",
-             "k_sin", "k_sinf", "k_tan", "k_tanf"]
+    code = [
+        "macro_rules! select_implementation { ($($t:tt)*) => {}; }",
+        "macro_rules! force_eval { ($e:expr) => { let _ = core::hint::black_box($e); }; }",
+        "macro_rules! i { ($a:expr, $i:expr) => { $a[$i] }; }",
+        "use libm::{scalbn, scalbnf};",
+    ]
+    names = [
+        "k_cos",
+        "k_cosf",
+        "exp",
+        "k_expo2",
+        "expf",
+        "k_expo2f",
+        "k_sin",
+        "k_sinf",
+        "k_tan",
+        "k_tanf",
+    ]
     for name in names:
         path = json.dumps(str(source / (name + ".rs")))
         code.append(f"mod m_{name} {{ include!({path}); }}")

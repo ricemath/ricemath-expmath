@@ -19,7 +19,9 @@ fn main() -> io::Result<()> {
     })?;
     let result = std::process::Command::new(oracle).output()?;
     if !result.status.success() {
-        return Err(io::Error::other(String::from_utf8_lossy(&result.stderr).into_owned()));
+        return Err(io::Error::other(
+            String::from_utf8_lossy(&result.stderr).into_owned(),
+        ));
     }
     out.write_all(&result.stdout)?;
     out.flush()
