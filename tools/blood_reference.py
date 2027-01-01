@@ -58,7 +58,8 @@ def main() -> None:
             original = target / (name + ".rs")
             original.write_text(text.split("\n", 1)[1])
         path = json.dumps(str(original))
-        code.extend((f"#[allow(unused_unsafe)] mod m_{name} {{ include!({path}); }}", f"use m_{name}::{name};"))
+        module = f"#[allow(unused_unsafe)] mod m_{name} {{ include!({path}); }}"
+        code.extend((module, f"use m_{name}::{name};"))
     cases = json.dumps(str(ROOT / "examples/blood_kernel_cases/mod.rs"))
     code.append(f"include!({cases});")
     file = target / "reference.rs"
