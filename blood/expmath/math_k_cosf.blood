@@ -16,8 +16,7 @@
 
 // |cos(x) - c(x)| < 2**-34.1 (~[-5.37e-11, 5.295e-11]).
 
-
-// Native Blood translation of locked libm 0.2.16.0
+// Native Blood translation of locked libm 0.2.16.
 namespace ricemath_expmath
 
 priv fn k_cosf(x: f64) -> f32 {

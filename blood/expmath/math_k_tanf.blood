@@ -11,8 +11,7 @@
 
 // |tan(x)/x - t(x)| < 2**-25.5 (~[-2e-08, 2e-08]).
 
-
-// Native Blood translation of locked libm 0.2.16.0
+// Native Blood translation of locked libm 0.2.16.
 namespace ricemath_expmath
 
 priv fn k_tanf(x: f64, odd: bool) -> f32 {

@@ -14,17 +14,7 @@
 // 
 
 
-// 
-// Domain [-0.34568, 0.34568], range ~[-4.278e-9, 4.447e-9]:
-// |x*(exp(x)+1)/(exp(x)-1) - p(x)| < 2**-27.74
-// 
-
-// Exponential, base *e* (f32)
-//
-// Calculate the exponential of `x`, that is, *e* raised to the power `x`
-// (where *e* is the base of the natural system of logarithms, approximately 2.71828).
-
-// Native Blood translation of locked libm 0.2.16.0
+// Native Blood translation of locked libm 0.2.16.
 namespace ricemath_expmath
 
 priv fn expf(x_input: f32) -> f32 {
