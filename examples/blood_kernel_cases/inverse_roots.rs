@@ -143,6 +143,10 @@ fn inputs(name: &str) -> Vec<(u64, u64)> {
         }
     }
     append_sequence(&mut cases, single, binary);
+    // With two different NaN operands the payload of `x + y` is chosen by the
+    // processor and compiler, not by the source: keep only pairs it cannot change.
+    let is_nan = |v: u64| (v & !sign) > inf;
+    cases.retain(|&(x, y)| !(binary && is_nan(x) && is_nan(y) && x != y));
     cases
 }
 
