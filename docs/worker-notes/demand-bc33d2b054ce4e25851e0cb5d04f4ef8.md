@@ -17,3 +17,4 @@ Affected Rust importer tests pass 7/7 via mw-test --full; documentation-link rer
 Full offline workspace test rerun passes. Blood native tests pass 12/12 and lint is clean. Moved private replay dispatcher out of the test-only file so production checker builds include it.
 Exact replay found a k_tan NaN-tail payload mismatch: x=0, y=0x7ff8000000000001, odd=1; Rust=0x7ff8000000000000, Blood=0x7ff8000000000001. Investigating NaN operand selection without relaxing bit checks.
 All differing rows are being counted by kernel, and the first full input/result tuple for each kernel is printed on replay failure.
+Exact diagnostic scan: only k_tan differs, on 48 special NaN-tail rows. Added explicit left-payload selection after the original arithmetic and signed-payload regression tests.
