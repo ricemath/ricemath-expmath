@@ -102,19 +102,19 @@ fn inputs(name: &str) -> Vec<u64> {
     }
     // Overflow and reduction boundaries: every multiple of ln 2 with neighbours,
     // the exp overflow threshold and the quarter point of the expm1 k = 1 branch.
-    let ln2 = if single { std::f64::consts::LN_2 } else { std::f64::consts::LN_2 };
+    let ln2 = std::f64::consts::LN_2;
     let (lo, hi) = range(name);
     let mut k = (lo / ln2).floor() as i64;
     while (k as f64) * ln2 <= hi {
         let centre = encode(single, k as f64 * ln2);
-        for adjacent in [centre - 1, centre, centre + 1] {
+        for adjacent in [centre.wrapping_sub(1), centre, centre + 1] {
             cases.push(adjacent);
         }
         k += 1;
     }
     for v in [
         709.782712893383973096,
-        89.0f64.ln().max(88.72283905206835),
+        88.722_839_052_068_35,
         -0.25,
         0.25,
         0.5,
