@@ -109,14 +109,14 @@ The [Errors](#errors) section describes common exception attributes and unexpect
 
 ```text
 cf_terms(x: SupportsFloat | Fraction, terms: list[int]) -> tuple[int, bool]
-cf_terms_f32(x: float, terms: list[int]) -> tuple[int, bool]
+cf_terms_f32(x: SupportsFloat | Fraction, terms: list[int]) -> tuple[int, bool]
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `x` | `float` | None | Number to expand | Finite; 0 or 2^-62 <= abs(x) < 2^62 |
+| `x` | `SupportsFloat | Fraction` | None | Number to expand | Finite; 0 or 2^-62 <= abs(x) < 2^62 |
 | `terms` | `list[int]` | None | Output terms | At least 1 entry |
 
 - **Result:** `tuple[int, bool]`, no unit: `(count, complete)`. `count` is the number written. `complete` is `True` only for a full expansion. `terms[:count]` holds the terms.
@@ -222,14 +222,14 @@ print(rm.cf_value_f32([3, 7, 15, 1]))
 
 ```text
 best_rational(x: SupportsFloat | Fraction, max_den: int) -> tuple[int, int] | Fraction
-best_rational_f32(x: float, max_den: int) -> tuple[int, int]
+best_rational_f32(x: SupportsFloat | Fraction, max_den: int) -> tuple[int, int]
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `x` | `float` | None | Number to approximate | Finite; 0 or 2^-30 <= abs(x) < 2^30 |
+| `x` | `SupportsFloat | Fraction` | None | Number to approximate | Finite; 0 or 2^-30 <= abs(x) < 2^30 |
 | `max_den` | `int` | None | Largest denominator | 1 to 2^31 |
 
 - **Result:** `tuple[int, int]`, no unit: `(p, q)` gives the closest fraction `p / q`. `q` is positive. A tie uses the smaller `q`, then the smaller `p`.
@@ -260,15 +260,15 @@ print(rm.best_rational(math.pi, 113))
 
 ```text
 rational_within(x: SupportsFloat | Fraction, tol: SupportsFloat | Fraction) -> tuple[int, int] | Fraction
-rational_within_f32(x: float, tol: float) -> tuple[int, int]
+rational_within_f32(x: SupportsFloat | Fraction, tol: SupportsFloat | Fraction) -> tuple[int, int]
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `x` | `float` | None | Number to approximate | Finite; 0 or 2^-30 <= abs(x) < 2^30 |
-| `tol` | `float` | None | Largest absolute error | Finite; 2^-30 to 2^30 |
+| `x` | `SupportsFloat | Fraction` | None | Number to approximate | Finite; 0 or 2^-30 <= abs(x) < 2^30 |
+| `tol` | `SupportsFloat | Fraction` | None | Largest absolute error | Finite; 2^-30 to 2^30 |
 
 - **Result:** `tuple[int, int]`, no unit: `(p, q)` gives the fraction with the smallest positive denominator within `tol` of `x`. For denominator 1, it chooses the integer nearest `x`; a tie uses the smaller integer.
 
@@ -628,14 +628,14 @@ print(rm.simplest_between(1, 3, 1, 2))
 
 ```text
 pade(c: Sequence[SupportsFloat], num: list[float], den: list[float], work: list[float]) -> None
-pade_f32(c: list[float], num: list[float], den: list[float], work: list[float]) -> None
+pade_f32(c: Sequence[SupportsFloat], num: list[float], den: list[float], work: list[float]) -> None
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `c` | `list[float]` | None | Series factors, lowest power first | At least L + M + 1 finite entries; extra entries ignored |
+| `c` | `Sequence[SupportsFloat]` | None | Series factors, lowest power first | At least L + M + 1 finite entries; extra entries ignored |
 | `num` | `list[float]` | None | Output top polynomial factors | L + 1 entries; L >= 0 |
 | `den` | `list[float]` | None | Output bottom polynomial factors | M + 1 entries; M >= 0 |
 | `work` | `list[float]` | None | Scratch list; contents have no result meaning | At least M * (M + 1) entries |
@@ -668,16 +668,16 @@ print(num, den)
 
 ```text
 pade_eval(num: Sequence[SupportsFloat], den: Sequence[SupportsFloat], x: SupportsFloat) -> float
-pade_eval_f32(num: list[float], den: list[float], x: float) -> float
+pade_eval_f32(num: Sequence[SupportsFloat], den: Sequence[SupportsFloat], x: SupportsFloat) -> float
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `num` | `list[float]` | None | Top polynomial factors, lowest power first | Nonempty; all finite |
-| `den` | `list[float]` | None | Bottom polynomial factors, lowest power first | Nonempty; all finite |
-| `x` | `float` | None | Point to evaluate | Finite |
+| `num` | `Sequence[SupportsFloat]` | None | Top polynomial factors, lowest power first | Nonempty; all finite |
+| `den` | `Sequence[SupportsFloat]` | None | Bottom polynomial factors, lowest power first | Nonempty; all finite |
+| `x` | `SupportsFloat` | None | Point to evaluate | Finite |
 
 - **Result:** `float`, no unit: the top polynomial divided by the bottom polynomial at `x`.
 
@@ -705,14 +705,14 @@ print(rm.pade_eval([1.0, 0.5], [1.0, -0.5], 0.5))
 
 ```text
 series_reciprocal(f: Sequence[SupportsFloat], out: list[float]) -> None
-series_reciprocal_f32(f: list[float], out: list[float]) -> None
+series_reciprocal_f32(f: Sequence[SupportsFloat], out: list[float]) -> None
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `f` | `list[float]` | None | Series factors, lowest power first | At least len(out) finite entries; f[0] != 0 |
+| `f` | `Sequence[SupportsFloat]` | None | Series factors, lowest power first | At least len(out) finite entries; f[0] != 0 |
 | `out` | `list[float]` | None | Output series factors | 1 to 32 entries |
 
 - **Result:** `None`, no unit. `out` holds the new series factors in increasing powers. Extra input entries are ignored.
@@ -743,14 +743,14 @@ print(out)
 
 ```text
 series_exp(f: Sequence[SupportsFloat], out: list[float]) -> None
-series_exp_f32(f: list[float], out: list[float]) -> None
+series_exp_f32(f: Sequence[SupportsFloat], out: list[float]) -> None
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `f` | `list[float]` | None | Series factors, lowest power first | At least len(out) finite entries; No extra restriction on f[0] |
+| `f` | `Sequence[SupportsFloat]` | None | Series factors, lowest power first | At least len(out) finite entries; No extra restriction on f[0] |
 | `out` | `list[float]` | None | Output series factors | 1 to 32 entries |
 
 - **Result:** `None`, no unit. `out` holds the new series factors in increasing powers. Extra input entries are ignored.
@@ -781,14 +781,14 @@ print(out)
 
 ```text
 series_log(f: Sequence[SupportsFloat], out: list[float]) -> None
-series_log_f32(f: list[float], out: list[float]) -> None
+series_log_f32(f: Sequence[SupportsFloat], out: list[float]) -> None
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `f` | `list[float]` | None | Series factors, lowest power first | At least len(out) finite entries; f[0] > 0 |
+| `f` | `Sequence[SupportsFloat]` | None | Series factors, lowest power first | At least len(out) finite entries; f[0] > 0 |
 | `out` | `list[float]` | None | Output series factors | 1 to 32 entries |
 
 - **Result:** `None`, no unit. `out` holds the new series factors in increasing powers. Extra input entries are ignored.
@@ -819,14 +819,14 @@ print(out)
 
 ```text
 pslq(x: Sequence[SupportsFloat], max_coeff: int, max_iter: int, rel: list[int]) -> int
-pslq_f32(x: Sequence[float], max_coeff: int, max_iter: int, rel: list[int]) -> int
+pslq_f32(x: Sequence[SupportsFloat], max_coeff: int, max_iter: int, rel: list[int]) -> int
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `x` | `Sequence[float]` | None | Numbers to combine | 2 to 8 finite entries |
+| `x` | `Sequence[SupportsFloat]` | None | Numbers to combine | 2 to 8 finite entries |
 | `max_coeff` | `int` | None | Largest factor magnitude | 1 to 2^63 - 1 |
 | `max_iter` | `int` | None | Maximum search steps | 0 to 2^32 - 1 |
 | `rel` | `list[int]` | None | Output integer factors | Same length as x |
@@ -859,14 +859,14 @@ print(steps, rel)
 
 ```text
 find_poly(x: SupportsFloat | Fraction, max_coeff: int, max_iter: int, coeffs: list[int]) -> None
-find_poly_f32(x: float, max_coeff: int, max_iter: int, coeffs: list[int]) -> None
+find_poly_f32(x: SupportsFloat | Fraction, max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `x` | `float` | None | Possible root | Finite; its computed powers must be finite |
+| `x` | `SupportsFloat | Fraction` | None | Possible root | Finite; its computed powers must be finite |
 | `max_coeff` | `int` | None | Largest factor magnitude | 1 to 2^63 - 1 |
 | `max_iter` | `int` | None | Maximum search steps | 0 to 2^32 - 1 |
 | `coeffs` | `list[int]` | None | Output polynomial factors | 2 to 8 entries; degree is len(coeffs) - 1 |
@@ -901,15 +901,15 @@ print(coeffs)
 
 ```text
 identify_linear(x: SupportsFloat, basis: Sequence[SupportsFloat], max_coeff: int, max_iter: int, coeffs: list[int]) -> None
-identify_linear_f32(x: float, basis: Sequence[float], max_coeff: int, max_iter: int, coeffs: list[int]) -> None
+identify_linear_f32(x: SupportsFloat, basis: Sequence[SupportsFloat], max_coeff: int, max_iter: int, coeffs: list[int]) -> None
 ```
 
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 | --- | --- | --- | --- | --- |
-| `x` | `float` | None | Number to recognize | Finite |
-| `basis` | `Sequence[float]` | None | Known numbers; include 1.0 for a constant term | 1 to 7 finite entries |
+| `x` | `SupportsFloat` | None | Number to recognize | Finite |
+| `basis` | `Sequence[SupportsFloat]` | None | Known numbers; include 1.0 for a constant term | 1 to 7 finite entries |
 | `max_coeff` | `int` | None | Largest factor magnitude | 1 to 2^63 - 1 |
 | `max_iter` | `int` | None | Maximum search steps | 0 to 2^32 - 1 |
 | `coeffs` | `list[int]` | None | Output factors: x first, then each basis entry | len(basis) + 1 entries |

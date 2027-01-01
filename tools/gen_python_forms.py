@@ -41,18 +41,19 @@ def _hints(signatures: str, functions: dict, metadata: dict) -> str:
         "from typing import SupportsFloat",
     )
     for name, (reals, ratio, _) in metadata.items():
-        node = functions[name]
-        old = ast.get_source_segment(signatures, node)
-        for arg in node.args.args:
-            if arg.arg in reals:
-                annotation = "SupportsFloat" + (" | Fraction" if ratio else "")
-                if reals[arg.arg]:
-                    annotation = "Sequence[" + annotation + "]"
-                arg.annotation = ast.parse(annotation, mode="eval").body
-        if ratio and name in {"best_rational", "rational_within"}:
-            node.returns = ast.parse("tuple[int, int] | Fraction", mode="eval").body
-        if old is not None:
-            hints = hints.replace(old, ast.unparse(node))
+        for form in (name, name + "_f32"):
+            node = functions[form]
+            old = ast.get_source_segment(signatures, node)
+            for arg in node.args.args:
+                if arg.arg in reals:
+                    annotation = "SupportsFloat" + (" | Fraction" if ratio else "")
+                    if reals[arg.arg]:
+                        annotation = "Sequence[" + annotation + "]"
+                    arg.annotation = ast.parse(annotation, mode="eval").body
+            if ratio and name in {"best_rational", "rational_within"} and form == name:
+                node.returns = ast.parse("tuple[int, int] | Fraction", mode="eval").body
+            if old is not None:
+                hints = hints.replace(old, ast.unparse(node))
     return NOTE + hints
 
 
@@ -75,7 +76,16 @@ async def _format(path: Path, text: str) -> str:
     """Format generated Python with the repository's installed lint tool."""
     pipe = asyncio.subprocess.PIPE
     process = await asyncio.create_subprocess_exec(
-        "ruff", "format", "--stdin-filename", str(path), "-", stdin=pipe, stdout=pipe, stderr=pipe
+        "ruff",
+        "format",
+        "--config",
+        str(ROOT / "tools/lint/ruff.toml"),
+        "--stdin-filename",
+        str(path),
+        "-",
+        stdin=pipe,
+        stdout=pipe,
+        stderr=pipe,
     )
     output, error = await process.communicate(text.encode())
     if process.returncode:
