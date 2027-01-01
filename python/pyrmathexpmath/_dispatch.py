@@ -19,12 +19,12 @@ def _is_float32(value: object) -> bool:
     return kind is not None and isinstance(value, kind)
 
 
-def _real(value: object, *, single: bool = False) -> float:
+def _real(value: SupportsFloat, *, single: bool = False) -> float:
     """Reject boolean and lossy integer conversions before entering native code."""
     if isinstance(value, bool):
         message = "bool is not a real argument"
         raise TypeError(message)
-    result = float(cast("SupportsFloat", value))
+    result = float(value)
     if isinstance(value, int) and (not math.isfinite(result) or int(result) != value):
         message = "integer is not exactly representable in f64"
         raise OverflowError(message)
