@@ -160,6 +160,41 @@ fn emit_reduce(out: &mut impl Write) -> io::Result<()> {
     Ok(())
 }
 
+
+// Direct large-reduction replay includes all four precision modes and 1..3 chunks.
+// Zero, NaN and infinities are dispatched by rem_pio2/f before this private kernel.
+fn emit_large(out: &mut impl Write) -> io::Result<()> {
+    let mut index = 0u64;
+    let mut emit = |x: [f64; 3], nx: usize, e0: i32, prec: usize| -> io::Result<()> {
+        let mut y = [0.0; 3];
+        let n = rem_pio2_large(&x[..nx], &mut y, e0, prec);
+        writeln!(out, "Large\trem_pio2_large\t{index}\t{}\t{}\t{}\t{nx}\t{e0}\t{prec}\t{n}\t{}\t{}\t{}\tbits",
+            x[0].to_bits(), x[1].to_bits(), x[2].to_bits(), y[0].to_bits(), y[1].to_bits(), y[2].to_bits())?;
+        index += 1;
+        Ok(())
+    };
+    for prec in 0..4 {
+        for nx in 1..=3 {
+            for e0 in [-24, -1, 0, 2, 3, 23, 24, 25, 47, 48, 1000] {
+                for x in [[8388608.0, 0.0, 1.0], [16777215.0; 3], [1.0, 0.0, 0.0]] {
+                    emit(x, nx, e0, prec)?;
+                }
+            }
+        }
+    }
+    let mut state = 0x243f6a8885a308d3u64;
+    for i in 0..2048usize {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        let x = [f64::from(((state >> 40) as u32) | 0x800000),
+            f64::from(((state >> 16) & 0xffffff) as u32), f64::from((state & 0xffffff) as u32)];
+        emit(x, i % 3 + 1, ((state >> 32) % 1025) as i32 - 24, i % 4)?;
+    }
+    assert_eq!(index, 2444);
+    Ok(())
+}
+
 fn main() -> io::Result<()> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     // Every special input crosses all mode and signed/tiny tail combinations.
@@ -235,5 +270,6 @@ fn main() -> io::Result<()> {
         assert_eq!(index, 4064);
     }
     emit_reduce(&mut out)?;
+    emit_large(&mut out)?;
     out.flush()
 }
