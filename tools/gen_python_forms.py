@@ -60,7 +60,7 @@ def _hints(signatures: str, functions: dict, metadata: dict) -> str:
 def generate() -> dict[Path, str]:
     """Derive real input names and supported forms from the existing ABI and index."""
     header = (ROOT / "capi/include/ricemath_expmath.h").read_text()
-    signatures = (PACKAGE / "_signatures.pyi").read_text()
+    signatures = (PACKAGE / "_signatures.pyi.in").read_text()
     functions = {n.name: n for n in ast.parse(signatures).body if isinstance(n, ast.FunctionDef)}
     metadata = _metadata(header, functions)
     code = NOTE + '"""Available input forms from the number index and C ABI."""\n\n'

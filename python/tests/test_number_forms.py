@@ -69,7 +69,7 @@ def test_manifest_coverage() -> None:
         assert callable(getattr(rm, name))
         if row["f32"] != "-":
             assert callable(getattr(rm, name + "_f32"))
-        if row["ratio"] != "-":
+        if row["ratio"] != "-" or row["integer"] != "-":
             assert name in FORMS
             if not FORMS[name][1]:
                 assert name in page
