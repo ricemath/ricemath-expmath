@@ -18,7 +18,10 @@ for source in Path('blood/expmath').glob('math_*.blood'):
         source.read_text().replace('namespace ricemath_expmath', 'namespace check'))
 PY
 nice -n 10 cargo build --offline --locked --quiet -j 2 --example blood_table
-python3 -I tools/blood_reference.py
+reference_lib=$(python3 -I tools/blood_reference.py)
+nice -n 10 rustc --edition=2024 -Awarnings -C opt-level=0 \
+    --extern "libm=$reference_lib" -L "dependency=$(dirname "$reference_lib")" \
+    target/blood/reference.rs -o target/blood/reference
 nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table -- target/blood/reference > target/blood/table.tsv
 nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table -- target/blood/reference > target/blood/table-again.tsv
 cmp target/blood/table.tsv target/blood/table-again.tsv

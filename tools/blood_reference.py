@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def main() -> None:
     """Preserve private visibility by including each source in its own Rust module."""
     metadata = json.loads(subprocess.check_output(
-        ["cargo", "metadata", "--offline", "--locked", "--format-version", "1"],
+        ["/usr/bin/env", "cargo", "metadata", "--offline", "--locked", "--format-version", "1"],
         cwd=ROOT, text=True))
     package = next(p for p in metadata["packages"] if p["name"] == "libm")
     if package["version"] != "0.2.16":
@@ -22,6 +22,7 @@ def main() -> None:
     # These selection hooks expose the plain path only; source files stay unchanged.
     code = ["macro_rules! select_implementation { ($($t:tt)*) => {}; }",
             "macro_rules! force_eval { ($e:expr) => { let _ = core::hint::black_box($e); }; }",
+            "macro_rules! i { ($a:expr, $i:expr) => { $a[$i] }; }",
             "use libm::{scalbn, scalbnf};"]
     names = ["k_cos", "k_cosf", "exp", "k_expo2", "expf", "k_expo2f",
              "k_sin", "k_sinf", "k_tan", "k_tanf"]
@@ -40,10 +41,7 @@ def main() -> None:
     if not libraries:
         message = "build the blood_table example before the reference oracle"
         raise SystemExit(message)
-    subprocess.run(["nice", "-n", "10", "rustc", "--edition=2024", "-Awarnings",
-                    "-C", "opt-level=0", "--extern", f"libm={libraries[-1]}",
-                    "-L", f"dependency={deps}", str(file), "-o", str(target / "reference")],
-                   cwd=ROOT, check=True)
+    print(libraries[-1])
 
 
 if __name__ == "__main__":

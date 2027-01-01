@@ -155,7 +155,7 @@ def policy() -> None:
     print("Blood package policy: ok")
 
 
-def tests(output: str, root: str = "blood") -> None:
+def tests(output: str, root: str) -> None:
     """Require every declared test to execute now, rather than reuse stored results."""
     count = sum(
         len(re.findall(r'^\s*test\s+"', uncomment(path.read_text()), re.MULTILINE))
