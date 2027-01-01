@@ -55,4 +55,12 @@ test("Given current test output, when checked, then cached, partial and empty ru
 test("Given joined integration, when inspected, then Blood follows languages and precedes final pages", () => {
   const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
   assert.equal((gate.match(/^step "Blood/gm) || []).length, 1);
-  assert.ok(gate.indexOf(step
+  assert.ok(gate.indexOf('step "Blood') > gate.indexOf('step "Visual Basic'));
+  assert.ok(gate.indexOf('step "user pages:') > gate.indexOf('step "Blood'));
+  const step = readFileSync(join(root, "tools/gate.d/50-blood.sh"), "utf8");
+  assert.match(step, /require_tool blood/);
+  assert.match(step, /blood_gate.py tests/);
+  assert.match(step, /node --test tests\/blood_gate.mjs/);
+  const ignore = readFileSync(join(root, ".gitignore"), "utf8");
+  assert.ok(ignore.includes("blood/.blood/") && ignore.includes("blood/*/.blood/"));
+});
