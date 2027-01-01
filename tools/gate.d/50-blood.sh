@@ -40,7 +40,7 @@ rows = table.read_text().splitlines(keepends=True)
 prefix = 'ERROR: the Blood functions and the table'
 
 def replay(path):
-    return subprocess.run(['bash', '-c', 'ulimit -v 8388608; exec nice -n 10 "$@"',
+    return subprocess.run(['bash', '-c', 'ulimit -v 8388608 && exec nice -n 10 "$@"',
                            'blood-replay', str(program), str(path)],
                           cwd=work, capture_output=True,
                           text=True, timeout=30, check=False)
