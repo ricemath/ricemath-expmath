@@ -108,9 +108,23 @@ def policy() -> None:
         if path.is_file() and ".blood" not in path.parts:
             require(
                 path,
-                path.suffix.lower() not in {
-                    ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".rs", ".a",
-                    ".so", ".dll", ".dylib", ".o", ".obj", ".lib", ".rlib",
+                path.suffix.lower()
+                not in {
+                    ".c",
+                    ".h",
+                    ".cc",
+                    ".cpp",
+                    ".cxx",
+                    ".hpp",
+                    ".rs",
+                    ".a",
+                    ".so",
+                    ".dll",
+                    ".dylib",
+                    ".o",
+                    ".obj",
+                    ".lib",
+                    ".rlib",
                 },
                 "C or Rust source and linkage artifacts are forbidden",
             )
