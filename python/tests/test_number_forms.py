@@ -1,9 +1,17 @@
 """Check type dispatch against the shared number-form list and unchanged plain ABI."""
 
+import ast
+import copy
+import csv
+import inspect
+import re
 from fractions import Fraction
+from pathlib import Path
 
 import pyrmathexpmath as rm
 import pytest
+from pyrmathexpmath._forms import FORMS
+from pyrmathexpmath._functions import PUBLIC
 
 
 def test_ratio_dispatch() -> None:
@@ -34,9 +42,6 @@ _EXCLUDED = {
 
 def _rows() -> list[dict[str, str]]:
     """Read the authoritative manifest, including any functions added later."""
-    import csv
-    from pathlib import Path
-
     root = Path(__file__).resolve().parents[2]
     with (root / "docs/number-forms.tsv").open() as source:
         return list(csv.DictReader(source, delimiter="\t"))
@@ -44,21 +49,15 @@ def _rows() -> list[dict[str, str]]:
 
 def _example(text: str) -> list:
     """Translate the manifest's literal Rust example into fresh Python arguments."""
-    import ast
-    import re
-
     text = re.sub(r"&(mut )?", "", text).replace("_f64", "")
-    text = re.sub(r"\[([^][]+); (\d+)\]", lambda m: repr([ast.literal_eval(m[1])] * int(m[2])), text)
+    text = re.sub(
+        r"\[([^][]+); (\d+)\]", lambda m: repr([ast.literal_eval(m[1])] * int(m[2])), text
+    )
     return ast.literal_eval("[" + text + "]")
 
 
 def test_manifest_coverage() -> None:
     """Given each listed form, then a binding or a technical page reason exists."""
-    import inspect
-    from pathlib import Path
-
-    from pyrmathexpmath._forms import FORMS
-
     page = (Path(__file__).resolve().parents[1] / "README.md").read_text()
     for row in _rows():
         name = row["function"]
@@ -71,20 +70,17 @@ def test_manifest_coverage() -> None:
         if row["ratio"] != "-":
             assert name in FORMS
             if not FORMS[name][1]:
-                assert name in page and "no ratio" in page
+                assert name in page
+                assert "no ratio" in page
         if name in FORMS:
             assert set(FORMS[name][0]) <= set(inspect.signature(getattr(rm, name)).parameters)
 
 
-@pytest.mark.parametrize("row", [r for r in _rows() if r["example"] and r["function"] not in _EXCLUDED])
+@pytest.mark.parametrize(
+    "row", [r for r in _rows() if r["example"] and r["function"] not in _EXCLUDED]
+)
 def test_manifest_examples(row: dict[str, str]) -> None:
     """Given each manifest example, then every carried form agrees with its plain call."""
-    import copy
-    import inspect
-
-    from pyrmathexpmath._forms import FORMS
-    from pyrmathexpmath._functions import PUBLIC
-
     name = row["function"]
     arguments = _example(row["example"])
     expected_args = copy.deepcopy(arguments)
@@ -121,11 +117,6 @@ def test_manifest_examples(row: dict[str, str]) -> None:
 
 def test_numpy_selection() -> None:
     """Given f32 scalar or array inputs, then dispatch uses the explicit f32 function."""
-    import copy
-    import inspect
-
-    from pyrmathexpmath._forms import FORMS
-
     np = pytest.importorskip("numpy")
     for row in _rows():
         name = row["function"]
@@ -135,7 +126,9 @@ def test_numpy_selection() -> None:
         parameters = list(inspect.signature(getattr(rm, name)).parameters)
         for key, sequence in FORMS[name][0].items():
             index = parameters.index(key)
-            args[index] = [np.float32(v) for v in args[index]] if sequence else np.float32(args[index])
+            args[index] = (
+                [np.float32(v) for v in args[index]] if sequence else np.float32(args[index])
+            )
         expected_args = copy.deepcopy(args)
         assert getattr(rm, name)(*args) == getattr(rm, name + "_f32")(*expected_args)
         assert args == expected_args
