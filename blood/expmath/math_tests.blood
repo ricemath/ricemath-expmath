@@ -1,5 +1,4 @@
 namespace ricemath_expmath
-
 test "private kernel signed zero and branch semantics" {
     assert k_cos(0.0, 0.0).to_bits() == 0x3ff0000000000000
     assert k_cos(-0.0, -0.0).to_bits() == 0x3ff0000000000000
@@ -12,7 +11,6 @@ test "private kernel signed zero and branch semantics" {
     assert expf(0.0f32).to_bits() == 0x3f800000
     assert expf(-0.0f32).to_bits() == 0x3f800000
 }
-
 test "exponential infinities and NaN payloads" {
     let inf = std.f64.from_bits(0x7ff0000000000000)
     let nan = std.f64.from_bits(0x7ff8000000000001)
@@ -25,7 +23,6 @@ test "exponential infinities and NaN payloads" {
     assert expf(-inf32).to_bits() == 0
     assert expf(nan32).to_bits() == nan32.to_bits()
 }
-
 // The exact expected bits for this boundary sweep come from the Rust replay outside Blood.
 test "all kernels exercise special inputs and threshold neighbours without traps" {
     let names = ["k_cos", "k_cosf", "exp", "k_expo2", "expf", "k_expo2f", "k_sin", "k_sinf", "k_tan", "k_tanf"]
@@ -50,8 +47,6 @@ test "all kernels exercise special inputs and threshold neighbours without traps
         }
     }
 }
-
-
 test "float exponential threshold neighbours and special tails" {
     for word in [0x42aeac50u32, 0x42b17218, 0x42cff1b5, 0x3eb17218,
                  0x3f851592, 0x39000000, 0x4322e3bc, 0x7f7fffff,
@@ -75,14 +70,11 @@ test "float exponential threshold neighbours and special tails" {
         }
     }
 }
-
-
 test "tan reciprocal branch retains the locked Rust left NaN payload" {
     let tail = std.f64.from_bits(0x7ff8000000000001)
     assert k_tan(0.0, tail, 1).to_bits() == 0x7ff8000000000000
     assert k_tan(0.0, -tail, 1).to_bits() == 0xfff8000000000000
 }
-
 test "inverse trigonometric special values and domain endpoints" {
     let inf = std.f64.from_bits(0x7ff0000000000000)
     let nan = std.f64.from_bits(0x7ff8000000000001)
@@ -103,7 +95,6 @@ test "inverse trigonometric special values and domain endpoints" {
     assert acosf(-1.0f32).to_bits() == 0x40490fda
     assert acosf(0.0f32).to_bits() == 0x3fc90fda
 }
-
 test "reduction routines exercise every threshold, large arguments and exceptional values" {
     let inf = std.f64.from_bits(0x7ff0000000000000)
     let (n0, a0, b0) = rem_pio2(inf)
@@ -123,6 +114,74 @@ test "reduction routines exercise every threshold, large arguments and exception
             let (n, y0, y1) = rem_pio2(std.f64.from_bits(adjacent))
             assert n >= -1048577 && n <= 1048577
             assert y0 == y0
+        }
+    }
+}
+test "logarithm and asinh exact identities and signed zero" {
+    assert log(1.0).to_bits() == 0
+    assert logf(1.0f32).to_bits() == 0
+    assert log1p(-0.0).to_bits() == 0x8000000000000000
+    assert log1pf(-0.0f32).to_bits() == 0x80000000
+    assert asinh(-0.0).to_bits() == 0x8000000000000000
+    assert asinhf(-0.0f32).to_bits() == 0x80000000
+    assert log(0.0).to_bits() == 0xfff0000000000000
+    assert log(-0.0).to_bits() == 0xfff0000000000000
+    assert logf(0.0f32).to_bits() == 0xff800000
+    assert logf(-0.0f32).to_bits() == 0xff800000
+    assert log1p(-1.0).to_bits() == 0xfff0000000000000
+    assert log1pf(-1.0f32).to_bits() == 0xff800000
+}
+test "logarithm and asinh exceptional inputs retain domain and payload semantics" {
+    let inf = std.f64.from_bits(0x7ff0000000000000)
+    let nan = std.f64.from_bits(0x7ff8000000000001)
+    assert log(inf).to_bits() == inf.to_bits()
+    assert log1p(inf).to_bits() == inf.to_bits()
+    assert asinh(inf).to_bits() == inf.to_bits()
+    assert asinh(-inf).to_bits() == (-inf).to_bits()
+    assert log(nan).to_bits() == nan.to_bits()
+    assert log1p(nan).to_bits() == nan.to_bits()
+    assert asinh(nan).to_bits() == nan.to_bits()
+    assert log(-1.0).is_nan()
+    assert log1p(std.f64.from_bits(0xbff0000000000001)).is_nan()
+    assert !log1p(std.f64.from_bits(0xbfefffffffffffff)).is_nan()
+    let inf32 = std.f32.from_bits(0x7f800000)
+    let nan32 = std.f32.from_bits(0x7fc00001)
+    assert logf(inf32).to_bits() == inf32.to_bits()
+    assert log1pf(inf32).to_bits() == inf32.to_bits()
+    assert asinhf(inf32).to_bits() == inf32.to_bits()
+    assert asinhf(-inf32).to_bits() == (-inf32).to_bits()
+    assert logf(nan32).to_bits() == nan32.to_bits()
+    assert log1pf(nan32).to_bits() == nan32.to_bits()
+    assert asinhf(nan32).to_bits() == nan32.to_bits()
+    assert logf(-1.0f32).is_nan()
+    assert log1pf(std.f32.from_bits(0xbf800001)).is_nan()
+    assert !log1pf(std.f32.from_bits(0xbf7fffff)).is_nan()
+}
+// Fresh Rust replay supplies the exact expected bits for these same boundaries.
+test "logarithm and asinh threshold neighbours and extrema do not trap" {
+    for word in [1u64, 0x000fffffffffffff, 0x0010000000000000,
+                 0x7fefffffffffffff, 0x7ff0000000000000, 0x7ff8000000000001,
+                 0x3ff0000000000000, 0x3fe6a09e00000000, 0x3fda827a00000000,
+                 0x3ca0000000000000, 0x3fd2bec400000000, 0x4350000000000000,
+                 0x4190000000000000, 0x4000000000000000, 0x3e50000000000000] {
+        for adjacent in [word - 1, word, word + 1] {
+            for sign in [0u64, 0x8000000000000000u64] {
+                let x = adjacent | sign
+                for name in ["log", "log1p", "asinh"] {
+                    assert reduction_result(name, x) is .Some(_)
+                }
+            }
+        }
+    }
+    for word in [1u32, 0x007fffff, 0x00800000, 0x7f7fffff, 0x7f800000, 0x7fc00001,
+                 0x3f800000, 0x3f3504f3, 0x3ed413d0, 0x33800000, 0x3e95f619,
+                 0x4c000000, 0x45800000, 0x40000000, 0x39800000] {
+        for adjacent in [word - 1, word, word + 1] {
+            for sign in [0u32, 0x80000000u32] {
+                for name in ["logf", "log1pf", "asinhf"] {
+                    assert reduction_result(name, (adjacent | sign).to_u64()) is .Some(_)
+                }
+            }
         }
     }
 }

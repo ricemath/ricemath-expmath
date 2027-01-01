@@ -70,3 +70,32 @@ fn replay_guardrails_and_deferred_dependencies() {
     assert!(replay.contains("ERROR: the Blood functions and the table"));
     assert!(!replay.contains("libc"));
 }
+
+#[test]
+fn port_notices_and_distributed_copies_are_preserved() {
+    // Given native ports, when attribution is read, then notices and distributed copies agree.
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("blood").exists() {
+        eprintln!("blood_replay skipped: blood/ is not in this package");
+        return;
+    }
+    let notice = text("NOTICE").expect("root NOTICE");
+    for path in ["go/NOTICE", "fortran/NOTICE"] {
+        assert_eq!(text(path).expect("distributed NOTICE"), notice, "{path}");
+    }
+    for name in ["log", "log1p", "logf", "log1pf"] {
+        let source = text(&format!("blood/expmath/math_{name}.blood")).expect("native port");
+        assert!(source.starts_with("// origin: FreeBSD"), "{name}");
+        assert!(
+            source.contains("Copyright (C) 1993 by Sun Microsystems"),
+            "{name}"
+        );
+        assert!(source.contains("is preserved."), "{name}");
+        assert!(source.contains(&format!("priv fn {name}(")), "{name}");
+    }
+    for name in ["asinh", "asinhf"] {
+        let source = text(&format!("blood/expmath/math_{name}.blood")).expect("native port");
+        assert!(source.starts_with("// libm 0.2.16 (MIT)"));
+        assert!(source.contains(&format!("priv fn {name}(")));
+    }
+}

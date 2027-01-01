@@ -7,17 +7,31 @@ priv fn compare(table: str) -> Option<u64> {
     let count: u64 = 0
     let kernel_count: u64 = 0
     let kernel_seen: Vec<u64> = Vec.filled(10, 0)
-    let reduce_seen: Vec<u64> = Vec.filled(6, 0)
+    let reduce_seen: Vec<u64> = Vec.filled(12, 0)
     let reduce_count: u64 = 0
+    let large_count: u64 = 0
     for line in table.lines() {
         let fields = line.split("\t")
         if fields.len() < 3 { return .None }
+        if fields[0] == "Large" {
+            if fields.len() != 14 || fields[1] != "rem_pio2_large" || fields[13] != "bits" { return .None }
+            let .Some(index) = parse_bits(fields[2]) else { return .None }
+            if index != large_count { return .None }
+            let .Some((n, y0, y1, y2)) = large_result(fields) else { return .None }
+            let .Some(en) = parse_bits(fields[9]) else { return .None }
+            let .Some(e0) = parse_bits(fields[10]) else { return .None }
+            let .Some(e1) = parse_bits(fields[11]) else { return .None }
+            let .Some(e2) = parse_bits(fields[12]) else { return .None }
+            if n != en || y0 != e0 || y1 != e1 || y2 != e2 { return .None }
+            large_count += 1
+            continue
+        }
         if fields[0] == "Reduce" {
             if fields.len() != 8 { return .None }
-            let slot: u64 = 6
-            let names = ["rem_pio2", "rem_pio2f", "acos", "acosf", "asin", "asinf"]
-            for i in 0u64..6u64 { if names[i] == fields[1] { slot = i } }
-            if slot == 6 { return .None }
+            let slot: u64 = 12
+            let names = ["rem_pio2", "rem_pio2f", "acos", "acosf", "asin", "asinf", "log", "log1p", "asinh", "logf", "log1pf", "asinhf"]
+            for i in 0u64..12u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 12 { return .None }
             let .Some(index) = parse_bits(fields[2]) else { return .None }
             let .Some(x) = parse_bits(fields[3]) else { return .None }
             let .Some(en) = parse_bits(fields[4]) else { return .None }
@@ -79,9 +93,10 @@ priv fn compare(table: str) -> Option<u64> {
     }
     if count != 6 { return .None }
     for total in kernel_seen { if total != 4064 { return .None } }
-    let reduce_expected: [u64; 6] = [2987, 2849, 2174, 2096, 2174, 2096]
-    for i in 0u64..6u64 { if reduce_seen[i] != reduce_expected[i] { return .None } }
-    count += kernel_count + reduce_count
+    let reduce_expected: [u64; 12] = [2987, 2849, 2174, 2096, 2174, 2096, 2138, 2174, 2120, 2090, 2102, 2084]
+    for i in 0u64..12u64 { if reduce_seen[i] != reduce_expected[i] { return .None } }
+    if large_count != 2516 { return .None }
+    count += kernel_count + reduce_count + large_count
     .Some(count)
 }
 
@@ -117,6 +132,21 @@ priv fn first_mismatch(table: str) -> str {
     let failures: u64 = 0
     for line in table.lines() {
         let f = line.split("\t")
+        if f.len() == 14 && f[0] == "Large" {
+            let .Some((n, y0, y1, y2)) = large_result(f) else { continue }
+            let .Some(en) = parse_bits(f[9]) else { continue }
+            let .Some(e0) = parse_bits(f[10]) else { continue }
+            let .Some(e1) = parse_bits(f[11]) else { continue }
+            let .Some(e2) = parse_bits(f[12]) else { continue }
+            if n != en || y0 != e0 || y1 != e1 || y2 != e2 {
+                failures += 1
+                if !seen.contains(f[1]) {
+                    report.push("Mismatch ${f[1]} index=${f[2]} input=${f[3]},${f[4]},${f[5]},${f[6]},${f[7]},${f[8]} Rust=($en,$e0,$e1,$e2) Blood=($n,$y0,$y1,$y2)\n")
+                    seen.push(f[1].clone())
+                }
+            }
+            continue
+        }
         if f.len() == 8 && f[0] == "Reduce" {
             let .Some(x) = parse_bits(f[3]) else { continue }
             let .Some(en) = parse_bits(f[4]) else { continue }
@@ -173,4 +203,27 @@ test "decimal bit parser checks range and canonical digits" {
     assert parse_bits("+1") == .None
     assert parse_bits("1 ") == .None
     assert parse_bits("1x") == .None
+}
+
+
+priv fn large_result(fields: [str]) -> Option<(u64, u64, u64, u64)> {
+    let .Some(x0) = parse_bits(fields[3]) else { return .None }
+    let .Some(x1) = parse_bits(fields[4]) else { return .None }
+    let .Some(x2) = parse_bits(fields[5]) else { return .None }
+    let .Some(nx) = parse_bits(fields[6]) else { return .None }
+    let .Some(prec) = parse_bits(fields[8]) else { return .None }
+    let negative = fields[7].starts_with("-")
+    let e: u64 = 0
+    let position: u64 = 0
+    for byte in fields[7].chars() {
+        if position == 0 && byte == 45 { position += 1; continue }
+        if byte < 48 || byte > 57 || e > 16360 { return .None }
+        e = e * 10 + (byte - 48).to_u64()
+        position += 1
+    }
+    if position == 0 || (negative && position == 1) { return .None }
+    if nx < 1 || nx > 3 || prec > 3 || e > 16360 { return .None }
+    let e0: i32 = if negative { -e.to_i32() } else { e.to_i32() }
+    let (n, y0, y1, y2) = rem_pio2_large([std.f64.from_bits(x0), std.f64.from_bits(x1), std.f64.from_bits(x2)], nx, e0, prec)
+    .Some((n.to_u64(), y0.to_bits(), y1.to_bits(), y2.to_bits()))
 }

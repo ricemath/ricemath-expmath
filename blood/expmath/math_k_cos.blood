@@ -8,11 +8,8 @@
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-
-
 // Native Blood translation of locked libm 0.2.16.
 namespace ricemath_expmath
-
 priv fn k_cos(x: f64, y: f64) -> f64 {
     let C1: f64 = 4.16666666666666019037e-02 // 0x3FA55555, 0x5555554C
     let C2: f64 = -1.38888888888741095749e-03 // 0xBF56C16C, 0x16C15177
@@ -20,7 +17,6 @@ priv fn k_cos(x: f64, y: f64) -> f64 {
     let C4: f64 = -2.75573143513906633035e-07 // 0xBE927E4F, 0x809C52AD
     let C5: f64 = 2.08757232129817482790e-09 // 0x3E21EE9E, 0xBDB4B1C4
     let C6: f64 = -1.13596475577881948265e-11 // 0xBDA8FAE9, 0xBE8838D4
-
     let z = x * x
     let w = z * z
     let r = z * (C1 + z * (C2 + z * C3)) + w * w * (C4 + z * (C5 + z * C6))
@@ -28,8 +24,6 @@ priv fn k_cos(x: f64, y: f64) -> f64 {
     let w = 1.0 - hz
     w + (((1.0 - w) - hz) + (z * r - x * y))
 }
-
-// Shared only with the replay package by copying these private sources at build time.
 priv fn math_result(name: str, x: f64, y: f64, mode: i32) -> Option<u64> {
     match name {
         "k_cos" => .Some(k_cos(x, y).to_bits()),
@@ -42,6 +36,32 @@ priv fn math_result(name: str, x: f64, y: f64, mode: i32) -> Option<u64> {
         "k_sinf" => .Some(k_sinf(x).to_bits().to_u64()),
         "k_tan" => .Some(k_tan(x, y, mode).to_bits()),
         "k_tanf" => .Some(k_tanf(x, mode != 0).to_bits().to_u64()),
+        _ => .None,
+    }
+}
+
+// Shared only with the replay package by copying these private sources at build time.
+// Result components: reduction integer (sign extended), then the float bits.
+priv fn reduction_result(name: str, xbits: u64) -> Option<(u64, u64, u64)> {
+    match name {
+        "rem_pio2" => {
+            let (n, y0, y1) = rem_pio2(std.f64.from_bits(xbits))
+            .Some((n.to_i64().to_u64(), y0.to_bits(), y1.to_bits()))
+        },
+        "rem_pio2f" => {
+            let (n, y0) = rem_pio2f(std.f32.from_bits(xbits.to_u32()))
+            .Some((n.to_i64().to_u64(), y0.to_bits(), 0))
+        },
+        "acos" => .Some((0, acos(std.f64.from_bits(xbits)).to_bits(), 0)),
+        "asin" => .Some((0, asin(std.f64.from_bits(xbits)).to_bits(), 0)),
+        "acosf" => .Some((0, acosf(std.f32.from_bits(xbits.to_u32())).to_bits().to_u64(), 0)),
+        "asinf" => .Some((0, asinf(std.f32.from_bits(xbits.to_u32())).to_bits().to_u64(), 0)),
+        "log" => .Some((0, log(std.f64.from_bits(xbits)).to_bits(), 0)),
+        "log1p" => .Some((0, log1p(std.f64.from_bits(xbits)).to_bits(), 0)),
+        "asinh" => .Some((0, asinh(std.f64.from_bits(xbits)).to_bits(), 0)),
+        "logf" => .Some((0, logf(std.f32.from_bits(xbits.to_u32())).to_bits().to_u64(), 0)),
+        "log1pf" => .Some((0, log1pf(std.f32.from_bits(xbits.to_u32())).to_bits().to_u64(), 0)),
+        "asinhf" => .Some((0, asinhf(std.f32.from_bits(xbits.to_u32())).to_bits().to_u64(), 0)),
         _ => .None,
     }
 }

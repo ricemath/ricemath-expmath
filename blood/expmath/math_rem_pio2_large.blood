@@ -8,12 +8,8 @@
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-//
-//
-
 // Native Blood translation of locked libm 0.2.16.
 namespace ricemath_expmath
-
 priv fn rp_floor(x: f64) -> f64 {
     let ix: u64 = x.to_bits()
     let e: i32 = ((ix >> 52) & 0x7ff).to_i32() - 1023
@@ -30,7 +26,6 @@ priv fn rp_floor(x: f64) -> f64 {
     if (ix << 1) != 0 { return -1.0 }
     x
 }
-
 priv fn rp_scalbn(x0: f64, n0: i32) -> f64 {
     let x = x0
     let n = n0
@@ -58,7 +53,6 @@ priv fn rp_scalbn(x0: f64, n0: i32) -> f64 {
     }
     x * std.f64.from_bits((1023 + n).to_u64() << 52)
 }
-
 priv fn ipio2_word(i: u64) -> i32 {
     let T: [i32; 690] = [
     0xA2F983, 0x6E4E44, 0x1529FC, 0x2757D1, 0xF534DD, 0xC0DB62, 0x95993C, 0x439041, 0xFE5163,
@@ -141,8 +135,6 @@ priv fn ipio2_word(i: u64) -> i32 {
     ]
     T[i]
 }
-
-// Returns (n & 7, y[0], y[1], y[2]); the caller uses the first prec-dependent components.
 priv fn rem_pio2_large(x: [f64; 3], nx: u64, e0: i32, prec: u64) -> (i32, f64, f64, f64) {
     let PIO2: [f64; 8] = [
         1.57079625129699707031e+00, // 0x3FF921FB, 0x40000000
@@ -165,16 +157,13 @@ priv fn rem_pio2_large(x: [f64; 3], nx: u64, e0: i32, prec: u64) -> (i32, f64, f
     let n: i32 = 0
     let ih: i32 = 0
     let z: f64 = 0.0
-
     let jk: u64 = INIT_JK[prec]
     let jp: u64 = jk
     let jx: u64 = nx - 1
-    // div!(e0 - 3, 24) truncates toward zero as in the locked source
     let jv0: i32 = (e0 - 3) / 24
     if jv0 < 0 { jv0 = 0 }
     let q0: i32 = e0 - 24 * (jv0 + 1)
     let jv: u64 = jv0.to_u64()
-
     let j: i64 = jv.to_i64() - jx.to_i64()
     let m: u64 = jx + jk
     for i in 0u64..(m + 1) {
@@ -247,7 +236,6 @@ priv fn rem_pio2_large(x: [f64; 3], nx: u64, e0: i32, prec: u64) -> (i32, f64, f
                 ii = ii - 1
                 jo = jo | iq[ii]
             }
-            // the source range jk..=jz-1 in reverse order: jz-1 down to jk
             if jo == 0 {
                 let k: u64 = 1
                 loop {

@@ -1,1 +1,0 @@
-- Blood replay: private ports of the libm argument reduction (rem_pio2_large, rem_pio2, rem_pio2f) and of acos, acosf, asin, asinf, checked bit for bit against the locked Rust results.

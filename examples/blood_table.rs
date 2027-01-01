@@ -1,6 +1,8 @@
 //! Fresh native Blood comparison values, computed only by the Rust library.
 //!
-//! Private kernel reference rows come from the locked plain Rust sources outside Blood.
+//! All 23 private routines are replayed, including direct large argument reduction.
+//! Logarithm/asinh rows use libm exports; private kernels use the locked plain sources.
+//! Each routine has special/threshold cases and 2048 additional fixed-sequence inputs.
 use ricemath_expmath::Error;
 use std::io::{self, Write};
 

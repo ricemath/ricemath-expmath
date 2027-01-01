@@ -1,0 +1,1 @@
+| libm Rust logarithms and inverse hyperbolic sine | 0.2.16 (Cargo.lock) | MIT, retained Sun/FreeBSD notices | src/math/{log,log1p,asinh,log1pf,logf,asinhf}.rs | private native Blood translations; source read directly offline; exact Rust replay |

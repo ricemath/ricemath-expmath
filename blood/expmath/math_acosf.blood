@@ -11,12 +11,8 @@
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-//
-//
-
 // Native Blood translation of locked libm 0.2.16.
 namespace ricemath_expmath
-
 priv fn acosf_r(z: f32) -> f32 {
     let P_S0: f32 = 1.6666586697e-01
     let P_S1: f32 = -4.2743422091e-02
@@ -26,7 +22,6 @@ priv fn acosf_r(z: f32) -> f32 {
     let q: f32 = 1.0f32 + z * Q_S1
     p / q
 }
-
 priv fn acosf(x: f32) -> f32 {
     let PIO2_HI: f32 = 1.5707962513e+00 // 0x3fc90fda
     let PIO2_LO: f32 = 7.5497894159e-08 // 0x33a22168

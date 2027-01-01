@@ -1,0 +1,1 @@
+- Complete the private native Blood math port with logarithms, inverse hyperbolic sine and exact replay of all 23 locked libm routines.

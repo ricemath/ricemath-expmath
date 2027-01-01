@@ -46,6 +46,8 @@ test("Given clean sources, when policy runs, then it accepts comments and reject
       (s) => s.replace("Package {", "Package { ffi: [],"),
     ],
     ["expmath/error.blood", (s) => `${s}\nextern fn foreign()\n`],
+    ["expmath/error.blood", (s) => `${s}\nextern service Foreign {}\n`],
+    ["expmath/error.blood", (s) => `${s}\nextern {}\n`],
     [
       "expmath/error.blood",
       (s) => `${s}\nfn bad() { std.sys.Fs.read_text("x") }\n`,
@@ -90,6 +92,17 @@ test("Given clean sources, when policy runs, then it accepts comments and reject
       new RegExp(name.replaceAll(".", "\\.")),
     );
     writeFileSync(path, original);
+  }
+  for (const suffix of ["c", "h", "rs", "a", "so", "dll", "rlib"]) {
+    // Each artifact gets its own tree so no earlier violation can mask this one.
+    const foreign = mkdtempSync(join(tmpdir(), "blood-linkage-"));
+    t.after(() => rmSync(foreign, { recursive: true, force: true }));
+    cpSync(join(root, "blood"), join(foreign, "blood"), { recursive: true });
+    cpSync(join(root, "Cargo.toml"), join(foreign, "Cargo.toml"));
+    writeFileSync(join(foreign, "blood", `foreign.${suffix}`), "forbidden");
+    const result = run(["policy"], foreign);
+    assert.notEqual(result.status, 0, suffix);
+    assert.match(result.stdout + result.stderr, /C or Rust.*forbidden/);
   }
   const path = join(work, "blood/expmath/error.blood");
   writeFileSync(
