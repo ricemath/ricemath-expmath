@@ -33,6 +33,12 @@ fn reduce_eval(name: &str, x: u64) -> (u64, u64, u64) {
         "asin" => (0, libm::asin(f64::from_bits(x)).to_bits(), 0),
         "acosf" => (0, u64::from(libm::acosf(f32::from_bits(x as u32)).to_bits()), 0),
         "asinf" => (0, u64::from(libm::asinf(f32::from_bits(x as u32)).to_bits()), 0),
+        "log" => (0, libm::log(f64::from_bits(x)).to_bits(), 0),
+        "log1p" => (0, libm::log1p(f64::from_bits(x)).to_bits(), 0),
+        "asinh" => (0, libm::asinh(f64::from_bits(x)).to_bits(), 0),
+        "logf" => (0, libm::logf(f32::from_bits(x as u32)).to_bits() as u64, 0),
+        "log1pf" => (0, libm::log1pf(f32::from_bits(x as u32)).to_bits() as u64, 0),
+        "asinhf" => (0, libm::asinhf(f32::from_bits(x as u32)).to_bits() as u64, 0),
         _ => unreachable!(),
     }
 }
@@ -44,6 +50,12 @@ fn reduce_thresholds(name: &str) -> &'static [u64] {
             0x413921fb, 0x7ff00000, 0x3ff921fb, 0x400921fb, 0x3fe921fb, 0x3e400000, 0x3ff00000],
         "rem_pio2f" => &[0x4dc90fdb, 0x7f800000, 0x7f7fffff, 0x3fc90fdb, 0x4016cbe4, 0x3f490fdb,
             0x00800000, 0x007fffff, 0x4b800000, 0x4a000000, 0x5d000000],
+        "log" => &[0x00100000, 0x3ff00000, 0x3fe6a09e, 0x7ff00000],
+        "log1p" => &[0x3fda827a, 0x3ca00000, 0xbfd2bec4, 0xbff00000, 0x3fe6a09e, 0x43500000],
+        "asinh" => &[0x41900000, 0x40000000, 0x3e500000],
+        "logf" => &[0x00800000, 0x3f800000, 0x3f3504f3, 0x7f800000],
+        "log1pf" => &[0x3ed413d0, 0x33800000, 0xbe95f619, 0xbf800000, 0x3f3504f3, 0x4c000000],
+        "asinhf" => &[0x45800000, 0x40000000, 0x39800000],
         "acos" => &[0x3ff00000, 0x3fe00000, 0x3c600000, 0x3fef3333, 0x00100000, 0x3e500000],
         "asin" => &[0x3ff00000, 0x3fe00000, 0x3c600000, 0x3fef3333, 0x00100000, 0x3e500000],
         "acosf" => &[0x3f800000, 0x3f000000, 0x32800000, 0x00800000, 0x39800000],
@@ -52,7 +64,7 @@ fn reduce_thresholds(name: &str) -> &'static [u64] {
 }
 
 fn emit_reduce(out: &mut impl Write) -> io::Result<()> {
-    for name in ["rem_pio2", "rem_pio2f", "acos", "acosf", "asin", "asinf"].iter() {
+    for name in ["rem_pio2", "rem_pio2f", "acos", "acosf", "asin", "asinf", "log", "log1p", "asinh", "logf", "log1pf", "asinhf"].iter() {
         let name = *name;
         let single = name.ends_with('f');
         let mut index = 0u64;
@@ -125,6 +137,14 @@ fn emit_reduce(out: &mut impl Write) -> io::Result<()> {
                 } else {
                     ((0x3e0 + (state >> 40) % (0x7ff - 0x3e0)) << 52) | (state & 0xfffffffffffff) | (((state >> 33) & 1) << 63)
                 }
+            } else if matches!(name, "log" | "logf" | "log1p" | "log1pf" | "asinh" | "asinhf") {
+                // Full finite exponent range, both signs, with small/domain-focused values.
+                if i % 2 == 0 {
+                    let v = unit * 4.0 - 2.0;
+                    if single { u64::from((v as f32).to_bits()) } else { v.to_bits() }
+                } else if single {
+                    ((state >> 32) as u32 & 0xff7fffff) as u64
+                } else { state & 0xffefffffffffffff }
             } else if i % 2 == 0 {
                 let v = unit * 2.0 - 1.0;
                 if single { u64::from((v as f32).to_bits()) } else { v.to_bits() }
