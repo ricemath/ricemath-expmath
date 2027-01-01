@@ -9,7 +9,7 @@ fixture, dependency, source permission or test assertion is changed.
 Commands below ran from the repository root unless explicitly stated otherwise.
 Every reported test command exited 0. Build prerequisites are separate from test
 execution time. The full gate was expressly prohibited in this session; it is
-reserved for factory merge validation. A focused check is not a full-gate pass.
+reserved for factory merge validation. A focused check is not a full-gate pass. No `GATE GREEN` result is claimed.
 
 ## Rust, C and documentation witnesses
 
@@ -169,3 +169,14 @@ PY
 These allowed package calls establish numerical evidence. They do not establish
 upstream public-function completeness, read an upstream paper, or manufacture
 an unavailable route X. The existing route map retains its unavailable entries.
+
+## Document checks
+
+`python3 -I tools/lint/check_lints.py` passed (two baseline exceptions, unchanged).
+`nice -n 10 sh tools/lint.sh matlab` passed. The report consistency check verifies
+that F1/F3/F4 are closed, both open ledger items have grade B, the last line
+assigns B, D7.7 is the sole non-yes statement, and follow-ups name those same
+open items. Both Python snippets above were executed again directly from this
+document to verify that the recorded commands reproduce their stated output.
+The first draft consistency check caught a missing explicit GATE GREEN
+disclosure in this evidence page; the disclosure was added before rerunning.
