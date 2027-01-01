@@ -1,22 +1,5 @@
 namespace ricemath_expmath
 
-// Shared only with the replay package by copying these private sources at build time.
-priv fn math_result(name: str, x: f64, y: f64, mode: i32) -> Option<u64> {
-    match name {
-        "k_cos" => .Some(k_cos(x, y).to_bits()),
-        "k_cosf" => .Some(k_cosf(x).to_bits().to_u64()),
-        "exp" => .Some(exp(x).to_bits()),
-        "k_expo2" => .Some(k_expo2(x).to_bits()),
-        "expf" => .Some(expf(x.to_f32()).to_bits().to_u64()),
-        "k_expo2f" => .Some(k_expo2f(x.to_f32()).to_bits().to_u64()),
-        "k_sin" => .Some(k_sin(x, y, mode).to_bits()),
-        "k_sinf" => .Some(k_sinf(x).to_bits().to_u64()),
-        "k_tan" => .Some(k_tan(x, y, mode).to_bits()),
-        "k_tanf" => .Some(k_tanf(x, mode != 0).to_bits().to_u64()),
-        _ => .None,
-    }
-}
-
 test "private kernel signed zero and branch semantics" {
     assert k_cos(0.0, 0.0).to_bits() == 0x3ff0000000000000
     assert k_cos(-0.0, -0.0).to_bits() == 0x3ff0000000000000
