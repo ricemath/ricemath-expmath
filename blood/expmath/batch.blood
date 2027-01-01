@@ -119,7 +119,7 @@ pub fn pade_eval_batch(num: [f64], den: [f64], x: [f64], mut out: [Result<f64, E
 }
 
 /// Computes the reciprocal of each input power series in one call.
-pub fn series_reciprocal_batch(f: [[f64]], mut out: [[f64]], mut results: [Result<(), Error>]) -> () fails { BatchError } {
+pub fn series_reciprocal_batch(f: [Vec<f64>], mut out: [Vec<f64>], mut results: [Result<(), Error>]) -> () fails { BatchError } {
     length("out", f.len(), out.len())?
     length("results", f.len(), results.len())?
     for i in 0..f.len() {
@@ -212,7 +212,7 @@ pub fn pade_eval_batch_f32(num: [f32], den: [f32], x: [f32], mut out: [Result<f3
 
 /// The f32 form of `series_reciprocal_batch`; it computes in f32.
 /// Computes the reciprocal of each input power series in one call.
-pub fn series_reciprocal_batch_f32(f: [[f32]], mut out: [[f32]], mut results: [Result<(), Error>]) -> () fails { BatchError } {
+pub fn series_reciprocal_batch_f32(f: [Vec<f32>], mut out: [Vec<f32>], mut results: [Result<(), Error>]) -> () fails { BatchError } {
     length("out", f.len(), out.len())?
     length("results", f.len(), results.len())?
     for i in 0..f.len() {
