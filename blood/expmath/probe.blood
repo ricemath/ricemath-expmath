@@ -1,5 +1,0 @@
-namespace ricemath_expmath
-
-pub fn probe(x: f64) -> bool { x.is_finite() }
-pub fn probe32(x: f32) -> f32 { x.abs() / 2.0f32 }
-pub fn first(xs: [f64]) -> f64 { xs[0] + xs.len().to_f64() }
