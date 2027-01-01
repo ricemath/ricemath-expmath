@@ -58,7 +58,7 @@ test "all kernels exercise special inputs and threshold neighbours without traps
                 for delta in [0u64, 1u64] {
                     let x = std.f64.from_bits((bits + delta) | sign)
                     for mode in [0i32, 1i32, -1i32, 2i32] {
-                        for y in [0.0, -0.0, 1.0e-20, -1.0e-20] {
+                        for y in [0.0f64, -0.0, 1.0e-20, -1.0e-20] {
                             assert math_result(name, x, y, mode) is .Some(_)
                         }
                     }

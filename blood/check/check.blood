@@ -75,7 +75,11 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         let args = std.os.args()
         if args.len() != 1 { return reject()? }
         let table = std.sys.Fs.read_text(args[0]) catch { _ => return reject()? }
-        let .Some(count) = compare(table) else { return reject()? }
+        let .Some(count) = compare(table) else {
+            let diagnostic = first_mismatch(table)
+            std.sys.Stdio.write_out(std.bytes.of_str(diagnostic))?
+            return reject()?
+        }
         std.sys.Stdio.write_out(std.bytes.of_str("Compared $count lines\n"))?
         0
     }
@@ -84,4 +88,21 @@ pub fn main() -> u8 fails { std.sys.IoError } {
 test "incomplete and unknown tables fail" {
     assert compare("") == .None
     assert compare("unknown\tx\tr") == .None
+}
+
+// Diagnostics repeat only the failed pure calculation; no expected values are altered.
+priv fn first_mismatch(table: str) -> str {
+    for line in table.lines() {
+        let f = line.split("\t")
+        if f.len() != 8 || f[0] != "Kernel" { continue }
+        let x = std.num.parse_u64(f[3]) catch { _ => continue }
+        let y = std.num.parse_u64(f[4]) catch { _ => continue }
+        let mode = std.num.parse_i64(f[5]) catch { _ => continue }
+        let expected = std.num.parse_u64(f[6]) catch { _ => continue }
+        let .Some(actual) = math_result(f[1], std.f64.from_bits(x), std.f64.from_bits(y), mode.to_i32()) else { continue }
+        if actual != expected {
+            return "Mismatch ${f[1]} index=${f[2]} x=$x y=$y mode=$mode Rust=$expected Blood=$actual\n"
+        }
+    }
+    "Coverage, syntax or multiplicity mismatch\n"
 }
