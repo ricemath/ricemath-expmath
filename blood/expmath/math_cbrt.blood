@@ -40,7 +40,7 @@ priv fn cbrt(x: f64) -> f64 {
     if ((e + 1) & 0x7ffu32) < 2 {
 
 
-        let ix: u64 = hx & !0x8000000000000000u64
+        let ix: u64 = hx & 0x7fffffffffffffffu64
 
         // 0, inf, nan: we return x + x instead of simply x,
 // to that for x a signaling NaN, it correctly triggers
@@ -68,7 +68,7 @@ priv fn cbrt(x: f64) -> f64 {
     let zz: f64 = std.f64.from_bits(cvt5)
 
     // cbrt(x) = cbrt(zz)*2^(et-1365) where 1 <= zz < 8
-    let isc: u64 = ESCALE[it.to_u64()].to_bits() // todo: index
+    let isc: u64 = ESCALE[it.to_u64()].to_bits()
     isc |= sign << 63
     let cvt2: u64 = isc
     let z: f64 = std.f64.from_bits(cvt1)
