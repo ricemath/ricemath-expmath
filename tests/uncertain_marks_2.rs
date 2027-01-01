@@ -2,7 +2,7 @@
 #![cfg(test)]
 
 #[test]
-fn pade_functions_have_uncertainty_reasons() -> Result<(), Box<dyn std::error::Error>> {
+fn pade_functions_have_uncertainty_reasons() -> Result<(), Box<dyn core::error::Error>> {
     // Given the assigned functions, when their rows are read, then each has a reason without pending work.
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/number-forms");
     if !folder.is_dir() {
