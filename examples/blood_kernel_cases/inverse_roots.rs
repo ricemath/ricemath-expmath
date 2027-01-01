@@ -1,7 +1,7 @@
 //! Exact reference rows for private inverse tangents and cube roots.
 use std::io::{self, Write};
 
-pub fn evaluate(name: &str, x: u64, y: u64) -> u64 {
+fn evaluate(name: &str, x: u64, y: u64) -> u64 {
     let single = name.ends_with('f');
     let a = if single { f32::from_bits(u32::try_from(x).unwrap()) } else { 0.0 };
     let b = if single { f32::from_bits(u32::try_from(y).unwrap()) } else { 0.0 };
@@ -19,7 +19,7 @@ pub fn evaluate(name: &str, x: u64, y: u64) -> u64 {
 }
 
 // Branch words read from locked libm 0.2.16; f64 entries are high words.
-pub fn thresholds(name: &str) -> &'static [u64] {
+fn thresholds(name: &str) -> &'static [u64] {
     match name {
         "atan" => &[0x44100000, 0x3fdc0000, 0x3e400000, 0x00100000, 0x3ff30000, 0x3fe60000, 0x40038000],
         "atanf" => &[0x4c800000, 0x3ee00000, 0x39800000, 0x00800000, 0x3f980000, 0x3f300000, 0x401c0000],
@@ -33,7 +33,7 @@ pub fn thresholds(name: &str) -> &'static [u64] {
     }
 }
 
-pub fn inputs(name: &str) -> Vec<(u64, u64)> {
+fn inputs(name: &str) -> Vec<(u64, u64)> {
     let single = name.ends_with('f');
     let binary = name.starts_with("atan2");
     let (sign, one, max, inf, nan, sub, normal) = if single {
@@ -92,7 +92,7 @@ pub fn inputs(name: &str) -> Vec<(u64, u64)> {
     cases
 }
 
-pub fn emit(out: &mut impl Write) -> io::Result<()> {
+pub(super) fn emit(out: &mut impl Write) -> io::Result<()> {
     for name in ["atan", "atanf", "atan2", "atan2f", "atanh", "atanhf", "cbrt", "cbrtf"] {
         for (index, (x, y)) in inputs(name).into_iter().enumerate() {
             let result = evaluate(name, x, y);
