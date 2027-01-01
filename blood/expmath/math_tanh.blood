@@ -1,0 +1,29 @@
+// libm 0.2.16, MIT. This upstream file has no per-file source notice.
+// Native Blood translation of locked libm 0.2.16.
+namespace ricemath_expmath
+priv fn tanh(x_input: f64) -> f64 {
+    let ui: u64 = x_input.to_bits()
+    let sign: bool = ui >> 63 != 0
+    ui &= 0x7fffffffffffffff
+    let x = std.f64.from_bits(ui)
+    let w: u32 = (ui >> 32).to_u32()
+    let t: f64 = 0.0
+    if w > 0x3fe193ea {
+        if w > 0x40340000 {
+            t = 1.0 - 0.0 / x
+        } else {
+            t = expm1(2.0 * x)
+            t = 1.0 - 2.0 / (t + 2.0)
+        }
+    } else if w > 0x3fd058ae {
+        t = expm1(2.0 * x)
+        t = t / (t + 2.0)
+    } else if w >= 0x00100000 {
+        t = expm1(-2.0 * x)
+        t = -t / (t + 2.0)
+    } else {
+        let _force = x.to_f32()
+        t = x
+    }
+    if sign { -t } else { t }
+}

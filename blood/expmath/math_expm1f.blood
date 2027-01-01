@@ -1,0 +1,104 @@
+// origin: FreeBSD /usr/src/lib/msun/src/s_expm1f.c
+//
+// Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+// Native Blood translation of locked libm 0.2.16.
+namespace ricemath_expmath
+priv fn expm1f(x_input: f32) -> f32 {
+    let LN2_HI: f32 = 6.9313812256e-01 // 0x3f317180
+    let LN2_LO: f32 = 9.0580006145e-06 // 0x3717f7d1
+    let INV_LN2: f32 = 1.4426950216e+00 // 0x3fb8aa3b
+    let Q1: f32 = -3.3333212137e-2 // -0x888868.0p-28
+    let Q2: f32 = 1.5807170421e-3 // 0xcf3010.0p-33
+    let x = x_input
+    let x1p127 = std.f32.from_bits(0x7f000000)
+    let hx: u32 = x.to_bits()
+    let sign: bool = (hx >> 31) != 0
+    hx &= 0x7fffffff
+    if hx >= 0x4195b844 {
+        if hx > 0x7f800000 {
+            return x
+        }
+        if sign {
+            return -1.0
+        }
+        if hx > 0x42b17217 {
+            x *= x1p127
+            return x
+        }
+    }
+    let k: i32 = 0
+    let hi: f32 = 0.0
+    let lo: f32 = 0.0
+    let c: f32 = 0.0
+    if hx > 0x3eb17218 {
+        if hx < 0x3F851592 {
+            if !sign {
+                hi = x - LN2_HI
+                lo = LN2_LO
+                k = 1
+            } else {
+                hi = x + LN2_HI
+                lo = -LN2_LO
+                k = -1
+            }
+        } else {
+            k = (INV_LN2 * x + (if sign { -0.5 } else { 0.5 })).to_i32()
+            let t = k.to_f32()
+            hi = x - t * LN2_HI // t*ln2_hi is exact here
+            lo = t * LN2_LO
+        }
+        x = hi - lo
+        c = (hi - x) - lo
+    } else if hx < 0x33000000 {
+        if hx < 0x00800000 {
+            let _force = x * x
+        }
+        return x
+    } else {
+        k = 0
+    }
+    let hfx = 0.5 * x
+    let hxs = x * hfx
+    let r1 = 1.0 + hxs * (Q1 + hxs * Q2)
+    let t = 3.0 - r1 * hfx
+    let e = hxs * ((r1 - t) / (6.0 - x * t))
+    if k == 0 {
+        return x - (x * e - hxs)
+    }
+    e = x * (e - c) - c
+    e -= hxs
+    if k == -1 {
+        return 0.5 * (x - e) - 0.5
+    }
+    if k == 1 {
+        if x < -0.25 {
+            return -2.0 * (e - (x + 0.5))
+        }
+        return 1.0 + 2.0 * (x - e)
+    }
+    let twopk = std.f32.from_bits((0x7f + k).to_u32() << 23)
+    if k < 0 || k > 56 {
+        let y = x - e + 1.0
+        if k == 128 {
+            y = y * 2.0 * x1p127
+        } else {
+            y = y * twopk
+        }
+        return y - 1.0
+    }
+    let uf = std.f32.from_bits((0x7f - k).to_u32() << 23)
+    if k < 23 {
+        (x - e + (1.0 - uf)) * twopk
+    } else {
+        (x - (e + uf) + 1.0) * twopk
+    }
+}
