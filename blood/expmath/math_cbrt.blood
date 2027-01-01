@@ -52,10 +52,10 @@ priv fn cbrt(x: f64) -> f64 {
         let nz = ix.leading_zeros() - 11 // subnormal
         mant <<= nz
         mant &= 0x000fffffffffffffu64
-        e = (e - (nz - 1))
+        e = e - (nz.to_u32() - 1)
     }
 
-    e = (e + 3072)
+    e += 3072
     let cvt1: u64 = mant | (0x3ffu64 << 52)
     let cvt5: u64 = cvt1
 
@@ -157,7 +157,7 @@ priv fn cbrt(x: f64) -> f64 {
     }
 
     let cvt3: u64 = y1.to_bits()
-    cvt3 = (cvt3 + (((et - 342 - 1023).to_u64()) << 52))
+    cvt3 += (et - 342 - 1023).to_u64() << 52
     let m0: u64 = cvt3 << 30
     let m1 = m0 >> 63
 
