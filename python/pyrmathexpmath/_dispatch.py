@@ -7,7 +7,7 @@ from collections.abc import Callable
 from fractions import Fraction
 from functools import wraps
 from importlib import import_module
-from typing import cast
+from typing import SupportsFloat, cast
 
 from ._forms import FORMS
 
@@ -24,7 +24,7 @@ def _real(value: object, *, single: bool = False) -> float:
     if isinstance(value, bool):
         message = "bool is not a real argument"
         raise TypeError(message)
-    result = float(cast("float", value))
+    result = float(cast("SupportsFloat", value))
     if isinstance(value, int) and (not math.isfinite(result) or int(result) != value):
         message = "integer is not exactly representable in f64"
         raise OverflowError(message)
@@ -63,7 +63,10 @@ def _factory(name: str, public: dict[str, Callable[..., object]]) -> Callable[..
         mixed = any(isinstance(v, float) or _is_float32(v) for v in values)
         if exact and not mixed and ratio:
             # Imported lazily: the plain PyO3 path does not need the ctypes layer.
-            ratio_call = getattr(import_module("pyrmathexpmath._functions"), "_ratio_call", None)
+            ratio_call = cast(
+                "Callable[..., object]",
+                getattr(import_module("pyrmathexpmath._functions"), "_ratio_call", None),
+            )
             errors = import_module("pyrmathexpmath._errors")
             try:
                 return ratio_call(base, bound.arguments)

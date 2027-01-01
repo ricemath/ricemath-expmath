@@ -83,7 +83,10 @@ def test_import_falls_back_to_the_ctypes_layer() -> None:
     library = ROOT / "target/release/libricemath_expmath_capi.so"
     if not library.is_file():
         pytest.skip("needs the C library of target/release")
-    env = dict(os.environ, PYTHONPATH=str(ROOT / "python"), RICEMATH_EXPMATH_LIB=str(library))
+    env = os.environ | {
+        "PYTHONPATH": str(ROOT / "python"),
+        "RICEMATH_EXPMATH_LIB": str(library),
+    }
     out = subprocess.run(
         [
             sys.executable,
