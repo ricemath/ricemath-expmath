@@ -51,9 +51,14 @@ def main() -> None:
         "rem_pio2f",
     ]
     for name in (name for name in names if name not in {"exp", "expf"}):
-        path = json.dumps(str(source / (name + ".rs")))
-        code.extend((f"mod m_{name} {{ include!({path}); }}", f"use m_{name}::{name};"))
-    code.append("use m_rem_pio2_large::rem_pio2_large;")
+        text = (source / (name + ".rs")).read_text()
+        original = source / (name + ".rs")
+        if text.startswith("#![allow(unused_unsafe)]"):
+            # An inner attribute cannot sit inside include!; the body is otherwise unchanged.
+            original = target / (name + ".rs")
+            original.write_text(text.split("\n", 1)[1])
+        path = json.dumps(str(original))
+        code.extend((f"#[allow(unused_unsafe)] mod m_{name} {{ include!({path}); }}", f"use m_{name}::{name};"))
     cases = json.dumps(str(ROOT / "examples/blood_kernel_cases/mod.rs"))
     code.append(f"include!({cases});")
     file = target / "reference.rs"
