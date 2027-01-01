@@ -38,10 +38,7 @@ def pairs(text: str) -> list[tuple[str, str]]:
 def members() -> list[tuple[str, str, list[tuple[str, str]], list[tuple[str, str]]]]:
     """Return member, module name, arguments and result fields of each function of expmath.js."""
     text = (JS / "expmath.js").read_text(encoding="utf-8")
-    out = []
-    for member, name, args, result in ROW.findall(text):
-        out.append((member, name, pairs(args), pairs(result)))
-    return out
+    return [(m, n, pairs(a), pairs(r)) for m, n, a, r in ROW.findall(text)]
 
 
 def index() -> dict[str, dict[str, str]]:
@@ -75,7 +72,7 @@ def build() -> tuple[str, str]:
             entries.append(
                 f"  {{ name: '{member}F32', base: '{member}', form: 'f32', "
                 f"args: [{arg_names}], "
-                f"real: {list(reals)!r}, round: {rounded!r}, exact: false }},".replace(
+                f"real: {reals!r}, round: {rounded!r}, exact: false }},".replace(
                     '"', "'"
                 )
             )
