@@ -3,3 +3,4 @@ I will port the eight inverse tangent and cube-root routines from locked libm so
 I will preserve private APIs and verify exact result bits with focused offline checks.
 Blood 0.0.25 is available; CodeGraph has no indexed files. Existing exact replay will be extended.
 The initial native signed-zero test fails on missing atan as required. Reading locked operations and preparing translations.
+Blood supports .fma (the .mul_add spelling is absent). All eight translations and deterministic oracle inputs are written; fixing syntax and running replay next.
