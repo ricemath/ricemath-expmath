@@ -26,9 +26,9 @@ priv fn cbrt(x: f64) -> f64 {
     let u0: f64 = std.f64.from_bits(0x3fd5555555555555)
     let u1: f64 = std.f64.from_bits(0x3fcc71c71c71c71c)
 
-    let rsc = [1.0, -1.0, 0.5, -0.5, 0.25, -0.25]
+    let rsc: [f64; 6] = [1.0, -1.0, 0.5, -0.5, 0.25, -0.25]
 
-    let off = [std.f64.from_bits(0x3ca0000000000000), 0.0, 0.0, 0.0]
+    let off: [f64; 4] = [std.f64.from_bits(0x3ca0000000000000), 0.0, 0.0, 0.0]
 
     // rm=0 for rounding to nearest, and other values for directed roundings
     let hx: u64 = x.to_bits()

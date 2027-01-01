@@ -56,7 +56,7 @@ let A_T: [f32; 5] = [
         z = ATAN_HI[3] + x1p_120
         return if sign { -z } else { z }
     }
-    let id = if ix < 0x3ee00000 {
+    let id: i32 = if ix < 0x3ee00000 {
         // |x| < 0.4375
         if ix < 0x39800000 {
             // |x| < 2**-12

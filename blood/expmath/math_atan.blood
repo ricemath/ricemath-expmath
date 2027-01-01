@@ -74,7 +74,7 @@ let AT: [f64; 11] = [
         return if sign != 0 { -z } else { z }
     }
 
-    let id = if ix < 0x3fdc_0000 {
+    let id: i32 = if ix < 0x3fdc_0000 {
         // |x| < 0.4375
         if ix < 0x3e40_0000 {
             // |x| < 2^-27
