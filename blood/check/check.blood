@@ -41,7 +41,7 @@ priv fn compare(table: str) -> Option<u64> {
 
 pub enum ReplayError { Mismatch }
 
-priv fn reject() fails { std.sys.IoError, ReplayError } needs { std.sys.Stdio } {
+priv fn reject() needs { std.sys.Stdio } fails { std.sys.IoError, ReplayError } {
     std.sys.Stdio.write_out(std.bytes.of_str("ERROR: the Blood functions and the table differ or case coverage is incomplete\n"))?
     fail .Mismatch
 }
@@ -49,9 +49,9 @@ priv fn reject() fails { std.sys.IoError, ReplayError } needs { std.sys.Stdio } 
 pub fn main() fails { std.sys.IoError, ReplayError } {
     provide { std.sys.Host } {
         let args = std.os.args()
-        if args.len() != 1 { return reject() }
-        let table = std.sys.Fs.read_text(args[0]) catch { _ => return reject() }
-        let .Some(count) = compare(table) else { return reject() }
+        if args.len() != 1 { return reject()? }
+        let table = std.sys.Fs.read_text(args[0]) catch { _ => return reject()? }
+        let .Some(count) = compare(table) else { return reject()? }
         std.sys.Stdio.write_out(std.bytes.of_str("Compared $count lines\n"))?
     }
 }

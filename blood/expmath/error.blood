@@ -33,3 +33,22 @@ priv fn check_finite(name: str, v: f64) -> Result<(), Error> {
 priv fn check_finite_f32(name: str, v: f32) -> Result<(), Error> {
     if v.is_finite() { .Ok(()) } else { .Err(invalid(name, "must be finite")) }
 }
+
+// Check each operation separately, matching Rust checked_mul then checked_add.
+priv fn mul_add_i64(a: i64, b: i64, c: i64) -> Result<i64, Error> {
+    let negative = (a < 0) != (b < 0)
+    let ma = if a < 0 { (-(a + 1)).to_u64() + 1 } else { a.to_u64() }
+    let mb = if b < 0 { (-(b + 1)).to_u64() + 1 } else { b.to_u64() }
+    let limit: u64 = if negative { 9223372036854775808 } else { 9223372036854775807 }
+    if mb != 0 && ma > limit / mb {
+        return .Err(no_value("an integer result is outside i64"))
+    }
+    let magnitude = ma * mb
+    let product: i64 = if negative {
+        if magnitude == 9223372036854775808 { std.i64.MIN } else { -magnitude.to_i64() }
+    } else { magnitude.to_i64() }
+    if (c > 0 && product > std.i64.MAX - c) || (c < 0 && product < std.i64.MIN - c) {
+        return .Err(no_value("an integer result is outside i64"))
+    }
+    .Ok(product + c)
+}
