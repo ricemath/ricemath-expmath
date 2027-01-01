@@ -2,8 +2,8 @@ ricemath-expmath
 Copyright (c) 2026 Kevin J. Rice
 Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 
-Third-party material used to design and check this crate. No third-party code is in this
-repository: the Rust code is written new from the mathematics.
+Third-party material used to design and check this crate. The Rust library code is written
+new from the mathematics. The private Blood math kernels translate libm 0.2.16.
 
 1. The methods are the Euclid algorithm and the theory of simple continued fractions, the
    defining linear system of Pade approximants, the PSLQ algorithm of Ferguson, Bailey and Arno,
@@ -25,6 +25,15 @@ repository: the Rust code is written new from the mathematics.
 
 5. libm (Rust crate), version 0.2.16, the only dependency, MIT (its Cargo.toml says MIT; its
    licence text is in the section below the line of equal signs).
+
+6. Native Blood kernels in blood/expmath/math_*.blood translate libm 0.2.16
+   (MIT). Their FreeBSD msun origins and Sun permission notices remain in each
+   translated source file. The two k_expo2 files have no per-file upstream notice.
+   The exp scaling helpers specialize libm's generic scalbn algorithm to f64/f32.
+   Copyright (C) 1993, 2004 Sun Microsystems, Inc. All rights reserved.
+   Permission to use, copy, modify, and distribute this software is freely granted,
+   provided that this notice is preserved.
+   Float conversions credit Ian Lance Taylor; optimizations credit Bruce D. Evans.
 
 ==== Licence texts of the code that compiled packages contain ====
 
