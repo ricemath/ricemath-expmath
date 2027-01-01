@@ -3,7 +3,7 @@ namespace check
 // The accepted inputs are the three cases of each public Error variant in the
 // Rust example. Expected Display text always comes from the fresh Rust table.
 priv fn compare(table: str) -> Option<u64> {
-    let inverse_seen: Vec<u64> = Vec.filled(7, 0)
+    let inverse_seen: Vec<u64> = Vec.filled(8, 0)
     let seen: Vec<bool> = Vec.filled(6, false)
     let count: u64 = 0
     let kernel_count: u64 = 0
@@ -16,10 +16,10 @@ priv fn compare(table: str) -> Option<u64> {
         if fields.len() < 3 { return .None }
         if fields[0] == "Inverse" {
             if fields.len() != 8 || fields[7] != "bits" { return .None }
-            let names = ["atan", "atanf", "atan2", "atan2f", "atanh", "atanhf", "cbrtf"]
-            let slot: u64 = 7
-            for i in 0u64..7u64 { if names[i] == fields[1] { slot = i } }
-            if slot == 7 { return .None }
+            let names = ["atan", "atanf", "atan2", "atan2f", "atanh", "atanhf", "cbrt", "cbrtf"]
+            let slot: u64 = 8
+            for i in 0u64..8u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 8 { return .None }
             let .Some(index) = parse_bits(fields[2]) else { return .None }
             let .Some(x) = parse_bits(fields[3]) else { return .None }
             let .Some(y) = parse_bits(fields[4]) else { return .None }
