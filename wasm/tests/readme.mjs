@@ -65,7 +65,7 @@ test('Given JavaScript examples, When run through the package, Then every printe
   const dir = mkdtempSync(join(tmpdir(), 'expmath-pages-'));
   const pkgDir = join(dir, 'node_modules/@ricemath/expmath');
   mkdirSync(pkgDir, { recursive: true });
-  for (const f of ['expmath.js', 'expmath.d.ts', 'package.json']) copyFileSync(join(js, f), join(pkgDir, f));
+  for (const f of ['expmath.js', 'expmath.d.ts', 'forms.js', 'forms.d.ts', 'package.json']) copyFileSync(join(js, f), join(pkgDir, f));
   copyFileSync(wasm, join(pkgDir, 'expmath.wasm'));
   const codeBlocks = [...readme.matchAll(/```js\n((?:(?!```)[\s\S])*)```/g)];
   const blocks = [...readme.matchAll(/```js\n((?:(?!```)[\s\S])*)```\n\n```text\n((?:(?!```)[\s\S])*)```/g)];
