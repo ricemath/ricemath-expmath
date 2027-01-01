@@ -6,14 +6,14 @@ namespace ricemath_expmath
 // batch functions need them.
 
 /// The error of one lane (the `Error` type of the Rust crate).
-@derive(Copy, Eq, Show)
+@derive(Eq, Show)
 pub enum Error {
     InvalidInput { name: str, reason: str },
     NoValue { reason: str },
 }
 
 /// An outer slice length mismatch. No output is changed on this error.
-@derive(Copy, Eq, Show)
+@derive(Eq, Show)
 pub enum BatchError {
     Length { name: str, expected: u64, actual: u64 },
 }
@@ -25,15 +25,15 @@ priv fn length(name: str, expected: u64, actual: u64) -> () fails { BatchError }
     if expected == actual {
         return ()
     }
-    fail .Length { name: name, expected: expected, actual: actual }
+    fail .Length { name: name.clone(), expected: expected, actual: actual }
 }
 
 priv fn invalid(name: str, reason: str) -> Error {
-    Error.InvalidInput { name: name, reason: reason }
+    Error.InvalidInput { name: name.clone(), reason: reason.clone() }
 }
 
 priv fn no_value(reason: str) -> Error {
-    Error.NoValue { reason: reason }
+    Error.NoValue { reason: reason.clone() }
 }
 
 priv fn check_finite(name: str, v: f64) -> Option<Error> {
@@ -77,7 +77,7 @@ priv fn pade_eval(num: [f64], den: [f64], x: f64) -> Result<f64, Error> {
     .Ok(value)
 }
 
-priv fn series_reciprocal(f: [f64], out: mut [f64]) -> Result<(), Error> {
+priv fn series_reciprocal(f: [f64], mut out: [f64]) -> Result<(), Error> {
     let n = out.len()
     if n < 1 || n > 32 {
         return .Err(invalid("out", "length must be in 1..=32"))
@@ -111,7 +111,7 @@ priv fn series_reciprocal(f: [f64], out: mut [f64]) -> Result<(), Error> {
 }
 
 /// Evaluates a rational polynomial at many points in one call.
-pub fn pade_eval_batch(num: [f64], den: [f64], x: [f64], out: mut [Result<f64, Error>]) -> () fails { BatchError } {
+pub fn pade_eval_batch(num: [f64], den: [f64], x: [f64], mut out: [Result<f64, Error>]) -> () fails { BatchError } {
     length("out", x.len(), out.len())?
     for i in 0..x.len() {
         out[i] = pade_eval(num, den, x[i])
@@ -119,10 +119,103 @@ pub fn pade_eval_batch(num: [f64], den: [f64], x: [f64], out: mut [Result<f64, E
 }
 
 /// Computes the reciprocal of each input power series in one call.
-pub fn series_reciprocal_batch(f: [[f64]], out: mut [[f64]], results: mut [Result<(), Error>]) -> () fails { BatchError } {
+pub fn series_reciprocal_batch(f: [[f64]], mut out: [[f64]], mut results: [Result<(), Error>]) -> () fails { BatchError } {
     length("out", f.len(), out.len())?
     length("results", f.len(), results.len())?
     for i in 0..f.len() {
         results[i] = series_reciprocal(f[i], mut out[i])
+    }
+}
+
+priv fn check_finite_f32(name: str, v: f32) -> Option<Error> {
+    if v.is_finite() {
+        return .None
+    }
+    .Some(invalid(name, "must be finite"))
+}
+
+priv fn horner_f32(coefficients: [f32], x: f32) -> f32 {
+    let n = coefficients.len()
+    loop (i: u64 = n - 1, s: f32 = coefficients[n - 1]) {
+        if i == 0 { break s }
+        continue(i - 1, s * x + coefficients[i - 1])
+    }
+}
+
+priv fn pade_eval_f32(num: [f32], den: [f32], x: f32) -> Result<f32, Error> {
+    if num.len() == 0 {
+        return .Err(invalid("num", "must not be empty"))
+    }
+    for v in num {
+        if check_finite_f32("num", v) is .Some(e) { return .Err(e) }
+    }
+    if den.len() == 0 {
+        return .Err(invalid("den", "must not be empty"))
+    }
+    for v in den {
+        if check_finite_f32("den", v) is .Some(e) { return .Err(e) }
+    }
+    if check_finite_f32("x", x) is .Some(e) { return .Err(e) }
+    let p = horner_f32(num, x)
+    let q = horner_f32(den, x)
+    if !(q.abs() > 0.0f32) {
+        return .Err(no_value("zero or undefined denominator"))
+    }
+    let value = p / q
+    if !value.is_finite() {
+        return .Err(no_value("nonfinite quotient"))
+    }
+    .Ok(value)
+}
+
+priv fn series_reciprocal_f32(f: [f32], mut out: [f32]) -> Result<(), Error> {
+    let n = out.len()
+    if n < 1 || n > 32 {
+        return .Err(invalid("out", "length must be in 1..=32"))
+    }
+    if f.len() < n {
+        return .Err(invalid("f", "too few coefficients"))
+    }
+    for i in 0..n {
+        if check_finite_f32("f", f[i]) is .Some(e) { return .Err(e) }
+    }
+    let f0 = f[0]
+    if f0.abs() <= 0.0f32 {
+        return .Err(invalid("f", "constant outside the series domain"))
+    }
+    for i in 0..n {
+        let value = if i == 0 {
+            1.0f32 / f0
+        } else {
+            let sum = loop (k: u64 = 1, sum: f32 = 0.0f32) {
+                if k > i { break sum }
+                continue(k + 1, sum + f[k] * out[i - k])
+            }
+            -sum / f0
+        }
+        if !value.is_finite() {
+            return .Err(no_value("nonfinite series coefficient"))
+        }
+        out[i] = value
+    }
+    .Ok(())
+}
+
+/// The f32 form of `pade_eval_batch`; it computes in f32.
+/// Evaluates a rational polynomial at many points in one call.
+pub fn pade_eval_batch_f32(num: [f32], den: [f32], x: [f32], mut out: [Result<f32, Error>]) -> () fails { BatchError } {
+    length("out", x.len(), out.len())?
+    for i in 0..x.len() {
+        out[i] = pade_eval_f32(num, den, x[i])
+    }
+}
+
+/// The f32 form of `series_reciprocal_batch`; it computes in f32.
+/// Computes the reciprocal of each input power series in one call.
+pub fn series_reciprocal_batch_f32(f: [[f32]], mut out: [[f32]], mut results: [Result<(), Error>]) -> () fails { BatchError } {
+    length("out", f.len(), out.len())?
+    length("results", f.len(), results.len())?
+    for i in 0..f.len() {
+        results[i] = series_reciprocal_f32(f[i], mut out[i])
     }
 }
