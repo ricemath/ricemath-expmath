@@ -125,3 +125,15 @@ priv fn parse_bits(text: str) -> Option<u64> {
     }
     .Some(result)
 }
+
+
+test "decimal bit parser checks range and canonical digits" {
+    assert parse_bits("0") == .Some(0)
+    assert parse_bits("18446744073709551615") == .Some(std.u64.MAX)
+    assert parse_bits("18446744073709551616") == .None
+    assert parse_bits("") == .None
+    assert parse_bits("-1") == .None
+    assert parse_bits("+1") == .None
+    assert parse_bits("1 ") == .None
+    assert parse_bits("1x") == .None
+}
