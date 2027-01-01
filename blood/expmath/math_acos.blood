@@ -8,35 +8,8 @@
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-//
-// acos(x)
-// Method :
-// acos(x)  = pi/2 - asin(x)
-// acos(-x) = pi/2 + asin(x)
-// For |x|<=0.5
-// acos(x) = pi/2 - (x + x*x^2*R(x^2))     (see asin.c)
-// For x>0.5
-// acos(x) = pi/2 - (pi/2 - 2asin(sqrt((1-x)/2)))
-// = 2asin(sqrt((1-x)/2))
-// = 2s + 2s*z*R(z)        ...z=(1-x)/2, s=sqrt(z)
-// = 2f + (2c + 2s*z*R(z))
-// where f=hi part of s, and c = (z-f*f)/(s+f) is the correction term
-// for f so that f+c ~ sqrt(z).
-// For x<-0.5
-// acos(x) = pi - 2asin(sqrt((1-|x|)/2))
-// = pi - 0.5*(s+s*z*R(z)), where z=(1-|x|)/2,s=sqrt(z)
-//
-// Special cases:
-// if x is NaN, return x itself;
-// if |x|>1, return NaN with invalid signal.
-//
-// Function needed: sqrt
-//
-//
-
 // Native Blood translation of locked libm 0.2.16.
 namespace ricemath_expmath
-
 priv fn acos_r(z: f64) -> f64 {
     let PS0: f64 = 1.66666666666666657415e-01 // 0x3FC55555, 0x55555555
     let PS1: f64 = -3.25565818622400915405e-01 // 0xBFD4D612, 0x03EB6F7D
@@ -52,18 +25,15 @@ priv fn acos_r(z: f64) -> f64 {
     let q: f64 = 1.0 + z * (QS1 + z * (QS2 + z * (QS3 + z * QS4)))
     p / q
 }
-
 priv fn acos(x: f64) -> f64 {
     let PIO2_HI: f64 = 1.57079632679489655800e+00 // 0x3FF921FB, 0x54442D18
     let PIO2_LO: f64 = 6.12323399573676603587e-17 // 0x3C91A626, 0x33145C07
     let x1p_120f = std.f64.from_bits(0x3870000000000000)
     let hx: u32 = (x.to_bits() >> 32).to_u32()
     let ix: u32 = hx & 0x7fffffff
-    // |x| >= 1 or nan
     if ix >= 0x3ff00000 {
         let lx: u32 = x.to_bits().to_u32()
         if ((ix - 0x3ff00000) | lx) == 0 {
-            // acos(1)=0, acos(-1)=pi
             if (hx >> 31) != 0 {
                 return 2.0 * PIO2_HI + x1p_120f
             }
@@ -71,22 +41,18 @@ priv fn acos(x: f64) -> f64 {
         }
         return 0.0 / (x - x)
     }
-    // |x| < 0.5
     if ix < 0x3fe00000 {
         if ix <= 0x3c600000 {
-            // |x| < 2**-57
             return PIO2_HI + x1p_120f
         }
         return PIO2_HI - (x - (PIO2_LO - x * acos_r(x * x)))
     }
-    // x < -0.5
     if (hx >> 31) != 0 {
         let z = (1.0 + x) * 0.5
         let s = z.sqrt()
         let w = acos_r(z) * s - PIO2_LO
         return 2.0 * (PIO2_HI - (s + w))
     }
-    // x > 0.5
     let z = (1.0 - x) * 0.5
     let s = z.sqrt()
     let df = std.f64.from_bits(s.to_bits() & 0xffffffff00000000)

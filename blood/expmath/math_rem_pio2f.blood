@@ -12,12 +12,8 @@
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-//
-//
-
 // Native Blood translation of locked libm 0.2.16.
 namespace ricemath_expmath
-
 priv fn rem_pio2f(x: f32) -> (i32, f64) {
     let TOINT: f64 = 1.5 / 2.220446049250313e-16
     let INV_PIO2: f64 = 6.36619772367581382433e-01 // 0x3FE45F30, 0x6DC9C883
@@ -25,7 +21,6 @@ priv fn rem_pio2f(x: f32) -> (i32, f64) {
     let PIO2_1T: f64 = 1.58932547735281966916e-08 // 0x3E5110b4, 0x611A6263
     let x64: f64 = x.to_f64()
     let ix: u32 = x.to_bits() & 0x7fffffff
-    // 25+53 bit pi is good enough for medium size
     if ix < 0x4dc90fdb {
         let tmp = x64 * INV_PIO2 + TOINT
         let f_n = tmp - TOINT
@@ -34,7 +29,6 @@ priv fn rem_pio2f(x: f32) -> (i32, f64) {
     if ix >= 0x7f800000 {
         return (0, x64 - x64)
     }
-    // scale x into [2^23, 2^24-1]
     let sign: bool = (x.to_bits() >> 31) != 0
     let e0: i32 = ((ix >> 23).to_i32() - (0x7f + 23))
     let tx0: f64 = std.f32.from_bits(ix - (e0 << 23).to_u32()).to_f64()

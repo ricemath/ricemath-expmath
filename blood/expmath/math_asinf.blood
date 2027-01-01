@@ -11,12 +11,8 @@
 // software is freely granted, provided that this notice
 // is preserved.
 // ====================================================
-//
-//
-
 // Native Blood translation of locked libm 0.2.16.
 namespace ricemath_expmath
-
 priv fn asinf_r(z: f32) -> f32 {
     let P_S0: f32 = 1.6666586697e-01
     let P_S1: f32 = -4.2743422091e-02
@@ -26,7 +22,6 @@ priv fn asinf_r(z: f32) -> f32 {
     let q: f32 = 1.0f32 + z * Q_S1
     p / q
 }
-
 priv fn asinf(x0: f32) -> f32 {
     let PIO2: f64 = 1.570796326794896558e+00
     let x1p_120: f64 = std.f64.from_bits(0x3870000000000000)
@@ -35,7 +30,6 @@ priv fn asinf(x0: f32) -> f32 {
     let ix: u32 = hx & 0x7fffffff
     if ix >= 0x3f800000 {
         if ix == 0x3f800000 {
-            // asin(+-1) = +-pi/2 with inexact
             return (x.to_f64() * PIO2 + x1p_120).to_f32()
         }
         return 0.0f32 / (x - x)
