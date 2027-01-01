@@ -29,7 +29,7 @@ cmp target/blood/table.tsv target/blood/table-again.tsv
     nice -n 10 blood check
     blood_test_output=$(nice -n 10 blood test 2>&1) || { printf '%s\n' "$blood_test_output"; exit 1; }
     printf '%s\n' "$blood_test_output"
-    (cd ../../.. && python3 -I tools/blood_gate.py tests "$blood_test_output")
+    (cd ../../.. && python3 -I tools/blood_gate.py tests "$blood_test_output" target/blood/work)
     nice -n 10 blood lint
     nice -n 10 blood build check.main -o ../check
 )

@@ -34,9 +34,9 @@ def main() -> None:
     file = target / "reference.rs"
     file.write_text("\n".join(code) + "\n")
     deps_root = Path(metadata["target_directory"])
-    candidates = list(deps_root.glob("**/debug/deps/liblibm-*.rlib"))
+    candidates = list(deps_root.glob("debug/**/liblibm-*.rlib"))
     deps = candidates[0].parent if candidates else deps_root / "debug/deps"
-    libraries = sorted(deps.glob("liblibm-*.rlib"), key=lambda p: p.stat().st_mtime)
+    libraries = sorted(candidates, key=lambda p: p.stat().st_mtime)
     if not libraries:
         message = "build the blood_table example before the reference oracle"
         raise SystemExit(message)
