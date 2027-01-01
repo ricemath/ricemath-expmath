@@ -6,6 +6,7 @@ fn evaluate(name: &str, x: f64, y: f64, mode: i32) -> u64 {
         "k_cosf" => u64::from(k_cosf(x).to_bits()),
         "exp" => exp(x).to_bits(),
         "k_expo2" => k_expo2(x).to_bits(),
+        "expo2" => expo2(x).to_bits(),
         "expf" => u64::from(expf(x as f32).to_bits()),
         "k_expo2f" => u64::from(k_expo2f(x as f32).to_bits()),
         "k_sin" => k_sin(x, y, mode).to_bits(),
@@ -200,7 +201,7 @@ fn main() -> io::Result<()> {
         0x3fe921fb54442d18, 0x40862e42fefa39ef, 0x4086232bdd7abcd2,
         0x40874910d52d3051, 0x40962066151add8b];
     for name in ["k_cos", "k_cosf", "exp", "k_expo2", "expf", "k_expo2f",
-                 "k_sin", "k_sinf", "k_tan", "k_tanf"] {
+                 "expo2", "k_sin", "k_sinf", "k_tan", "k_tanf"] {
         let mut index = 0u64;
         let mut emit = |x: f64, y: f64, mode: i32| -> io::Result<()> {
             let result = evaluate(name, x, y, mode);
@@ -253,7 +254,7 @@ fn main() -> io::Result<()> {
             let x = match name {
                 "exp" => -746.0 + unit * 1457.0,
                 "expf" => -105.0 + unit * 195.0,
-                "k_expo2" => 709.782712893383973096 + unit * (6.93147180369123816490e-01 + 1.90821492927058770002e-10),
+                "k_expo2" | "expo2" => 709.782712893383973096 + unit * (6.93147180369123816490e-01 + 1.90821492927058770002e-10),
                 "k_expo2f" => f64::from(f32::from_bits(0x42b17218)) + unit * (6.9314575195e-01 + 1.4286067653e-06),
                 _ => (unit * 2.0 - 1.0) * f64::from_bits(0x3fe921fb54442d18),
             };

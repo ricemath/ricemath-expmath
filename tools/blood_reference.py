@@ -34,7 +34,8 @@ def main() -> None:
     macros = (source / "mod.rs").read_text()
     start = macros.index("#[cfg(debug_assertions)]\nmacro_rules! i")
     stop = macros.index("// `support` may be public")
-    code = ["use libm::{exp, expf, floor, scalbn};", macros[start:stop]]
+    combine = "fn combine_words(hi: u32, lo: u32) -> f64 { f64::from_bits((u64::from(hi) << 32) | u64::from(lo)) }"
+    code = ["use libm::{exp, expf, floor, scalbn};", combine, macros[start:stop]]
     names = [
         "k_cos",
         "k_cosf",
@@ -42,6 +43,7 @@ def main() -> None:
         "k_expo2",
         "expf",
         "k_expo2f",
+        "expo2",
         "k_sin",
         "k_sinf",
         "k_tan",

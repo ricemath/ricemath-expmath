@@ -7,7 +7,8 @@ priv fn compare(table: str) -> Option<u64> {
     let seen: Vec<bool> = Vec.filled(6, false)
     let count: u64 = 0
     let kernel_count: u64 = 0
-    let kernel_seen: Vec<u64> = Vec.filled(10, 0)
+    let kernel_seen: Vec<u64> = Vec.filled(11, 0)
+    let hyper_seen: Vec<u64> = Vec.filled(8, 0)
     let reduce_seen: Vec<u64> = Vec.filled(12, 0)
     let reduce_count: u64 = 0
     let large_count: u64 = 0
@@ -28,6 +29,21 @@ priv fn compare(table: str) -> Option<u64> {
             let .Some(actual) = inverse_result(fields[1], x, y) else { return .None }
             if actual != expected { return .None }
             inverse_seen[slot] += 1
+            continue
+        }
+        if fields[0] == "Hyper" {
+            if fields.len() != 8 || fields[7] != "bits" { return .None }
+            let names = ["expm1", "expm1f", "cosh", "coshf", "sinh", "sinhf", "tanh", "tanhf"]
+            let slot: u64 = 8
+            for i in 0u64..8u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 8 { return .None }
+            let .Some(index) = parse_bits(fields[2]) else { return .None }
+            let .Some(x) = parse_bits(fields[3]) else { return .None }
+            let .Some(expected) = parse_bits(fields[6]) else { return .None }
+            if fields[4] != "0" || fields[5] != "0" || index != hyper_seen[slot] { return .None }
+            let .Some(actual) = hyper_result(fields[1], x) else { return .None }
+            if actual != expected { return .None }
+            hyper_seen[slot] += 1
             continue
         }
         if fields[0] == "Large" {
@@ -63,10 +79,10 @@ priv fn compare(table: str) -> Option<u64> {
         }
         if fields[0] == "Kernel" {
             if fields.len() != 8 { return .None }
-            let names = ["k_cos", "k_cosf", "exp", "k_expo2", "expf", "k_expo2f", "k_sin", "k_sinf", "k_tan", "k_tanf"]
-            let slot: u64 = 10
-            for i in 0u64..10u64 { if names[i] == fields[1] { slot = i } }
-            if slot == 10 { return .None }
+            let names = ["k_cos", "k_cosf", "exp", "k_expo2", "expf", "k_expo2f", "expo2", "k_sin", "k_sinf", "k_tan", "k_tanf"]
+            let slot: u64 = 11
+            for i in 0u64..11u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 11 { return .None }
             let .Some(index) = parse_bits(fields[2]) else { return .None }
             let .Some(x) = parse_bits(fields[3]) else { return .None }
             let .Some(y) = parse_bits(fields[4]) else { return .None }
@@ -113,6 +129,11 @@ priv fn compare(table: str) -> Option<u64> {
     let reduce_expected: [u64; 12] = [2987, 2849, 2174, 2096, 2174, 2096, 2138, 2174, 2120, 2090, 2102, 2084]
     for i in 0u64..12u64 { if reduce_seen[i] != reduce_expected[i] { return .None } }
     if large_count != 2516 { return .None }
+    let hyper_expected: [u64; 8] = HYPER_COUNTS
+    for i in 0u64..8u64 {
+        if hyper_seen[i] != hyper_expected[i] { return .None }
+        count += hyper_seen[i]
+    }
     let inverse_expected: [u64; 8] = [2150, 2108, 2552, 2456, 2114, 2090, 2825, 2078]
     for i in 0u64..8u64 {
         if inverse_seen[i] != inverse_expected[i] { return .None }
@@ -163,6 +184,19 @@ priv fn first_mismatch(table: str) -> str {
                 failures += 1
                 if !seen.contains(f[1]) {
                     report.push("Mismatch ${f[1]} index=${f[2]} x=$x y=$y Rust=$expected Blood=$actual\n")
+                    seen.push(f[1].clone())
+                }
+            }
+            continue
+        }
+        if f.len() == 8 && f[0] == "Hyper" {
+            let .Some(x) = parse_bits(f[3]) else { continue }
+            let .Some(expected) = parse_bits(f[6]) else { continue }
+            let .Some(actual) = hyper_result(f[1], x) else { continue }
+            if actual != expected {
+                failures += 1
+                if !seen.contains(f[1]) {
+                    report.push("Mismatch ${f[1]} index=${f[2]} x=$x Rust=$expected Blood=$actual\n")
                     seen.push(f[1].clone())
                 }
             }

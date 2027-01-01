@@ -1,2 +1,3 @@
 Start: inspect blood/expmath state, port expm1/expo2/hyperbolics following log2 port.
 Read libm sources; writing 9 math_*.blood files, then check/table/tests.
+Ports written+committed (math_expm1..tanhf). Now: hyperbolic.rs table rows, expo2 kernel row, check.blood dispatch, tests, PROVENANCE.
