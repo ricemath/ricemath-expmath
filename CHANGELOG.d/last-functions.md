@@ -1,0 +1,1 @@
+- Document the COBOL version CALL and the Excel constant interface limitations; add Perl double-double constants and the XLL version interface.

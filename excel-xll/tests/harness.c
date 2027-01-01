@@ -136,11 +136,19 @@ int main(int argc, char **argv) {
     if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 2; }
     int (WINAPI *open_xll)(void); int (WINAPI *close_xll)(void);
     Terms terms; Convergents conv; Value value; Reduce reduce;
+    const char *(*version)(void);
 #define LOAD(var, name) load((void *)&(var), dll, name, sizeof(var))
+    LOAD(version, "xll_version");
     LOAD(open_xll, "xlAutoOpen"); LOAD(close_xll, "xlAutoClose");
     LOAD(terms, "xll_cf_terms"); LOAD(conv, "xll_convergents"); LOAD(value, "xll_cf_value"); LOAD(reduce, "xll_lll_reduce");
 #undef LOAD
     if (open_xll == NULL || close_xll == NULL || terms == NULL || conv == NULL || value == NULL || reduce == NULL) { return 2; }
+    /* Given the diagnostic export, when called twice, then the C version text is preserved. */
+    check(version != NULL);
+    if (version != NULL) {
+        check(strcmp(version(), rm_expmath_version()) == 0);
+        check(strcmp(version(), rm_expmath_version()) == 0);
+    }
     check(open_xll() == 1);
     for (size_t i = 0; i < UDFS; ++i) { check(registrations[i] == 1); }
     check_docs(dll);

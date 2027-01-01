@@ -2,8 +2,8 @@
 best_rational_f32: ada cobol excel excel-xll go matlab perl r wasm
 cf_terms_f32: ada cobol excel excel-xll go matlab perl r wasm
 cf_value_f32: ada cobol excel excel-xll go matlab perl r wasm
-constant: excel excel-xll wasm
-constant_dd: excel excel-xll perl wasm
+constant: wasm
+constant_dd: wasm
 constant_f32: ada cobol excel excel-xll go matlab perl r wasm
 farey_neighbors_f32: ada cobol excel excel-xll go matlab perl r wasm
 find_poly_f32: ada cobol excel excel-xll go matlab perl r wasm
@@ -25,4 +25,3 @@ series_reciprocal_f32: ada cobol excel excel-xll go matlab perl r wasm
 simplest_between_f32: ada cobol excel excel-xll go matlab perl r wasm
 smith_normal_form_f32: ada cobol excel excel-xll go matlab perl r wasm
 solve_integer_f32: ada cobol excel excel-xll go matlab perl r wasm
-version: cobol excel-xll

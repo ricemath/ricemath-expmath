@@ -317,3 +317,7 @@ XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
     if (action == NULL || action->xltype != xltypeNum || action->val.num != 1) { return error(RM_EXPMATH_UNKNOWN_ERROR); }
     result = text("ricemath expmath", name); return &result;
 }
+
+/* Native diagnostic, independent of worksheet registration and Excel callbacks. */
+XLL_EXPORT const char *xll_version(void);
+const char *xll_version(void) { return rm_expmath_version(); }

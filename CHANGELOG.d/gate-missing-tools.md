@@ -1,0 +1,1 @@
+- Report all missing gate prerequisites together before checks start, and fail instead of skipping absent language runtimes or Ada proof tools.
