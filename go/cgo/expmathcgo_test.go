@@ -359,6 +359,52 @@ func BenchmarkCfTermsCgo(b *testing.B) { bench(b, "cf_terms", true) }
 func BenchmarkFareyNeighborsGo(b *testing.B)  { bench(b, "best_rational", false) }
 func BenchmarkFareyNeighborsCgo(b *testing.B) { bench(b, "best_rational", true) }
 
+// freshArgs builds the argument list of one fresh row.
+func freshArgs(name string, cols []string) []string {
+	args := []string{}
+	for _, v := range cols {
+		if v != "-" {
+			args = append(args, v)
+		}
+	}
+	switch name {
+	case "convergents":
+		size := strconv.Itoa(len(args))
+		args = append([]string{size, size}, args...)
+	case "pade":
+		args = append([]string{strconv.FormatInt(integer(args[0])-1, 10), strconv.FormatInt(integer(args[1])-1, 10), "64"}, args[2:]...)
+	case "pade_eval":
+		args = append([]string{"1", "1"}, args...)
+	case "pslq":
+		args = append([]string{"1000", "1000"}, args...)
+	case "find_poly":
+		args = append([]string{"1000", "1000", "1"}, args...)
+	case "identify_linear":
+		args = append([]string{"1000", "1000", "2"}, args...)
+	}
+	return args
+}
+
+// checkFreshValues compares the output values with column O within the bound.
+func checkFreshValues(t *testing.T, name string, values []any, fields []string) {
+	t.Helper()
+	want := strings.Split(fields[9], ",")
+	if len(values) != len(want) {
+		t.Fatalf("%s: output widths %d != %d", name, len(values), len(want))
+	}
+	bound := num(fields[11]) * 0x1p-52 * num(fields[10])
+	for j, value := range values {
+		if v, isFloat := value.(float64); isFloat {
+			o := num(want[j])
+			if !(math.Abs(v-o) <= bound) || bound == 0 && math.Float64bits(v) != math.Float64bits(o) {
+				t.Errorf("%s[%d]: %v oracle %v bound %v", name, j, v, o, bound)
+			}
+		} else if fmt.Sprint(value) != want[j] {
+			t.Errorf("%s[%d]: %v oracle %s", name, j, value, want[j])
+		}
+	}
+}
+
 // TestFreshPointsCgo checks each supported function against independent column O.
 func TestFreshPointsCgo(t *testing.T) {
 	text, err := os.ReadFile("../../tests/sverif/generated/fresh_points.tsv")
@@ -379,46 +425,12 @@ func TestFreshPointsCgo(t *testing.T) {
 		if !ok {
 			continue
 		}
-		args := []string{}
-		for _, v := range fields[2:9] {
-			if v != "-" {
-				args = append(args, v)
-			}
-		}
-		switch name {
-		case "convergents":
-			size := strconv.Itoa(len(args))
-			args = append([]string{size, size}, args...)
-		case "pade":
-			args = append([]string{strconv.FormatInt(integer(args[0])-1, 10), strconv.FormatInt(integer(args[1])-1, 10), "64"}, args[2:]...)
-		case "pade_eval":
-			args = append([]string{"1", "1"}, args...)
-		case "pslq":
-			args = append([]string{"1000", "1000"}, args...)
-		case "find_poly":
-			args = append([]string{"1000", "1000", "1"}, args...)
-		case "identify_linear":
-			args = append([]string{"1000", "1000", "2"}, args...)
-		}
+		args := freshArgs(name, fields[2:9])
 		got := invoke(pair.cgoImpl, []string{name, "fresh", strings.Join(args, ",")})
 		if got.err != nil {
 			t.Fatalf("%s: %v", name, got.err)
 		}
-		want := strings.Split(fields[9], ",")
-		if len(got.values) != len(want) {
-			t.Fatalf("%s: output widths %d != %d", name, len(got.values), len(want))
-		}
-		bound := num(fields[11]) * 0x1p-52 * num(fields[10])
-		for j, value := range got.values {
-			if v, isFloat := value.(float64); isFloat {
-				o := num(want[j])
-				if !(math.Abs(v-o) <= bound) || bound == 0 && math.Float64bits(v) != math.Float64bits(o) {
-					t.Errorf("%s[%d]: %v oracle %v bound %v", name, j, v, o, bound)
-				}
-			} else if fmt.Sprint(value) != want[j] {
-				t.Errorf("%s[%d]: %v oracle %s", name, j, value, want[j])
-			}
-		}
+		checkFreshValues(t, name, got.values, fields)
 		seen[name]++
 	}
 	for name := range functions {
