@@ -1,3 +1,4 @@
+import type { Forms } from './forms.js';
 /** Core kinds; full statuses include the argument position in the high bits. */
 export const STATUS: Readonly<{
   OK: 0; INVALID_INPUT: 1; NO_VALUE: 2; NULL_POINTER: 3;
@@ -61,6 +62,8 @@ export interface Functions {
 export type Expmath = Readonly<{
   version: string; exports: WebAssembly.Exports; functionNames: readonly string[];
   f64: Functions; f32: Functions;
+  /** The forms `nameF32` (single precision) and `nameRatio` (whole numbers and fractions). */
+  forms: Forms;
 }>;
 /** Load the given bytes or module; with no argument, load expmath.wasm packaged next to expmath.js. */
 export function load(source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Expmath>;

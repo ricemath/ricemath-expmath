@@ -19,7 +19,7 @@ test('package.json is publishable and matches the crate version', () => {
   assert.equal(pkg.name, '@ricemath/expmath');
   const version = readFileSync(join(root, 'Cargo.toml'), 'utf8').match(/^version = "([^"]+)"/m)?.[1];
   assert.equal(pkg.version, version);
-  for (const f of ['expmath.js', 'expmath.d.ts', 'expmath.wasm', 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE']) {
+  for (const f of ['expmath.js', 'expmath.d.ts', 'forms.js', 'forms.d.ts', 'expmath.wasm', 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE']) {
     assert.ok(pkg.files.includes(f), `files lists ${f}`);
   }
   assert.deepEqual(pkg.publishConfig, { access: 'public' });
