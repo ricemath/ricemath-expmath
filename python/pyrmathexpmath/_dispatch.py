@@ -63,7 +63,7 @@ def _factory(name: str, public: dict[str, Callable[..., object]]) -> Callable[..
         mixed = any(isinstance(v, float) or _is_float32(v) for v in values)
         if exact and not mixed and ratio:
             # Imported lazily: the plain PyO3 path does not need the ctypes layer.
-            ratio_call = import_module("pyrmathexpmath._functions")._ratio_call
+            ratio_call = getattr(import_module("pyrmathexpmath._functions"), "_ratio_call", None)
             errors = import_module("pyrmathexpmath._errors")
             try:
                 return ratio_call(base, bound.arguments)
