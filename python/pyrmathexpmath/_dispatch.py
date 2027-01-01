@@ -64,7 +64,14 @@ def _factory(name: str, public: dict[str, Callable[..., object]]) -> Callable[..
         if exact and not mixed and ratio:
             # Imported lazily: the plain PyO3 path does not need the ctypes layer.
             ratio_call = import_module("pyrmathexpmath._functions").ratio_call
-            return ratio_call(base, bound.arguments)
+            errors = import_module("pyrmathexpmath._errors")
+            try:
+                return ratio_call(base, bound.arguments)
+            except errors.ExpmathError as error:
+                layer = sys.modules.get("pyrmathexpmath._native_pyo3")
+                if layer is not None:
+                    layer._raise_for_status(error.status, error.name, error.reason)
+                raise
         if exact and not mixed and any(isinstance(v, Fraction) for v in values):
             message = f"{base} has no ratio form for its present aggregate ABI"
             raise TypeError(message)

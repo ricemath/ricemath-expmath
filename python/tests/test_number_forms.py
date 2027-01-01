@@ -5,6 +5,8 @@ import copy
 import csv
 import inspect
 import re
+import subprocess
+import sys
 from fractions import Fraction
 from pathlib import Path
 
@@ -150,3 +152,13 @@ def test_mixed_inputs_and_limits() -> None:
         rm.best_rational(Fraction(2**64, 3), 100)
     with pytest.raises(TypeError):
         rm.pslq([Fraction(1), Fraction(3, 2)], 100, 1000, [0] * 2)
+
+
+def test_no_implicit_numpy_import() -> None:
+    """Given a fresh interpreter, then importing the binding never imports NumPy."""
+    subprocess.run(
+        [sys.executable, "-c", "import sys, pyrmathexpmath; assert 'numpy' not in sys.modules"],
+        check=True,
+        capture_output=True,
+        timeout=10,
+    )
