@@ -58,7 +58,7 @@ priv fn compare(table: str) -> Option<u64> {
         count += 1
     }
     if count != 6 { return .None }
-    for total in kernel_seen { if total != 3552 { return .None } }
+    for total in kernel_seen { if total != 4064 { return .None } }
     count += kernel_count
     .Some(count)
 }
@@ -97,7 +97,7 @@ priv fn first_mismatch(table: str) -> str {
         let .Some(y) = parse_bits(f[4]) else { continue }
         let mode: i32 = match f[5] { "-1" => -1, "0" => 0, "1" => 1, "2" => 2, _ => continue }
         let .Some(expected) = parse_bits(f[6]) else { continue }
-        let .Some(actual) = math_result(f[1], std.f64.from_bits(x), std.f64.from_bits(y), mode.to_i32()) else { continue }
+        let .Some(actual) = math_result(f[1], std.f64.from_bits(x), std.f64.from_bits(y), mode) else { continue }
         if actual != expected {
             return "Mismatch ${f[1]} index=${f[2]} x=$x y=$y mode=$mode Rust=$expected Blood=$actual\n"
         }

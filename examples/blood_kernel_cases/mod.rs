@@ -42,7 +42,10 @@ fn main() -> io::Result<()> {
         for bits in specials {
             for sign in [0, 0x8000000000000000] {
                 for mode in [0, 1, -1, 2] {
-                    for tail in [0.0, -0.0, 1.0e-20, -1.0e-20] {
+                    for tail in [0.0, -0.0, 1.0e-20, -1.0e-20,
+                        f64::from_bits(1), -f64::from_bits(1), f64::MAX, -f64::MAX,
+                        f64::INFINITY, f64::NEG_INFINITY,
+                        f64::from_bits(0x7ff8000000000001), -f64::from_bits(0x7ff8000000000001)] {
                         emit(f64::from_bits(bits | sign), tail, mode)?;
                     }
                 }
@@ -86,7 +89,7 @@ fn main() -> io::Result<()> {
             };
             emit(x, if i % 2 == 0 { 1.0e-20 } else { -1.0e-20 }, i % 4 - 1)?;
         }
-        assert_eq!(index, 3552);
+        assert_eq!(index, 4064);
     }
     out.flush()
 }

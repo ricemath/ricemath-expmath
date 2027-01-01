@@ -13,3 +13,4 @@ Individual page, user-text, bibliography, language-coverage and scope checks pas
 Source notices and NOTICE attribution retained. Scaling follows locked generic scalbn, including subnormal double-rounding prevention.
 Native Blood tests pass 10/10 in the staged workspace. Blood lint found silent parse catches and unused flag-only evaluations; replaced catches with checked decimal parsing and restored discarded evaluation expressions.
 All requested generator --check commands completed; number forms report nine modules complete. Page and language coverage self-tests pass.
+Affected Rust importer tests pass 7/7 via mw-test --full; documentation-link rerun passes. Expanded replay to 4064 cases per kernel with special tail arguments.
