@@ -4,7 +4,8 @@ use 5.020;
 use strict;
 use warnings;
 
-use Exporter qw(import);
+use Exporter     qw(import);
+use Scalar::Util qw(looks_like_number);
 
 our $VERSION = 'v0.1.2';
 use Math::RiceMath::Expmath::Error;
@@ -16,10 +17,43 @@ use Math::RiceMath::Expmath::Identify qw(find_poly identify_linear);
 use Math::RiceMath::Expmath::Quadratic @Math::RiceMath::Expmath::Quadratic::EXPORT_OK;
 use Math::RiceMath::Expmath::Rational @Math::RiceMath::Expmath::Rational::EXPORT_OK;
 our @EXPORT_OK = (
-    qw(pslq find_poly identify_linear),             qw(cf_terms convergents cf_value),
+    qw(constant_dd pslq find_poly identify_linear), qw(cf_terms convergents cf_value),
     @Math::RiceMath::Expmath::Lll::EXPORT_OK,       @Math::RiceMath::Expmath::Pade::EXPORT_OK,
     @Math::RiceMath::Expmath::Quadratic::EXPORT_OK, @Math::RiceMath::Expmath::Rational::EXPORT_OK
 );
+
+# Components follow the constant table in src/constants.rs, in C enum order.
+my @CONSTANT_PAIRS = (
+    [ 3.141592653589793,        1.224_646_799_147_353_2e-16 ],
+    [ 2.718281828459045,        1.445_646_891_729_250_2e-16 ],
+    [ 0.6931471805599453,       2.319_046_813_846_299_6e-17 ],
+    [ 2.302585092994046,       -2.170_756_223_382_249_4e-16 ],
+    [ 1.4142135623730951,      -9.667_293_313_452_913e-17 ],
+    [ 1.732_050_807_568_877_2,  1.003_508_422_180_690_3e-16 ],
+    [ 1.618_033_988_749_895,   -5.432_115_203_682_506e-17 ],
+    [ 0.577_215_664_901_532_9, -4.942_915_152_430_645e-18 ],
+    [ 0.915_965_594_177_219,    3.747_558_421_514_984e-18 ],
+    [ 1.202_056_903_159_594_2,  4.875_891_010_379_532e-17 ],
+    [ 2.685_452_001_065_306_2,  2.074_616_521_706_293_2e-16 ],
+    [ 1.282_427_129_100_622_6,  1.654_738_868_664_539_8e-17 ],
+);
+
+sub constant_dd {
+    my ($code) = @_;
+    if (   !defined $code
+        || !looks_like_number($code)
+        || $code != $code
+        || $code < 0
+        || $code > 11
+        || int($code) != $code )
+    {
+        Math::RiceMath::Expmath::Error::InvalidInput->throw(
+            name   => 'c',
+            reason => 'must be 0 to 11 (an RM_EXPMATH_CONSTANT_* code)'
+        );
+    }
+    return @{ $CONSTANT_PAIRS[$code] };
+}
 
 1;
 
@@ -63,11 +97,20 @@ Nothing is exported by default. Request names from C<@EXPORT_OK>:
 
 C<@EXPORT_OK> contains these names:
 
-    cf_terms convergents cf_value best_rational rational_within farey_neighbors simplest_between sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next pade pade_eval series_reciprocal series_exp series_log pslq find_poly identify_linear lll_reduce hermite_normal_form smith_normal_form integer_kernel solve_integer
+    constant_dd cf_terms convergents cf_value best_rational rational_within farey_neighbors simplest_between sqrt_cf pell quadratic_cf pell_negative pell_nth pell_general pell_general_next pade pade_eval series_reciprocal series_exp series_log pslq find_poly identify_linear lll_reduce hermite_normal_form smith_normal_form integer_kernel solve_integer
 
 =head1 FUNCTIONS
 
 Output buffers are array references. Set their lengths before the call. Use list context for functions that return lists. Integer results are exact within the stated ranges. See L</NUMBER TYPES AND ACCURACY> for storage types. The examples below use C<say>; enable it with C<use feature 'say'>. Import the function named in each example from Math::RiceMath::Expmath. Error names below refer to the classes in L</ERRORS>.
+
+=head2 constant_dd
+
+Returns a constant as the list C<(hi, lo)> of two double-precision numbers.
+Call in list context: C<my ($hi, $lo) = constant_dd($c);>.
+The exact sum represents about 106 bits; adding the components as one Perl number rounds to one double.
+C<c> is an integer code from 0 through 11: Pi, E, Ln2, Ln10, Sqrt2, Sqrt3,
+GoldenRatio, EulerGamma, Catalan, Zeta3, Khinchin and Glaisher, in that order.
+Invalid codes throw C<InvalidInput> with name C<c>. Values follow the core constant table.
 
 =head2 cf_terms
 

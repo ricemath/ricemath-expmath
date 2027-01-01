@@ -265,6 +265,8 @@ Number forms: `name` takes `f64`; `name_f32` takes `f32` and rounds once; `name_
 - **Method:** It reads a table of values that were set once. `hi` is the nearest `f64` and `lo` is the rest.
 - **In Go:** `expmath.ConstantDD(expmath.Pi)` returns `hi=3.141592653589793 lo=1.2246467991473532e-16`. It fails only for a `ConstantKind` outside the 12 names (`invalid input c: unknown constant`).
 
+- **In Perl:** `my ($hi, $lo) = constant_dd($c)` returns the two components in list context. Integer codes 0 through 11 follow the C constant order; other codes raise `InvalidInput` for `c`. See [the Perl README](../../perl/README.md#constants).
+
 ## Recognizing constants
 - **In Ada:** `Ricemath_Expmath.Constants.Constant_DD (Pi)` returns `Hi = 3.141592653589793` and `Lo = 1.2246467991473532e-16`. It cannot fail. See [the Ada page](../ada.md#constant_dd).
 

@@ -7,3 +7,7 @@ table below with the technical reason. The check is `tools/check_language_functi
 
 | language | function | reason |
 | --- | --- | --- |
+| excel | constant | The Office.js add-in has no enum argument interface and its wasm engine exports no constants; see docs/excel.md. |
+| excel | constant_dd | The Office.js add-in has no enum argument interface and its wasm engine exports no constant pairs; see docs/excel.md. |
+| excel-xll | constant | The XLL registers the same worksheet functions as Office.js and has no constant enum argument interface; see docs/excel-xll.md. |
+| excel-xll | constant_dd | The XLL registers the same worksheet functions as Office.js and has no constant enum argument interface for pairs; see docs/excel-xll.md. |
