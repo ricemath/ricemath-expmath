@@ -16,3 +16,4 @@ All requested generator --check commands completed; number forms report nine mod
 Affected Rust importer tests pass 7/7 via mw-test --full; documentation-link rerun passes. Expanded replay to 4064 cases per kernel with special tail arguments.
 Full offline workspace test rerun passes. Blood native tests pass 12/12 and lint is clean. Moved private replay dispatcher out of the test-only file so production checker builds include it.
 Exact replay found a k_tan NaN-tail payload mismatch: x=0, y=0x7ff8000000000001, odd=1; Rust=0x7ff8000000000000, Blood=0x7ff8000000000001. Investigating NaN operand selection without relaxing bit checks.
+All differing rows are being counted by kernel, and the first full input/result tuple for each kernel is printed on replay failure.

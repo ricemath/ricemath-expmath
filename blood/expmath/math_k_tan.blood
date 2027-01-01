@@ -99,7 +99,11 @@ priv fn k_tan(x_input: f64, y_input: f64, odd: i32) -> f64 {
     let v = r - (w0 - x) // w0+v = r+x
     let a = -1.0 / w
     let a0 = zero_low_word(a)
-    a0 + a * (1.0 + a0 * w0 + a0 * v)
+    let correction = a * (1.0 + a0 * w0 + a0 * v)
+    // Rust's plain SSE path selects the left NaN payload here. Blood selects
+    // the other operand when both are NaN; make that otherwise unspecified
+    // payload choice explicit after evaluating the same arithmetic in order.
+    if a0.is_nan() { a0 } else { a0 + correction }
 }
 
 priv fn zero_low_word(x: f64) -> f64 {
