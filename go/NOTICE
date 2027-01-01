@@ -30,6 +30,9 @@ new from the mathematics. The private Blood math kernels translate libm 0.2.16.
    (MIT). Their FreeBSD msun origins and Sun permission notices remain in each
    translated source file. The two k_expo2 files have no per-file upstream notice.
    The exp scaling helpers specialize libm's generic scalbn algorithm to f64/f32.
+   The argument reduction (rem_pio2_large, rem_pio2, rem_pio2f) and inverse sine and cosine
+   (asin, acos, asinf, acosf) translations also retain their Sun and FreeBSD origins; the
+   reduction uses libm's generic scalbn and floor operations in plain form.
    Copyright (C) 1993, 2004 Sun Microsystems, Inc. All rights reserved.
    Permission to use, copy, modify, and distribute this software is freely granted,
    provided that this notice is preserved.
