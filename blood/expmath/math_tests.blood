@@ -372,15 +372,19 @@ test "hypot scaling, ordering and special values" {
     assert hypot(nan, 1.0).is_nan()
     assert hypot(max, max) == inf
     assert hypot(1.0e300, 1.0e-300) == 1.0e300
-    assert hypot(3.0e200, 4.0e200) == 5.0e200
-    assert hypot(3.0e-200, 4.0e-200) == 5.0e-200
+    let big = std.f64.from_bits(0x6570000000000000) // 2^600
+    let small = std.f64.from_bits(0x1a70000000000000) // 2^-600
+    assert hypot(3.0 * big, 4.0 * big) == 5.0 * big
+    assert hypot(3.0 * small, 4.0 * small) == 5.0 * small
     assert hypot(std.f64.from_bits(1), std.f64.from_bits(1)) == std.f64.from_bits(1)
     assert hypotf(3.0f32, 4.0f32) == 5.0f32
     assert hypotf(-4.0f32, 3.0f32) == 5.0f32
     assert hypotf(std.f32.from_bits(0x7fc00001), std.f32.from_bits(0x7f800000)) == std.f32.from_bits(0x7f800000)
     assert hypotf(std.f32.from_bits(0x7f7fffff), std.f32.from_bits(0x7f7fffff)) == std.f32.from_bits(0x7f800000)
-    assert hypotf(3.0e30f32, 4.0e30f32) == 5.0e30f32
-    assert hypotf(3.0e-30f32, 4.0e-30f32) == 5.0e-30f32
+    let big32 = std.f32.from_bits(0x62800000) // 2^70
+    let small32 = std.f32.from_bits(0x1c800000) // 2^-70
+    assert hypotf(3.0f32 * big32, 4.0f32 * big32) == 5.0f32 * big32
+    assert hypotf(3.0f32 * small32, 4.0f32 * small32) == 5.0f32 * small32
     assert hypotf(1.0e20f32, 1.0f32) == 1.0e20f32
     assert hypotf(0.0f32, -0.0f32).to_bits() == 0
 }
