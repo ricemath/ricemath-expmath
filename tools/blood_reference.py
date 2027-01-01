@@ -46,8 +46,7 @@ def main() -> None:
     ]
     for name in (name for name in names if name not in {"exp", "expf"}):
         path = json.dumps(str(source / (name + ".rs")))
-        code.append(f"mod m_{name} {{ include!({path}); }}")
-        code.append(f"use m_{name}::{name};")
+        code.extend((f"mod m_{name} {{ include!({path}); }}", f"use m_{name}::{name};"))
     cases = json.dumps(str(ROOT / "examples/blood_kernel_cases/mod.rs"))
     code.append(f"include!({cases});")
     file = target / "reference.rs"
