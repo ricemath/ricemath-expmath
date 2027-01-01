@@ -1,0 +1,99 @@
+namespace ricemath_expmath
+
+test "batch_kernel is scalar" {
+    assert batch_kernel() == "scalar"
+}
+
+test "pade_eval_batch normal case and lane errors" {
+    let out: Vec<Result<f64, Error>> = Vec.filled(3, .Ok(7.0))
+    let nan = 0.0 / 0.0
+    pade_eval_batch([1.0], [1.0, -1.0], [0.0, nan, 1.0], mut out)?
+    assert out[0] == .Ok(1.0)
+    assert out[1] == .Err(Error.InvalidInput { name: "x", reason: "must be finite" })
+    assert out[2] == .Err(Error.NoValue { reason: "zero or undefined denominator" })
+}
+
+test "pade_eval_batch empty and nonfinite coefficients" {
+    let out: Vec<Result<f64, Error>> = Vec.filled(1, .Ok(7.0))
+    pade_eval_batch([], [1.0], [0.0], mut out)?
+    assert out[0] == .Err(Error.InvalidInput { name: "num", reason: "must not be empty" })
+    pade_eval_batch([1.0], [], [0.0], mut out)?
+    assert out[0] == .Err(Error.InvalidInput { name: "den", reason: "must not be empty" })
+    let inf = 1.0 / 0.0
+    pade_eval_batch([inf], [1.0], [0.0], mut out)?
+    assert out[0] == .Err(Error.InvalidInput { name: "num", reason: "must be finite" })
+    pade_eval_batch([1.0], [inf], [0.0], mut out)?
+    assert out[0] == .Err(Error.InvalidInput { name: "den", reason: "must be finite" })
+}
+
+test "pade_eval_batch overflow quotient" {
+    let out: Vec<Result<f64, Error>> = Vec.filled(1, .Ok(7.0))
+    pade_eval_batch([1.0e300], [1.0e-300], [0.0], mut out)?
+    assert out[0] == .Err(Error.NoValue { reason: "nonfinite quotient" })
+}
+
+test "pade_eval_batch wrong length writes nothing" {
+    let out: Vec<Result<f64, Error>> = Vec.filled(1, .Ok(7.0))
+    let r = pade_eval_batch([1.0], [1.0], [0.0, 1.0], mut out) catch { BatchError.Length { .. } => () }
+    assert out[0] == .Ok(7.0)
+}
+
+test "pade_eval_batch_f32 normal case and errors" {
+    let out: Vec<Result<f32, Error>> = Vec.filled(2, .Ok(7.0f32))
+    pade_eval_batch_f32([1.0f32], [1.0f32, -1.0f32], [0.0f32, 1.0f32], mut out)?
+    assert out[0] == .Ok(1.0f32)
+    assert out[1] == .Err(Error.NoValue { reason: "zero or undefined denominator" })
+}
+
+test "series_reciprocal_batch normal case and lane errors" {
+    let out0: Vec<f64> = Vec.filled(2, 7.0)
+    let out1: Vec<f64> = Vec.filled(2, 7.0)
+    let out2: Vec<f64> = Vec.filled(2, 7.0)
+    let results: Vec<Result<(), Error>> = Vec.filled(3, .Ok(()))
+    let f: Vec<Vec<f64>> = [[1.0, -1.0], [0.0, 1.0], [1.0, 0.0 / 0.0]]
+    let outs: Vec<Vec<f64>> = [out0, out1, out2]
+    series_reciprocal_batch(f, mut outs, mut results)?
+    assert results[0] == .Ok(())
+    assert outs[0][0] == 1.0
+    assert outs[0][1] == 1.0
+    assert results[1] == .Err(Error.InvalidInput { name: "f", reason: "constant outside the series domain" })
+    assert results[2] == .Err(Error.InvalidInput { name: "f", reason: "must be finite" })
+}
+
+test "series_reciprocal_batch inner length and overflow errors" {
+    let f: Vec<Vec<f64>> = [[1.0, 2.0], [1.0], [1.0e-300, 1.0e300]]
+    let outs: Vec<Vec<f64>> = [[7.0, 7.0], [7.0, 7.0], [7.0, 7.0]]
+    let results: Vec<Result<(), Error>> = Vec.filled(3, .Ok(()))
+    series_reciprocal_batch(f, mut outs, mut results)?
+    assert results[0] == .Ok(())
+    assert outs[0][1] == -2.0
+    assert results[1] == .Err(Error.InvalidInput { name: "f", reason: "too few coefficients" })
+    assert outs[1][0] == 7.0
+    assert results[2] == .Err(Error.NoValue { reason: "nonfinite series coefficient" })
+    let empty: Vec<Vec<f64>> = [[]]
+    let fe: Vec<Vec<f64>> = [[1.0]]
+    let re: Vec<Result<(), Error>> = Vec.filled(1, .Ok(()))
+    series_reciprocal_batch(fe, mut empty, mut re)?
+    assert re[0] == .Err(Error.InvalidInput { name: "out", reason: "length must be in 1..=32" })
+}
+
+test "series_reciprocal_batch wrong outer lengths write nothing" {
+    let f: Vec<Vec<f64>> = [[1.0, 1.0], [1.0, 1.0]]
+    let outs: Vec<Vec<f64>> = [[7.0, 7.0]]
+    let results: Vec<Result<(), Error>> = Vec.filled(2, .Ok(()))
+    series_reciprocal_batch(f, mut outs, mut results) catch { BatchError.Length { .. } => () }
+    assert outs[0][0] == 7.0
+    let outs2: Vec<Vec<f64>> = [[7.0, 7.0], [7.0, 7.0]]
+    let results2: Vec<Result<(), Error>> = Vec.filled(3, .Ok(()))
+    series_reciprocal_batch(f, mut outs2, mut results2) catch { BatchError.Length { .. } => () }
+    assert outs2[1][1] == 7.0
+}
+
+test "series_reciprocal_batch_f32 normal case" {
+    let f: Vec<Vec<f32>> = [[1.0f32, -1.0f32]]
+    let outs: Vec<Vec<f32>> = [[7.0f32, 7.0f32]]
+    let results: Vec<Result<(), Error>> = Vec.filled(1, .Ok(()))
+    series_reciprocal_batch_f32(f, mut outs, mut results)?
+    assert results[0] == .Ok(())
+    assert outs[0][1] == 1.0f32
+}

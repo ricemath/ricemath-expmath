@@ -1,0 +1,9 @@
+namespace check
+
+// Test program of the gate. The replay of the table file is not written yet:
+// this program claims no successful comparison.
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        std.sys.Stdio.write_out(std.bytes.of_str("check: replay not implemented, no comparison made\n"))?
+    }
+}
