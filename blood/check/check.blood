@@ -39,21 +39,19 @@ priv fn compare(table: str) -> Option<u64> {
     .Some(count)
 }
 
-@derive(Copy)
-pub enum ReplayError { Mismatch }
-
-priv fn reject() needs { std.sys.Stdio } fails { std.sys.IoError, ReplayError } {
+priv fn reject() -> i32 needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out(std.bytes.of_str("ERROR: the Blood functions and the table differ or case coverage is incomplete\n"))?
-    fail .Mismatch
+    1
 }
 
-pub fn main() fails { std.sys.IoError, ReplayError } {
+pub fn main() -> i32 fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
         if args.len() != 1 { return reject()? }
         let table = std.sys.Fs.read_text(args[0]) catch { _ => return reject()? }
         let .Some(count) = compare(table) else { return reject()? }
         std.sys.Stdio.write_out(std.bytes.of_str("Compared $count lines\n"))?
+        0
     }
 }
 
