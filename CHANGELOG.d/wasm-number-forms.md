@@ -1,0 +1,1 @@
+- Number forms for the JavaScript package: `forms` has `nameF32` and `nameRatio`, written from docs/number-forms.tsv by tools/gen_wasm_forms.py.
