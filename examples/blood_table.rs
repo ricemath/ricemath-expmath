@@ -21,6 +21,8 @@ mod inverse_roots;
 mod pade;
 #[path = "blood_kernel_cases/pslq.rs"]
 mod pslq;
+#[path = "blood_kernel_cases/quadratic.rs"]
+mod quadratic;
 #[path = "blood_kernel_cases/trig.rs"]
 mod trig;
 
@@ -52,5 +54,6 @@ fn main() -> io::Result<()> {
     pslq::emit(&mut out)?;
     constants::emit(&mut out)?;
     identify::emit(&mut out)?;
+    quadratic::emit(&mut out)?;
     out.flush()
 }

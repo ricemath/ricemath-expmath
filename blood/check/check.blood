@@ -18,6 +18,7 @@ priv fn compare(table: str) -> Option<u64> {
     let pslq_seen: Vec<u64> = Vec.filled(2, 0)
     let constants_seen: Vec<u64> = Vec.filled(4, 0)
     let identify_seen: Vec<u64> = Vec.filled(4, 0)
+    let quadratic_seen: Vec<u64> = Vec.filled(7, 0)
     for line in table.lines() {
         let fields = line.split("\t")
         if fields.len() < 3 { return .None }
@@ -39,6 +40,16 @@ priv fn compare(table: str) -> Option<u64> {
             let .Some(actual) = contfrac_result(fields) else { return .None }
             if actual != fields[fields.len() - 1] { return .None }
             contfrac_seen[slot] += 1
+            continue
+        }
+        if fields[0] == "Quadratic" {
+            let names = quadratic_names()
+            let slot: u64 = 7
+            for i in 0u64..7u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 7 { return .None }
+            let .Some(actual) = quadratic_result(fields) else { return .None }
+            if actual != fields[fields.len() - 1] { return .None }
+            quadratic_seen[slot] += 1
             continue
         }
         if fields[0] == "Pslq" {
@@ -240,6 +251,11 @@ priv fn compare(table: str) -> Option<u64> {
     for i in 0u64..4u64 {
         if identify_seen[i] != identify_expected[i] { return .None }
         count += identify_seen[i]
+    }
+    let quadratic_expected = quadratic_counts()
+    for i in 0u64..7u64 {
+        if quadratic_seen[i] != quadratic_expected[i] { return .None }
+        count += quadratic_seen[i]
     }
     count += kernel_count + reduce_count + large_count
     .Some(count)
