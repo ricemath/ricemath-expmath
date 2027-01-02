@@ -6,7 +6,7 @@ namespace ricemath_expmath
 // table of src/constants.rs. Constant::parts is the private constant_parts.
 
 /// A named mathematical constant.
-@derive(Eq, Show)
+@derive(Copy, Eq, Show)
 pub enum Constant {
     Pi,
     E,
