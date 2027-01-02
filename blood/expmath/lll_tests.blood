@@ -114,3 +114,93 @@ test "min_in_col keeps the first equal entry" {
     let m: Vec<i64> = [std.i64.MIN, 1]
     assert lll_min_probe(m, 2) == "NoValue:overflow"
 }
+
+priv fn snf_probe(mut a: [i64], cols: u64, dlen: u64) -> str {
+    let d: Vec<i64> = Vec.filled(dlen, 0)
+    let r = smith_normal_form(mut a, cols, mut d) catch { e => return lll_err(e) }
+    "$r;${lll_join(a)};${lll_join(d)}"
+}
+
+priv fn ker_probe(a: [i64], cols: u64, klen: u64) -> str {
+    let k: Vec<i64> = Vec.filled(klen, 7)
+    let r = integer_kernel(a, cols, mut k) catch { e => return lll_err(e) }
+    "$r;${lll_join(k)}"
+}
+
+priv fn sol_probe(a: [i64], cols: u64, b: [i64], xlen: u64) -> str {
+    let x: Vec<i64> = Vec.filled(xlen, 7)
+    solve_integer(a, cols, b, mut x) catch { e => return lll_err(e) }
+    lll_join(x)
+}
+
+test "smith_normal_form normal cases" {
+    let a: Vec<i64> = [2, 4, 6, 8]
+    assert snf_probe(mut a, 2, 2) == "2;2,0,0,-4;2,4"
+    let z: Vec<i64> = [0, 0, 0, 0]
+    assert snf_probe(mut z, 2, 2) == "0;0,0,0,0;0,0"
+    let d: Vec<i64> = [2, 0, 0, 3]
+    assert snf_probe(mut d, 2, 2) == "2;-1,0,0,6;1,6"
+}
+
+test "smith_normal_form errors in check order" {
+    let a: Vec<i64> = [1, 2, 3, 4]
+    assert snf_probe(mut a, 0, 2) == "InvalidInput:cols:must be in 1..=8"
+    let b: Vec<i64> = [1, 2, 3]
+    assert snf_probe(mut b, 2, 2) == "InvalidInput:a:length must be cols times 1..=8"
+    let big: Vec<i64> = [1, 2, 3, -1048577]
+    assert snf_probe(mut big, 2, 2) == "InvalidInput:a:entry above 2^20"
+    let c: Vec<i64> = [1, 2, 3, 4]
+    assert snf_probe(mut c, 2, 1) == "InvalidInput:diag:length must be at least min(rows, cols)"
+}
+
+test "integer_kernel normal cases and errors" {
+    let a: Vec<i64> = [1, 1, 1]
+    assert ker_probe(a, 3, 9) == "2;1,0,-1,0,1,-1,0,0,0"
+    let id: Vec<i64> = [1, 0, 0, 1]
+    assert ker_probe(id, 2, 4) == "0;0,0,0,0"
+    assert ker_probe(a, 0, 1) == "InvalidInput:cols:must be positive"
+    let r: Vec<i64> = [1, 2]
+    assert ker_probe(r, 3, 9) == "InvalidInput:a:requires rows >= 1 and rows + cols <= 8"
+    let big: Vec<i64> = [1048577, 0, 0]
+    assert ker_probe(big, 3, 9) == "InvalidInput:a:entry above 2^20"
+    assert ker_probe(a, 3, 8) == "InvalidInput:kernel:length must be at least cols squared"
+}
+
+test "solve_integer normal cases and errors" {
+    let a: Vec<i64> = [1, 1, 1, -1]
+    let b: Vec<i64> = [5, 1]
+    assert sol_probe(a, 2, b, 2) == "3,2"
+    let c: Vec<i64> = [2, 4]
+    let b6: Vec<i64> = [6]
+    let b5: Vec<i64> = [5]
+    assert sol_probe(c, 2, b6, 3) == "3,0,0"
+    assert sol_probe(c, 2, b5, 2) == "NoValue:no integer solution"
+    assert sol_probe(c, 0, b6, 2) == "InvalidInput:cols:must be positive"
+    assert sol_probe(c, 2, a, 2) == "InvalidInput:b:wrong length or entry above 2^20"
+    let bb: Vec<i64> = [1048577]
+    assert sol_probe(c, 2, bb, 2) == "InvalidInput:b:wrong length or entry above 2^20"
+    assert sol_probe(c, 2, b6, 1) == "InvalidInput:x:length must be at least cols"
+}
+
+priv fn lll_block_probe(a: [i64], t: u64) -> str {
+    let r = lll_min_block(a, 2, t) catch { e => return lll_err(e) }
+    match r {
+        .Some(p) => "some:$p",
+        .None => "none",
+    }
+}
+
+priv fn lll_bad_probe(a: [i64]) -> str {
+    let r = lll_bad_row(a, 2, 0) catch { e => return lll_err(e) }
+    match r {
+        .Some(i) => "some:$i",
+        .None => "none",
+    }
+}
+
+test "min_block keeps the first equal entry and bad_row skips the pivot cross" {
+    let a: Vec<i64> = [2, -2]
+    assert lll_block_probe(a, 0) == "some:0"
+    let d: Vec<i64> = [2, 1, 1, 2]
+    assert lll_bad_probe(d) == "none"
+}
