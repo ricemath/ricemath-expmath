@@ -20,7 +20,7 @@ priv fn compare(table: str) -> Option<u64> {
     let identify_seen: Vec<u64> = Vec.filled(4, 0)
     let quadratic_seen: Vec<u64> = Vec.filled(7, 0)
     let rational_seen: Vec<u64> = Vec.filled(6, 0)
-    let lll_seen: Vec<u64> = Vec.filled(2, 0)
+    let lll_seen: Vec<u64> = Vec.filled(5, 0)
     for line in table.lines() {
         let fields = line.split("\t")
         if fields.len() < 3 { return .None }
@@ -66,9 +66,9 @@ priv fn compare(table: str) -> Option<u64> {
         }
         if fields[0] == "Lll" {
             let names = lll_names()
-            let slot: u64 = 2
-            for i in 0u64..2u64 { if names[i] == fields[1] { slot = i } }
-            if slot == 2 { return .None }
+            let slot: u64 = 5
+            for i in 0u64..5u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 5 { return .None }
             let .Some(actual) = lll_result(fields) else { return .None }
             if actual != fields[fields.len() - 1] { return .None }
             lll_seen[slot] += 1
@@ -285,7 +285,7 @@ priv fn compare(table: str) -> Option<u64> {
         count += rational_seen[i]
     }
     let lll_expected = lll_counts()
-    for i in 0u64..2u64 {
+    for i in 0u64..5u64 {
         if lll_seen[i] != lll_expected[i] { return .None }
         count += lll_seen[i]
     }

@@ -1,11 +1,13 @@
-//! Lll rows: the first two public functions of `src/lll.rs` (`lll_reduce`, `hermite_normal_form`),
+//! Lll rows: the five public functions of `src/lll.rs`,
 //! computed by the Rust library. Row: `Lll`, name, the size (`dim` or `cols`), the list, result.
 //! Integers are decimal and a list joins its items with `,`. The result of a call that works is
 //! `COUNT;LIST` (the swaps or the rank, then the whole list after the call); an error is
 //! `InvalidInput:NAME:REASON` or `NoValue:REASON`. The inputs are in this source only: the
 //! `lll_reduce` inputs are those of the rows of `tests/fixtures/cases.tsv`, then the edges.
 use ricemath_expmath::Error;
-use ricemath_expmath::lll::{hermite_normal_form, lll_reduce};
+use ricemath_expmath::lll::{
+    hermite_normal_form, integer_kernel, lll_reduce, smith_normal_form, solve_integer,
+};
 use std::io::{self, Write};
 
 fn error_text(error: Error) -> String {
@@ -100,6 +102,54 @@ const HNF: &[(usize, &[i64])] = &[
     (2, &[1, 2, 3, -1_048_577]),
 ];
 
+/// `(cols, matrix, diag length)` inputs of `smith_normal_form`.
+const SNF: &[(usize, &[i64], usize)] = &[
+    (2, &[2, 4, 6, 8], 2),
+    (2, &[0, 0, 0, 0], 2),
+    (3, &[2, 0, 0, 0, 3, 0, 0, 0, 6], 3),
+    (3, &[6, 4, 2, 3, 2, 1], 2),
+    (2, &[1, 2, 3, 4, 5, 6], 2),
+    (1, &[4, 6, -8], 1),
+    (2, &[2, 4, 6, 8], 1),
+    (0, &[1, 2], 1),
+    (2, &[1, 2, 3], 2),
+    (2, &[1, 2, 3, -1_048_577], 2),
+    (2, &[-3, 6], 1),
+    (2, &[2, 0, 0, 3], 2),
+];
+
+/// `(cols, matrix, kernel length)` inputs of `integer_kernel`.
+const KER: &[(usize, &[i64], usize)] = &[
+    (3, &[1, 1, 1], 9),
+    (3, &[1, 2, 3, 4, 5, 6], 9),
+    (2, &[1, 0, 0, 1], 4),
+    (2, &[2, 4], 6),
+    (3, &[1, 2, 3], 8),
+    (0, &[1], 1),
+    (3, &[1, 2], 9),
+    (8, &[1; 8], 64),
+    (4, &[1, -1, 0, 0], 16),
+    (3, &[1_048_577, 0, 0], 9),
+    (1, &[0], 1),
+];
+
+/// `(cols, matrix, b, x length)` inputs of `solve_integer`.
+const SOLVE: &[(usize, &[i64], &[i64], usize)] = &[
+    (2, &[1, 1, 1, -1], &[5, 1], 2),
+    (2, &[2, 4], &[6], 2),
+    (2, &[2, 4], &[5], 2),
+    (3, &[1, 2, 3], &[6], 4),
+    (2, &[1, 0, 0, 1], &[3, 4], 2),
+    (2, &[1, 0, 0, 1], &[3], 2),
+    (2, &[1, 0, 0, 1], &[3, 4], 1),
+    (2, &[1, 0, 0, 1], &[1_048_577, 4], 2),
+    (0, &[1], &[1], 1),
+    (3, &[1, 2], &[1], 3),
+    (2, &[1, 1, 2, 2], &[1, 3], 2),
+    (1, &[3], &[7], 1),
+    (1, &[3], &[9], 1),
+];
+
 pub(crate) fn emit(out: &mut impl Write) -> io::Result<()> {
     for &(dim, basis) in LLL {
         let mut b = basis.to_vec();
@@ -119,6 +169,44 @@ pub(crate) fn emit(out: &mut impl Write) -> io::Result<()> {
             out,
             "Lll\thermite_normal_form\t{cols}\t{}\t{text}",
             ints(matrix)
+        )?;
+    }
+    for &(cols, matrix, dlen) in SNF {
+        let mut a = matrix.to_vec();
+        let mut diag = vec![0_i64; dlen];
+        let text = match smith_normal_form(&mut a, cols, &mut diag) {
+            Ok(rank) => format!("{rank};{};{}", ints(&a), ints(&diag)),
+            Err(e) => error_text(e),
+        };
+        writeln!(
+            out,
+            "Lll\tsmith_normal_form\t{cols}\t{}\t{dlen}\t{text}",
+            ints(matrix)
+        )?;
+    }
+    for &(cols, matrix, klen) in KER {
+        let mut k = vec![7_i64; klen];
+        let text = match integer_kernel(matrix, cols, &mut k) {
+            Ok(dim) => format!("{dim};{}", ints(&k)),
+            Err(e) => error_text(e),
+        };
+        writeln!(
+            out,
+            "Lll\tinteger_kernel\t{cols}\t{}\t{klen}\t{text}",
+            ints(matrix)
+        )?;
+    }
+    for &(cols, matrix, b, xlen) in SOLVE {
+        let mut x = vec![7_i64; xlen];
+        let text = match solve_integer(matrix, cols, b, &mut x) {
+            Ok(()) => ints(&x),
+            Err(e) => error_text(e),
+        };
+        writeln!(
+            out,
+            "Lll\tsolve_integer\t{cols}\t{}\t{}\t{xlen}\t{text}",
+            ints(matrix),
+            ints(b)
         )?;
     }
     Ok(())
