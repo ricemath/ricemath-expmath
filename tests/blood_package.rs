@@ -41,7 +41,7 @@ fn native_workspace_manifests() {
     };
     assert_eq!(
         squash(&ws),
-        r#"Workspace { members: ["expmath", "check", "example"], toolchain: "0.0.25" }"#
+        r#"Workspace { members: ["expmath", "check", "example", "bench"], toolchain: "0.0.25" }"#
     );
     let lib = read(&root().join("expmath/package.blood")).expect("expmath manifest");
     assert_eq!(
@@ -56,6 +56,14 @@ fn native_workspace_manifests() {
     );
     assert!(check.contains("caps: [.Env, .Fs, .Stdio]"), "{check}");
     assert!(!check.contains("ffi"), "{check}");
+    let bench = squash(&read(&root().join("bench/package.blood")).expect("bench manifest"));
+    assert!(bench.contains(r#"name: "bench""#), "{bench}");
+    assert!(
+        bench.contains(r#"deps: [Dep { name: "ricemath_expmath" }]"#),
+        "{bench}"
+    );
+    assert!(bench.contains("caps: []"), "{bench}");
+    assert!(!bench.contains("ffi"), "{bench}");
     let cargo =
         read(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml")).expect("Cargo.toml");
     assert!(cargo.contains("version = \"0.1.2\""));
@@ -106,7 +114,7 @@ fn native_sources_restrictions() {
             }
         }
     }
-    for pkg in ["expmath", "check"] {
+    for pkg in ["expmath", "check", "example", "bench"] {
         let text = read(&root().join(pkg).join("package.blood")).expect("manifest");
         assert!(!text.contains("ffi"), "{pkg}: ffi");
     }
