@@ -1,0 +1,279 @@
+namespace ricemath_expmath
+
+// Port of src/rational.rs: farey_neighbors, simplest_between, best_rational and rational_within,
+// with the private helpers gcd, bezout_left, bezout_right, exact_x, simplest, output,
+// simplest_between_cf and simplest_positive_open. best_rational and rational_within are generic
+// over f32 and f64 in Rust, so each is NAME (f64) and NAME_f32 (f32). The i128 values of the
+// Rust code are the signed two-word values (negative, hi, lo) of wide.blood.
+// Not ported: best_rational_ratio: src/generated/rational.rs takes an ExactNumber and only
+// converts it in front of best_rational; Blood has no generic trait for it.
+// Not ported: rational_within_ratio: src/generated/rational.rs takes an ExactNumber and only
+// converts it in front of rational_within; Blood has no generic trait for it.
+
+// The upper magnitude bound, 2^30.
+priv fn rat_limit() -> f64 { 1073741824.0f64 }
+
+/// Converts an exact result to the public integer types (port of output).
+priv fn rat_output(p: (bool, u64, u64), q: (bool, u64, u64)) -> (i64, u32) fails { Error } {
+    let .Some(a) = s_to_i64(p) else { fail no_value("numerator is outside i64") }
+    let .Some(b) = s_to_u32(q) else { fail no_value("denominator is outside u32") }
+    (a, b)
+}
+
+/// Greatest common divisor of two magnitudes.
+priv fn rat_gcd(a: u64, b: u64) -> u64 {
+    let x = a
+    let y = b
+    for _i in 0..130 {
+        if y != 0 {
+            let r = x % y
+            x = y
+            y = r
+        }
+    }
+    x
+}
+
+/// Port of bezout_left: (a, b) with the left neighbour numerator and denominator base.
+priv fn rat_bezout_left(p: i64, q: u32) -> ((bool, u64, u64), (bool, u64, u64)) {
+    let qs = s_from_u64(q.to_u64())
+    let old_r = s_from_i64(p)
+    let r = qs
+    let old_s = s_one()
+    let s = (false, 0u64, 0u64)
+    loop {
+        if s_is_zero(r) { break }
+        let (k, _rem) = s_divmod_euclid(old_r, r)
+        let next_r = s_minus(old_r, s_times(k, r))
+        let next_s = s_minus(old_s, s_times(k, s))
+        old_r = r
+        r = next_r
+        old_s = s
+        s = next_s
+    }
+    let (rneg, _rh, _rl) = old_r
+    let signed_s = if rneg { s_neg(old_s) } else { old_s }
+    let b0 = s_rem_euclid(signed_s, qs)
+    let b = if s_is_zero(b0) { qs } else { b0 }
+    let num = s_minus(s_times(s_from_i64(p), b), s_one())
+    let (a, _r) = s_divrem(num, qs)
+    (a, b)
+}
+
+/// Port of bezout_right: left-neighbour construction applied to -p / q.
+priv fn rat_bezout_right(p: i64, q: u32) -> ((bool, u64, u64), (bool, u64, u64)) {
+    let (a, b) = rat_bezout_left(-p, q)
+    (s_neg(a), b)
+}
+
+/// Left and right neighbours of the reduced p / q among fractions with denominator at most n.
+/// Checks q, p, then n in that order.
+pub fn farey_neighbors(p: i64, q: u32, n: u32) -> ((i64, u32), (i64, u32)) fails { Error } {
+    if q == 0 { fail invalid("q", "must be positive") }
+    if mag_i64(p) > 2147483648 || rat_gcd(mag_i64(p), q.to_u64()) != 1 {
+        fail invalid("p", "must be reduced and have magnitude at most 2^31")
+    }
+    if n < q || n > 2147483648 { fail invalid("n", "must be in q..=2^31") }
+    let qs = s_from_u64(q.to_u64())
+    let ps = s_from_i64(p)
+    let ns = s_from_u64(n.to_u64())
+    let (a, b) = rat_bezout_left(p, q)
+    let (t, _r) = s_divrem(s_minus(ns, b), qs)
+    let left = rat_output(s_plus(a, s_times(t, ps)), s_plus(b, s_times(t, qs)))?
+    let (c, d) = rat_bezout_right(p, q)
+    let (t2, _r2) = s_divrem(s_minus(ns, d), qs)
+    let right = rat_output(s_plus(c, s_times(t2, ps)), s_plus(d, s_times(t2, qs)))?
+    (left, right)
+}
+
+/// The simplest fraction strictly between p1 / q1 and p2 / q2 with the smallest denominator.
+pub fn simplest_between(p1: i64, q1: u32, p2: i64, q2: u32) -> (i64, u32) fails { Error } {
+    if q1 == 0 { fail invalid("q1", "must be positive") }
+    if q2 == 0 { fail invalid("q2", "must be positive") }
+    if mag_i64(p1) > 2147483648 { fail invalid("p1", "magnitude must be at most 2^31") }
+    if mag_i64(p2) > 2147483648 {
+        fail invalid("p2", "must define a larger endpoint and magnitude at most 2^31")
+    }
+    let left = s_times(s_from_i64(p1), s_from_u64(q2.to_u64()))
+    let right = s_times(s_from_i64(p2), s_from_u64(q1.to_u64()))
+    if s_cmp(left, right) >= 0 {
+        fail invalid("p2", "must define a larger endpoint and magnitude at most 2^31")
+    }
+    rat_between_cf(s_from_i64(p1), s_from_u64(q1.to_u64()), s_from_i64(p2), s_from_u64(q2.to_u64()))?
+}
+
+priv fn rat_between_cf(lo: (bool, u64, u64), ld: (bool, u64, u64), hi: (bool, u64, u64), hd: (bool, u64, u64)) -> (i64, u32) fails { Error } {
+    let (hn, _hh, _hl) = hi
+    if hn || s_is_zero(hi) {
+        let (vp, vq) = rat_between_cf(s_neg(hi), hd, s_neg(lo), ld)?
+        return rat_output(s_neg(s_from_i64(vp)), s_from_u64(vq.to_u64()))?
+    }
+    let first_integer = s_plus(s_div_euclid(lo, ld), s_one())
+    let (hq, hr) = s_divmod_euclid(hi, hd)
+    let last_integer = if s_is_zero(hr) { s_minus(hq, s_one()) } else { hq }
+    if s_cmp(first_integer, last_integer) <= 0 {
+        let (fneg, _fh, _fl) = first_integer
+        let (lneg, _lh, _ll) = last_integer
+        let integer = if (fneg || s_is_zero(first_integer)) && (!lneg || s_is_zero(last_integer)) {
+            (false, 0u64, 0u64)
+        } else if lneg && !s_is_zero(last_integer) { last_integer } else { first_integer }
+        return rat_output(integer, s_one())?
+    }
+    rat_positive_open(lo, ld, hi, hd)?
+}
+
+priv fn rat_positive_open(lo: (bool, u64, u64), ld: (bool, u64, u64), hi: (bool, u64, u64), hd: (bool, u64, u64)) -> (i64, u32) fails { Error } {
+    if s_is_zero(hd) { return rat_output(s_plus(s_div_euclid(lo, ld), s_one()), s_one())? }
+    let lf = s_div_euclid(lo, ld)
+    let (hf, hr) = s_divmod_euclid(hi, hd)
+    let first_integer = s_plus(lf, s_one())
+    let last_integer = if s_is_zero(hr) { s_minus(hf, s_one()) } else { hf }
+    if s_cmp(first_integer, last_integer) <= 0 { return rat_output(first_integer, s_one())? }
+    let upper_remainder = s_minus(hi, s_times(lf, hd))
+    let lower_remainder = s_minus(lo, s_times(lf, ld))
+    let lower_is_zero = s_is_zero(lower_remainder)
+    let up_num = if lower_is_zero { s_one() } else { ld }
+    let up_den = if lower_is_zero { (false, 0u64, 0u64) } else { lower_remainder }
+    let (ip, iq) = rat_positive_open(hd, upper_remainder, up_num, up_den)?
+    let ips = s_from_i64(ip)
+    let iqs = s_from_u64(iq.to_u64())
+    rat_output(s_plus(s_times(lf, ips), iqs), ips)?
+}
+
+/// Checks the magnitude range and decomposes the exact binary input (port of exact_x).
+priv fn rat_exact_x(v: f64) -> ((bool, u64, u64), u64) fails { Error } {
+    let a = v.abs()
+    if a > 0.0f64 && !(a >= 1.0f64 / rat_limit() && a < rat_limit()) {
+        fail no_value("x is outside the range 2^-30 <= |x| < 2^30")
+    }
+    let .Some(r) = binary_fraction(v) else { fail no_value("x has no exact i128 fraction") }
+    r
+}
+
+priv fn best_rational_core(x: f64, max_den: u32) -> (i64, u32) fails { Error } {
+    if max_den < 1 || max_den > 2147483648 { fail invalid("max_den", "must be in 1..=2^31") }
+    let (m, s) = rat_exact_x(x)?
+    let d = (false, w_pow2(s).0, w_pow2(s).1)
+    let bound = s_from_u64(max_den.to_u64())
+    if s_cmp(d, bound) <= 0 { return rat_output(m, d)? }
+    let n = m
+    let r = d
+    let p0 = (false, 0u64, 0u64)
+    let q0 = s_one()
+    let p1 = s_one()
+    let q1 = (false, 0u64, 0u64)
+    loop {
+        let (a, rem) = s_divmod_euclid(n, r)
+        let p2 = s_plus(s_times(a, p1), p0)
+        let q2 = s_plus(s_times(a, q1), q0)
+        if s_cmp(q2, bound) > 0 { break }
+        p0 = p1
+        q0 = q1
+        p1 = p2
+        q1 = q2
+        n = r
+        r = rem
+    }
+    let (t, _tr) = s_divrem(s_minus(bound, q0), q1)
+    let p = s_plus(p0, s_times(t, p1))
+    let q = s_plus(q0, s_times(t, q1))
+    let left = s_times(s_abs(s_minus(s_times(m, q), s_times(p, d))), q1)
+    let right = s_times(s_abs(s_minus(s_times(m, q1), s_times(p1, d))), q)
+    let c = s_cmp(left, right)
+    // Tie: the smaller denominator, then the smaller numerator.
+    let tie_first = if c == 0 {
+        let qc = s_cmp(q, q1)
+        qc < 0 || (qc == 0 && s_cmp(p, p1) < 0)
+    } else { false }
+    if c < 0 || tie_first { rat_output(p, q)? } else { rat_output(p1, q1)? }
+}
+
+/// The reduced fraction nearest to the exact value of x with denominator at most max_den (f64).
+/// Checks in order: x not finite, max_den, x outside the range (NoValue).
+pub fn best_rational(x: f64, max_den: u32) -> (i64, u32) fails { Error } {
+    check_finite("x", x)?
+    best_rational_core(x, max_den)?
+}
+
+/// best_rational for an f32 input, taken as its exact value.
+pub fn best_rational_f32(x: f32, max_den: u32) -> (i64, u32) fails { Error } {
+    check_finite_f32("x", x)?
+    best_rational_core(x.to_f64(), max_den)?
+}
+
+/// Descends by floor and reciprocal, accumulating the convergent recurrence (port of simplest).
+priv fn rat_simplest(lo0: (bool, u64, u64), ld0: (bool, u64, u64), hi0: (bool, u64, u64), hd0: (bool, u64, u64)) -> (i64, u32) fails { Error } {
+    let lo = lo0
+    let ld = ld0
+    let hi = hi0
+    let hd = hd0
+    let p0 = (false, 0u64, 0u64)
+    let q0 = s_one()
+    let p1 = s_one()
+    let q1 = (false, 0u64, 0u64)
+    loop {
+        let (f, remainder) = s_divmod_euclid(lo, ld)
+        let hi_floor = s_div_euclid(hi, hd)
+        let terminal: Option<(bool, u64, u64)> = if s_is_zero(remainder) { .Some(f) }
+            else if s_cmp(f, hi_floor) < 0 { .Some(s_plus(f, s_one())) } else { .None }
+        if terminal is .Some(a) {
+            return rat_output(s_plus(s_times(a, p1), p0), s_plus(s_times(a, q1), q0))?
+        }
+        let np1 = s_plus(s_times(f, p1), p0)
+        let nq1 = s_plus(s_times(f, q1), q0)
+        p0 = p1
+        q0 = q1
+        p1 = np1
+        q1 = nq1
+        let nlo = hd
+        let nld = s_minus(hi, s_times(f, hd))
+        let nhi = ld
+        let nhd = remainder
+        lo = nlo
+        ld = nld
+        hi = nhi
+        hd = nhd
+    }
+}
+
+priv fn rational_within_core(x: f64, tol: f64) -> (i64, u32) fails { Error } {
+    if !(tol >= 1.0f64 / rat_limit() && tol <= rat_limit()) {
+        fail invalid("tol", "must be in [2^-30, 2^30]")
+    }
+    let (m, s) = rat_exact_x(x)?
+    let .Some((t, ts)) = binary_fraction(tol) else { fail no_value("tol has no exact i128 fraction") }
+    let common = if s > ts { s } else { ts }
+    let (dh, dl) = w_pow2(common)
+    let d = (false, dh, dl)
+    let (ch, cl) = w_pow2(common - s)
+    let (rh, rl) = w_pow2(common - ts)
+    let center = s_times(m, (false, ch, cl))
+    let radius = s_times(t, (false, rh, rl))
+    let lo = s_minus(center, radius)
+    let hi = s_plus(center, radius)
+    let ceil_lo = s_neg(s_div_euclid(s_neg(lo), d))
+    let floor_hi = s_div_euclid(hi, d)
+    if s_cmp(ceil_lo, floor_hi) <= 0 {
+        let (f, rem) = s_divmod_euclid(center, d)
+        let nearest = if s_cmp(s_plus(rem, rem), d) > 0 { s_plus(f, s_one()) } else { f }
+        let clamped = if s_cmp(nearest, ceil_lo) < 0 { ceil_lo }
+            else if s_cmp(nearest, floor_hi) > 0 { floor_hi } else { nearest }
+        return rat_output(clamped, s_one())?
+    }
+    rat_simplest(lo, d, hi, d)?
+}
+
+/// The fraction with the smallest denominator in the closed interval [x - tol, x + tol] (f64).
+/// Checks in order: x not finite, tol not finite, tol outside [2^-30, 2^30], x outside the range.
+pub fn rational_within(x: f64, tol: f64) -> (i64, u32) fails { Error } {
+    check_finite("x", x)?
+    check_finite("tol", tol)?
+    rational_within_core(x, tol)?
+}
+
+/// rational_within for f32 inputs, taken as their exact values.
+pub fn rational_within_f32(x: f32, tol: f32) -> (i64, u32) fails { Error } {
+    check_finite_f32("x", x)?
+    check_finite_f32("tol", tol)?
+    rational_within_core(x.to_f64(), tol.to_f64())?
+}
