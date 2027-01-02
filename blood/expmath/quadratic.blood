@@ -6,17 +6,26 @@ namespace ricemath_expmath
 // Blood has no usize, so lengths and counts are u64. The 128-bit values of the Rust code are the
 // two-word values of wide.blood, except where a bound keeps a value inside u64 (noted below).
 
-/// Floor of the square root of n (port of u64::isqrt), by bisection on 0..2^32.
+/// Floor of the square root of n (port of u64::isqrt).
+@inline
 priv fn isqrt_u64(n: u64) -> u64 {
-    let lo: u64 = 0
-    let hi: u64 = 4294967295
-    for _i in 0..33 {
-        if lo < hi {
-            let mid = lo + (hi - lo + 1) / 2
-            if mid * mid <= n { lo = mid } else { hi = mid - 1 }
-        }
+    std.u64.isqrt(n)
+}
+
+/// Period length of the continued fraction of sqrt(n) for a nonsquare n with floor(sqrt(n)) == a0.
+priv fn sqrt_cf_period(n: u64, a0: u64) -> u64 {
+    let m: u64 = 0
+    let d: u64 = 1
+    let a: u64 = a0
+    let period: u64 = 0
+    let target = 2 * a0
+    loop {
+        m = d * a - m
+        d = (n - m * m) / d
+        a = (a0 + m) / d
+        period += 1
+        if a == target { return period }
     }
-    lo
 }
 
 /// The continued fraction of sqrt(n): (a0, period); unused slots of terms stay unchanged.
@@ -40,6 +49,7 @@ pub fn sqrt_cf(n: u64, mut terms: [u64]) -> (u64, u64) {
 
 // One step of the square-root expansion for a state (p, q) with q > 0 and p <= a0: the term and
 // the next state. All values stay below 2^33, so u64 holds them (the Rust code uses i128).
+@inline
 priv fn root_step(p: u64, q: u64, n: u64, a0: u64) -> (u64, u64, u64) {
     let a = (p + a0) / q
     let np = a * q - p
@@ -47,12 +57,14 @@ priv fn root_step(p: u64, q: u64, n: u64, a0: u64) -> (u64, u64, u64) {
 }
 
 /// a * x + y as a two-word value, or None when it needs more than 128 bits.
+@inline
 priv fn conv_next(a: u64, x: u64, y: u64) -> Option<(u64, u64)> {
     let .Some(m) = w_mul_u64((0, x), a) else { return .None }
     w_add(m, (0, y))
 }
 
 // Port of pell_pair: each word pair must fit u64, x first.
+@inline
 priv fn pell_pair(x: (u64, u64), y: (u64, u64)) -> (u64, u64) fails { Error } {
     let (xh, xl) = x
     let (yh, yl) = y
@@ -61,19 +73,40 @@ priv fn pell_pair(x: (u64, u64), y: (u64, u64)) -> (u64, u64) fails { Error } {
     (xl, yl)
 }
 
+/// Fundamental solution of x^2 - n y^2 = 1 in one pass for a validated nonsquare n with root a0.
+priv fn pell_with_root(n: u64, a0: u64) -> (u64, u64) fails { Error } {
+    let sp: u64 = 0
+    let sq: u64 = 1
+    let p2: u64 = 0
+    let q2: u64 = 1
+    let p1: u64 = 1
+    let q1: u64 = 0
+    let step: u64 = 0
+    loop {
+        let (a, np, nq) = root_step(sp, sq, n, a0)
+        let .Some(pv) = conv_next(a, p1, p2) else { fail no_value("a convergent is outside u128") }
+        let .Some(qv) = conv_next(a, q1, q2) else { fail no_value("a convergent is outside u128") }
+        let (x, y) = pell_pair(pv, qv)?
+        p2 = p1
+        q2 = q1
+        p1 = x
+        q1 = y
+        sp = np
+        sq = nq
+        step += 1
+        if nq == 1 && step % 2 == 0 { return (p1, q1) }
+    }
+}
+
 /// The fundamental solution of x^2 - n y^2 = 1.
 pub fn pell(n: u64) -> (u64, u64) fails { Error } {
     let a0 = isqrt_u64(n)
     if a0 * a0 == n { fail invalid("n", "must not be a perfect square") }
-    let scratch: Vec<u64> = []
-    let (_, period) = sqrt_cf(n, mut scratch)
-    let count: u64 = if period % 2 == 0 { period } else { 2 * period }
-    pell_convergent(n, count)?
+    pell_with_root(n, a0)?
 }
 
 // Shared checked convergent for one or two square-root periods.
-priv fn pell_convergent(n: u64, count: u64) -> (u64, u64) fails { Error } {
-    let a0 = isqrt_u64(n)
+priv fn pell_convergent(n: u64, a0: u64, count: u64) -> (u64, u64) fails { Error } {
     let sp: u64 = 0
     let sq: u64 = 1
     let p2: u64 = 0
@@ -82,10 +115,8 @@ priv fn pell_convergent(n: u64, count: u64) -> (u64, u64) fails { Error } {
     let q1: u64 = 0
     for _i in 0..count {
         let (a, np, nq) = root_step(sp, sq, n, a0)
-        let pw = conv_next(a, p1, p2)
-        let qw = conv_next(a, q1, q2)
-        let .Some(pv) = pw else { fail no_value("a convergent is outside u128") }
-        let .Some(qv) = qw else { fail no_value("a convergent is outside u128") }
+        let .Some(pv) = conv_next(a, p1, p2) else { fail no_value("a convergent is outside u128") }
+        let .Some(qv) = conv_next(a, q1, q2) else { fail no_value("a convergent is outside u128") }
         let (x, y) = pell_pair(pv, qv)?
         p2 = p1
         q2 = q1
@@ -130,7 +161,6 @@ pub fn quadratic_cf(p: i64, q: i64, d: u64, mut terms: [i64]) -> (u64, u64) fail
     if (di - p * p) % q != 0 { fail invalid("q", "must divide d - p*p") }
     let (_, a1, b1) = quadratic_step(p, q, di, si)
     let (_, a2, b2) = quadratic_step(a1, b1, di, si)
-    let (_, a3, b3) = quadratic_step(a2, b2, di, si)
     // slow = next(start), fast = next(next(start)), Floyd cycle detection.
     let slow_p = a1
     let slow_q = b1
@@ -188,10 +218,9 @@ pub fn quadratic_cf(p: i64, q: i64, d: u64, mut terms: [i64]) -> (u64, u64) fail
 pub fn pell_negative(n: u64) -> (u64, u64) fails { Error } {
     let root = isqrt_u64(n)
     if root * root == n { fail invalid("n", "must not be a perfect square") }
-    let scratch: Vec<u64> = []
-    let (_, period) = sqrt_cf(n, mut scratch)
+    let period = sqrt_cf_period(n, root)
     if period % 2 == 0 { fail no_value("an even period has no negative Pell solution") }
-    pell_convergent(n, period)?
+    pell_convergent(n, root, period)?
 }
 
 /// The k-th positive Pell solution, (x1 + y1 sqrt(n))^k.
@@ -199,7 +228,7 @@ pub fn pell_nth(n: u64, k: u32) -> (u64, u64) fails { Error } {
     let r = isqrt_u64(n)
     if r * r == n { fail invalid("n", "must not be a perfect square") }
     if k == 0 { fail invalid("k", "must be positive") }
-    let (x1, y1) = pell(n)?
+    let (x1, y1) = pell_with_root(n, r)?
     let x: u64 = 1
     let y: u64 = 0
     for _i in 0..k.to_u64() {
@@ -217,22 +246,21 @@ pub fn pell_nth(n: u64, k: u32) -> (u64, u64) fails { Error } {
     (x, y)
 }
 
-priv fn check_general_n(n: u64) -> Result<(), Error> {
+priv fn check_general_n(n: u64) -> u64 fails { Error } {
     let r = isqrt_u64(n)
-    if n < 2 || r * r == n { return .Err(invalid("n", "must be nonsquare and at least two")) }
-    .Ok(())
+    if n < 2 || r * r == n { fail invalid("n", "must be nonsquare and at least two") }
+    r
 }
 
 /// The primitive positive solutions of x^2 - n y^2 = c; returns the full count and writes the
 /// prefix that fits in out.
 pub fn pell_general(n: u64, c: i64, mut out: [(u64, u64)]) -> u64 fails { Error } {
-    check_general_n(n)?
+    let a0 = check_general_n(n)?
     let magnitude = mag_i64(c)
     if c == 0 || w_cmp(w_mul64(magnitude, magnitude), (0, n)) >= 0 {
         fail invalid("c", "requires 0 < c*c < n")
     }
-    let (fx, fy) = pell(n)?
-    let a0 = isqrt_u64(n)
+    let (fx, fy) = pell_with_root(n, a0)?
     let sp: u64 = 0
     let sq: u64 = 1
     let p2: u64 = 0
@@ -266,9 +294,9 @@ pub fn pell_general(n: u64, c: i64, mut out: [(u64, u64)]) -> u64 fails { Error 
 
 /// (x*x1 + n*y*y1, x*y1 + y*x1) with (x1, y1) = pell(n).
 pub fn pell_general_next(n: u64, x: u64, y: u64) -> (u64, u64) fails { Error } {
-    check_general_n(n)?
+    let a0 = check_general_n(n)?
     if y == 0 { fail invalid("y", "must be positive") }
-    let (x1, y1) = pell(n)?
+    let (x1, y1) = pell_with_root(n, a0)?
     let nxa = w_mul_u64(w_mul64(n, y), y1)
     let ny1 = w_mul64(x, y1)
     let ny2 = w_mul64(y, x1)

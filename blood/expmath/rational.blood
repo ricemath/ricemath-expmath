@@ -14,6 +14,7 @@ namespace ricemath_expmath
 priv fn rat_limit() -> f64 { 1073741824.0f64 }
 
 /// Converts an exact result to the public integer types (port of output).
+@inline
 priv fn rat_output(p: (bool, u64, u64), q: (bool, u64, u64)) -> (i64, u32) fails { Error } {
     let .Some(a) = s_to_i64(p) else { fail no_value("numerator is outside i64") }
     let .Some(b) = s_to_u32(q) else { fail no_value("denominator is outside u32") }
@@ -21,15 +22,14 @@ priv fn rat_output(p: (bool, u64, u64), q: (bool, u64, u64)) -> (i64, u32) fails
 }
 
 /// Greatest common divisor of two magnitudes.
+@inline
 priv fn rat_gcd(a: u64, b: u64) -> u64 {
     let x = a
     let y = b
-    for _i in 0..130 {
-        if y != 0 {
-            let r = x % y
-            x = y
-            y = r
-        }
+    while y != 0 {
+        let r = x % y
+        x = y
+        y = r
     }
     x
 }
@@ -153,7 +153,8 @@ priv fn rat_exact_x(v: f64) -> ((bool, u64, u64), u64) fails { Error } {
 priv fn best_rational_core(x: f64, max_den: u32) -> (i64, u32) fails { Error } {
     if max_den < 1 || max_den > 2147483648 { fail invalid("max_den", "must be in 1..=2^31") }
     let (m, s) = rat_exact_x(x)?
-    let d = (false, w_pow2(s).0, w_pow2(s).1)
+    let (dh, dl) = w_pow2(s)
+    let d = (false, dh, dl)
     let bound = s_from_u64(max_den.to_u64())
     if s_cmp(d, bound) <= 0 { return rat_output(m, d)? }
     let n = m

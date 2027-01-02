@@ -9,25 +9,25 @@ test "Error variants and Display preserve caller strings" {
 }
 
 test "check_finite accepts finite f64 and f32 and rejects nonfinite inputs" {
-    assert check_finite("x", -1.0e300) == .Ok(())
-    assert check_finite_f32("x", -1.0f32) == .Ok(())
+    assert (try check_finite("x", -1.0e300)) == .Ok(())
+    assert (try check_finite_f32("x", -1.0f32)) == .Ok(())
     let e = Error.InvalidInput { name: "x", reason: "must be finite" }
-    assert check_finite("x", 0.0 / 0.0) == .Err(e.clone())
-    assert check_finite("x", 1.0 / 0.0) == .Err(e.clone())
-    assert check_finite("x", -1.0 / 0.0) == .Err(e.clone())
-    assert check_finite_f32("x", 0.0f32 / 0.0f32) == .Err(e.clone())
-    assert check_finite_f32("x", 1.0f32 / 0.0f32) == .Err(e.clone())
-    assert check_finite_f32("x", -1.0f32 / 0.0f32) == .Err(e.clone())
+    assert (try check_finite("x", 0.0 / 0.0)) == .Err(e.clone())
+    assert (try check_finite("x", 1.0 / 0.0)) == .Err(e.clone())
+    assert (try check_finite("x", -1.0 / 0.0)) == .Err(e.clone())
+    assert (try check_finite_f32("x", 0.0f32 / 0.0f32)) == .Err(e.clone())
+    assert (try check_finite_f32("x", 1.0f32 / 0.0f32)) == .Err(e.clone())
+    assert (try check_finite_f32("x", -1.0f32 / 0.0f32)) == .Err(e.clone())
 }
 
 test "mul_add_i64 checks multiplication before addition and handles endpoints" {
     let e = no_value("an integer result is outside i64")
-    assert mul_add_i64(3, 4, 5) == .Ok(17)
-    assert mul_add_i64(std.i64.MAX, 2, 0) == .Err(e.clone())
-    assert mul_add_i64(1, std.i64.MAX, 1) == .Err(e.clone())
-    assert mul_add_i64(std.i64.MIN, -1, -1) == .Err(e.clone())
-    assert mul_add_i64(std.i64.MIN, 1, 0) == .Ok(std.i64.MIN)
-    assert mul_add_i64(std.i64.MIN, 0, std.i64.MAX) == .Ok(std.i64.MAX)
-    assert mul_add_i64(std.i64.MIN, 1, -1) == .Err(e.clone())
-    assert mul_add_i64(-2, -3, -7) == .Ok(-1)
+    assert (try mul_add_i64(3, 4, 5)) == .Ok(17)
+    assert (try mul_add_i64(std.i64.MAX, 2, 0)) == .Err(e.clone())
+    assert (try mul_add_i64(1, std.i64.MAX, 1)) == .Err(e.clone())
+    assert (try mul_add_i64(std.i64.MIN, -1, -1)) == .Err(e.clone())
+    assert (try mul_add_i64(std.i64.MIN, 1, 0)) == .Ok(std.i64.MIN)
+    assert (try mul_add_i64(std.i64.MIN, 0, std.i64.MAX)) == .Ok(std.i64.MAX)
+    assert (try mul_add_i64(std.i64.MIN, 1, -1)) == .Err(e.clone())
+    assert (try mul_add_i64(-2, -3, -7)) == .Ok(-1)
 }

@@ -16,10 +16,11 @@ priv fn lll_tiny() -> f64 { 9.094947017729282e-13f64 }
 priv fn lll_maxn() -> u64 { 8 }
 priv fn lll_entry_limit() -> u64 { 1048576 }
 
-/// Sum of the products of the integer entries of b (from offset off, dim entries) and v.
-priv fn lll_dot_iv(b: [i64], off: u64, v: [f64], dim: u64) -> f64 {
+/// Sum of the products of the integer entries of b (from offset off, dim entries) and gv (from g_off).
+@inline
+priv fn lll_dot_iv(b: [i64], off: u64, gv: [f64], g_off: u64, dim: u64) -> f64 {
     let s: f64 = -0.0f64
-    for t in 0..dim { s = s + b[off + t].to_f64() * v[t] }
+    for t in 0..dim { s = s + b[off + t].to_f64() * gv[g_off + t] }
     s
 }
 
@@ -30,16 +31,16 @@ priv fn lll_gram_schmidt(b: [i64], dim: u64, n: u64, mut mu: [f64], mut bb: [f64
         gv[t] = 0.0f64
     }
     for t in 0..8 { bb[t] = 0.0f64 }
+    let v: [f64; 8] = [0.0f64; 8]
     for i in 0..n {
         let off = i * dim
-        let v: Vec<f64> = Vec.filled(8, 0.0f64)
         for t in 0..dim { v[t] = b[off + t].to_f64() }
+        for t in dim..8 { v[t] = 0.0f64 }
         for j in 0..i {
-            let vj: Vec<f64> = Vec.filled(8, 0.0f64)
-            for t in 0..8 { vj[t] = gv[j * 8 + t] }
-            let m = lll_dot_iv(b, off, vj, dim) / bb[j]
+            let g_off = j * 8
+            let m = lll_dot_iv(b, off, gv, g_off, dim) / bb[j]
             mu[i * 8 + j] = m
-            for t in 0..8 { v[t] = v[t] - m * vj[t] }
+            for t in 0..8 { v[t] = v[t] - m * gv[g_off + t] }
         }
         let bn: f64 = -0.0f64
         for t in 0..8 { bn = bn + v[t] * v[t] }
@@ -49,7 +50,8 @@ priv fn lll_gram_schmidt(b: [i64], dim: u64, n: u64, mut mu: [f64], mut bb: [f64
             own = own + x * x
         }
         if bn.is_nan() || bn <= lll_tiny() * own { fail no_value("dependent vectors") }
-        for t in 0..8 { gv[i * 8 + t] = v[t] }
+        let i_off = i * 8
+        for t in 0..8 { gv[i_off + t] = v[t] }
         bb[i] = bn
     }
 }
@@ -58,7 +60,7 @@ priv fn lll_gram_schmidt(b: [i64], dim: u64, n: u64, mut mu: [f64], mut bb: [f64
 priv fn lll_sub_row(mut b: [i64], dim: u64, k: u64, j: u64, q: i64) -> () fails { Error } {
     if q == std.i64.MIN { fail no_value("overflow") }
     let nq = -q
-    let src: Vec<i64> = Vec.filled(8, 0)
+    let src: [i64; 8] = [0i64; 8]
     for t in 0..dim { src[t] = b[j * dim + t] }
     for t in 0..dim {
         b[k * dim + t] = mul_add_i64(nq, src[t], b[k * dim + t])?
@@ -93,9 +95,9 @@ pub fn lll_reduce(mut basis: [i64], dim: u64) -> u32 fails { Error } {
         if mag_i64(basis[i]) > lll_entry_limit() { fail invalid("basis", "entry above 2^20") }
     }
     let n = len / dim
-    let mu: Vec<f64> = Vec.filled(64, 0.0f64)
-    let bb: Vec<f64> = Vec.filled(8, 0.0f64)
-    let gv: Vec<f64> = Vec.filled(64, 0.0f64)
+    let mu: [f64; 64] = [0.0f64; 64]
+    let bb: [f64; 8] = [0.0f64; 8]
+    let gv: [f64; 64] = [0.0f64; 64]
     lll_gram_schmidt(basis, dim, n, mut mu, mut bb, mut gv)?
     let swaps: u32 = 0
     let k: u64 = 1
@@ -132,9 +134,11 @@ pub fn lll_reduce(mut basis: [i64], dim: u64) -> u32 fails { Error } {
 }
 
 /// Index of the entry (r, c) of a row-major matrix with cols columns (port of ix).
+@inline
 priv fn lll_ix(cols: u64, r: u64, c: u64) -> u64 { r * cols + c }
 
 /// a[d] = a[d] - q a[s] with checked steps (port of sub_mul; rd cannot fail here).
+@inline
 priv fn lll_sub_mul(mut a: [i64], d: u64, s: u64, q: i64) -> () fails { Error } {
     if q == std.i64.MIN { fail no_value("overflow") }
     let nq = -q
@@ -175,6 +179,7 @@ priv fn lll_check_matrix(a: [i64], cols: u64) -> u64 fails { Error } {
 }
 
 /// The absolute value of an i64 (checked_abs): i64::MIN is no_value.
+@inline
 priv fn lll_abs(v: i64) -> i64 fails { Error } {
     if v == std.i64.MIN { fail no_value("overflow") }
     if v < 0 { -v } else { v }
@@ -197,21 +202,21 @@ priv fn lll_min_in_col(a: [i64], cols: u64, rows: u64, from: u64, col: u64) -> O
 }
 
 /// Truncating division with the checks of checked_div: a zero divisor or MIN / -1 is no_value.
+@inline
 priv fn lll_div(a: i64, b: i64) -> i64 fails { Error } {
     if b == 0 || (a == std.i64.MIN && b == -1) { fail no_value("overflow") }
     a / b
 }
 
 /// Floor division for a positive divisor (div_euclid).
+@inline
 priv fn lll_div_euclid(a: i64, b: i64) -> i64 {
     let q = a / b
     if a % b < 0 { q - 1 } else { q }
 }
 
-/// Hermite normal form of the row-major matrix a with cols columns, in place; returns the rank.
-/// Checks in order: cols ("cols"), the length of a ("a"), each entry at most 2^20 ("a").
-pub fn hermite_normal_form(mut a: [i64], cols: u64) -> u64 fails { Error } {
-    let rows = lll_check_matrix(a, cols)?
+/// Hermite normal form core on a validated rows x cols matrix stored in the prefix of a.
+priv fn lll_hnf_in_place(mut a: [i64], rows: u64, cols: u64) -> u64 fails { Error } {
     let row: u64 = 0
     for col in 0..cols {
         if row >= rows { break }
@@ -240,6 +245,13 @@ pub fn hermite_normal_form(mut a: [i64], cols: u64) -> u64 fails { Error } {
         }
     }
     row
+}
+
+/// Hermite normal form of the row-major matrix a with cols columns, in place; returns the rank.
+/// Checks in order: cols ("cols"), the length of a ("a"), each entry at most 2^20 ("a").
+pub fn hermite_normal_form(mut a: [i64], cols: u64) -> u64 fails { Error } {
+    let rows = lll_check_matrix(a, cols)?
+    lll_hnf_in_place(mut a, rows, cols)?
 }
 
 /// a[d] = a[d] - q a[s] over every row, for the columns d and s (port of col_sub).
@@ -351,10 +363,7 @@ priv fn lll_system_form(a: [i64], cols: u64, rows: u64, mut m: [i64]) -> u64 fai
         for k in 0..rows { m[i * width + k] = a[k * cols + i] }
         m[i * width + rows + i] = 1
     }
-    let part: Vec<i64> = Vec.filled(cols * width, 0)
-    for t in 0..(cols * width) { part[t] = m[t] }
-    hermite_normal_form(mut part, width)?
-    for t in 0..(cols * width) { m[t] = part[t] }
+    lll_hnf_in_place(mut m, cols, width)?
     let rank: u64 = 0
     for i in 0..cols {
         let any = false
@@ -369,7 +378,7 @@ priv fn lll_system_form(a: [i64], cols: u64, rows: u64, mut m: [i64]) -> u64 fai
 pub fn integer_kernel(a: [i64], cols: u64, mut kernel: [i64]) -> u64 fails { Error } {
     let rows = lll_check_system(a, cols)?
     if kernel.len() < cols * cols { fail invalid("kernel", "length must be at least cols squared") }
-    let m: Vec<i64> = Vec.filled(64, 0)
+    let m: [i64; 64] = [0i64; 64]
     let rank = lll_system_form(a, cols, rows, mut m)?
     for t in 0..kernel.len() { kernel[t] = 0 }
     let width = rows + cols
@@ -386,10 +395,10 @@ pub fn solve_integer(a: [i64], cols: u64, b: [i64], mut x: [i64]) -> () fails { 
     if !bad_b { for i in 0..b.len() { if mag_i64(b[i]) > lll_entry_limit() { bad_b = true } } }
     if bad_b { fail invalid("b", "wrong length or entry above 2^20") }
     if x.len() < cols { fail invalid("x", "length must be at least cols") }
-    let m: Vec<i64> = Vec.filled(64, 0)
+    let m: [i64; 64] = [0i64; 64]
     let rank = lll_system_form(a, cols, rows, mut m)?
     let width = rows + cols
-    let z: Vec<i64> = Vec.filled(8, 0)
+    let z: [i64; 8] = [0i64; 8]
     for i in 0..rank {
         let j: u64 = width
         for t in 0..width { if j == width && m[i * width + t] != 0 { j = t } }

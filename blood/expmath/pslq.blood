@@ -7,9 +7,11 @@ namespace ricemath_expmath
 // them in front of pslq; Blood has no generic trait for them.
 
 /// Relation tolerance of the type (chosen by the mantissa width in Rust).
+@inline
 priv fn pslq_tol() -> f64 { 1.0f64 / 549755813888.0f64 }
 
 /// Round half away from 0 to i64; None for a nonfinite value or one outside i64.
+@inline
 priv fn pslq_round_i64(x: f64) -> Option<i64> {
     let r = x.round()
     if !r.is_finite() { return .None }
@@ -139,7 +141,7 @@ pub fn pslq(x: [f64], max_coeff: i64, max_iter: u32, mut rel: [i64]) -> u32 fail
             return 0
         }
     }
-    let s: Vec<f64> = Vec.filled(8, 0.0f64)
+    let s: [f64; 8] = [0.0f64; 8]
     let acc: f64 = 0.0f64
     for step in 0..n {
         let k = n - 1 - step
@@ -148,9 +150,9 @@ pub fn pslq(x: [f64], max_coeff: i64, max_iter: u32, mut rel: [i64]) -> u32 fail
     }
     let top = s[0]
     if !top.is_finite() || top <= 0.0f64 { fail no_value("input norm is not finite and positive") }
-    let y: Vec<f64> = Vec.filled(8, 0.0f64)
-    let h: Vec<f64> = Vec.filled(56, 0.0f64)
-    let b: Vec<i64> = Vec.filled(64, 0)
+    let y: [f64; 8] = [0.0f64; 8]
+    let h: [f64; 56] = [0.0f64; 56]
+    let b: [i64; 64] = [0i64; 64]
     for k in 0..n {
         y[k] = x[k] / top
         s[k] = s[k] / top
@@ -186,9 +188,11 @@ pub fn pslq(x: [f64], max_coeff: i64, max_iter: u32, mut rel: [i64]) -> u32 fail
 }
 
 /// Relation tolerance of the type (chosen by the mantissa width in Rust).
+@inline
 priv fn pslq_tol_f32() -> f32 { 1.0f32 / 131072.0f32 }
 
 /// Round half away from 0 to i64; None for a nonfinite value or one outside i64.
+@inline
 priv fn pslq_round_i64_f32(x: f32) -> Option<i64> {
     let r = x.round()
     if !r.is_finite() { return .None }
@@ -318,7 +322,7 @@ pub fn pslq_f32(x: [f32], max_coeff: i64, max_iter: u32, mut rel: [i64]) -> u32 
             return 0
         }
     }
-    let s: Vec<f32> = Vec.filled(8, 0.0f32)
+    let s: [f32; 8] = [0.0f32; 8]
     let acc: f32 = 0.0f32
     for step in 0..n {
         let k = n - 1 - step
@@ -327,9 +331,9 @@ pub fn pslq_f32(x: [f32], max_coeff: i64, max_iter: u32, mut rel: [i64]) -> u32 
     }
     let top = s[0]
     if !top.is_finite() || top <= 0.0f32 { fail no_value("input norm is not finite and positive") }
-    let y: Vec<f32> = Vec.filled(8, 0.0f32)
-    let h: Vec<f32> = Vec.filled(56, 0.0f32)
-    let b: Vec<i64> = Vec.filled(64, 0)
+    let y: [f32; 8] = [0.0f32; 8]
+    let h: [f32; 56] = [0.0f32; 56]
+    let b: [i64; 64] = [0i64; 64]
     for k in 0..n {
         y[k] = x[k] / top
         s[k] = s[k] / top

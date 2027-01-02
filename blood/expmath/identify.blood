@@ -32,14 +32,14 @@ pub fn find_poly(x: f64, max_coeff: i64, max_iter: u32, mut coeffs: [i64]) -> ()
     let n = coeffs.len()
     if n < 2 || n > 8 { fail invalid("coeffs", "must have 2 to 8 entries") }
     if max_coeff < 1 { fail invalid("max_coeff", "must be at least 1") }
-    let v: Vec<f64> = Vec.filled(n, 0.0f64)
+    let v: [f64; 8] = [0.0f64; 8]
     v[0] = 1.0f64
     let p: f64 = 1.0f64
     for k in 1..n {
         p = p * x
         v[k] = p
     }
-    pslq(v, max_coeff, max_iter, mut coeffs)?
+    pslq(v[0..n], max_coeff, max_iter, mut coeffs)?
     identify_positive_last(mut coeffs)?
 }
 
@@ -53,10 +53,10 @@ pub fn identify_linear(x: f64, basis: [f64], max_coeff: i64, max_iter: u32, mut 
     if coeffs.len() != basis.len() + 1 { fail invalid("coeffs", "must have one entry per term") }
     if max_coeff < 1 { fail invalid("max_coeff", "must be at least 1") }
     let n = coeffs.len()
-    let v: Vec<f64> = Vec.filled(n, 0.0f64)
+    let v: [f64; 8] = [0.0f64; 8]
     v[0] = x
     for i in 1..n { v[i] = basis[i - 1] }
-    pslq(v, max_coeff, max_iter, mut coeffs)?
+    pslq(v[0..n], max_coeff, max_iter, mut coeffs)?
     if coeffs[0] == 0 { fail no_value("the relation does not involve x") }
 }
 
@@ -66,14 +66,14 @@ pub fn find_poly_f32(x: f32, max_coeff: i64, max_iter: u32, mut coeffs: [i64]) -
     let n = coeffs.len()
     if n < 2 || n > 8 { fail invalid("coeffs", "must have 2 to 8 entries") }
     if max_coeff < 1 { fail invalid("max_coeff", "must be at least 1") }
-    let v: Vec<f32> = Vec.filled(n, 0.0f32)
+    let v: [f32; 8] = [0.0f32; 8]
     v[0] = 1.0f32
     let p: f32 = 1.0f32
     for k in 1..n {
         p = p * x
         v[k] = p
     }
-    pslq_f32(v, max_coeff, max_iter, mut coeffs)?
+    pslq_f32(v[0..n], max_coeff, max_iter, mut coeffs)?
     identify_positive_last(mut coeffs)?
 }
 
@@ -85,9 +85,9 @@ pub fn identify_linear_f32(x: f32, basis: [f32], max_coeff: i64, max_iter: u32, 
     if coeffs.len() != basis.len() + 1 { fail invalid("coeffs", "must have one entry per term") }
     if max_coeff < 1 { fail invalid("max_coeff", "must be at least 1") }
     let n = coeffs.len()
-    let v: Vec<f32> = Vec.filled(n, 0.0f32)
+    let v: [f32; 8] = [0.0f32; 8]
     v[0] = x
     for i in 1..n { v[i] = basis[i - 1] }
-    pslq_f32(v, max_coeff, max_iter, mut coeffs)?
+    pslq_f32(v[0..n], max_coeff, max_iter, mut coeffs)?
     if coeffs[0] == 0 { fail no_value("the relation does not involve x") }
 }

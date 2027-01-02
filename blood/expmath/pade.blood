@@ -102,44 +102,63 @@ priv fn pade_horner(a: [f64], x: f64) -> f64 {
     s
 }
 
+@derive(Copy, Eq)
+priv enum SeriesMethod {
+    Reciprocal,
+    Exp,
+    Log,
+}
+
 /// First out.len() coefficients of 1 / f (port of series_reciprocal, f64).
 pub fn series_reciprocal(f: [f64], mut out: [f64]) -> () fails { Error } {
-    series_core(f, mut out, 0)?
+    series_core(f, mut out, .Reciprocal)?
 }
 
 /// First out.len() coefficients of exp(f) (port of series_exp, f64).
 pub fn series_exp(f: [f64], mut out: [f64]) -> () fails { Error } {
-    series_core(f, mut out, 1)?
+    series_core(f, mut out, .Exp)?
 }
 
 /// First out.len() coefficients of ln(f) (port of series_log, f64).
 pub fn series_log(f: [f64], mut out: [f64]) -> () fails { Error } {
-    series_core(f, mut out, 2)?
+    series_core(f, mut out, .Log)?
 }
 
-// method: 0 reciprocal, 1 exp, 2 log.
-priv fn series_core(f: [f64], mut out: [f64], method: u8) -> () fails { Error } {
+priv fn series_core(f: [f64], mut out: [f64], method: SeriesMethod) -> () fails { Error } {
     let n = out.len()
     if n < 1 || n > 32 { fail invalid("out", "length must be in 1..=32") }
     if f.len() < n { fail invalid("f", "too few coefficients") }
     for k in 0..n { check_finite("f", f[k])? }
     let f0 = f[0]
-    if method == 0 && f0.abs() <= 0.0f64 { fail invalid("f", "constant outside the series domain") }
-    if method == 2 && f0 <= 0.0f64 { fail invalid("f", "constant outside the series domain") }
+    match method {
+        .Reciprocal => { if f0.abs() <= 0.0f64 { fail invalid("f", "constant outside the series domain") } },
+        .Exp => (),
+        .Log => { if f0 <= 0.0f64 { fail invalid("f", "constant outside the series domain") } },
+    }
     for i in 0..n {
         let value = if i == 0 {
-            if method == 0 { 1.0f64 / f0 } else if method == 1 { float_exp(f0) } else { float_ln(f0) }
+            match method {
+                .Reciprocal => 1.0f64 / f0,
+                .Exp => float_exp(f0),
+                .Log => float_ln(f0),
+            }
         } else {
             let sum = 0.0f64
-            let end = if method == 2 { i - 1 } else { i }
+            let end = match method { .Log => i - 1, .Reciprocal => i, .Exp => i }
             for k in 1..=end {
                 let kf = float_from_u16(k.to_u16())
-                if method == 0 { sum = sum + f[k] * out[i - k] }
-                else if method == 1 { sum = sum + (kf * f[k]) * out[i - k] }
-                else { sum = sum + (kf * out[k]) * f[i - k] }
+                sum = match method {
+                    .Reciprocal => sum + f[k] * out[i - k],
+                    .Exp => sum + (kf * f[k]) * out[i - k],
+                    .Log => sum + (kf * out[k]) * f[i - k],
+                }
             }
             let fi = float_from_u16(i.to_u16())
-            if method == 0 { -sum / f0 } else if method == 1 { sum / fi } else { (f[i] - sum / fi) / f0 }
+            match method {
+                .Reciprocal => -sum / f0,
+                .Exp => sum / fi,
+                .Log => (f[i] - sum / fi) / f0,
+            }
         }
         if !value.is_finite() { fail no_value("nonfinite series coefficient") }
         out[i] = value
@@ -243,42 +262,54 @@ priv fn pade_horner_f32(a: [f32], x: f32) -> f32 {
 
 /// First out.len() coefficients of 1 / f (port of series_reciprocal_f32, f32).
 pub fn series_reciprocal_f32(f: [f32], mut out: [f32]) -> () fails { Error } {
-    series_core_f32(f, mut out, 0)?
+    series_core_f32(f, mut out, .Reciprocal)?
 }
 
 /// First out.len() coefficients of exp(f) (port of series_exp_f32, f32).
 pub fn series_exp_f32(f: [f32], mut out: [f32]) -> () fails { Error } {
-    series_core_f32(f, mut out, 1)?
+    series_core_f32(f, mut out, .Exp)?
 }
 
 /// First out.len() coefficients of ln(f) (port of series_log_f32, f32).
 pub fn series_log_f32(f: [f32], mut out: [f32]) -> () fails { Error } {
-    series_core_f32(f, mut out, 2)?
+    series_core_f32(f, mut out, .Log)?
 }
 
-// method: 0 reciprocal, 1 exp, 2 log.
-priv fn series_core_f32(f: [f32], mut out: [f32], method: u8) -> () fails { Error } {
+priv fn series_core_f32(f: [f32], mut out: [f32], method: SeriesMethod) -> () fails { Error } {
     let n = out.len()
     if n < 1 || n > 32 { fail invalid("out", "length must be in 1..=32") }
     if f.len() < n { fail invalid("f", "too few coefficients") }
     for k in 0..n { check_finite_f32("f", f[k])? }
     let f0 = f[0]
-    if method == 0 && f0.abs() <= 0.0f32 { fail invalid("f", "constant outside the series domain") }
-    if method == 2 && f0 <= 0.0f32 { fail invalid("f", "constant outside the series domain") }
+    match method {
+        .Reciprocal => { if f0.abs() <= 0.0f32 { fail invalid("f", "constant outside the series domain") } },
+        .Exp => (),
+        .Log => { if f0 <= 0.0f32 { fail invalid("f", "constant outside the series domain") } },
+    }
     for i in 0..n {
         let value = if i == 0 {
-            if method == 0 { 1.0f32 / f0 } else if method == 1 { float_exp_f32(f0) } else { float_ln_f32(f0) }
+            match method {
+                .Reciprocal => 1.0f32 / f0,
+                .Exp => float_exp_f32(f0),
+                .Log => float_ln_f32(f0),
+            }
         } else {
             let sum = 0.0f32
-            let end = if method == 2 { i - 1 } else { i }
+            let end = match method { .Log => i - 1, .Reciprocal => i, .Exp => i }
             for k in 1..=end {
                 let kf = float_from_u16_f32(k.to_u16())
-                if method == 0 { sum = sum + f[k] * out[i - k] }
-                else if method == 1 { sum = sum + (kf * f[k]) * out[i - k] }
-                else { sum = sum + (kf * out[k]) * f[i - k] }
+                sum = match method {
+                    .Reciprocal => sum + f[k] * out[i - k],
+                    .Exp => sum + (kf * f[k]) * out[i - k],
+                    .Log => sum + (kf * out[k]) * f[i - k],
+                }
             }
             let fi = float_from_u16_f32(i.to_u16())
-            if method == 0 { -sum / f0 } else if method == 1 { sum / fi } else { (f[i] - sum / fi) / f0 }
+            match method {
+                .Reciprocal => -sum / f0,
+                .Exp => sum / fi,
+                .Log => (f[i] - sum / fi) / f0,
+            }
         }
         if !value.is_finite() { fail no_value("nonfinite series coefficient") }
         out[i] = value
