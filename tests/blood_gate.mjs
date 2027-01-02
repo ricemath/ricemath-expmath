@@ -204,10 +204,10 @@ test("Given a public function of src/ with no twin, when names run, then the che
   assert.equal(run(["names"], work).status, 0);
   const page = join(work, "blood/README.md");
   const text = readFileSync(page, "utf8");
-  writeFileSync(page, text.replace(/^(Not in this language:.*)\bsolve_integer,?/m, "$1"));
+  writeFileSync(page, text.replace(/^(Not in this language:.*)\bpslq_ratio,?/m, "$1"));
   const result = run(["names"], work);
   assert.notEqual(result.status, 0);
-  assert.match(result.stdout + result.stderr, /solve_integer/);
+  assert.match(result.stdout + result.stderr, /pslq_ratio/);
   writeFileSync(page, text);
   const lib = join(work, "blood/expmath/rational.blood");
   const source = readFileSync(lib, "utf8");
