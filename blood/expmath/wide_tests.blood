@@ -82,3 +82,35 @@ test "signed wide multiply and add keep the i128 limits" {
     assert s_add((true, 9223372036854775807, std.u64.MAX), (true, 0, 1)) == Option.Some((true, 9223372036854775808, 0))
     assert s_add((true, 9223372036854775808, 0), (true, 0, 1)) == .None
 }
+
+test "signed wide arithmetic: add, multiply, compare and the largest values" {
+    let a = s_from_i64(-5)
+    let b = s_from_u64(3)
+    assert s_plus(a, b) == (true, 0, 2)
+    assert s_minus(b, a) == (false, 0, 8)
+    assert s_times(a, b) == (true, 0, 15)
+    assert s_cmp(a, b) == -1 && s_cmp(b, a) == 1 && s_cmp(a, a) == 0
+    assert s_neg((false, 0, 0)) == (false, 0, 0)
+    assert s_mul((false, 0, std.u64.MAX), (false, 0, std.u64.MAX)) == .None
+    assert s_mul((false, 0, 4294967296), (false, 0, 4294967295)) == Option.Some((false, 0, 18446744069414584320))
+    assert s_mul((true, 0, 4294967296), (false, 0, 4294967296)) == Option.Some((true, 1, 0))
+    assert s_mul((false, 1 << 63, 0), (false, 0, 1)) == .None
+    assert s_mul((true, 1 << 63, 0), (false, 0, 1)) == Option.Some((true, 1 << 63, 0))
+    assert s_mul((false, 1, 0), (false, 1, 0)) == .None
+}
+
+test "signed wide division: truncating and Euclidean, and conversions" {
+    let m7 = s_from_i64(-7)
+    let two = s_from_u64(2)
+    assert s_divrem(m7, two) == ((true, 0, 3), (true, 0, 1))
+    assert s_divmod_euclid(m7, two) == ((true, 0, 4), (false, 0, 1))
+    assert s_divmod_euclid(s_from_i64(7), s_from_i64(-2)) == ((true, 0, 3), (false, 0, 1))
+    assert s_divmod_euclid(m7, s_from_i64(-2)) == ((false, 0, 4), (false, 0, 1))
+    assert s_divmod_euclid((false, 5, 0), (false, 0, 5)) == ((false, 1, 0), (false, 0, 0))
+    assert s_to_i64((true, 0, 9223372036854775808)) == Option.Some(std.i64.MIN)
+    assert s_to_i64((false, 0, 9223372036854775808)) == .None
+    assert s_to_i64((false, 1, 0)) == .None
+    assert s_to_u32((false, 0, 4294967295)) == Option.Some(4294967295u32)
+    assert s_to_u32((false, 0, 4294967296)) == .None
+    assert s_to_u32((true, 0, 1)) == .None
+}

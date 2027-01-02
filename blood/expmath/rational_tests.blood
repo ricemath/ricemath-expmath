@@ -1,0 +1,127 @@
+namespace ricemath_expmath
+
+// Tests of rational.blood. Normal values are the examples of the Rust documentation; error
+// texts are the reasons of src/rational.rs. Rust comparison rows are in the replay.
+
+priv fn r_text(r: (i64, u32)) -> str {
+    let (p, q) = r
+    "$p:$q"
+}
+
+priv fn r_err(e: Error) -> str {
+    match e {
+        .InvalidInput { name, .. } => "InvalidInput:$name",
+        .NoValue { reason } => "NoValue:$reason",
+    }
+}
+
+priv fn r_best(x: f64, den: u32) -> str {
+    let r = best_rational(x, den) catch { e => return r_err(e) }
+    r_text(r)
+}
+
+priv fn r_best32(x: f32, den: u32) -> str {
+    let r = best_rational_f32(x, den) catch { e => return r_err(e) }
+    r_text(r)
+}
+
+priv fn r_within(x: f64, tol: f64) -> str {
+    let r = rational_within(x, tol) catch { e => return r_err(e) }
+    r_text(r)
+}
+
+priv fn r_within32(x: f32, tol: f32) -> str {
+    let r = rational_within_f32(x, tol) catch { e => return r_err(e) }
+    r_text(r)
+}
+
+priv fn r_farey(p: i64, q: u32, n: u32) -> str {
+    let (l, r) = farey_neighbors(p, q, n) catch { e => return r_err(e) }
+    "${r_text(l)},${r_text(r)}"
+}
+
+priv fn r_between(p1: i64, q1: u32, p2: i64, q2: u32) -> str {
+    let r = simplest_between(p1, q1, p2, q2) catch { e => return r_err(e) }
+    r_text(r)
+}
+
+test "best_rational finds the documented fractions of pi" {
+    assert r_best(3.141592653589793f64, 113) == "355:113"
+    assert r_best(3.141592653589793f64, 7) == "22:7"
+    assert r_best(3.141592653589793f64, 1) == "3:1"
+}
+
+test "best_rational edge values: exact fractions, zero, negative, the range limits" {
+    assert r_best(2.75f64, 1000) == "11:4"
+    assert r_best(0.0f64, 5) == "0:1"
+    assert r_best(-2.75f64, 2) == "-3:1"
+    assert r_best(1073741823.5f64, 3) == "2147483647:2"
+    assert r_best(0.5f64, 2147483648) == "1:2"
+}
+
+test "best_rational errors are checked in order" {
+    assert r_best(1.5f64, 0) == "InvalidInput:max_den"
+    assert r_best(1.5f64, 2147483649) == "InvalidInput:max_den"
+    assert r_best(1.0f64 / 0.0f64, 0) == "InvalidInput:x"
+    assert r_best(1073741824.0f64, 10) == "NoValue:x is outside the range 2^-30 <= |x| < 2^30"
+    assert r_best(1.0e-10f64, 10) == "NoValue:x is outside the range 2^-30 <= |x| < 2^30"
+}
+
+test "best_rational_f32 uses the exact f32 value" {
+    assert r_best32(3.1415927f32, 113) == "355:113"
+    assert r_best32(0.1f32, 10) == "1:10"
+    assert r_best32(1.5f32, 0) == "InvalidInput:max_den"
+    assert r_best32(1.0f32 / 0.0f32, 5) == "InvalidInput:x"
+}
+
+test "rational_within finds the documented fraction of pi and the integer case" {
+    assert r_within(3.141592653589793f64, 0.002f64) == "22:7"
+    assert r_within(2.5f64, 0.5f64) == "2:1"
+    assert r_within(0.0f64, 0.25f64) == "0:1"
+    assert r_within(1073741824.0f64 * 0.5f64, 0.5f64) == "536870912:1"
+}
+
+test "rational_within errors are checked in order" {
+    assert r_within(1.5f64, 0.0f64) == "InvalidInput:tol"
+    assert r_within(1.5f64, -0.1f64) == "InvalidInput:tol"
+    assert r_within(1.5f64, 2147483648.0f64) == "InvalidInput:tol"
+    assert r_within(1.0f64 / 0.0f64, 0.0f64) == "InvalidInput:x"
+    assert r_within(1.5f64, 1.0f64 / 0.0f64) == "InvalidInput:tol"
+    assert r_within(1073741824.0f64, 0.5f64) == "NoValue:x is outside the range 2^-30 <= |x| < 2^30"
+}
+
+test "rational_within_f32 matches the f32 values" {
+    assert r_within32(3.1415927f32, 0.002f32) == "22:7"
+    assert r_within32(1.5f32, 0.0f32) == "InvalidInput:tol"
+    assert r_within32(0.5f32, 0.25f32) == "1:2"
+}
+
+test "farey_neighbors gives the documented neighbours" {
+    assert r_farey(2, 5, 10) == "3:8,3:7"
+    assert r_farey(0, 1, 5) == "-1:5,1:5"
+    assert r_farey(1, 2, 2) == "0:1,1:1"
+}
+
+test "farey_neighbors errors are checked in the order q, p, n" {
+    assert r_farey(1, 0, 5) == "InvalidInput:q"
+    assert r_farey(4, 6, 10) == "InvalidInput:p"
+    assert r_farey(2147483649, 1, 5) == "InvalidInput:p"
+    assert r_farey(3, 5, 4) == "InvalidInput:n"
+    assert r_farey(1, 2, 2147483649) == "InvalidInput:n"
+}
+
+test "simplest_between gives the documented fraction and integers nearest zero" {
+    assert r_between(1, 3, 1, 2) == "2:5"
+    assert r_between(-3, 2, 3, 2) == "0:1"
+    assert r_between(1, 2, 7, 1) == "1:1"
+    assert r_between(-7, 1, -1, 2) == "-1:1"
+}
+
+test "simplest_between errors are checked in order" {
+    assert r_between(1, 0, 1, 2) == "InvalidInput:q1"
+    assert r_between(1, 2, 1, 0) == "InvalidInput:q2"
+    assert r_between(2147483649, 1, 5, 1) == "InvalidInput:p1"
+    assert r_between(1, 3, 2147483649, 1) == "InvalidInput:p2"
+    assert r_between(1, 2, 1, 3) == "InvalidInput:p2"
+    assert r_between(1, 2, 1, 2) == "InvalidInput:p2"
+}
