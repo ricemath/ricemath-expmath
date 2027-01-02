@@ -26,7 +26,7 @@ fn ints(v: &[i64]) -> String {
 type Case = (Vec<f64>, i64, u32, Option<usize>);
 
 fn cases() -> Vec<Case> {
-    let phi = (1.0 + 5.0_f64.sqrt()) / 2.0;
+    let phi = f64::midpoint(1.0, 5.0_f64.sqrt());
     let (l2, l3, l5) = (2.0_f64.ln(), 3.0_f64.ln(), 5.0_f64.ln());
     vec![
         // Relations found (the example of the documentation, unit vectors, small lists).
