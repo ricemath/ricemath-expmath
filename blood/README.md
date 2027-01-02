@@ -34,16 +34,21 @@ priv fn say(text: str) -> () needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out(std.bytes.of_str(text))?
 }
 
+priv fn report(e: ricemath_expmath.Error) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    say("${ricemath_expmath.Error.display(e)}\n")?
+    1
+}
+
 pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let fraction = ricemath_expmath.best_rational(3.141592653589793, 113) catch {
-            _ => return 1
+            e => return report(e)?
         }
         say("${fraction.0}/${fraction.1}\n")?
-        let solution = ricemath_expmath.pell(2) catch { _ => return 1 }
+        let solution = ricemath_expmath.pell(2) catch { e => return report(e)? }
         say("${solution.0}, ${solution.1}\n")?
         let terms: [i64] = [3, 7, 15, 1]
-        let value = ricemath_expmath.cf_value(terms) catch { _ => return 1 }
+        let value = ricemath_expmath.cf_value(terms) catch { e => return report(e)? }
         say("${value}\n")?
         let failed = ricemath_expmath.best_rational(0.0 / 0.0, 113) catch {
             e => {
