@@ -45,6 +45,15 @@ test("Given clean sources, when policy runs, then it accepts comments and reject
       "check/package.blood",
       (s) => s.replace("Package {", "Package { ffi: [],"),
     ],
+    [
+      "bench/package.blood",
+      (s) => s.replace("caps: []", "caps: [.Stdio]"),
+    ],
+    [
+      "bench/package.blood",
+      (s) => s.replace("Package {", "Package { ffi: [],"),
+    ],
+    ["bench/bench.blood", (s) => `${s}\nextern fn foreign()\n`],
     ["expmath/error.blood", (s) => `${s}\nextern fn foreign()\n`],
     ["expmath/error.blood", (s) => `${s}\nextern service Foreign {}\n`],
     ["expmath/error.blood", (s) => `${s}\nextern {}\n`],
@@ -231,4 +240,73 @@ test("Given a changed page, when page runs, then code or output that differs fai
   writeFileSync(actual, /```text\n([\s\S]*?)```/.exec(text)[1]);
   writeFileSync(page, text.replace("catch {", "catch  {"));
   assert.notEqual(run(["page", actual], work).status, 0);
+});
+
+test("Given public computational functions, when benchmark coverage is inspected, then blood/bench has up to 40 fixed-input live benchmarks and blood/PERFORMANCE.md names exclusions", () => {
+  const benchSrc = readFileSync(join(root, "blood/bench/bench.blood"), "utf8");
+  const perfDoc = readFileSync(join(root, "blood/PERFORMANCE.md"), "utf8");
+  const benchFns = [
+    ...benchSrc.matchAll(
+      /^pub fn bench_(\w+)\(mut b: std\.perf\.Bencher\) -> u64/gm,
+    ),
+  ].map((m) => m[1]);
+  assert.ok(benchFns.length > 0 && benchFns.length <= 40);
+  assert.equal(new Set(benchFns).size, benchFns.length);
+  const expmathFns = new Set();
+  for (const name of readdirSync(join(root, "blood/expmath"))) {
+    if (
+      !name.endsWith(".blood") ||
+      name.endsWith("_tests.blood") ||
+      name.startsWith("math_")
+    ) {
+      continue;
+    }
+    const src = readFileSync(join(root, "blood/expmath", name), "utf8");
+    for (const m of src.matchAll(/^pub fn ([A-Za-z_][\w.]*)\(/gm)) {
+      expmathFns.add(m[1]);
+    }
+  }
+  for (const fn of benchFns) {
+    assert.ok(expmathFns.has(fn), `bench_${fn} has no matching pub fn`);
+    assert.ok(
+      benchSrc.includes(`ricemath_expmath.${fn}(`),
+      `bench_${fn} must call ricemath_expmath.${fn}`,
+    );
+  }
+  assert.ok(!benchSrc.includes("std.sys."));
+  const benchSet = new Set(benchFns);
+  for (const fn of expmathFns) {
+    if (!benchSet.has(fn)) {
+      assert.ok(
+        perfDoc.includes(fn),
+        `excluded public function ${fn} must be named in blood/PERFORMANCE.md`,
+      );
+    }
+  }
+});
+
+test("Given the Blood workspace and gate step, when inspected, then bench compiles via blood check without running or timing benchmarks or linking C/Rust", () => {
+  const ws = readFileSync(join(root, "blood/workspace.blood"), "utf8");
+  assert.match(ws, /"bench"/);
+  const pkg = readFileSync(join(root, "blood/bench/package.blood"), "utf8");
+  assert.match(pkg, /name:\s*"bench"/);
+  assert.match(pkg, /name:\s*"ricemath_expmath"/);
+  assert.match(pkg, /caps:\s*\[\]/);
+  assert.doesNotMatch(pkg, /\bffi\b/);
+  const step = readFileSync(join(root, "tools/gate.d/50-blood.sh"), "utf8");
+  assert.match(step, /\bblood check\b/);
+  assert.doesNotMatch(step, /\bblood bench\b/);
+  assert.doesNotMatch(step, /LD_LIBRARY_PATH|DYLD_LIBRARY_PATH|ricemath-expmath-capi/);
+});
+
+test("Given unchanged library measurements, when blood/PERFORMANCE.md is inspected, then it records environment, repeated baseline runs, ranges, hotspots, and omits user-page mark", () => {
+  const perfDoc = readFileSync(join(root, "blood/PERFORMANCE.md"), "utf8");
+  assert.ok(!perfDoc.includes("<!-- user-page -->"));
+  assert.match(perfDoc, /blood 0\.0\.25/);
+  assert.match(perfDoc, /Linux/);
+  assert.match(perfDoc, /x86_64/);
+  assert.match(perfDoc, /blood bench --save before/);
+  assert.match(perfDoc, /blood profile/);
+  assert.match(perfDoc, /perf_event_paranoid/);
+  assert.match(perfDoc, /lll_gram_schmidt/);
 });
