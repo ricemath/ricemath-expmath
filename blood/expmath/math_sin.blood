@@ -1,0 +1,37 @@
+// origin: FreeBSD /usr/src/lib/msun/src/s_sin.c
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+// Native Blood translation of locked libm 0.2.16.
+namespace ricemath_expmath
+priv fn sin(x: f64) -> f64 {
+    let x1p120 = std.f64.from_bits(0x4770000000000000)
+    let ix = (x.to_bits() >> 32).to_u32() & 0x7fffffff
+    if ix <= 0x3fe921fb {
+        if ix < 0x3e500000 {
+            if ix < 0x00100000 {
+                let _ = x / x1p120
+            } else {
+                let _ = x + x1p120
+            }
+            return x
+        }
+        return k_sin(x, 0.0, 0)
+    }
+    if ix >= 0x7ff00000 {
+        return x - x
+    }
+    let (n, y0, y1) = rem_pio2(x)
+    match n & 3 {
+        0 => k_sin(y0, y1, 1),
+        1 => k_cos(y0, y1),
+        2 => -k_sin(y0, y1, 1),
+        _ => -k_cos(y0, y1),
+    }
+}
