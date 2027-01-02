@@ -1,0 +1,279 @@
+namespace ricemath_expmath
+
+// Port of src/quadratic.rs: sqrt_cf, pell, quadratic_cf, pell_negative, pell_nth, pell_general and
+// pell_general_next, with the private helpers pell_convergent, pell_pair, quadratic_step and
+// check_general_n. No function of the module is generic over f32 and f64, so each has one form.
+// Blood has no usize, so lengths and counts are u64. The 128-bit values of the Rust code are the
+// two-word values of wide.blood, except where a bound keeps a value inside u64 (noted below).
+
+/// Floor of the square root of n (port of u64::isqrt), by bisection on 0..2^32.
+priv fn isqrt_u64(n: u64) -> u64 {
+    let lo: u64 = 0
+    let hi: u64 = 4294967295
+    for _i in 0..33 {
+        if lo < hi {
+            let mid = lo + (hi - lo + 1) / 2
+            if mid * mid <= n { lo = mid } else { hi = mid - 1 }
+        }
+    }
+    lo
+}
+
+/// The continued fraction of sqrt(n): (a0, period); unused slots of terms stay unchanged.
+/// Every value of the expansion is at most 2 * a0, below 2^33, so u64 holds each of them.
+pub fn sqrt_cf(n: u64, mut terms: [u64]) -> (u64, u64) {
+    let a0 = isqrt_u64(n)
+    if a0 * a0 == n { return (a0, 0) }
+    let m: u64 = 0
+    let d: u64 = 1
+    let a: u64 = a0
+    let period: u64 = 0
+    loop {
+        m = d * a - m
+        d = (n - m * m) / d
+        a = (a0 + m) / d
+        if period < terms.len() { terms[period] = a }
+        period += 1
+        if a == 2 * a0 { return (a0, period) }
+    }
+}
+
+// One step of the square-root expansion for a state (p, q) with q > 0 and p <= a0: the term and
+// the next state. All values stay below 2^33, so u64 holds them (the Rust code uses i128).
+priv fn root_step(p: u64, q: u64, n: u64, a0: u64) -> (u64, u64, u64) {
+    let a = (p + a0) / q
+    let np = a * q - p
+    (a, np, (n - np * np) / q)
+}
+
+/// a * x + y as a two-word value, or None when it needs more than 128 bits.
+priv fn conv_next(a: u64, x: u64, y: u64) -> Option<(u64, u64)> {
+    let .Some(m) = w_mul_u64((0, x), a) else { return .None }
+    w_add(m, (0, y))
+}
+
+// Port of pell_pair: each word pair must fit u64, x first.
+priv fn pell_pair(x: (u64, u64), y: (u64, u64)) -> (u64, u64) fails { Error } {
+    let (xh, xl) = x
+    let (yh, yl) = y
+    if xh != 0 { fail no_value("x is outside u64") }
+    if yh != 0 { fail no_value("y is outside u64") }
+    (xl, yl)
+}
+
+/// The fundamental solution of x^2 - n y^2 = 1.
+pub fn pell(n: u64) -> (u64, u64) fails { Error } {
+    let a0 = isqrt_u64(n)
+    if a0 * a0 == n { fail invalid("n", "must not be a perfect square") }
+    let scratch: Vec<u64> = []
+    let (_, period) = sqrt_cf(n, mut scratch)
+    let count: u64 = if period % 2 == 0 { period } else { 2 * period }
+    pell_convergent(n, count)?
+}
+
+// Shared checked convergent for one or two square-root periods.
+priv fn pell_convergent(n: u64, count: u64) -> (u64, u64) fails { Error } {
+    let a0 = isqrt_u64(n)
+    let sp: u64 = 0
+    let sq: u64 = 1
+    let p2: u64 = 0
+    let q2: u64 = 1
+    let p1: u64 = 1
+    let q1: u64 = 0
+    for _i in 0..count {
+        let (a, np, nq) = root_step(sp, sq, n, a0)
+        let pw = conv_next(a, p1, p2)
+        let qw = conv_next(a, q1, q2)
+        let .Some(pv) = pw else { fail no_value("a convergent is outside u128") }
+        let .Some(qv) = qw else { fail no_value("a convergent is outside u128") }
+        let (x, y) = pell_pair(pv, qv)?
+        p2 = p1
+        q2 = q1
+        p1 = x
+        q1 = y
+        sp = np
+        sq = nq
+    }
+    (p1, q1)
+}
+
+// Floor division by a positive divisor (port of i64::div_euclid for m > 0).
+priv fn div_euclid_pos(n: i64, m: i64) -> i64 {
+    let r = n % m
+    if r < 0 { n / m - 1 } else { n / m }
+}
+
+// Port of quadratic_step for the bounded inputs of quadratic_cf: |p|, |q| <= 2^20 and d <= 2^40
+// keep every value well inside i64 (the Rust code uses i128).
+priv fn quadratic_step(p: i64, q: i64, d: i64, s: i64) -> (i64, i64, i64) {
+    let numerator = p + s + (if q < 0 { 1 } else { 0 })
+    let a = if q > 0 { div_euclid_pos(numerator, q) } else { div_euclid_pos(-numerator, -q) }
+    let np = a * q - p
+    (a, np, (d - np * np) / q)
+}
+
+/// (preperiod, period) of the continued fraction of (p + sqrt(d)) / q; terms is truncated.
+/// Checks in order: d, q, p, then q dividing d - p*p.
+pub fn quadratic_cf(p: i64, q: i64, d: u64, mut terms: [i64]) -> (u64, u64) fails { Error } {
+    let s = isqrt_u64(d)
+    if s * s == d || d > 1099511627776 {
+        fail invalid("d", "must be nonsquare and at most 2^40")
+    }
+    if q == 0 || mag_i64(q) > 1048576 {
+        fail invalid("q", "must be nonzero with magnitude at most 2^20")
+    }
+    if mag_i64(p) > 1048576 {
+        fail invalid("p", "must have magnitude at most 2^20")
+    }
+    let di = d.to_i64()
+    let si = s.to_i64()
+    if (di - p * p) % q != 0 { fail invalid("q", "must divide d - p*p") }
+    let (_, a1, b1) = quadratic_step(p, q, di, si)
+    let (_, a2, b2) = quadratic_step(a1, b1, di, si)
+    let (_, a3, b3) = quadratic_step(a2, b2, di, si)
+    // slow = next(start), fast = next(next(start)), Floyd cycle detection.
+    let slow_p = a1
+    let slow_q = b1
+    let fast_p = a2
+    let fast_q = b2
+    loop {
+        if slow_p == fast_p && slow_q == fast_q { break }
+        let (_, sp1, sq1) = quadratic_step(slow_p, slow_q, di, si)
+        let (_, fp1, fq1) = quadratic_step(fast_p, fast_q, di, si)
+        let (_, fp2, fq2) = quadratic_step(fp1, fq1, di, si)
+        slow_p = sp1
+        slow_q = sq1
+        fast_p = fp2
+        fast_q = fq2
+    }
+    let preperiod: u64 = 0
+    slow_p = p
+    slow_q = q
+    loop {
+        if slow_p == fast_p && slow_q == fast_q { break }
+        let (_, sp1, sq1) = quadratic_step(slow_p, slow_q, di, si)
+        let (_, fp1, fq1) = quadratic_step(fast_p, fast_q, di, si)
+        slow_p = sp1
+        slow_q = sq1
+        fast_p = fp1
+        fast_q = fq1
+        preperiod += 1
+    }
+    let period: u64 = 1
+    let (_, cp, cq) = quadratic_step(slow_p, slow_q, di, si)
+    fast_p = cp
+    fast_q = cq
+    loop {
+        if slow_p == fast_p && slow_q == fast_q { break }
+        let (_, fp1, fq1) = quadratic_step(fast_p, fast_q, di, si)
+        fast_p = fp1
+        fast_q = fq1
+        period += 1
+    }
+    let sp = p
+    let sq = q
+    let total = preperiod + period
+    for i in 0..terms.len() {
+        if i < total {
+            let (a, np, nq) = quadratic_step(sp, sq, di, si)
+            terms[i] = a
+            sp = np
+            sq = nq
+        }
+    }
+    (preperiod, period)
+}
+
+/// The fundamental solution of x^2 - n y^2 = -1.
+pub fn pell_negative(n: u64) -> (u64, u64) fails { Error } {
+    let root = isqrt_u64(n)
+    if root * root == n { fail invalid("n", "must not be a perfect square") }
+    let scratch: Vec<u64> = []
+    let (_, period) = sqrt_cf(n, mut scratch)
+    if period % 2 == 0 { fail no_value("an even period has no negative Pell solution") }
+    pell_convergent(n, period)?
+}
+
+/// The k-th positive Pell solution, (x1 + y1 sqrt(n))^k.
+pub fn pell_nth(n: u64, k: u32) -> (u64, u64) fails { Error } {
+    let r = isqrt_u64(n)
+    if r * r == n { fail invalid("n", "must not be a perfect square") }
+    if k == 0 { fail invalid("k", "must be positive") }
+    let (x1, y1) = pell(n)?
+    let x: u64 = 1
+    let y: u64 = 0
+    for _i in 0..k.to_u64() {
+        // nx = n*y1*y + x1*x and ny = x1*y + y1*x, each step checked against u128.
+        let nxa = w_mul_u64(w_mul64(n, y1), y)
+        let nyp = w_mul64(x1, y)
+        let nyq = w_mul64(y1, x)
+        let .Some(nxm) = nxa else { fail no_value("a Pell power is outside u128") }
+        let .Some(nx) = w_add(nxm, w_mul64(x1, x)) else { fail no_value("a Pell power is outside u128") }
+        let .Some(ny) = w_add(nyp, nyq) else { fail no_value("a Pell power is outside u128") }
+        let (px, py) = pell_pair(nx, ny)?
+        x = px
+        y = py
+    }
+    (x, y)
+}
+
+priv fn check_general_n(n: u64) -> Result<(), Error> {
+    let r = isqrt_u64(n)
+    if n < 2 || r * r == n { return .Err(invalid("n", "must be nonsquare and at least two")) }
+    .Ok(())
+}
+
+/// The primitive positive solutions of x^2 - n y^2 = c; returns the full count and writes the
+/// prefix that fits in out.
+pub fn pell_general(n: u64, c: i64, mut out: [(u64, u64)]) -> u64 fails { Error } {
+    check_general_n(n)?
+    let magnitude = mag_i64(c)
+    if c == 0 || w_cmp(w_mul64(magnitude, magnitude), (0, n)) >= 0 {
+        fail invalid("c", "requires 0 < c*c < n")
+    }
+    let (fx, fy) = pell(n)?
+    let a0 = isqrt_u64(n)
+    let sp: u64 = 0
+    let sq: u64 = 1
+    let p2: u64 = 0
+    let q2: u64 = 1
+    let p1: u64 = 1
+    let q1: u64 = 0
+    let count: u64 = 0
+    loop {
+        let (a, np, nq) = root_step(sp, sq, n, a0)
+        // The convergents are bounded by the already checked fundamental pair.
+        let .Some(pw) = conv_next(a, p1, p2) else { fail no_value("a convergent is outside u128") }
+        let .Some(qw) = conv_next(a, q1, q2) else { fail no_value("a convergent is outside u128") }
+        let (p, q) = pell_pair(pw, qw)?
+        let pp = w_mul64(p, p)
+        let .Some(nqq) = w_mul_u64(w_mul64(q, q), n) else { fail no_value("a residual is outside u128") }
+        let cmp = w_cmp(pp, nqq)
+        let diff = if cmp >= 0 { w_sub(pp, nqq) } else { w_sub(nqq, pp) }
+        if w_cmp(diff, (0, magnitude)) == 0 && (cmp > 0) == (c > 0) {
+            if count < out.len() { out[count] = (p, q) }
+            count += 1
+        }
+        if p == fx && q == fy { return count }
+        p2 = p1
+        q2 = q1
+        p1 = p
+        q1 = q
+        sp = np
+        sq = nq
+    }
+}
+
+/// (x*x1 + n*y*y1, x*y1 + y*x1) with (x1, y1) = pell(n).
+pub fn pell_general_next(n: u64, x: u64, y: u64) -> (u64, u64) fails { Error } {
+    check_general_n(n)?
+    if y == 0 { fail invalid("y", "must be positive") }
+    let (x1, y1) = pell(n)?
+    let nxa = w_mul_u64(w_mul64(n, y), y1)
+    let ny1 = w_mul64(x, y1)
+    let ny2 = w_mul64(y, x1)
+    let .Some(nxm) = nxa else { fail no_value("a generalized Pell successor is outside u128") }
+    let .Some(nx) = w_add(nxm, w_mul64(x, x1)) else { fail no_value("a generalized Pell successor is outside u128") }
+    let .Some(ny) = w_add(ny1, ny2) else { fail no_value("a generalized Pell successor is outside u128") }
+    pell_pair(nx, ny)?
+}

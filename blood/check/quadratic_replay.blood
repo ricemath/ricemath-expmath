@@ -1,0 +1,88 @@
+namespace check
+
+// Replay of the quadratic rows: the Blood function named by a row runs on the inputs of the row,
+// and its result text is compared with the Rust text. Rows hold no Blood-computed values.
+
+priv fn quadratic_names() -> [str; 7] {
+    ["sqrt_cf", "pell", "pell_negative", "pell_nth", "quadratic_cf", "pell_general", "pell_general_next"]
+}
+
+// The row count of each function in the Rust table.
+priv fn quadratic_counts() -> [u64; 7] { [66, 22, 22, 15, 21, 22, 15] }
+
+priv fn quadratic_pair(r: (u64, u64)) -> str {
+    let (x, y) = r
+    "$x:$y"
+}
+
+priv fn quadratic_join_u64(v: [u64], n: u64) -> str {
+    let out = ""
+    for i in 0..n {
+        if i > 0 { out.push(",") }
+        let x = v[i]
+        out.push("$x")
+    }
+    out
+}
+
+// The expected text of one row, or None for an unknown function or a malformed row.
+priv fn quadratic_result(f: [str]) -> Option<str> {
+    let name = f[1]
+    let shape: u64 = if name == "sqrt_cf" || name == "pell_nth" { 5 }
+        else if name == "pell" || name == "pell_negative" { 4 }
+        else if name == "quadratic_cf" { 7 } else { 6 }
+    if f.len() != shape { return .None }
+    if name == "quadratic_cf" {
+        // The first field after the name is the signed p, so it is parsed as an integer.
+        let .Some(p) = contfrac_parse_int(f[2]) else { return .None }
+        let .Some(q) = contfrac_parse_int(f[3]) else { return .None }
+        let .Some(d) = parse_bits(f[4]) else { return .None }
+        let .Some(slots) = parse_bits(f[5]) else { return .None }
+        if slots > 64 { return .None }
+        let t: Vec<i64> = Vec.filled(slots, 0)
+        let (pre, period) = ricemath_expmath.quadratic_cf(p, q, d, mut t) catch { e => return .Some(pade_error(e)) }
+        return .Some("$pre;$period;${contfrac_join(t, slots)}")
+    }
+    let .Some(n) = parse_bits(f[2]) else { return .None }
+    if name == "sqrt_cf" {
+        let .Some(slots) = parse_bits(f[3]) else { return .None }
+        if slots > 64 { return .None }
+        let t: Vec<u64> = Vec.filled(slots, 0)
+        let (a0, period) = ricemath_expmath.sqrt_cf(n, mut t)
+        return .Some("$a0;$period;${quadratic_join_u64(t, slots)}")
+    }
+    if name == "pell" {
+        let r = ricemath_expmath.pell(n) catch { e => return .Some(pade_error(e)) }
+        return .Some(quadratic_pair(r))
+    }
+    if name == "pell_negative" {
+        let r = ricemath_expmath.pell_negative(n) catch { e => return .Some(pade_error(e)) }
+        return .Some(quadratic_pair(r))
+    }
+    if name == "pell_nth" {
+        let .Some(k) = parse_bits(f[3]) else { return .None }
+        if k > 4294967295 { return .None }
+        let r = ricemath_expmath.pell_nth(n, k.to_u32()) catch { e => return .Some(pade_error(e)) }
+        return .Some(quadratic_pair(r))
+    }
+    if name == "pell_general" {
+        let .Some(c) = contfrac_parse_int(f[3]) else { return .None }
+        let .Some(slots) = parse_bits(f[4]) else { return .None }
+        if slots > 64 { return .None }
+        let t: Vec<(u64, u64)> = Vec.filled(slots, (0, 0))
+        let count = ricemath_expmath.pell_general(n, c, mut t) catch { e => return .Some(pade_error(e)) }
+        let text = ""
+        for i in 0..slots {
+            if i > 0 { text.push(",") }
+            text.push(quadratic_pair(t[i]))
+        }
+        return .Some("$count;$text")
+    }
+    if name == "pell_general_next" {
+        let .Some(x) = parse_bits(f[3]) else { return .None }
+        let .Some(y) = parse_bits(f[4]) else { return .None }
+        let r = ricemath_expmath.pell_general_next(n, x, y) catch { e => return .Some(pade_error(e)) }
+        return .Some(quadratic_pair(r))
+    }
+    .None
+}

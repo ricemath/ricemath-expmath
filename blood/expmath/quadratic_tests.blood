@@ -1,0 +1,197 @@
+namespace ricemath_expmath
+
+// Tests of quadratic.blood. Normal values are the examples of the Rust documentation; error
+// texts are the reasons of src/quadratic.rs. Rust comparison rows are in the replay.
+
+// A pair result as "x:y", or "InvalidInput:NAME" / "NoValue:REASON" for an error.
+priv fn q_pair(r: Result<(u64, u64), Error>) -> str {
+    match r {
+        .Ok((x, y)) => "$x:$y",
+        .Err(.InvalidInput { name, .. }) => "InvalidInput:$name",
+        .Err(.NoValue { reason }) => "NoValue:$reason",
+    }
+}
+
+priv fn q_pell(n: u64) -> str {
+    let r = pell(n) catch { Error.InvalidInput { name, .. } => return "InvalidInput:$name", Error.NoValue { reason } => return "NoValue:$reason" }
+    q_pair(.Ok(r))
+}
+
+priv fn q_neg(n: u64) -> str {
+    let r = pell_negative(n) catch { Error.InvalidInput { name, .. } => return "InvalidInput:$name", Error.NoValue { reason } => return "NoValue:$reason" }
+    q_pair(.Ok(r))
+}
+
+priv fn q_nth(n: u64, k: u32) -> str {
+    let r = pell_nth(n, k) catch { Error.InvalidInput { name, .. } => return "InvalidInput:$name", Error.NoValue { reason } => return "NoValue:$reason" }
+    q_pair(.Ok(r))
+}
+
+priv fn q_next(n: u64, x: u64, y: u64) -> str {
+    let r = pell_general_next(n, x, y) catch { Error.InvalidInput { name, .. } => return "InvalidInput:$name", Error.NoValue { reason } => return "NoValue:$reason" }
+    q_pair(.Ok(r))
+}
+
+priv fn q_cf_err(p: i64, q: i64, d: u64) -> str {
+    let t: Vec<i64> = Vec.filled(2, 0)
+    let (_a, _b) = quadratic_cf(p, q, d, mut t) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn q_general_err(n: u64, c: i64) -> str {
+    let t: Vec<(u64, u64)> = Vec.filled(2, (0, 0))
+    let _n = pell_general(n, c, mut t) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+test "isqrt_u64 is exact at squares and at the largest value" {
+    assert isqrt_u64(0) == 0
+    assert isqrt_u64(1) == 1
+    assert isqrt_u64(3) == 1
+    assert isqrt_u64(4) == 2
+    assert isqrt_u64(99) == 9
+    assert isqrt_u64(4611686018427387904) == 2147483648
+    assert isqrt_u64(std.u64.MAX) == 4294967295
+    assert isqrt_u64(18446744065119617024) == 4294967294
+}
+
+test "sqrt_cf gives the documented expansion of sqrt 7" {
+    let t: Vec<u64> = Vec.filled(4, 0)
+    assert sqrt_cf(7, mut t) == (2, 4)
+    assert t[0] == 1 && t[1] == 1 && t[2] == 1 && t[3] == 4
+}
+
+test "sqrt_cf edge slices: empty, short, squares and the largest n" {
+    let empty: Vec<u64> = []
+    assert sqrt_cf(7, mut empty) == (2, 4)
+    let short: Vec<u64> = Vec.filled(2, 0)
+    assert sqrt_cf(7, mut short) == (2, 4)
+    assert short[0] == 1 && short[1] == 1
+    let untouched: Vec<u64> = Vec.filled(3, 99)
+    assert sqrt_cf(0, mut untouched) == (0, 0)
+    assert sqrt_cf(49, mut untouched) == (7, 0)
+    assert untouched[0] == 99 && untouched[1] == 99 && untouched[2] == 99
+    let (a0, period) = sqrt_cf(std.u64.MAX, mut empty)
+    assert a0 == 4294967295 && period > 0
+}
+
+test "pell gives the documented solution of n = 61" {
+    assert q_pell(61) == "1766319049:226153980"
+    assert q_pell(2) == "3:2"
+    assert q_pell(3) == "2:1"
+}
+
+test "pell rejects squares before anything else" {
+    assert q_pell(0) == "InvalidInput:n"
+    assert q_pell(1) == "InvalidInput:n"
+    assert q_pell(49) == "InvalidInput:n"
+    assert q_pell(4611686018427387904) == "InvalidInput:n"
+}
+
+test "pell reports a solution outside u64" {
+    assert q_pell(661) == "NoValue:x is outside u64"
+}
+
+test "quadratic_cf gives the documented expansion of sqrt 2" {
+    let t: Vec<i64> = Vec.filled(2, 0)
+    assert quadratic_cf(0, 1, 2, mut t)? == (1, 1)
+    assert t[0] == 1 && t[1] == 2
+}
+
+test "quadratic_cf truncates to the slice and keeps the full lengths" {
+    let empty: Vec<i64> = []
+    assert quadratic_cf(0, 1, 2, mut empty)? == (1, 1)
+    let one: Vec<i64> = Vec.filled(1, 7)
+    assert quadratic_cf(0, 1, 2, mut one)? == (1, 1)
+    assert one[0] == 1
+    let t: Vec<i64> = Vec.filled(10, 0)
+    let full = quadratic_cf(-7, 3, 10, mut t)?
+    assert quadratic_cf(-7, 3, 10, mut empty)? == full
+}
+
+test "quadratic_cf checks d, q, p, then divisibility in that order" {
+    assert q_cf_err(0, 0, 4) == "InvalidInput:d"
+    assert q_cf_err(0, 1, 0) == "InvalidInput:d"
+    assert q_cf_err(0, 1, 1099511627777) == "InvalidInput:d"
+    assert q_cf_err(5000000, 0, 2) == "InvalidInput:q"
+    assert q_cf_err(0, 2097152, 2) == "InvalidInput:q"
+    assert q_cf_err(0, -2097152, 2) == "InvalidInput:q"
+    assert q_cf_err(1048577, 1, 2) == "InvalidInput:p"
+    assert q_cf_err(-1048577, 1, 2) == "InvalidInput:p"
+    assert q_cf_err(1, 2, 2) == "InvalidInput:q"
+    assert q_cf_err(0, 1048576, 2) == "InvalidInput:q"
+    assert q_cf_err(0, 1, 2) == "ok"
+    assert q_cf_err(1048576, 1, 2) == "ok"
+}
+
+test "quadratic_cf handles a negative q" {
+    let t: Vec<i64> = Vec.filled(6, 0)
+    let (pre, period) = quadratic_cf(0, -1, 3, mut t)?
+    assert period > 0
+    assert pre + period > 0
+    assert t[0] == -2
+}
+
+test "pell_negative gives the documented solution and the error cases" {
+    assert q_neg(2) == "1:1"
+    assert q_neg(5) == "2:1"
+    assert q_neg(4) == "InvalidInput:n"
+    assert q_neg(3) == "NoValue:an even period has no negative Pell solution"
+}
+
+test "pell_nth gives powers of the fundamental solution" {
+    assert q_nth(2, 1) == "3:2"
+    assert q_nth(2, 2) == "17:12"
+    assert q_nth(2, 3) == "99:70"
+}
+
+test "pell_nth error order and overflow" {
+    assert q_nth(4, 0) == "InvalidInput:n"
+    assert q_nth(2, 0) == "InvalidInput:k"
+    assert q_nth(661, 1) == "NoValue:x is outside u64"
+    assert q_nth(2, 64) == "NoValue:x is outside u64"
+}
+
+test "pell_general gives the documented pairs and the full count" {
+    let t: Vec<(u64, u64)> = Vec.filled(2, (0, 0))
+    assert pell_general(13, -3, mut t)? == 2
+    assert t[0] == (7, 2) && t[1] == (137, 38)
+    let empty: Vec<(u64, u64)> = []
+    assert pell_general(13, -3, mut empty)? == 2
+    let one: Vec<(u64, u64)> = Vec.filled(1, (0, 0))
+    assert pell_general(13, -3, mut one)? == 2
+    assert one[0] == (7, 2)
+}
+
+test "pell_general checks n then c" {
+    assert q_general_err(4, 1) == "InvalidInput:n"
+    assert q_general_err(1, 1) == "InvalidInput:n"
+    assert q_general_err(5, 0) == "InvalidInput:c"
+    assert q_general_err(5, 3) == "InvalidInput:c"
+    assert q_general_err(10, -9223372036854775807) == "InvalidInput:c"
+    assert q_general_err(661, 1) == "NoValue:x is outside u64"
+    assert q_general_err(13, 1) == "ok"
+}
+
+test "pell_general_next gives the documented successor and the errors" {
+    assert q_next(2, 1, 1) == "7:5"
+    assert q_next(2, 0, 1) == "4:3"
+    assert q_next(3, 1, 0) == "InvalidInput:y"
+    assert q_next(4, 1, 1) == "InvalidInput:n"
+    assert q_next(1, 1, 1) == "InvalidInput:n"
+    assert q_next(2, std.u64.MAX, 1) == "NoValue:x is outside u64"
+    assert q_next(2, 1, std.u64.MAX) == "NoValue:x is outside u64"
+}
+
+test "div_euclid_pos floors toward minus infinity" {
+    assert div_euclid_pos(7, 2) == 3
+    assert div_euclid_pos(-7, 2) == -4
+    assert div_euclid_pos(-8, 2) == -4
+    assert div_euclid_pos(0, 5) == 0
+}

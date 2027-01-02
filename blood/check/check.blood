@@ -18,6 +18,7 @@ priv fn compare(table: str) -> Option<u64> {
     let pslq_seen: Vec<u64> = Vec.filled(2, 0)
     let constants_seen: Vec<u64> = Vec.filled(4, 0)
     let identify_seen: Vec<u64> = Vec.filled(4, 0)
+    let quadratic_seen: Vec<u64> = Vec.filled(7, 0)
     for line in table.lines() {
         let fields = line.split("\t")
         if fields.len() < 3 { return .None }
@@ -39,6 +40,16 @@ priv fn compare(table: str) -> Option<u64> {
             let .Some(actual) = contfrac_result(fields) else { return .None }
             if actual != fields[fields.len() - 1] { return .None }
             contfrac_seen[slot] += 1
+            continue
+        }
+        if fields[0] == "Quadratic" {
+            let names = quadratic_names()
+            let slot: u64 = 7
+            for i in 0u64..7u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 7 { return .None }
+            let .Some(actual) = quadratic_result(fields) else { return .None }
+            if actual != fields[fields.len() - 1] { return .None }
+            quadratic_seen[slot] += 1
             continue
         }
         if fields[0] == "Pslq" {
@@ -241,6 +252,11 @@ priv fn compare(table: str) -> Option<u64> {
         if identify_seen[i] != identify_expected[i] { return .None }
         count += identify_seen[i]
     }
+    let quadratic_expected = quadratic_counts()
+    for i in 0u64..7u64 {
+        if quadratic_seen[i] != quadratic_expected[i] { return .None }
+        count += quadratic_seen[i]
+    }
     count += kernel_count + reduce_count + large_count
     .Some(count)
 }
@@ -277,6 +293,18 @@ priv fn first_mismatch(table: str) -> str {
     let failures: u64 = 0
     for line in table.lines() {
         let f = line.split("\t")
+        if f[0] == "Quadratic" && f.len() >= 4 {
+            let .Some(actual) = quadratic_result(f) else {
+                failures += 1
+                report.push("Unparsed Quadratic row ${f[1]} ${f[2]}\n")
+                continue
+            }
+            if actual != f[f.len() - 1] {
+                failures += 1
+                report.push("Mismatch ${f[1]} input=${f[2]} Rust=${f[f.len() - 1]} Blood=$actual\n")
+            }
+            continue
+        }
         if f.len() == 8 && f[0] == "Inverse" {
             let .Some(x) = parse_bits(f[3]) else { continue }
             let .Some(y) = parse_bits(f[4]) else { continue }
