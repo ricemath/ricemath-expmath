@@ -3,15 +3,39 @@ namespace check
 // Replay of the Lll rows: the Blood function named by a row runs on the inputs of the row, and
 // its result text is compared with the Rust text. Rows hold no Blood-computed values.
 
-priv fn lll_names() -> [str; 2] { ["lll_reduce", "hermite_normal_form"] }
+priv fn lll_names() -> [str; 5] { ["lll_reduce", "hermite_normal_form", "smith_normal_form", "integer_kernel", "solve_integer"] }
 
 // The row count of each function in the Rust table.
-priv fn lll_counts() -> [u64; 2] { [29, 17] }
+priv fn lll_counts() -> [u64; 5] { [29, 17, 12, 11, 13] }
 
 // The expected text of one row, or None for an unknown function or a malformed row.
 priv fn lll_result(f: [str]) -> Option<str> {
-    if f.len() != 5 { return .None }
     let name = f[1]
+    if name == "smith_normal_form" || name == "integer_kernel" {
+        if f.len() != 6 { return .None }
+        let .Some(cols) = parse_bits(f[2]) else { return .None }
+        let .Some(a) = contfrac_ints(f[3]) else { return .None }
+        let .Some(olen) = parse_bits(f[4]) else { return .None }
+        let out: Vec<i64> = Vec.filled(olen, 7)
+        let n = a.len()
+        if name == "smith_normal_form" {
+            let rank = ricemath_expmath.smith_normal_form(mut a, cols, mut out) catch { e => return .Some(pade_error(e)) }
+            return .Some("$rank;${contfrac_join(a, n)};${contfrac_join(out, olen)}")
+        }
+        let dim = ricemath_expmath.integer_kernel(a, cols, mut out) catch { e => return .Some(pade_error(e)) }
+        return .Some("$dim;${contfrac_join(out, olen)}")
+    }
+    if name == "solve_integer" {
+        if f.len() != 7 { return .None }
+        let .Some(cols) = parse_bits(f[2]) else { return .None }
+        let .Some(a) = contfrac_ints(f[3]) else { return .None }
+        let .Some(b) = contfrac_ints(f[4]) else { return .None }
+        let .Some(xlen) = parse_bits(f[5]) else { return .None }
+        let x: Vec<i64> = Vec.filled(xlen, 7)
+        ricemath_expmath.solve_integer(a, cols, b, mut x) catch { e => return .Some(pade_error(e)) }
+        return .Some(contfrac_join(x, xlen))
+    }
+    if f.len() != 5 { return .None }
     let .Some(size) = parse_bits(f[2]) else { return .None }
     let .Some(items) = contfrac_ints(f[3]) else { return .None }
     let n = items.len()
