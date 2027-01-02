@@ -1,0 +1,527 @@
+namespace bench
+
+// Benchmarks for ricemath_expmath (40 public computational functions ranked by user-page
+// and example usage). Fixed inputs come from examples/blood_table.rs cases.
+// Results stay alive through the returned u64 accumulator.
+
+priv fn copy_i64(src: [i64], mut dst: [i64]) -> () {
+    let i: u64 = 0u64
+    while i < src.len() {
+        dst[i] = src[i]
+        i = i + 1u64
+    }
+}
+
+// --- constants ---
+
+pub fn bench_constant(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        acc = acc.wrapping_add(ricemath_expmath.constant(.Pi).to_bits())
+    }
+    acc
+}
+
+pub fn bench_constant_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        acc = acc.wrapping_add(ricemath_expmath.constant_f32(.Pi).to_bits().to_u64())
+    }
+    acc
+}
+
+pub fn bench_constant_dd(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (hi, lo) = ricemath_expmath.constant_dd(.Pi)
+        acc = acc.wrapping_add(hi.to_bits() ^ lo.to_bits())
+    }
+    acc
+}
+
+pub fn bench_constant_dd_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (hi, lo) = ricemath_expmath.constant_dd_f32(.Pi)
+        acc = acc.wrapping_add(hi.to_bits().to_u64() ^ lo.to_bits().to_u64())
+    }
+    acc
+}
+
+// --- contfrac ---
+
+pub fn bench_cf_terms(mut b: std.perf.Bencher) -> u64 {
+    let terms: Vec<i64> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let (n, _) = ricemath_expmath.cf_terms(3.141592653589793f64, mut terms) catch {
+            _ => (0u64, false)
+        }
+        acc = acc.wrapping_add(n ^ terms[0].to_u64())
+    }
+    acc
+}
+
+pub fn bench_cf_terms_f32(mut b: std.perf.Bencher) -> u64 {
+    let terms: Vec<i64> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let (n, _) = ricemath_expmath.cf_terms_f32(3.1415927f32, mut terms) catch {
+            _ => (0u64, false)
+        }
+        acc = acc.wrapping_add(n ^ terms[0].to_u64())
+    }
+    acc
+}
+
+pub fn bench_convergents(mut b: std.perf.Bencher) -> u64 {
+    let terms: [i64] = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    let p: Vec<i64> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let q: Vec<i64> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let ok = try {
+            ricemath_expmath.convergents(terms, mut p, mut q)?
+            p[9].to_u64() ^ q[9].to_u64()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(ok)
+    }
+    acc
+}
+
+pub fn bench_cf_value(mut b: std.perf.Bencher) -> u64 {
+    let terms: [i64] = [3, 7, 15, 1]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = ricemath_expmath.cf_value(terms) catch { _ => 0.0f64 }
+        acc = acc.wrapping_add(v.to_bits())
+    }
+    acc
+}
+
+pub fn bench_cf_value_f32(mut b: std.perf.Bencher) -> u64 {
+    let terms: [i64] = [3, 7, 15, 1]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = ricemath_expmath.cf_value_f32(terms) catch { _ => 0.0f32 }
+        acc = acc.wrapping_add(v.to_bits().to_u64())
+    }
+    acc
+}
+
+// --- identify ---
+
+pub fn bench_find_poly(mut b: std.perf.Bencher) -> u64 {
+    let coeffs: Vec<i64> = [0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.find_poly(1.4142135623730951f64, 100i64, 1000u32, mut coeffs)?
+            coeffs[0].to_u64() ^ coeffs[2].to_u64()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+pub fn bench_find_poly_f32(mut b: std.perf.Bencher) -> u64 {
+    let coeffs: Vec<i64> = [0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.find_poly_f32(1.4142135f32, 100i64, 1000u32, mut coeffs)?
+            coeffs[0].to_u64() ^ coeffs[2].to_u64()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+pub fn bench_identify_linear(mut b: std.perf.Bencher) -> u64 {
+    let basis: [f64] = [1.0f64, 3.141592653589793f64]
+    let coeffs: Vec<i64> = [0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.identify_linear(6.783185307179586f64, basis, 100i64, 1000u32, mut coeffs)?
+            coeffs[0].to_u64() ^ coeffs[2].to_u64()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+pub fn bench_identify_linear_f32(mut b: std.perf.Bencher) -> u64 {
+    let basis: [f32] = [1.0f32, 3.1415927f32]
+    let coeffs: Vec<i64> = [0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.identify_linear_f32(6.7831855f32, basis, 100i64, 1000u32, mut coeffs)?
+            coeffs[0].to_u64() ^ coeffs[2].to_u64()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+// --- lll ---
+
+pub fn bench_lll_reduce(mut b: std.perf.Bencher) -> u64 {
+    let src: [i64] = [
+        -64, -37, -62, -41,
+        -51, -58, -83, -79,
+        -42, -65, -18, -91,
+        16, -56, 59, 69,
+    ]
+    let work: Vec<i64> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        copy_i64(src, mut work)
+        let swaps = ricemath_expmath.lll_reduce(mut work, 4u64) catch { _ => 0u32 }
+        acc = acc.wrapping_add(swaps.to_u64() ^ work[0].to_u64())
+    }
+    acc
+}
+
+pub fn bench_hermite_normal_form(mut b: std.perf.Bencher) -> u64 {
+    let src: [i64] = [2, 3, 6, 4, 9, 2, 5, 7, 1]
+    let work: Vec<i64> = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        copy_i64(src, mut work)
+        let rank = ricemath_expmath.hermite_normal_form(mut work, 3u64) catch { _ => 0u64 }
+        acc = acc.wrapping_add(rank ^ work[0].to_u64())
+    }
+    acc
+}
+
+pub fn bench_smith_normal_form(mut b: std.perf.Bencher) -> u64 {
+    let src: [i64] = [6, 4, 2, 3, 2, 1]
+    let work: Vec<i64> = [0, 0, 0, 0, 0, 0]
+    let diag: Vec<i64> = [0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        copy_i64(src, mut work)
+        let rank = ricemath_expmath.smith_normal_form(mut work, 3u64, mut diag) catch { _ => 0u64 }
+        acc = acc.wrapping_add(rank ^ diag[0].to_u64())
+    }
+    acc
+}
+
+pub fn bench_integer_kernel(mut b: std.perf.Bencher) -> u64 {
+    let a: [i64] = [1, 2, 3, 4, 5, 6]
+    let kernel: Vec<i64> = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let dim = ricemath_expmath.integer_kernel(a, 3u64, mut kernel) catch { _ => 0u64 }
+        acc = acc.wrapping_add(dim ^ kernel[0].to_u64())
+    }
+    acc
+}
+
+pub fn bench_solve_integer(mut b: std.perf.Bencher) -> u64 {
+    let a: [i64] = [1, 1, 1, -1]
+    let rhs: [i64] = [5, 1]
+    let x: Vec<i64> = [0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.solve_integer(a, 2u64, rhs, mut x)?
+            x[0].to_u64() ^ x[1].to_u64()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+// --- pade ---
+
+pub fn bench_pade(mut b: std.perf.Bencher) -> u64 {
+    let c: [f64] = [1.0f64, 1.0f64, 0.5f64, 0.16666666666666666f64, 0.041666666666666664f64]
+    let num: Vec<f64> = [0.0f64, 0.0f64, 0.0f64]
+    let den: Vec<f64> = [0.0f64, 0.0f64, 0.0f64]
+    let work: Vec<f64> = [0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.pade(c, mut num, mut den, mut work)?
+            num[2].to_bits() ^ den[2].to_bits()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+pub fn bench_pade_f32(mut b: std.perf.Bencher) -> u64 {
+    let c: [f32] = [1.0f32, 1.0f32, 0.5f32, 0.16666667f32, 0.041666668f32]
+    let num: Vec<f32> = [0.0f32, 0.0f32, 0.0f32]
+    let den: Vec<f32> = [0.0f32, 0.0f32, 0.0f32]
+    let work: Vec<f32> = [0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.pade_f32(c, mut num, mut den, mut work)?
+            num[2].to_bits().to_u64() ^ den[2].to_bits().to_u64()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+pub fn bench_pade_eval(mut b: std.perf.Bencher) -> u64 {
+    let num: [f64] = [1.0f64, 2.0f64, 3.0f64]
+    let den: [f64] = [1.0f64, 0.25f64]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = ricemath_expmath.pade_eval(num, den, -2.0f64) catch { _ => 0.0f64 }
+        acc = acc.wrapping_add(v.to_bits())
+    }
+    acc
+}
+
+pub fn bench_pade_eval_f32(mut b: std.perf.Bencher) -> u64 {
+    let num: [f32] = [1.0f32, 2.0f32, 3.0f32]
+    let den: [f32] = [1.0f32, 0.25f32]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = ricemath_expmath.pade_eval_f32(num, den, -2.0f32) catch { _ => 0.0f32 }
+        acc = acc.wrapping_add(v.to_bits().to_u64())
+    }
+    acc
+}
+
+pub fn bench_series_reciprocal(mut b: std.perf.Bencher) -> u64 {
+    let f: [f64] = [2.0f64, 1.0f64, 0.5f64, 0.25f64]
+    let out: Vec<f64> = [0.0f64, 0.0f64, 0.0f64, 0.0f64]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.series_reciprocal(f, mut out)?
+            out[3].to_bits()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+pub fn bench_series_exp(mut b: std.perf.Bencher) -> u64 {
+    let f: [f64] = [0.0f64, 1.0f64, 0.5f64, 0.25f64]
+    let out: Vec<f64> = [0.0f64, 0.0f64, 0.0f64, 0.0f64]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.series_exp(f, mut out)?
+            out[3].to_bits()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+pub fn bench_series_log(mut b: std.perf.Bencher) -> u64 {
+    let f: [f64] = [1.0f64, 0.5f64, 0.25f64, 0.125f64]
+    let out: Vec<f64> = [0.0f64, 0.0f64, 0.0f64, 0.0f64]
+    let acc: u64 = 0u64
+    while b.step() {
+        let v = try {
+            ricemath_expmath.series_log(f, mut out)?
+            out[3].to_bits()
+        } catch {
+            _ => 0u64
+        }
+        acc = acc.wrapping_add(v)
+    }
+    acc
+}
+
+// --- pslq ---
+
+pub fn bench_pslq(mut b: std.perf.Bencher) -> u64 {
+    let x: [f64] = [0.6931471805599453f64, 1.0986122886681098f64, 1.791759469228055f64]
+    let rel: Vec<i64> = [0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let it = ricemath_expmath.pslq(x, 100i64, 1000u32, mut rel) catch { _ => 0u32 }
+        acc = acc.wrapping_add(it.to_u64() ^ rel[0].to_u64())
+    }
+    acc
+}
+
+pub fn bench_pslq_f32(mut b: std.perf.Bencher) -> u64 {
+    let x: [f32] = [0.6931472f32, 1.0986123f32, 1.7917595f32]
+    let rel: Vec<i64> = [0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let it = ricemath_expmath.pslq_f32(x, 100i64, 1000u32, mut rel) catch { _ => 0u32 }
+        acc = acc.wrapping_add(it.to_u64() ^ rel[0].to_u64())
+    }
+    acc
+}
+
+// --- quadratic ---
+
+pub fn bench_sqrt_cf(mut b: std.perf.Bencher) -> u64 {
+    let terms: Vec<u64> = [0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64]
+    let acc: u64 = 0u64
+    while b.step() {
+        let (a0, period) = ricemath_expmath.sqrt_cf(61u64, mut terms)
+        acc = acc.wrapping_add(a0 ^ period ^ terms[0])
+    }
+    acc
+}
+
+pub fn bench_pell(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (x, y) = ricemath_expmath.pell(61u64) catch { _ => (0u64, 0u64) }
+        acc = acc.wrapping_add(x ^ y)
+    }
+    acc
+}
+
+pub fn bench_quadratic_cf(mut b: std.perf.Bencher) -> u64 {
+    let terms: Vec<i64> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let acc: u64 = 0u64
+    while b.step() {
+        let (pre, per) = ricemath_expmath.quadratic_cf(3i64, -5i64, 13u64, mut terms) catch {
+            _ => (0u64, 0u64)
+        }
+        acc = acc.wrapping_add(pre ^ per ^ terms[0].to_u64())
+    }
+    acc
+}
+
+pub fn bench_pell_negative(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (x, y) = ricemath_expmath.pell_negative(61u64) catch { _ => (0u64, 0u64) }
+        acc = acc.wrapping_add(x ^ y)
+    }
+    acc
+}
+
+pub fn bench_pell_nth(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (x, y) = ricemath_expmath.pell_nth(13u64, 2u32) catch { _ => (0u64, 0u64) }
+        acc = acc.wrapping_add(x ^ y)
+    }
+    acc
+}
+
+pub fn bench_pell_general(mut b: std.perf.Bencher) -> u64 {
+    let out: Vec<(u64, u64)> = [
+        (0u64, 0u64),
+        (0u64, 0u64),
+        (0u64, 0u64),
+        (0u64, 0u64),
+        (0u64, 0u64),
+        (0u64, 0u64),
+    ]
+    let acc: u64 = 0u64
+    while b.step() {
+        let count = ricemath_expmath.pell_general(61u64, -4i64, mut out) catch { _ => 0u64 }
+        acc = acc.wrapping_add(count ^ out[0].0 ^ out[0].1)
+    }
+    acc
+}
+
+pub fn bench_pell_general_next(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (nx, ny) = ricemath_expmath.pell_general_next(13u64, 137u64, 38u64) catch {
+            _ => (0u64, 0u64)
+        }
+        acc = acc.wrapping_add(nx ^ ny)
+    }
+    acc
+}
+
+// --- rational ---
+
+pub fn bench_farey_neighbors(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let ((lp, lq), (rp, rq)) = ricemath_expmath.farey_neighbors(355i64, 113u32, 113u32) catch {
+            _ => ((0i64, 0u32), (0i64, 0u32))
+        }
+        acc = acc.wrapping_add(lp.to_u64() ^ lq.to_u64() ^ rp.to_u64() ^ rq.to_u64())
+    }
+    acc
+}
+
+pub fn bench_simplest_between(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (p, q) = ricemath_expmath.simplest_between(355i64, 113u32, 22i64, 7u32) catch {
+            _ => (0i64, 0u32)
+        }
+        acc = acc.wrapping_add(p.to_u64() ^ q.to_u64())
+    }
+    acc
+}
+
+pub fn bench_best_rational(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (p, q) = ricemath_expmath.best_rational(3.141592653589793f64, 1000u32) catch {
+            _ => (0i64, 0u32)
+        }
+        acc = acc.wrapping_add(p.to_u64() ^ q.to_u64())
+    }
+    acc
+}
+
+pub fn bench_best_rational_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (p, q) = ricemath_expmath.best_rational_f32(3.1415927f32, 1000u32) catch {
+            _ => (0i64, 0u32)
+        }
+        acc = acc.wrapping_add(p.to_u64() ^ q.to_u64())
+    }
+    acc
+}
+
+pub fn bench_rational_within(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (p, q) = ricemath_expmath.rational_within(3.141592653589793f64, 1.0e-6f64) catch {
+            _ => (0i64, 0u32)
+        }
+        acc = acc.wrapping_add(p.to_u64() ^ q.to_u64())
+    }
+    acc
+}
+
+pub fn bench_rational_within_f32(mut b: std.perf.Bencher) -> u64 {
+    let acc: u64 = 0u64
+    while b.step() {
+        let (p, q) = ricemath_expmath.rational_within_f32(3.1415927f32, 1.0e-6f32) catch {
+            _ => (0i64, 0u32)
+        }
+        acc = acc.wrapping_add(p.to_u64() ^ q.to_u64())
+    }
+    acc
+}

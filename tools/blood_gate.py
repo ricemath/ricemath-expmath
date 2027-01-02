@@ -93,8 +93,11 @@ def policy() -> None:
     require(
         workspace,
         code(workspace)
-        == ('Workspace { members : [ "expmath" , "check" , "example" ] , toolchain : "0.0.25" }'),
-        "expected expmath/check/example workspace pinned to Blood 0.0.25",
+        == (
+            'Workspace { members : [ "expmath" , "check" , "example" , "bench" ] , '
+            'toolchain : "0.0.25" }'
+        ),
+        "expected expmath/check/example/bench workspace pinned to Blood 0.0.25",
     )
     example = Path("blood/example/package.blood")
     require(
@@ -103,6 +106,14 @@ def policy() -> None:
         == ('Package { name : "example" entry : "example.main" '
             'deps : [ Dep { name : "ricemath_expmath" } ] caps : [ . Stdio ] }'),
         "the example depends on the library only and needs only .Stdio",
+    )
+    bench = Path("blood/bench/package.blood")
+    require(
+        bench,
+        code(bench)
+        == ('Package { name : "bench" '
+            'deps : [ Dep { name : "ricemath_expmath" } ] caps : [ ] }'),
+        "the benchmark package depends on the library only and needs caps: []",
     )
     library = Path("blood/expmath/package.blood")
     version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
