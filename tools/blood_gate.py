@@ -195,6 +195,13 @@ def policy() -> None:
         "Notes",
     ):
         require(record, word in text, f"missing checklist item: {word}")
+    perf = Path("blood/PERFORMANCE.md")
+    perf_text = perf.read_text()
+    require(
+        perf,
+        perf_text.startswith("# ") and "<!-- user-page -->" not in perf_text,
+        "expected developer performance record, not a user page",
+    )
     print("Blood package policy: ok")
 
 
