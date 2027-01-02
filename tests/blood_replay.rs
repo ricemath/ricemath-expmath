@@ -152,7 +152,10 @@ fn contfrac_port_has_both_precisions_wide_integer_and_table_rows() {
         assert!(port.contains(&format!("pub fn {name}(")), "{name}");
         assert!(port.contains(&format!("pub fn {name}_f32(")), "{name}_f32");
         assert!(replay.contains(&format!("\"{name}\"")), "{name} replay");
-        assert!(replay.contains(&format!("\"{name}_f32\"")), "{name}_f32 replay");
+        assert!(
+            replay.contains(&format!("\"{name}_f32\"")),
+            "{name}_f32 replay"
+        );
     }
     assert!(port.contains("pub fn convergents("));
     assert!(replay.contains("\"convergents\""));

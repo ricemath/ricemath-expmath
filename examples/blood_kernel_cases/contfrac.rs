@@ -80,14 +80,24 @@ macro_rules! precision {
                         }
                         Err(e) => error_text(e),
                     };
-                    writeln!(out, "Contfrac\tcf_terms{}\t{}\t{n}\t{result}", $suffix, hex(x))?;
+                    writeln!(
+                        out,
+                        "Contfrac\tcf_terms{}\t{}\t{n}\t{result}",
+                        $suffix,
+                        hex(x)
+                    )?;
                 }
                 for terms in term_lists() {
                     let result = match cf_value::<$t>(&terms) {
                         Ok(v) => hex(v),
                         Err(e) => error_text(e),
                     };
-                    writeln!(out, "Contfrac\tcf_value{}\t{}\t{result}", $suffix, ints(&terms))?;
+                    writeln!(
+                        out,
+                        "Contfrac\tcf_value{}\t{}\t{result}",
+                        $suffix,
+                        ints(&terms)
+                    )?;
                 }
                 Ok(())
             }
@@ -95,8 +105,20 @@ macro_rules! precision {
     };
 }
 
-precision!(emit_f64, f64, "", |x: f64| format!("{:016x}", x.to_bits()), |x| x);
-precision!(emit_f32, f32, "_f32", |x: f32| format!("{:08x}", x.to_bits()), narrow);
+precision!(
+    emit_f64,
+    f64,
+    "",
+    |x: f64| format!("{:016x}", x.to_bits()),
+    |x| x
+);
+precision!(
+    emit_f32,
+    f32,
+    "_f32",
+    |x: f32| format!("{:08x}", x.to_bits()),
+    narrow
+);
 
 fn emit_convergents(out: &mut impl Write) -> io::Result<()> {
     // convergents: terms, length of p, length of q.
@@ -116,7 +138,11 @@ fn emit_convergents(out: &mut impl Write) -> io::Result<()> {
             Ok(()) => format!("{};{}", ints(&p), ints(&q)),
             Err(e) => error_text(e),
         };
-        writeln!(out, "Contfrac\tconvergents\t{}\t{pl}\t{ql}\t{result}", ints(&terms))?;
+        writeln!(
+            out,
+            "Contfrac\tconvergents\t{}\t{pl}\t{ql}\t{result}",
+            ints(&terms)
+        )?;
     }
     Ok(())
 }
