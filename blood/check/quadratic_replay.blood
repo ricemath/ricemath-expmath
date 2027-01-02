@@ -32,6 +32,17 @@ priv fn quadratic_result(f: [str]) -> Option<str> {
         else if name == "pell" || name == "pell_negative" { 4 }
         else if name == "quadratic_cf" { 7 } else { 6 }
     if f.len() != shape { return .None }
+    if name == "quadratic_cf" {
+        // The first field after the name is the signed p, so it is parsed as an integer.
+        let .Some(p) = contfrac_parse_int(f[2]) else { return .None }
+        let .Some(q) = contfrac_parse_int(f[3]) else { return .None }
+        let .Some(d) = parse_bits(f[4]) else { return .None }
+        let .Some(slots) = parse_bits(f[5]) else { return .None }
+        if slots > 64 { return .None }
+        let t: Vec<i64> = Vec.filled(slots, 0)
+        let (pre, period) = ricemath_expmath.quadratic_cf(p, q, d, mut t) catch { e => return .Some(pade_error(e)) }
+        return .Some("$pre;$period;${contfrac_join(t, slots)}")
+    }
     let .Some(n) = parse_bits(f[2]) else { return .None }
     if name == "sqrt_cf" {
         let .Some(slots) = parse_bits(f[3]) else { return .None }
@@ -53,17 +64,6 @@ priv fn quadratic_result(f: [str]) -> Option<str> {
         if k > 4294967295 { return .None }
         let r = ricemath_expmath.pell_nth(n, k.to_u32()) catch { e => return .Some(pade_error(e)) }
         return .Some(quadratic_pair(r))
-    }
-    if name == "quadratic_cf" {
-        // The first field after the name is the signed p, so it is parsed as an integer.
-        let .Some(p) = contfrac_parse_int(f[2]) else { return .None }
-        let .Some(q) = contfrac_parse_int(f[3]) else { return .None }
-        let .Some(d) = parse_bits(f[4]) else { return .None }
-        let .Some(slots) = parse_bits(f[5]) else { return .None }
-        if slots > 64 { return .None }
-        let t: Vec<i64> = Vec.filled(slots, 0)
-        let (pre, period) = ricemath_expmath.quadratic_cf(p, q, d, mut t) catch { e => return .Some(pade_error(e)) }
-        return .Some("$pre;$period;${contfrac_join(t, slots)}")
     }
     if name == "pell_general" {
         let .Some(c) = contfrac_parse_int(f[3]) else { return .None }
