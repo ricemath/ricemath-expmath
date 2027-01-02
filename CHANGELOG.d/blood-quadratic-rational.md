@@ -1,0 +1,1 @@
+- Blood port of quadratic and rational arithmetic: blood/expmath/quadratic.blood and rational.blood with signed two-word integers, tests, table rows and replay.

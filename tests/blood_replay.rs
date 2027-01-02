@@ -271,3 +271,36 @@ fn quadratic_port_has_each_function_tests_replay_and_native_sources() {
     let example = text("examples/blood_kernel_cases/quadratic.rs").expect("quadratic rows");
     assert!(!example.contains("read_to_string") && !example.contains("include_str!"));
 }
+
+#[test]
+fn rational_port_has_each_function_tests_replay_and_native_sources() {
+    // Given the rational port, when its sources are read, then each public function has a Blood
+    // form, a replay branch and adjacent tests, and no source links a native library.
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("blood")
+        .exists()
+    {
+        return;
+    }
+    let port = text("blood/expmath/rational.blood").expect("rational port");
+    let tests = text("blood/expmath/rational_tests.blood").expect("rational tests");
+    let replay = text("blood/check/rational_replay.blood").expect("rational replay");
+    for name in [
+        "farey_neighbors",
+        "simplest_between",
+        "best_rational",
+        "best_rational_f32",
+        "rational_within",
+        "rational_within_f32",
+    ] {
+        assert!(port.contains(&format!("pub fn {name}(")), "{name}");
+        assert!(replay.contains(&format!("\"{name}\"")), "{name} replay");
+    }
+    for name in ["best_rational_ratio", "rational_within_ratio"] {
+        assert!(port.contains(&format!("// Not ported: {name}:")), "{name}");
+    }
+    assert!(tests.matches("test \"").count() >= 10);
+    for source in [&port, &tests, &replay] {
+        assert!(!source.contains("extern"), "no extern in the port");
+    }
+}

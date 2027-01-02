@@ -61,6 +61,7 @@ if clean.returncode != 0 or clean.stdout != f'Compared {len(rows)} lines\n':
 print(clean.stdout, end='')
 first_pslq = next(i for i, r in enumerate(rows) if r.startswith('Pslq\tpslq\t'))
 first_pell = next(i for i, r in enumerate(rows) if r.startswith('Quadratic\tpell\t'))
+first_rational = next(i for i, r in enumerate(rows) if r.startswith('Rational\tbest_rational\t'))
 first_constant = next(i for i, r in enumerate(rows) if r.startswith('Constants\tconstant_f32\t'))
 # These mutations exercise coverage, multiplicity, exact text, dispatch and reasons.
 mutations = {
@@ -78,6 +79,9 @@ mutations = {
     'no_constants': [row for row in rows if not row.startswith('Constants\t')],
     'no_constant_dd': [row for row in rows if not row.startswith('Constants\tconstant_dd\t')],
     'no_quadratic': [row for row in rows if not row.startswith('Quadratic\t')],
+    'no_rational': [row for row in rows if not row.startswith('Rational\t')],
+    'no_rational_within_f32': [row for row in rows if not row.startswith('Rational\trational_within_f32\t')],
+    'one_rational_line': rows[:first_rational] + rows[first_rational + 1:],
     'no_pell_general': [row for row in rows if not row.startswith('Quadratic\tpell_general\t')],
     'one_pell_line': rows[:first_pell] + rows[first_pell + 1:],
     'one_pslq_line': rows[:first_pslq] + rows[first_pslq + 1:],
@@ -102,7 +106,7 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
     for index, row in enumerate(rows):
         if row.startswith(('Kernel\t', 'Reduce\t', 'Large\t', 'Inverse\t')) and (index % 2053 == 0 or index == len(rows) - 1):
             indices.add(index)
-        elif row.startswith(('Contfrac\t', 'Pslq\t', 'Constants\t', 'Identify\t', 'Quadratic\t')) and index % 13 == 0:
+        elif row.startswith(('Contfrac\t', 'Pslq\t', 'Constants\t', 'Identify\t', 'Quadratic\t', 'Rational\t')) and index % 13 == 0:
             indices.add(index)
     for index in sorted(indices):
         row = rows[index]
