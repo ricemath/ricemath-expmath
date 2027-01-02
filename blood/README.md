@@ -89,15 +89,12 @@ note of uncertainty to read. Each result is the value that the function states.
 The faults of the compiler that the package works around are in
 [blood/COMPILER-BUGS.md](https://github.com/ricemath/ricemath-expmath/blob/main/blood/COMPILER-BUGS.md).
 
-Not in this language: batch_kernel, pade_eval_batch, pade_eval_batch_ratio, series_reciprocal_batch, smith_normal_form, integer_kernel, solve_integer, cf_terms_ratio, best_rational_ratio, rational_within_ratio, pade_eval_ratio, find_poly_ratio, identify_linear_ratio, pslq_ratio
+Not in this language: batch_kernel, pade_eval_batch, pade_eval_batch_ratio, series_reciprocal_batch, cf_terms_ratio, best_rational_ratio, rational_within_ratio, pade_eval_ratio, find_poly_ratio, identify_linear_ratio, pslq_ratio
 
 - `batch_kernel`: needs the batch module, which this package does not have yet.
 - `pade_eval_batch`: needs the batch module, which this package does not have yet.
 - `pade_eval_batch_ratio`: takes ExactNumber lists, and Blood has no generic trait for them.
 - `series_reciprocal_batch`: needs the batch module, which this package does not have yet.
-- `smith_normal_form`: not ported yet; only lll_reduce and hermite_normal_form of the lll module are.
-- `integer_kernel`: not ported yet; only lll_reduce and hermite_normal_form of the lll module are.
-- `solve_integer`: not ported yet; only lll_reduce and hermite_normal_form of the lll module are.
 - `cf_terms_ratio`: takes an ExactNumber and only converts it in front of cf_terms; Blood has no generic trait for it.
 - `best_rational_ratio`: takes an ExactNumber and only converts it in front of best_rational; Blood has no generic trait for it.
 - `rational_within_ratio`: takes an ExactNumber and only converts it in front of rational_within; Blood has no generic trait for it.
