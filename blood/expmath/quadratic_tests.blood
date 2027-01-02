@@ -100,18 +100,19 @@ test "pell reports a solution outside u64" {
 
 test "quadratic_cf gives the documented expansion of sqrt 2" {
     let t: Vec<i64> = Vec.filled(2, 0)
-    assert quadratic_cf(0, 1, 2, mut t) == (1, 1)
+    assert quadratic_cf(0, 1, 2, mut t)? == (1, 1)
     assert t[0] == 1 && t[1] == 2
 }
 
 test "quadratic_cf truncates to the slice and keeps the full lengths" {
     let empty: Vec<i64> = []
-    assert quadratic_cf(0, 1, 2, mut empty) == (1, 1)
+    assert quadratic_cf(0, 1, 2, mut empty)? == (1, 1)
     let one: Vec<i64> = Vec.filled(1, 7)
-    assert quadratic_cf(0, 1, 2, mut one) == (1, 1)
+    assert quadratic_cf(0, 1, 2, mut one)? == (1, 1)
     assert one[0] == 1
     let t: Vec<i64> = Vec.filled(10, 0)
-    assert quadratic_cf(-7, 3, 10, mut t) == (quadratic_cf(-7, 3, 10, mut empty))
+    let full = quadratic_cf(-7, 3, 10, mut t)?
+    assert quadratic_cf(-7, 3, 10, mut empty)? == full
 }
 
 test "quadratic_cf checks d, q, p, then divisibility in that order" {
@@ -131,9 +132,9 @@ test "quadratic_cf checks d, q, p, then divisibility in that order" {
 
 test "quadratic_cf handles a negative q" {
     let t: Vec<i64> = Vec.filled(6, 0)
-    let (pre, period) = quadratic_cf(0, -1, 3, mut t)
+    let (pre, period) = quadratic_cf(0, -1, 3, mut t)?
     assert period > 0
-    assert pre + period <= 6 || pre + period > 0
+    assert pre + period > 0
     assert t[0] == -2
 }
 
@@ -159,12 +160,12 @@ test "pell_nth error order and overflow" {
 
 test "pell_general gives the documented pairs and the full count" {
     let t: Vec<(u64, u64)> = Vec.filled(2, (0, 0))
-    assert pell_general(13, -3, mut t) == 2
+    assert pell_general(13, -3, mut t)? == 2
     assert t[0] == (7, 2) && t[1] == (137, 38)
     let empty: Vec<(u64, u64)> = []
-    assert pell_general(13, -3, mut empty) == 2
+    assert pell_general(13, -3, mut empty)? == 2
     let one: Vec<(u64, u64)> = Vec.filled(1, (0, 0))
-    assert pell_general(13, -3, mut one) == 2
+    assert pell_general(13, -3, mut one)? == 2
     assert one[0] == (7, 2)
 }
 
@@ -180,12 +181,12 @@ test "pell_general checks n then c" {
 
 test "pell_general_next gives the documented successor and the errors" {
     assert q_next(2, 1, 1) == "7:5"
-    assert q_next(2, 0, 1) == "2:3"
+    assert q_next(2, 0, 1) == "4:3"
     assert q_next(3, 1, 0) == "InvalidInput:y"
     assert q_next(4, 1, 1) == "InvalidInput:n"
     assert q_next(1, 1, 1) == "InvalidInput:n"
     assert q_next(2, std.u64.MAX, 1) == "NoValue:x is outside u64"
-    assert q_next(2, 1, std.u64.MAX) == "NoValue:a generalized Pell successor is outside u128"
+    assert q_next(2, 1, std.u64.MAX) == "NoValue:x is outside u64"
 }
 
 test "div_euclid_pos floors toward minus infinity" {
