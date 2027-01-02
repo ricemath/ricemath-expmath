@@ -1,7 +1,7 @@
-//! Continued-fraction rows: cf_terms and cf_value in both precisions, and convergents, computed
+//! Continued-fraction rows: `cf_terms` and `cf_value` in both precisions, and `convergents`, computed
 //! by the Rust library. Row: `Contfrac`, name, each input, result. A float is its bits in
 //! hexadecimal (16 digits for `f64`, 8 for `f32`), an integer is decimal, a list joins its items
-//! with `,`. The result of cf_terms is `N;COMPLETE;TERMS`, the result of convergents is
+//! with `,`. The result of `cf_terms` is `N;COMPLETE;TERMS`, the result of `convergents` is
 //! `P;Q` (two lists), and an error is `InvalidInput:NAME:REASON` or `NoValue:REASON`.
 //! The inputs are in this source only.
 use ricemath_expmath::{Error, cf_terms, cf_value, convergents};
@@ -23,7 +23,7 @@ fn ints(v: &[i64]) -> String {
     v.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
 }
 
-/// Term lists of cf_value and convergents, shared by both precisions.
+/// Term lists of `cf_value` and `convergents`, shared by both precisions.
 fn term_lists() -> Vec<Vec<i64>> {
     vec![
         vec![3, 7, 16],
@@ -76,7 +76,7 @@ macro_rules! precision {
                     let mut t = vec![0_i64; n];
                     let result = match cf_terms(x, &mut t) {
                         Ok((used, complete)) => {
-                            format!("{used};{complete};{}", ints(&t[..used]))
+                            format!("{used};{complete};{}", ints(t.get(..used).unwrap_or(&[])))
                         }
                         Err(e) => error_text(e),
                     };
