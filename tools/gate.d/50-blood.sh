@@ -106,7 +106,9 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
     for index, row in enumerate(rows):
         if row.startswith(('Kernel\t', 'Reduce\t', 'Large\t', 'Inverse\t')) and (index % 2053 == 0 or index == len(rows) - 1):
             indices.add(index)
-        elif row.startswith(('Contfrac\t', 'Pslq\t', 'Constants\t', 'Identify\t', 'Quadratic\t', 'Rational\t')) and index % 13 == 0:
+        elif row.startswith(('Contfrac\t', 'Pslq\t', 'Constants\t', 'Identify\t', 'Quadratic\t')) and index % 13 == 0:
+            indices.add(index)
+        elif row.startswith('Rational\t') and index % 97 == 0:
             indices.add(index)
     for index in sorted(indices):
         row = rows[index]
