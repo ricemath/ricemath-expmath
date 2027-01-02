@@ -68,8 +68,8 @@ test "cf_terms expands pi, fractions and negative values" {
     assert cf_probe_terms(2.75f64, mut u) == "3:true"
     assert u[0] == 2 && u[1] == 1 && u[2] == 3
     let w: Vec<i64> = Vec.filled(6, 0)
-    assert cf_probe_terms(-2.75f64, mut w) == "3:true"
-    assert w[0] == -3 && w[1] == 4 && w[2] == 4
+    assert cf_probe_terms(-2.75f64, mut w) == "2:true"
+    assert w[0] == -3 && w[1] == 4
     let z: Vec<i64> = Vec.filled(2, 7)
     assert cf_probe_terms(0.0f64, mut z) == "1:true"
     assert z[0] == 0 && z[1] == 7
@@ -108,8 +108,8 @@ test "cf_terms_f32 expands the exact f32 value" {
     assert cf_probe_terms_f32(3.1415927f32, mut t) == "4:false"
     assert t[0] == 3 && t[1] == 7 && t[2] == 15 && t[3] == 1
     let u: Vec<i64> = Vec.filled(40, 0)
-    assert cf_probe_terms_f32(0.1f32, mut u) == "9:true"
-    assert u[0] == 0 && u[1] == 10
+    assert cf_probe_terms_f32(0.1f32, mut u) == "5:true"
+    assert u[0] == 0 && u[1] == 9
 }
 
 test "convergents of pi and the error order" {
@@ -126,8 +126,10 @@ test "convergents of pi and the error order" {
     let three: Vec<i64> = Vec.filled(3, 0)
     assert cf_probe_conv([1, 2, 3], mut two, mut three) == "InvalidInput:p"
     assert cf_probe_conv([1, 2, 3], mut three, mut two) == "InvalidInput:q"
-    assert cf_probe_conv([-3, 2], mut two, mut two) == "ok"
-    assert two[0] == -3 && two[1] == -5
+    let pa: Vec<i64> = Vec.filled(2, 0)
+    let qa: Vec<i64> = Vec.filled(2, 0)
+    assert cf_probe_conv([-3, 2], mut pa, mut qa) == "ok"
+    assert pa[0] == -3 && pa[1] == -5 && qa[0] == 1 && qa[1] == 2
 }
 
 test "convergents report an i64 overflow and keep the earlier values" {
@@ -137,8 +139,8 @@ test "convergents report an i64 overflow and keep the earlier values" {
     assert p[0] == 9223372036854775807 && q[0] == 1
     let p2: Vec<i64> = Vec.filled(2, 0)
     let q2: Vec<i64> = Vec.filled(2, 0)
-    assert cf_probe_conv([1, 9223372036854775807], mut p2, mut q2) == "ok"
-    assert p2[1] == 9223372036854775807 && q2[1] == 9223372036854775807
+    assert cf_probe_conv([1, 9223372036854775806], mut p2, mut q2) == "ok"
+    assert p2[1] == 9223372036854775807 && q2[1] == 9223372036854775806
 }
 
 test "cf_value gives exact dyadics and the fallback value" {
