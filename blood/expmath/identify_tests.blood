@@ -1,0 +1,118 @@
+namespace ricemath_expmath
+
+// Tests of identify.blood: normal cases, each error in the order of the checks, and the edges of
+// the Rust unit tests (sign rule, a relation without x).
+
+priv fn identify_probe_poly(x: f64, max_coeff: i64, max_iter: u32, mut coeffs: [i64]) -> str {
+    find_poly(x, max_coeff, max_iter, mut coeffs) catch {
+        Error.InvalidInput { name, reason } => return "InvalidInput:$name:$reason",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn identify_probe_poly_f32(x: f32, max_coeff: i64, max_iter: u32, mut coeffs: [i64]) -> str {
+    find_poly_f32(x, max_coeff, max_iter, mut coeffs) catch {
+        Error.InvalidInput { name, reason } => return "InvalidInput:$name:$reason",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn identify_probe_linear(x: f64, basis: [f64], max_coeff: i64, max_iter: u32, mut coeffs: [i64]) -> str {
+    identify_linear(x, basis, max_coeff, max_iter, mut coeffs) catch {
+        Error.InvalidInput { name, reason } => return "InvalidInput:$name:$reason",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn identify_probe_linear_f32(x: f32, basis: [f32], max_coeff: i64, max_iter: u32, mut coeffs: [i64]) -> str {
+    identify_linear_f32(x, basis, max_coeff, max_iter, mut coeffs) catch {
+        Error.InvalidInput { name, reason } => return "InvalidInput:$name:$reason",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+test "find_poly finds x^2 - 2 for sqrt 2" {
+    let c: Vec<i64> = Vec.filled(3, 0)
+    assert identify_probe_poly(1.4142135623730951f64, 100, 1000, mut c) == "ok"
+    assert c[0] == -2 && c[1] == 0 && c[2] == 1
+}
+
+test "find_poly_f32 finds x^2 - 2 for sqrt 2" {
+    let c: Vec<i64> = Vec.filled(3, 0)
+    assert identify_probe_poly_f32(1.4142135f32, 100, 1000, mut c) == "ok"
+    assert c[0] == -2 && c[1] == 0 && c[2] == 1
+}
+
+test "find_poly last nonzero coefficient is positive" {
+    let c: Vec<i64> = Vec.filled(2, 0)
+    assert identify_probe_poly(0.5f64, 100, 1000, mut c) == "ok"
+    assert c[0] == -1 && c[1] == 2
+}
+
+test "find_poly errors in the order of the checks" {
+    let c3: Vec<i64> = Vec.filled(3, 0)
+    let c1: Vec<i64> = Vec.filled(1, 0)
+    let c9: Vec<i64> = Vec.filled(9, 0)
+    assert identify_probe_poly(std.f64.NAN, 0, 10, mut c1) == "InvalidInput:x:must be finite"
+    assert identify_probe_poly(1.0f64, 100, 10, mut c1) == "InvalidInput:coeffs:must have 2 to 8 entries"
+    assert identify_probe_poly(1.0f64, 100, 10, mut c9) == "InvalidInput:coeffs:must have 2 to 8 entries"
+    assert identify_probe_poly(1.0f64, 0, 10, mut c3) == "InvalidInput:max_coeff:must be at least 1"
+    assert identify_probe_poly_f32(std.f32.INFINITY, 0, 10, mut c1) == "InvalidInput:x:must be finite"
+    assert identify_probe_poly_f32(1.0f32, 0, 10, mut c3) == "InvalidInput:max_coeff:must be at least 1"
+}
+
+test "find_poly passes a power overflow through as x" {
+    let c: Vec<i64> = Vec.filled(3, 0)
+    assert identify_probe_poly(1.0e200f64, 100, 10, mut c) == "InvalidInput:x:must be finite"
+}
+
+test "identify_linear finds 2x - 1 - 4 pi = 0" {
+    let c: Vec<i64> = Vec.filled(3, 0)
+    let pi = 3.141592653589793f64
+    assert identify_probe_linear(0.5f64 + 2.0f64 * pi, [1.0f64, pi], 100, 1000, mut c) == "ok"
+    assert c[0] == 2 && c[1] == -1 && c[2] == -4
+}
+
+test "identify_linear_f32 finds a simple relation" {
+    let c: Vec<i64> = Vec.filled(2, 0)
+    assert identify_probe_linear_f32(3.0f32, [1.5f32], 100, 1000, mut c) == "ok"
+    assert c[0] == 1 && c[1] == -2
+}
+
+test "identify_linear errors in the order of the checks" {
+    let c2: Vec<i64> = Vec.filled(2, 0)
+    let c3: Vec<i64> = Vec.filled(3, 0)
+    let none: Vec<f64> = []
+    let nine: Vec<f64> = Vec.filled(8, 1.0f64)
+    let c9: Vec<i64> = Vec.filled(9, 0)
+    assert identify_probe_linear(std.f64.NAN, [1.0f64], 0, 10, mut c2) == "InvalidInput:x:must be finite"
+    assert identify_probe_linear(1.0f64, none, 0, 10, mut c2) == "InvalidInput:basis:must have 1 to 7 entries"
+    assert identify_probe_linear(1.0f64, nine, 0, 10, mut c9) == "InvalidInput:basis:must have 1 to 7 entries"
+    assert identify_probe_linear(1.0f64, [std.f64.INFINITY], 0, 10, mut c2) == "InvalidInput:basis:must be finite"
+    assert identify_probe_linear(1.0f64, [1.0f64], 0, 10, mut c3) == "InvalidInput:coeffs:must have one entry per term"
+    assert identify_probe_linear(1.0f64, [1.0f64], 0, 10, mut c2) == "InvalidInput:max_coeff:must be at least 1"
+    let c2f: Vec<i64> = Vec.filled(2, 0)
+    assert identify_probe_linear_f32(1.0f32, [std.f32.NAN], 1, 10, mut c2f) == "InvalidInput:basis:must be finite"
+}
+
+test "identify_linear reports a relation that does not involve x" {
+    let c: Vec<i64> = Vec.filled(3, 0)
+    assert identify_probe_linear(0.0f64, [1.0f64, 2.0f64], 100, 1000, mut c) == "NoValue:the relation does not involve x"
+}
+
+test "identify_positive_last negates and rejects i64 minimum" {
+    let c: Vec<i64> = [1, -2, -3]
+    identify_positive_last(mut c) catch { _ => assert false }
+    assert c[0] == -1 && c[1] == 2 && c[2] == 3
+    let z: Vec<i64> = [0, 0]
+    identify_positive_last(mut z) catch { _ => assert false }
+    assert z[0] == 0 && z[1] == 0
+    let m: Vec<i64> = [std.i64.MIN, -1]
+    let failed = false
+    identify_positive_last(mut m) catch { _ => failed = true }
+    assert failed
+}
