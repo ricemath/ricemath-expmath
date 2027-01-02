@@ -31,20 +31,54 @@ fn cases() -> Vec<Case> {
     vec![
         // Relations found (the example of the documentation, unit vectors, small lists).
         (vec![l2, l3, 6.0_f64.ln()], 100, 1000, None),
-        (vec![l2, l3, l5, 6.0_f64.ln(), 10.0_f64.ln()], 100, 1000, None),
+        (
+            vec![l2, l3, l5, 6.0_f64.ln(), 10.0_f64.ln()],
+            100,
+            1000,
+            None,
+        ),
         (vec![l2, 4.0_f64.ln()], 100, 1000, None),
         (vec![1.0, 2.0], 10, 100, None),
         (vec![phi * phi, phi, 1.0], 100, 1000, None),
-        (vec![1.0, 2.0_f64.sqrt(), 3.0_f64.sqrt(), 6.0_f64.sqrt()], 100, 1000, None),
-        (vec![l2, l3, l5, 6.0_f64.ln(), 10.0_f64.ln(), 15.0_f64.ln(), 30.0_f64.ln(), 12.0_f64.ln()], 100, 1000, None),
+        (
+            vec![1.0, 2.0_f64.sqrt(), 3.0_f64.sqrt(), 6.0_f64.sqrt()],
+            100,
+            1000,
+            None,
+        ),
+        (
+            vec![
+                l2,
+                l3,
+                l5,
+                6.0_f64.ln(),
+                10.0_f64.ln(),
+                15.0_f64.ln(),
+                30.0_f64.ln(),
+                12.0_f64.ln(),
+            ],
+            100,
+            1000,
+            None,
+        ),
         (vec![-l2, l3, 6.0_f64.ln()], 100, 1000, None),
         // Zero entries: the unit vector of the first zero, also with max_iter 0.
         (vec![0.0, 1.0, 2.0], 100, 0, None),
         (vec![1.0, -0.0, 0.0], 100, 1000, None),
         (vec![core::f64::consts::PI, 0.0], 1, 0, None),
         // No relation: bounds, exhausted iterations, max_iter 0.
-        (vec![core::f64::consts::PI, core::f64::consts::E, 1.0], 5, 1000, None),
-        (vec![core::f64::consts::PI, core::f64::consts::E], 100, 1000, None),
+        (
+            vec![core::f64::consts::PI, core::f64::consts::E, 1.0],
+            5,
+            1000,
+            None,
+        ),
+        (
+            vec![core::f64::consts::PI, core::f64::consts::E],
+            100,
+            1000,
+            None,
+        ),
         (vec![l2, l3, 6.0_f64.ln()], 100, 1, None),
         (vec![l2, l3, 6.0_f64.ln()], 100, 0, None),
         (vec![1.0, 2.0], 1, 100, None),
@@ -84,7 +118,11 @@ macro_rules! precision {
                         Err(e) => error_text(e),
                     };
                     let list = x.iter().map(|&v| hex(v)).collect::<Vec<_>>().join(",");
-                    writeln!(out, "Pslq\tpslq{}\t{list}\t{max_coeff}\t{max_iter}\t{n}\t{result}", $suffix)?;
+                    writeln!(
+                        out,
+                        "Pslq\tpslq{}\t{list}\t{max_coeff}\t{max_iter}\t{n}\t{result}",
+                        $suffix
+                    )?;
                 }
                 Ok(())
             }
@@ -92,8 +130,20 @@ macro_rules! precision {
     };
 }
 
-precision!(emit_f64, f64, "", |x: f64| format!("{:016x}", x.to_bits()), |x| x);
-precision!(emit_f32, f32, "_f32", |x: f32| format!("{:08x}", x.to_bits()), narrow);
+precision!(
+    emit_f64,
+    f64,
+    "",
+    |x: f64| format!("{:016x}", x.to_bits()),
+    |x| x
+);
+precision!(
+    emit_f32,
+    f32,
+    "_f32",
+    |x: f32| format!("{:08x}", x.to_bits()),
+    narrow
+);
 
 pub(crate) fn emit(out: &mut impl Write) -> io::Result<()> {
     emit_f64::emit(out)?;

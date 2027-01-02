@@ -16,11 +16,21 @@ pub(crate) fn emit(out: &mut impl Write) -> io::Result<()> {
     }
     for (i, c) in Constant::ALL.iter().copied().enumerate() {
         let (hi, lo) = constant_dd(c);
-        writeln!(out, "Constants\tconstant_dd\t{i}\t{:016x};{:016x}", hi.to_bits(), lo.to_bits())?;
+        writeln!(
+            out,
+            "Constants\tconstant_dd\t{i}\t{:016x};{:016x}",
+            hi.to_bits(),
+            lo.to_bits()
+        )?;
     }
     for (i, c) in Constant::ALL.iter().copied().enumerate() {
         let (hi, lo) = constant_dd_f32(c);
-        writeln!(out, "Constants\tconstant_dd_f32\t{i}\t{:08x};{:08x}", hi.to_bits(), lo.to_bits())?;
+        writeln!(
+            out,
+            "Constants\tconstant_dd_f32\t{i}\t{:08x};{:08x}",
+            hi.to_bits(),
+            lo.to_bits()
+        )?;
     }
     Ok(())
 }
