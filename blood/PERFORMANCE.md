@@ -1,21 +1,22 @@
-# Blood performance and benchmark baseline
+# Blood performance and benchmark report
 
-Developer notes for benchmarking and profiling `ricemath_expmath` under `blood/`.
-All measurements below are from the unchanged library before optimization work.
+Developer notes for benchmarking, profiling, and optimizing `ricemath_expmath` under `blood/`.
+All before-and-after measurements below were taken on the same computer and measurement work copy (`target/blood/work`), comparing the unchanged baseline (`before`) against the optimized library (`after`).
 
 ## Environment
 
 - Compiler: `blood 0.0.25 (store vintage #e480e909)`
-- Operating system: Linux 7.0.0 (`#44-Ubuntu SMP PREEMPT_DYNAMIC`, GNU/Linux)
-- Processor architecture: `x86_64` (Intel Xeon E5-2699 v4 @ 2.20 GHz, 1.2–3.6 GHz scaling)
-- Line samples (`blood profile --lines`): not available in this environment because the kernel setting `perf_event_paranoid` is `4` and cannot be changed. Baseline hotspot analysis uses three `blood bench` runs, `blood profile --alloc` (on both the replay program `check.main` and a library-only driver), and code reading.
+- Operating system: Linux 7.0.0-44-generic (`Ubuntu 26.04.1 LTS`, GNU/Linux)
+- Processor architecture: `x86_64`
+- Line samples (`blood profile --lines`): not available on this computer because the kernel setting `perf_event_paranoid` is `4` and cannot be changed. Hotspot analysis uses repeated `blood bench` runs (three runs before and three runs after), `blood profile --alloc`, and code reading.
 
-## Baseline coverage
+## Verified coverage
 
-- Replay comparison: `196287` compared lines (`examples/blood_table.rs` vs `blood/check/`)
-- Blood unit tests: `145` declared, `145` executed, `145` passed (`0` failed, `0` skipped, `0` refused)
-- `Not in this language` entries in `blood/README.md`: `11` (`batch_kernel`, `pade_eval_batch`, `pade_eval_batch_ratio`, `series_reciprocal_batch`, `cf_terms_ratio`, `best_rational_ratio`, `rational_within_ratio`, `pade_eval_ratio`, `find_poly_ratio`, `identify_linear_ratio`, `pslq_ratio`)
+- Replay comparison: `196287` compared lines (`examples/blood_table.rs` vs `blood/check/`, exact bit-for-bit match, unchanged from baseline)
+- Blood unit tests: `145` declared, `145` executed, `145` passed (`0` failed, `0` skipped, `0` refused; unchanged from baseline)
+- `Not in this language` entries in `blood/README.md`: `11` (`batch_kernel`, `pade_eval_batch`, `pade_eval_batch_ratio`, `series_reciprocal_batch`, `cf_terms_ratio`, `best_rational_ratio`, `rational_within_ratio`, `pade_eval_ratio`, `find_poly_ratio`, `identify_linear_ratio`, `pslq_ratio`; no new entry added)
 - Benchmarks in `blood/bench/bench.blood`: `40` public computational functions (fixed inputs taken from `examples/blood_table.rs`)
+- Public Blood signatures changed: none (all public names, parameter lists, return types, error behavior, and floating-point arithmetic order are preserved)
 
 ## How to run benchmarks
 
@@ -39,10 +40,11 @@ PY
     export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1
     nice -n 10 blood bench --save before
     nice -n 10 blood bench
+    nice -n 10 blood bench
 )
 ```
 
-For dependent optimization work on the same machine, compare against the saved baseline and save the new measurements in the same work copy (never commit `.blood/bench/*.jsonl`):
+After updating `target/blood/work/expmath/` in the same work copy (keeping `.blood/bench/before.jsonl`), compare against the saved baseline and save the new measurements (never commit `.blood/bench/*.jsonl`):
 
 ```sh
 (
@@ -51,57 +53,103 @@ For dependent optimization work on the same machine, compare against the saved b
     export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1
     nice -n 10 blood bench --compare before
     nice -n 10 blood bench --save after
+    nice -n 10 blood bench --compare before
 )
 ```
 
+Note on `blood bench --compare before`: each benchmark accumulates its per-iteration output into a `u64` across the adaptive `b.step()` loop. When an optimization changes speed enough for `blood bench` to scale the iteration count (for example 4x more iterations), `blood bench --compare` reports `CHECKSUM_MISMATCH` proportional to the iteration count change. Bit-exactness of every function is independently verified by the 196,287-line Rust replay in `tools/gate.d/50-blood.sh`.
+
 The Blood gate step (`tools/gate.d/50-blood.sh`) compiles `blood/bench/` with `blood check` and lints it with `blood lint`. It never executes `blood bench` and imposes no timing threshold.
 
-## Baseline (`before`) measurements
+## Before-and-after measurements
 
-Measured on the unchanged library across three consecutive `blood bench` runs (`-O3`, peak RSS `2.1–2.3 MiB`). Because CPU frequency scaling and shared host load introduce run-to-run variance above 10 % on most benchmarks, entries whose runs differ by more than 10 % report the `min–max` range instead of a single number.
+Measured across three consecutive `blood bench` runs on the unchanged baseline (`before`) and three consecutive runs on the optimized library (`after`) in the same `target/blood/work` copy (`-O3`, peak RSS `2.1–2.3 MiB`). Ranges (`min–max` across the three runs) are reported so run-to-run variance above 10 % is shown explicitly. Speedup is `median(before) / median(after)` (`> 1.0x` is faster; `< 1.0x` is slower).
 
-| Benchmark | Reported baseline (ns/iter) | Run 1 | Run 2 | Run 3 |
-| --- | --- | ---: | ---: | ---: |
-| `bench_farey_neighbors` | `4716.6–7046.5` | 6541.0 | 7046.5 | 4716.6 |
-| `bench_lll_reduce` | `4084.9–6347.8` | 4084.9 | 6347.8 | 6339.4 |
-| `bench_cf_terms` | `3137.0–6210.4` | 3137.0 | 6210.4 | 4009.2 |
-| `bench_rational_within_f32` | `3191.8–5010.0` | 3191.8 | 5010.0 | 3252.4 |
-| `bench_rational_within` | `2941.9–4024.1` | 2965.5 | 4024.1 | 2941.9 |
-| `bench_pell_general` | `1718.9–3412.3` | 1718.9 | 3412.3 | 3263.6 |
-| `bench_best_rational_f32` | `2574.6` | 2574.6 | 2599.2 | 2573.2 |
-| `bench_cf_terms_f32` | `1848.8–2582.8` | 1848.8 | 2582.8 | 2054.4 |
-| `bench_best_rational` | `1631.4–2486.7` | 1631.4 | 2486.7 | 2040.8 |
-| `bench_simplest_between` | `1582.2–2295.3` | 2295.3 | 1582.2 | 2285.5 |
-| `bench_pell_nth` | `780.3–1501.0` | 1501.0 | 780.3 | 1221.1 |
-| `bench_pell` | `893.2–1291.8` | 1291.8 | 893.2 | 943.8 |
-| `bench_identify_linear` | `569.5–1194.4` | 569.5 | 747.3 | 1194.4 |
-| `bench_pell_negative` | `685.1–1171.7` | 1171.7 | 685.1 | 871.4 |
-| `bench_identify_linear_f32` | `546.9–1121.7` | 546.9 | 564.1 | 1121.7 |
-| `bench_find_poly` | `618.5–1040.9` | 624.9 | 618.5 | 1040.9 |
-| `bench_hermite_normal_form` | `471.6–906.1` | 471.6 | 906.1 | 681.0 |
-| `bench_integer_kernel` | `588.6–884.1` | 666.4 | 588.6 | 884.1 |
-| `bench_find_poly_f32` | `623.8–849.0` | 623.8 | 844.5 | 849.0 |
-| `bench_pell_general_next` | `609.5–767.0` | 634.5 | 609.5 | 767.0 |
-| `bench_pslq_f32` | `427.4–670.8` | 670.8 | 427.4 | 530.6 |
-| `bench_pslq` | `438.0–617.8` | 438.0 | 617.8 | 497.1 |
-| `bench_solve_integer` | `463.2–616.1` | 463.2 | 615.6 | 616.1 |
-| `bench_sqrt_cf` | `245.7–384.5` | 245.7 | 261.5 | 384.5 |
-| `bench_convergents` | `253.9–360.4` | 253.9 | 254.0 | 360.4 |
-| `bench_cf_value` | `123.2–332.5` | 123.2 | 193.9 | 332.5 |
-| `bench_smith_normal_form` | `197.3–306.0` | 306.0 | 197.5 | 197.3 |
-| `bench_cf_value_f32` | `193.8–233.4` | 193.8 | 233.4 | 196.2 |
-| `bench_quadratic_cf` | `61.24–126.5` | 61.24 | 112.4 | 126.5 |
-| `bench_series_log` | `41.01–62.07` | 41.01 | 62.07 | 49.95 |
-| `bench_series_exp` | `13.18–53.11` | 13.18 | 43.25 | 53.11 |
-| `bench_series_reciprocal` | `22.81–49.02` | 22.81 | 48.99 | 49.02 |
-| `bench_pade` | `6.08–12.17` | 6.55 | 6.08 | 12.17 |
-| `bench_pade_f32` | `6.46–10.95` | 6.46 | 6.72 | 10.95 |
-| `bench_constant_dd_f32` | `2.48–5.28` | 2.48 | 5.28 | 5.27 |
-| `bench_constant_dd` | `1.98–5.13` | 1.98 | 5.13 | 4.09 |
-| `bench_pade_eval_f32` | `2.61–3.62` | 2.61 | 3.62 | 3.43 |
-| `bench_pade_eval` | `3.42` | 3.42 | 3.42 | 3.41 |
-| `bench_constant` | `1.85–3.37` | 1.85 | 2.77 | 3.37 |
-| `bench_constant_f32` | `2.01–2.78` | 2.01 | 2.78 | 2.06 |
+| Benchmark | Before (ns/iter, 3 runs) | After (ns/iter, 3 runs) | Speedup (median) |
+| --- | --- | --- | ---: |
+| `bench_lll_reduce` | `5195.8–12034` | `2224.8–2516.2` | 2.64x |
+| `bench_cf_terms` | `5765.2–6892.4` | `359.1–456.8` | 17.54x |
+| `bench_farey_neighbors` | `6135.3–6327.1` | `1193.0–1316.1` | 4.77x |
+| `bench_rational_within` | `3353.1–4797.2` | `747.5–829.5` | 4.95x |
+| `bench_rational_within_f32` | `2265.3–4273.6` | `720.2–747.3` | 5.07x |
+| `bench_simplest_between` | `2864.4–3876.3` | `617.3–658.0` | 6.06x |
+| `bench_cf_terms_f32` | `3224.0–3491.6` | `160.5–175.5` | 20.42x |
+| `bench_pell_general` | `2319.5–3968.1` | `1089.6–1647.5` | 2.24x |
+| `bench_best_rational_f32` | `2927.8–3027.5` | `865.8–882.9` | 3.45x |
+| `bench_best_rational` | `2902.0–2994.3` | `740.0–931.1` | 3.27x |
+| `bench_pell` | `1149.0–1893.1` | `506.4–609.6` | 2.31x |
+| `bench_find_poly` | `841.5–1725.7` | `785.9–786.8` | 1.51x |
+| `bench_find_poly_f32` | `745.2–1354.4` | `749.2–780.9` | 1.58x |
+| `bench_integer_kernel` | `694.8–1327.4` | `533.3–594.8` | 2.19x |
+| `bench_identify_linear_f32` | `794.9–1302.9` | `736.2–851.8` | 1.23x |
+| `bench_pell_general_next` | `822.3–1778.2` | `250.5–257.3` | 3.40x |
+| `bench_pell_nth` | `901.6–1112.5` | `243.2–254.3` | 3.93x |
+| `bench_hermite_normal_form` | `852.6–1246.2` | `341.1–383.1` | 2.53x |
+| `bench_pell_negative` | `837.4–1286.9` | `507.3–519.9` | 1.62x |
+| `bench_pslq` | `807.7–954.1` | `512.9–551.6` | 1.54x |
+| `bench_solve_integer` | `584.4–1083.3` | `308.7–321.6` | 2.68x |
+| `bench_identify_linear` | `614.1–1159.9` | `844.9–866.2` | 0.89x |
+| `bench_pslq_f32` | `645.9–812.2` | `448.8–630.5` | 1.58x |
+| `bench_convergents` | `400.5–444.3` | `12.04–14.57` | 33.42x |
+| `bench_sqrt_cf` | `329.9–511.5` | `253.1–264.7` | 1.39x |
+| `bench_smith_normal_form` | `280.5–352.5` | `130.6–135.9` | 2.67x |
+| `bench_cf_value` | `266.4–281.5` | `62.67–74.21` | 4.23x |
+| `bench_cf_value_f32` | `223.2–293.0` | `54.10–61.76` | 4.70x |
+| `bench_quadratic_cf` | `96.70–104.6` | `31.23–33.55` | 3.15x |
+| `bench_series_exp` | `7.76–100.6` | `72.69–80.58` | 1.06x |
+| `bench_series_log` | `55.70–80.92` | `73.72–79.87` | 0.98x |
+| `bench_series_reciprocal` | `60.64–73.23` | `62.98–65.84` | 0.95x |
+| `bench_pade_f32` | `8.50–17.25` | `33.21–35.46` | 0.45x |
+| `bench_pade` | `7.87–14.08` | `35.68–39.57` | 0.28x |
+| `bench_constant_dd_f32` | `3.93–4.50` | `4.01–5.27` | 0.86x |
+| `bench_constant_f32` | `3.71–4.51` | `3.58–4.60` | 1.03x |
+| `bench_constant` | `3.51–4.96` | `3.49–3.66` | 1.04x |
+| `bench_constant_dd` | `3.37–3.63` | `3.52–3.81` | 0.96x |
+| `bench_pade_eval_f32` | `2.41–4.43` | `23.49–34.89` | 0.07x |
+| `bench_pade_eval` | `2.39–4.52` | `16.47–25.29` | 0.13x |
+
+## Changes and measured gains
+
+1. **Hardware-intrinsic 128-bit arithmetic and fast-path division (`blood/expmath/wide.blood`)**:
+   - Replaced manual 32-bit half-word multiplication, carry/borrow branches, 64-iteration `w_bitlen`/`w_tz` loops, and 128-iteration bitwise `w_divmod` with Blood stdlib intrinsics (`mul_hi`, `wrapping_mul`, `carrying_add`, `borrowing_sub`, `leading_zeros`, `trailing_zeros`, `std.u64.div_rem_wide`) and a shift-normalized 128-bit division loop, with `@inline` on the small helpers.
+   - Measured gains: `cf_terms` **17.54x** (`5765.2–6892.4` -> `359.1–456.8 ns`), `cf_terms_f32` **20.42x** (`3224.0–3491.6` -> `160.5–175.5 ns`), `cf_value` **4.23x**, `cf_value_f32` **4.70x**, `simplest_between` **6.06x**, `rational_within` **4.95x**, `rational_within_f32` **5.07x**, `best_rational` **3.27x**, `best_rational_f32` **3.45x**.
+
+2. **Stack-allocated scratch buffers and zero-copy Gram-Schmidt (`blood/expmath/lll.blood`)**:
+   - Replaced all heap `Vec.filled` scratch buffers in `lll_gram_schmidt`, `lll_sub_row`, `lll_reduce`, `lll_system_form`, `integer_kernel`, and `solve_integer` with fixed-size stack arrays (`[f64; 8]`, `[f64; 64]`, `[i64; 8]`, `[i64; 64]`) and removed the per-inner-iteration `vj` copy in `lll_gram_schmidt` (eliminating the baseline's `6000x` + `4000x` + `700x` heap allocations per 100 calls).
+   - Measured gains: `lll_reduce` **2.64x** (`5195.8–12034` -> `2224.8–2516.2 ns`), `smith_normal_form` **2.67x**, `solve_integer` **2.68x**, `hermite_normal_form` **2.53x**, `integer_kernel` **2.19x**.
+
+3. **Stack-allocated scratch buffers in PSLQ and identify (`blood/expmath/pslq.blood`, `blood/expmath/identify.blood`)**:
+   - Replaced per-call heap `Vec.filled` buffers (`s`, `y`, `h`, `b`, and `v`) with fixed-size stack arrays (`[f64; 8]`, `[f64; 56]`, `[i64; 64]`, `[f32; 8]`, `[f32; 56]`) sliced to `[0..n]`, eliminating heap allocations per call.
+   - Measured gains: `pslq` **1.54x** (`807.7–954.1` -> `512.9–551.6 ns`), `pslq_f32` **1.58x**, `find_poly` **1.51x**, `find_poly_f32` **1.58x**.
+
+4. **Early-exit GCD and single-pass Pell/square-root CF (`blood/expmath/rational.blood`, `blood/expmath/quadratic.blood`)**:
+   - Replaced the fixed 130-iteration `rat_gcd` loop with `while y != 0` and eliminated redundant `w_pow2` calls in `best_rational_core`.
+   - Replaced the 33-iteration `isqrt_u64` loop with `std.u64.isqrt`, added `sqrt_cf_period` (zero-allocation period finder) and `pell_with_root` to avoid recomputing `isqrt_u64` and `sqrt_cf` twice, removed a dead `quadratic_step` call in `quadratic_cf`, and converted `check_general_n` to return `u64 fails { Error }`.
+   - Measured gains: `farey_neighbors` **4.77x** (`6135.3–6327.1` -> `1193.0–1316.1 ns`), `pell_nth` **3.93x**, `pell_general_next` **3.40x**, `quadratic_cf` **3.15x**, `pell` **2.31x**, `pell_general` **2.24x**, `pell_negative` **1.62x**, `sqrt_cf` **1.39x**.
+
+5. **Checked-arithmetic idioms and typed series dispatch (`blood/expmath/error.blood`, `blood/expmath/error_tests.blood`, `blood/expmath/pade.blood`)**:
+   - Replaced manual overflow checking in `mul_add_i64` with `@inline` and `checked_mul`/`checked_add` inside `try`/`catch` (`fails { Error }`), marked cold error constructors `@cold`, and converted `check_finite`/`check_finite_f32` to `fails { Error }`.
+   - Replaced `u8` magic numbers (`0`, `1`, `2`) in `pade.blood` with a typed `priv enum SeriesMethod { Reciprocal, Exp, Log }`.
+   - Measured gains: `convergents` **33.42x** (`400.5–444.3` -> `12.04–14.57 ns`, driven by `@inline` `mul_add_i64` using hardware `checked_mul`/`checked_add`).
+
+## Tried changes with no gain and clarity-related slowdowns
+
+- **`@inline` on `check_finite` and `check_finite_f32` (`blood/expmath/error.blood`)**: tried adding `@inline` to `check_finite` and `check_finite_f32`, which gave no gain and bloated validation call sites (`bench_pade_eval` 22.98–23.77 ns, `bench_pade` 36.82–39.77 ns). Removed `@inline` from both helpers while keeping the idiomatic `fails { Error }` signature.
+- **Clarity-related slowdown on `pade`, `pade_f32`, `pade_eval`, `pade_eval_f32`**: converting `check_finite`/`check_finite_f32` from `Result<(), Error>` to `() fails { Error }` and `series_core` to the `SeriesMethod` enum (both kept for idiomatic Blood clarity) shifted LLVM codegen/inlining in the full 40-benchmark binary:
+  - `bench_pade`: `7.87–14.08` -> `35.68–39.57 ns` (isolated `blood bench -k pade`: `11.34 ns`)
+  - `bench_pade_f32`: `8.50–17.25` -> `33.21–35.46 ns` (isolated `-k pade`: `10.78 ns`)
+  - `bench_pade_eval`: `2.39–4.52` -> `16.47–25.29 ns` (isolated `-k pade`: `2.56 ns`)
+  - `bench_pade_eval_f32`: `2.41–4.43` -> `23.49–34.89 ns` (isolated `-k pade`: `2.53 ns`)
+- **Functions with no measurable speedup (within noise)**:
+  - `constant` (`3.51–4.96` -> `3.49–3.66 ns`), `constant_f32` (`3.71–4.51` -> `3.58–4.60 ns`), `constant_dd` (`3.37–3.63` -> `3.52–3.81 ns`), `constant_dd_f32` (`3.93–4.50` -> `4.01–5.27 ns`): static constant tables; no change made.
+  - `series_reciprocal` (`60.64–73.23` -> `62.98–65.84 ns`), `series_exp` (`7.76–100.6` -> `72.69–80.58 ns`), `series_log` (`55.70–80.92` -> `73.72–79.87 ns`): `SeriesMethod` enum is a clarity change; timings are within run-to-run variance.
+  - `identify_linear` (`614.1–1159.9` -> `844.9–866.2 ns`) and `identify_linear_f32` (`794.9–1302.9` -> `736.2–851.8 ns`): after ranges sit inside the wide baseline ranges on the small 2-term basis; stack-array allocation removal reduced variance rather than producing a large median shift.
+
+## Modules left unchanged
+
+- `blood/expmath/constants.blood`: pure constant table lookups (`3–5 ns`); no optimization opportunity above measurement noise.
+- `blood/expmath/contfrac.blood`: calls `wide.blood` and `mul_add_i64` in `error.blood`, which already delivered 4.2x–33.4x speedups on `cf_terms`, `cf_terms_f32`, `cf_value`, `cf_value_f32`, and `convergents` without altering `contfrac.blood`.
+- `blood/expmath/float.blood` and all `blood/expmath/math_*.blood` kernels: left unchanged to preserve bit-identical IEEE 754 operation order matching Rust `libm` across all 196,287 replay rows.
 
 ## Exclusions
 
@@ -114,33 +162,10 @@ The remaining 13 public functions are excluded:
 - Non-computational or static-table functions (2): `constant_all` (returns a fixed 12-element enum array), `Error.display` (error text formatting).
 - Low-level `Float`-trait compatibility helpers not listed in the user-page API table (8): `float_abs`, `float_abs_f32`, `float_exp`, `float_exp_f32`, `float_ln`, `float_ln_f32`, `float_from_u16`, `float_from_u16_f32`.
 
-## Profile findings and hotspots
+## Baseline profile findings that guided the changes
 
-### 1. Allocation profile (`blood profile --alloc`)
+Baseline `blood profile --alloc` runs (on both `check.main` over 196,287 replay lines and a 100-call library-only driver) isolated the heap-allocation and trap hotspots that motivated the changes above:
 
-Running `blood profile check.main --alloc -- ../table.tsv` (196,287 replay lines; 131.06 ms median wall time; 402.1K total allocs, mostly TSV line splitting in `check.main`) and a library-only driver (`100` calls each to the 12 slowest computational functions; 3.70 ms median wall time; 11.9K total allocs, 1.1 MiB, 0 buffer copies) isolated the exact heap-allocation sites inside `ricemath_expmath`:
-
-1. **`blood/expmath/lll.blood` (`lll_gram_schmidt`, `lll_sub_row`, `lll_reduce`, `lll_system_form`, `integer_kernel`, `solve_integer`)** — largest allocation hotspot in the library:
-   - `lll_gram_schmidt` line 38 (`let vj: Vec<f64> = Vec.filled(8, 0.0f64)`): `6000x` (`421.9 KiB`) in 100 calls (`2341x` in replay) — allocates inside the nested `0..n` / `0..i` loop on every Gram-Schmidt recomputation.
-   - `lll_gram_schmidt` line 35 (`let v: Vec<f64> = Vec.filled(8, 0.0f64)`): `4000x` (`281.3 KiB`) in 100 calls (`916x` in replay) — allocates inside the `0..n` loop.
-   - `lll_sub_row` line 61 (`let src: Vec<i64> = Vec.filled(8, 0)`): `700x` (`49.2 KiB`) in 100 calls — allocates on every row subtraction.
-   - `lll_reduce` lines 96–98 (`mu`, `bb`, `gv`), `lll_system_form` line 354, `integer_kernel` line 372, `solve_integer` lines 389 & 392: fixed-size scratch buffers (`<= 64` elements) allocated on the heap per call instead of fixed-size stack arrays or caller-reused buffers.
-2. **`blood/expmath/pslq.blood` (`pslq`, `pslq_f32`)**:
-   - `pslq` lines 142, 151, 152, 153 (`s`, `y`, `h`, `b` Vecs of 8, 8, 56, 64 elements) and the corresponding `pslq_f32` sites allocate `4` heap buffers (`1.1 KiB` total) on every call to `pslq`, `find_poly`, and `identify_linear`.
-
-### 2. Static trap findings (`blood profile --alloc`)
-
-- `ricemath_expmath.lll_gram_schmidt`: 22–26 `__blood_trap_bounds` loop checks, 28–49 spills, 2651–3092 B code size.
-- `ricemath_expmath.lll_system_form`: 22 `__blood_trap_bounds` loop checks.
-- `ricemath_expmath.smith_normal_form`: 18 `__blood_trap_bounds` loop checks.
-- `ricemath_expmath.hermite_normal_form`: 15 `__blood_trap_bounds` loop checks.
-- `ricemath_expmath.pell`: 16 `__blood_trap_integer_overflow` loop checks.
-
-### 3. Code-reading hotspots (wide arithmetic and fixed-iteration loops)
-
-- **`blood/expmath/wide.blood` (used by `farey_neighbors`, `cf_terms`, `best_rational`, `rational_within`, `simplest_between`, `pell*`)**:
-  - `w_bitlen` and `w_tz` always iterate all 64 steps (`for _i in 0..64`) without early exit or intrinsic bit-count operations; `w_divmod` performs bit-by-bit 128-bit long division, dominating `farey_neighbors` (`4.7–7.0 µs`), `cf_terms` (`3.1–6.2 µs`), `rational_within` (`2.9–5.0 µs`), `best_rational` (`1.6–2.6 µs`), and `simplest_between` (`1.6–2.3 µs`).
-- **`blood/expmath/rational.blood`**:
-  - `rat_gcd` runs a fixed `for _i in 0..130` loop even after `y == 0` instead of stopping when `y == 0`.
-- **`blood/expmath/quadratic.blood`**:
-  - `isqrt_u64` runs a fixed `for _i in 0..33` loop without early exit; `pell` invokes `isqrt_u64` three times (`pell`, `sqrt_cf`, `pell_convergent`) and runs the full square-root continued-fraction expansion twice (once in `sqrt_cf` for the period length, then again in `pell_convergent`).
+- `blood/expmath/lll.blood`: `lll_gram_schmidt` allocated `vj` (`6000x`, `421.9 KiB`) and `v` (`4000x`, `281.3 KiB`) inside nested loops, and `lll_sub_row` allocated `src` (`700x`, `49.2 KiB`) per row subtraction; `lll_reduce`, `lll_system_form`, `integer_kernel`, and `solve_integer` allocated fixed-size scratch `Vec`s per call. All replaced by fixed-size stack arrays.
+- `blood/expmath/pslq.blood` and `blood/expmath/identify.blood`: allocated 4–5 small scratch `Vec`s (`1.1 KiB`) per call. All replaced by fixed-size stack arrays.
+- `blood/expmath/wide.blood`, `rational.blood`, and `quadratic.blood`: fixed-iteration bit-scanning (`w_bitlen`, `w_tz`), bitwise 128-bit division (`w_divmod`), fixed 130-step `rat_gcd`, fixed 33-step `isqrt_u64`, and duplicate `sqrt_cf` passes in `pell`. All replaced by hardware intrinsics, early-exit loops, or single-pass helpers.
