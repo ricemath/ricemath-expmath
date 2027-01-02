@@ -1,10 +1,10 @@
 namespace ricemath_expmath
 
-// Port of the first two public functions of src/lll.rs: lll_reduce and hermite_normal_form, with
-// the private helpers they need (the Gram-Schmidt state, sub_row, swap_rows, round_mu, ix, rd,
-// sub_mul, row_sub, swap_at, swap_row_pair, neg_row, check_matrix, min_in_col). The three later
-// public functions (smith_normal_form, integer_kernel, solve_integer) are ported by the next task
-// with their helpers (min_block, clear_cross, bad_row, col_sub, swap_col_pair). No function of
+// Port of the five public functions of src/lll.rs: lll_reduce, hermite_normal_form,
+// smith_normal_form, integer_kernel and solve_integer, with the private helpers they need (the Gram-Schmidt state, sub_row, swap_rows, round_mu, ix, rd,
+// sub_mul, row_sub, swap_at, swap_row_pair, neg_row, check_matrix, min_in_col). The later
+// functions add min_block, clear_cross, bad_row, col_sub, swap_col_pair, check_system and
+// system_form. The Rust array m of 64 entries is a Vec of 64 in the Blood helper. No function of
 // the module is generic over f32 and f64, so each has one form. Blood has no usize, so lengths
 // and indexes are u64. The Rust state struct Gs is the three flat arrays mu (64), bb (8) and
 // v (64) of f64, with the same operation order.
@@ -240,4 +240,181 @@ pub fn hermite_normal_form(mut a: [i64], cols: u64) -> u64 fails { Error } {
         }
     }
     row
+}
+
+/// a[d] = a[d] - q a[s] over every row, for the columns d and s (port of col_sub).
+priv fn lll_col_sub(mut a: [i64], cols: u64, d: u64, s: u64, q: i64) -> () fails { Error } {
+    for r in 0..(a.len() / cols) { lll_sub_mul(mut a, lll_ix(cols, r, d), lll_ix(cols, r, s), q)? }
+}
+
+priv fn lll_swap_col_pair(mut a: [i64], cols: u64, i: u64, j: u64) -> () {
+    for r in 0..(a.len() / cols) {
+        let x = a[lll_ix(cols, r, i)]
+        a[lll_ix(cols, r, i)] = a[lll_ix(cols, r, j)]
+        a[lll_ix(cols, r, j)] = x
+    }
+}
+
+/// The entry of smallest nonzero magnitude in the block from (t, t): Some(row * 16 + col) or None.
+/// The first entry wins a tie (port of min_block, with the pair packed in one number).
+priv fn lll_min_block(a: [i64], cols: u64, t: u64) -> Option<u64> fails { Error } {
+    let found = false
+    let best: u64 = 0
+    let best_val: i64 = 0
+    for r in t..(a.len() / cols) {
+        for c in t..cols {
+            let v = lll_abs(a[lll_ix(cols, r, c)])?
+            if v != 0 && (!found || v < best_val) {
+                found = true
+                best = r * 16 + c
+                best_val = v
+            }
+        }
+    }
+    if found { .Some(best) } else { .None }
+}
+
+/// Clears the column t below and the row t right of the pivot; true when all became 0.
+priv fn lll_clear_cross(mut a: [i64], cols: u64, t: u64) -> bool fails { Error } {
+    let pv = a[lll_ix(cols, t, t)]
+    let clean = true
+    for r in (t + 1)..(a.len() / cols) {
+        let q = lll_div(a[lll_ix(cols, r, t)], pv)?
+        lll_row_sub(mut a, cols, r, t, q)?
+        clean = clean && a[lll_ix(cols, r, t)] == 0
+    }
+    for c in (t + 1)..cols {
+        let q = lll_div(a[lll_ix(cols, t, c)], pv)?
+        lll_col_sub(mut a, cols, c, t, q)?
+        clean = clean && a[lll_ix(cols, t, c)] == 0
+    }
+    clean
+}
+
+/// The first row below t with an entry right of t not divisible by the pivot (port of bad_row).
+priv fn lll_bad_row(a: [i64], cols: u64, t: u64) -> Option<u64> fails { Error } {
+    let pv = a[lll_ix(cols, t, t)]
+    for r in (t + 1)..(a.len() / cols) {
+        for c in (t + 1)..cols {
+            if pv == 0 || (pv == -1 && a[lll_ix(cols, r, c)] == std.i64.MIN) { fail no_value("overflow") }
+            if a[lll_ix(cols, r, c)] % pv != 0 { return .Some(r) }
+        }
+    }
+    .None
+}
+
+/// Smith normal form of a in place; diag gets the absolute diagonal; returns the rank.
+/// Checks in order: cols and a as in hermite_normal_form, then the length of diag ("diag").
+pub fn smith_normal_form(mut a: [i64], cols: u64, mut diag: [i64]) -> u64 fails { Error } {
+    let rows = lll_check_matrix(a, cols)?
+    let m = if rows < cols { rows } else { cols }
+    if diag.len() < m { fail invalid("diag", "length must be at least min(rows, cols)") }
+    let rank: u64 = 0
+    for t in 0..m {
+        loop {
+            let found = lll_min_block(a, cols, t)?
+            let .Some(pos) = found else { break }
+            let r = pos / 16
+            let c = pos % 16
+            lll_swap_row_pair(mut a, cols, t, r)
+            lll_swap_col_pair(mut a, cols, t, c)
+            if !lll_clear_cross(mut a, cols, t)? { continue }
+            let bad = lll_bad_row(a, cols, t)?
+            let .Some(br) = bad else {
+                rank = rank + 1
+                break
+            }
+            lll_row_sub(mut a, cols, t, br, 1)?
+        }
+    }
+    for t in 0..m { diag[t] = lll_abs(a[lll_ix(cols, t, t)])? }
+    rank
+}
+
+/// Checks cols, the shape and the entries of a system; returns the number of rows.
+priv fn lll_check_system(a: [i64], cols: u64) -> u64 fails { Error } {
+    if cols == 0 { fail invalid("cols", "must be positive") }
+    let rows = a.len() / cols
+    if a.len() % cols != 0 || rows == 0 || cols >= lll_maxn() || rows > lll_maxn() - cols {
+        fail invalid("a", "requires rows >= 1 and rows + cols <= 8")
+    }
+    for i in 0..a.len() {
+        if mag_i64(a[i]) > lll_entry_limit() { fail invalid("a", "entry above 2^20") }
+    }
+    rows
+}
+
+/// Builds [A^T | I] in m (64 entries), reduces it by hermite_normal_form, returns the rank.
+priv fn lll_system_form(a: [i64], cols: u64, rows: u64, mut m: [i64]) -> u64 fails { Error } {
+    let width = rows + cols
+    for i in 0..cols {
+        for k in 0..rows { m[i * width + k] = a[k * cols + i] }
+        m[i * width + rows + i] = 1
+    }
+    let part: Vec<i64> = Vec.filled(cols * width, 0)
+    for t in 0..(cols * width) { part[t] = m[t] }
+    hermite_normal_form(mut part, width)?
+    for t in 0..(cols * width) { m[t] = part[t] }
+    let rank: u64 = 0
+    for i in 0..cols {
+        let any = false
+        for k in 0..rows { if m[i * width + k] != 0 { any = true } }
+        if any { rank = rank + 1 }
+    }
+    rank
+}
+
+/// Integer kernel basis of the system with rows of a (row-major, cols columns): the kernel rows
+/// go to kernel (cols times cols at least); returns the dimension cols - rank.
+pub fn integer_kernel(a: [i64], cols: u64, mut kernel: [i64]) -> u64 fails { Error } {
+    let rows = lll_check_system(a, cols)?
+    if kernel.len() < cols * cols { fail invalid("kernel", "length must be at least cols squared") }
+    let m: Vec<i64> = Vec.filled(64, 0)
+    let rank = lll_system_form(a, cols, rows, mut m)?
+    for t in 0..kernel.len() { kernel[t] = 0 }
+    let width = rows + cols
+    for q in 0..(cols - rank) {
+        for t in 0..cols { kernel[q * cols + t] = m[(rank + q) * width + rows + t] }
+    }
+    cols - rank
+}
+
+/// x = a solution of the integer system a x = b, or no_value when there is none.
+pub fn solve_integer(a: [i64], cols: u64, b: [i64], mut x: [i64]) -> () fails { Error } {
+    let rows = lll_check_system(a, cols)?
+    let bad_b = b.len() != rows
+    if !bad_b { for i in 0..b.len() { if mag_i64(b[i]) > lll_entry_limit() { bad_b = true } } }
+    if bad_b { fail invalid("b", "wrong length or entry above 2^20") }
+    if x.len() < cols { fail invalid("x", "length must be at least cols") }
+    let m: Vec<i64> = Vec.filled(64, 0)
+    let rank = lll_system_form(a, cols, rows, mut m)?
+    let width = rows + cols
+    let z: Vec<i64> = Vec.filled(8, 0)
+    for i in 0..rank {
+        let j: u64 = width
+        for t in 0..width { if j == width && m[i * width + t] != 0 { j = t } }
+        if j == width { fail no_value("pivot") }
+        let pivot = m[i * width + j]
+        let residual = b[j]
+        for l in 0..i {
+            let product = mul_add_i64(z[l], m[l * width + j], 0)?
+            if (product > 0 && residual < std.i64.MIN + product) || (product < 0 && residual > std.i64.MAX + product) {
+                fail no_value("overflow")
+            }
+            residual = residual - product
+        }
+        if pivot == -1 && residual == std.i64.MIN { fail no_value("no integer solution") }
+        if residual % pivot != 0 { fail no_value("no integer solution") }
+        z[i] = residual / pivot
+    }
+    for j in 0..width {
+        let value: i64 = 0
+        for i in 0..rank { value = mul_add_i64(z[i], m[i * width + j], value)? }
+        if j < rows {
+            if value != b[j] { fail no_value("no integer solution") }
+        } else {
+            x[j - rows] = value
+        }
+    }
+    for t in cols..x.len() { x[t] = 0 }
 }
