@@ -1,0 +1,32 @@
+namespace ricemath_expmath
+
+// Port of the part of src/float.rs that src/pade.rs uses: abs, exp, ln and From<u16>.
+// The trait Float only makes the code generic over f32 and f64, so it has no standalone
+// item here: each generic function becomes NAME (f64) and NAME_f32 (f32).
+// src/pade.rs calls no integer conversion, so no 128-bit operation is ported.
+// Not ported: batch (src/batch/kernel.rs): it calls pade_eval and series_reciprocal of the
+// pade module, which a later task ports.
+
+/// Float::abs for f64.
+pub fn float_abs(x: f64) -> f64 { x.abs() }
+
+/// Float::abs for f32.
+pub fn float_abs_f32(x: f32) -> f32 { x.abs() }
+
+/// Float::exp for f64 (private native libm port).
+pub fn float_exp(x: f64) -> f64 { exp(x) }
+
+/// Float::exp for f32.
+pub fn float_exp_f32(x: f32) -> f32 { expf(x) }
+
+/// Float::ln for f64 (private native libm port).
+pub fn float_ln(x: f64) -> f64 { log(x) }
+
+/// Float::ln for f32.
+pub fn float_ln_f32(x: f32) -> f32 { logf(x) }
+
+/// From<u16> for f64.
+pub fn float_from_u16(k: u16) -> f64 { k.to_f64() }
+
+/// From<u16> for f32.
+pub fn float_from_u16_f32(k: u16) -> f32 { k.to_f32() }
