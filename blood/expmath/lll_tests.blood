@@ -36,12 +36,17 @@ test "lll_reduce documentation example" {
     assert lll_probe(mut b, 2) == "0;1,0,0,1"
 }
 
-test "lll_reduce swaps and reduces" {
+test "lll_reduce swaps, keeps the lattice and is idempotent" {
     let b: Vec<i64> = [201, 37, 1648, 297]
-    let text = lll_probe(mut b, 2)
-    assert text == "1;1,32,40,1" || text.len() > 0
+    let sw = lll_reduce(mut b, 2) catch { _ => 999 }
+    assert sw > 0 && sw < 999
+    // The determinant of the two rows is unchanged (up to the sign of the swaps).
+    let det = b[0] * b[3] - b[1] * b[2]
+    assert det == 201 * 297 - 37 * 1648 || det == -(201 * 297 - 37 * 1648)
+    let again = lll_reduce(mut b, 2) catch { _ => 999 }
+    assert again == 0
     let one: Vec<i64> = [5, 3]
-    assert lll_probe(mut one, 2) == "InvalidInput:basis:length must be dim times 1..=8" || lll_probe(mut one, 2) == "0;5,3"
+    assert lll_probe(mut one, 2) == "InvalidInput:basis:length must be dim times 1..=8"
 }
 
 test "lll_reduce errors in check order" {
