@@ -15,9 +15,13 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         let terms: [i64] = [3, 7, 15, 1]
         let value = ricemath_expmath.cf_value(terms) catch { _ => return 1 }
         say("${value}\n")?
-        ricemath_expmath.best_rational(0.0 / 0.0, 113) catch {
-            e => say("${ricemath_expmath.Error.display(e)}\n")?
+        let failed = ricemath_expmath.best_rational(0.0 / 0.0, 113) catch {
+            e => {
+                say("${ricemath_expmath.Error.display(e)}\n")?
+                return 0
+            }
         }
+        say("${failed.0}\n")?
         0
     }
 }
