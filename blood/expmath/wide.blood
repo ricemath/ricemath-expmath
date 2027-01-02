@@ -181,3 +181,114 @@ priv fn s_add(x: (bool, u64, u64), y: (bool, u64, u64)) -> Option<(bool, u64, u6
     let (h, l) = w_sub((yh, yl), (xh, xl))
     .Some((yn, h, l))
 }
+
+// Signed operations for rational.blood. They follow Rust i128 for values inside the range;
+// a result outside i128 (a Rust overflow panic) is never reached with the input checks.
+
+priv fn s_from_i64(a: i64) -> (bool, u64, u64) { (a < 0, 0, mag_i64(a)) }
+
+priv fn s_from_u64(a: u64) -> (bool, u64, u64) { (false, 0, a) }
+
+priv fn s_is_zero(x: (bool, u64, u64)) -> bool {
+    let (_n, h, l) = x
+    h == 0 && l == 0
+}
+
+priv fn s_neg(x: (bool, u64, u64)) -> (bool, u64, u64) {
+    let (n, h, l) = x
+    if h == 0 && l == 0 { (false, 0, 0) } else { (!n, h, l) }
+}
+
+/// x + y; the caller keeps both inside the range where the sum fits i128.
+priv fn s_plus(x: (bool, u64, u64), y: (bool, u64, u64)) -> (bool, u64, u64) {
+    let .Some(r) = s_add(x, y) else { return x }
+    r
+}
+
+priv fn s_minus(x: (bool, u64, u64), y: (bool, u64, u64)) -> (bool, u64, u64) {
+    s_plus(x, s_neg(y))
+}
+
+/// x x y, or None when the product does not fit i128.
+priv fn s_mul(x: (bool, u64, u64), y: (bool, u64, u64)) -> Option<(bool, u64, u64)> {
+    let (xn, xh, xl) = x
+    let (yn, yh, yl) = y
+    let product: Option<(u64, u64)> = if yh == 0 { w_mul_u64((xh, xl), yl) }
+        else if xh == 0 { w_mul_u64((yh, yl), xl) } else { .None }
+    let .Some((h, l)) = product else { return .None }
+    if h == 0 && l == 0 { return .Some((false, 0, 0)) }
+    let negative = xn != yn
+    if (h >> 63) == 1 && !(negative && h == (1 << 63) && l == 0) { return .None }
+    .Some((negative, h, l))
+}
+
+priv fn s_times(x: (bool, u64, u64), y: (bool, u64, u64)) -> (bool, u64, u64) {
+    let .Some(r) = s_mul(x, y) else { return x }
+    r
+}
+
+/// Compare: -1, 0 or 1.
+priv fn s_cmp(x: (bool, u64, u64), y: (bool, u64, u64)) -> i32 {
+    let (xn, xh, xl) = x
+    let (yn, yh, yl) = y
+    if xn != yn { return if xn { -1 } else { 1 } }
+    let c = w_cmp((xh, xl), (yh, yl))
+    if xn { -c } else { c }
+}
+
+priv fn s_abs(x: (bool, u64, u64)) -> (bool, u64, u64) {
+    let (_n, h, l) = x
+    (false, h, l)
+}
+
+priv fn s_one() -> (bool, u64, u64) { (false, 0, 1) }
+
+/// Truncating quotient and remainder (Rust `/` and `%`); d must be nonzero.
+priv fn s_divrem(n: (bool, u64, u64), d: (bool, u64, u64)) -> ((bool, u64, u64), (bool, u64, u64)) {
+    let (nn, nh, nl) = n
+    let (dn, dh, dl) = d
+    let ((qh, ql), (rh, rl)) = w_divmod((nh, nl), (dh, dl))
+    let q = if qh == 0 && ql == 0 { (false, 0, 0) } else { (nn != dn, qh, ql) }
+    let r = if rh == 0 && rl == 0 { (false, 0, 0) } else { (nn, rh, rl) }
+    (q, r)
+}
+
+/// Euclidean quotient and remainder (Rust div_euclid and rem_euclid); d must be nonzero.
+priv fn s_divmod_euclid(n: (bool, u64, u64), d: (bool, u64, u64)) -> ((bool, u64, u64), (bool, u64, u64)) {
+    let (q, r) = s_divrem(n, d)
+    let (rn, _rh, _rl) = r
+    if !rn || s_is_zero(r) { return (q, r) }
+    let (dn, _dh, _dl) = d
+    let fixed_q = if dn { s_plus(q, s_one()) } else { s_minus(q, s_one()) }
+    (fixed_q, s_plus(r, s_abs(d)))
+}
+
+priv fn s_div_euclid(n: (bool, u64, u64), d: (bool, u64, u64)) -> (bool, u64, u64) {
+    let (q, _r) = s_divmod_euclid(n, d)
+    q
+}
+
+priv fn s_rem_euclid(n: (bool, u64, u64), d: (bool, u64, u64)) -> (bool, u64, u64) {
+    let (_q, r) = s_divmod_euclid(n, d)
+    r
+}
+
+/// The value as i64, or None when it is outside i64.
+priv fn s_to_i64(x: (bool, u64, u64)) -> Option<i64> {
+    let (n, h, l) = x
+    if h != 0 { return .None }
+    if n {
+        if l > 9223372036854775808 { return .None }
+        if l == 9223372036854775808 { return .Some(std.i64.MIN) }
+        return .Some(-(l.to_i64()))
+    }
+    if l > 9223372036854775807 { return .None }
+    .Some(l.to_i64())
+}
+
+/// The value as u32, or None when it is outside u32.
+priv fn s_to_u32(x: (bool, u64, u64)) -> Option<u32> {
+    let (n, h, l) = x
+    if (n && (h != 0 || l != 0)) || h != 0 || l > 4294967295 { return .None }
+    .Some(l.to_u32())
+}
