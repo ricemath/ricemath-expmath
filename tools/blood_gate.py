@@ -251,7 +251,7 @@ def page(actual: str) -> None:
     blocks = re.findall(r"^```(blood|text)\n(.*?)^```$", text, re.MULTILINE | re.DOTALL)
     code_block = [b for k, b in blocks if k == "blood"]
     out_block = [b for k, b in blocks if k == "text"]
-    require(Path("blood/README.md"), len(code_block) == 1 and len(out_block) == 1,
+    require(Path("blood/README.md"), len(code_block) == len(out_block) == 1,
             "expected one blood block and one text block")
     source = Path("blood/example/example.blood").read_text()
     require(Path("blood/README.md"), code_block[0].strip() == source.strip(),
