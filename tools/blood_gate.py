@@ -93,8 +93,16 @@ def policy() -> None:
     require(
         workspace,
         code(workspace)
-        == ('Workspace { members : [ "expmath" , "check" ] , toolchain : "0.0.25" }'),
-        "expected expmath/check workspace pinned to Blood 0.0.25",
+        == ('Workspace { members : [ "expmath" , "check" , "example" ] , toolchain : "0.0.25" }'),
+        "expected expmath/check/example workspace pinned to Blood 0.0.25",
+    )
+    example = Path("blood/example/package.blood")
+    require(
+        example,
+        code(example)
+        == ('Package { name : "example" entry : "example.main" '
+            'deps : [ Dep { name : "ricemath_expmath" } ] caps : [ . Stdio ] }'),
+        "the example depends on the library only and needs only .Stdio",
     )
     library = Path("blood/expmath/package.blood")
     version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
@@ -203,14 +211,68 @@ def tests(output: str, root: str) -> None:
     print(f"Blood tests: {count} declared, executed and passed")
 
 
+def public_names() -> tuple[set[str], set[str]]:
+    """Return the public function names of src/ and of blood/expmath/."""
+    rust = {
+        m
+        for path in Path("src").rglob("*.rs")
+        for m in re.findall(r"^pub fn (\w+)", path.read_text(), re.MULTILINE)
+    }
+    blood = {
+        m
+        for path in Path("blood/expmath").glob("*.blood")
+        if not path.name.endswith("_tests.blood") and not path.name.startswith("math_")
+        for m in re.findall(r"^pub fn (\w+)", uncomment(path.read_text()), re.MULTILINE)
+    }
+    return rust, blood
+
+
+def names() -> None:
+    """Fail for a public function of src/ that is in neither the package nor the page line."""
+    page = Path("blood/README.md").read_text()
+    lines = re.findall(r"^Not in this language:(.*)$", page, re.MULTILINE)
+    require(Path("blood/README.md"), len(lines) == 1, "expected one line Not in this language:")
+    listed = {n for n in re.split(r"[,\s]+", lines[0]) if n}
+    rust, blood = public_names()
+    missing = sorted(rust - blood - listed)
+    require(
+        Path("blood/README.md"),
+        not missing,
+        "public functions of src/ with no Blood twin and not in the line: " + ", ".join(missing),
+    )
+    both = sorted(listed & blood)
+    require(Path("blood/README.md"), not both, "listed but in the package: " + ", ".join(both))
+    print(f"Blood names: {len(rust)} public functions of src/ accounted for")
+
+
+def page(actual: str) -> None:
+    """Require that the page shows the code and the output of blood/example/."""
+    text = Path("blood/README.md").read_text()
+    blocks = re.findall(r"^```(blood|text)\n(.*?)^```$", text, re.MULTILINE | re.DOTALL)
+    code_block = [b for k, b in blocks if k == "blood"]
+    out_block = [b for k, b in blocks if k == "text"]
+    require(Path("blood/README.md"), len(code_block) == 1 and len(out_block) == 1,
+            "expected one blood block and one text block")
+    source = Path("blood/example/example.blood").read_text()
+    require(Path("blood/README.md"), code_block[0].strip() == source.strip(),
+            "the code of the page differs from blood/example/example.blood")
+    require(Path("blood/README.md"), out_block[0] == Path(actual).read_text(),
+            "the output of the page differs from the output of the example")
+    print("Blood page: code and output of the example agree")
+
+
 def main() -> None:
     """Dispatch the gate's source and current-output checks."""
     if sys.argv[1:] == ["policy"]:
         policy()
+    elif sys.argv[1:] == ["names"]:
+        names()
+    elif len(sys.argv) == 3 and sys.argv[1] == "page":
+        page(sys.argv[2])
     elif len(sys.argv) in (3, 4) and sys.argv[1] == "tests":
         tests(sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else "blood")
     else:
-        message = "usage: blood_gate.py policy | tests CURRENT_OUTPUT"
+        message = "usage: blood_gate.py policy | names | page ACTUAL | tests CURRENT_OUTPUT"
         raise SystemExit(message)
 
 

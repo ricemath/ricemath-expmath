@@ -195,3 +195,40 @@ print("Blood scope: ok")
   );
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
+
+test("Given a public function of src/ with no twin, when names run, then the check fails and names it", (t) => {
+  const work = mkdtempSync(join(tmpdir(), "blood-names-"));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  cpSync(join(root, "blood"), join(work, "blood"), { recursive: true });
+  cpSync(join(root, "src"), join(work, "src"), { recursive: true });
+  assert.equal(run(["names"], work).status, 0);
+  const page = join(work, "blood/README.md");
+  const text = readFileSync(page, "utf8");
+  writeFileSync(page, text.replace(/^(Not in this language:.*)\bsolve_integer,?/m, "$1"));
+  const result = run(["names"], work);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout + result.stderr, /solve_integer/);
+  writeFileSync(page, text);
+  const lib = join(work, "blood/expmath/rational.blood");
+  const source = readFileSync(lib, "utf8");
+  writeFileSync(lib, source.replace("pub fn best_rational(", "priv fn best_rational("));
+  const second = run(["names"], work);
+  assert.notEqual(second.status, 0);
+  assert.match(second.stdout + second.stderr, /best_rational/);
+});
+
+test("Given a changed page, when page runs, then code or output that differs fails", (t) => {
+  const work = mkdtempSync(join(tmpdir(), "blood-page-"));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  cpSync(join(root, "blood"), join(work, "blood"), { recursive: true });
+  const page = join(work, "blood/README.md");
+  const text = readFileSync(page, "utf8");
+  const actual = join(work, "actual.txt");
+  writeFileSync(actual, /```text\n([\s\S]*?)```/.exec(text)[1]);
+  assert.equal(run(["page", actual], work).status, 0);
+  writeFileSync(actual, "355/114\n");
+  assert.notEqual(run(["page", actual], work).status, 0);
+  writeFileSync(actual, /```text\n([\s\S]*?)```/.exec(text)[1]);
+  writeFileSync(page, text.replace("catch {", "catch  {"));
+  assert.notEqual(run(["page", actual], work).status, 0);
+});
