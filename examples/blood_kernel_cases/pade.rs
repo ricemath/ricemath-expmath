@@ -7,7 +7,7 @@ use ricemath_expmath::{Error, pade, pade_eval};
 use std::io::{self, Write};
 
 fn narrow(x: f64) -> f32 {
-    x as f32
+    x.to_string().parse().unwrap_or(f32::NAN)
 }
 
 fn error_text(error: Error) -> String {
