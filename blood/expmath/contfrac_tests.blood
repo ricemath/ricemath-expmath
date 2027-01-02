@@ -1,0 +1,192 @@
+namespace ricemath_expmath
+
+priv fn cf_probe_terms(x: f64, mut t: [i64]) -> str {
+    let (n, complete) = cf_terms(x, mut t) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "$n:$complete"
+}
+
+priv fn cf_probe_terms_f32(x: f32, mut t: [i64]) -> str {
+    let (n, complete) = cf_terms_f32(x, mut t) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "$n:$complete"
+}
+
+priv fn cf_probe_conv(terms: [i64], mut p: [i64], mut q: [i64]) -> str {
+    convergents(terms, mut p, mut q) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn cf_probe_value(terms: [i64]) -> str {
+    let _v = cf_value(terms) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+// The value, or -1 for an InvalidInput and -2 for a NoValue error.
+priv fn cf_val(terms: [i64]) -> f64 {
+    cf_value(terms) catch {
+        Error.InvalidInput { .. } => return -1.0f64,
+        Error.NoValue { .. } => return -2.0f64,
+    }
+}
+
+priv fn cf_val_f32(terms: [i64]) -> f32 {
+    cf_value_f32(terms) catch {
+        Error.InvalidInput { .. } => return -1.0f32,
+        Error.NoValue { .. } => return -2.0f32,
+    }
+}
+
+priv fn cf_probe_value_f32(terms: [i64]) -> str {
+    let _v = cf_value_f32(terms) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn cf_pow2(k: i64) -> f64 { std.f64.from_bits((1023 + k).to_u64() << 52) }
+
+test "binary_fraction decodes zero, dyadics and the range of the shift" {
+    assert binary_fraction(0.0f64) == Option.Some(((false, 0, 0), 0))
+    assert binary_fraction(-0.0f64) == Option.Some(((false, 0, 0), 0))
+    assert binary_fraction(0.375f64) == Option.Some(((false, 0, 3), 3))
+    assert binary_fraction(-6.0f64) == Option.Some(((true, 0, 6), 0))
+    assert binary_fraction(cf_two62()) == Option.Some(((false, 0, 4611686018427387904), 0))
+    assert binary_fraction(1.0f64 / cf_two62()) == Option.Some(((false, 0, 1), 62))
+    assert binary_fraction(std.f64.MIN_POSITIVE) == .None
+    assert binary_fraction(std.f64.MAX) == .None
+}
+
+test "binary_fraction rejects subnormals of both signs" {
+    assert binary_fraction(std.f64.from_bits(1)) == .None
+    assert binary_fraction(std.f64.from_bits(2251799813685248)) == .None
+    assert binary_fraction(std.f64.from_bits(4503599627370495)) == .None
+    assert binary_fraction(std.f64.from_bits(9223372036854775809)) == .None
+}
+
+test "binary_fraction shift limit is 126" {
+    assert binary_fraction(cf_pow2(126)) == Option.Some(((false, 4611686018427387904, 0), 0))
+    assert binary_fraction(cf_pow2(127)) == .None
+    assert binary_fraction(cf_pow2(-126)) == Option.Some(((false, 0, 1), 126))
+    assert binary_fraction(cf_pow2(-127)) == .None
+    assert binary_fraction(-cf_pow2(-126)) == Option.Some(((true, 0, 1), 126))
+}
+
+test "cf_terms expands pi, fractions and negative values" {
+    let t: Vec<i64> = Vec.filled(4, 0)
+    assert cf_probe_terms(3.141592653589793f64, mut t) == "4:false"
+    assert t[0] == 3 && t[1] == 7 && t[2] == 15 && t[3] == 1
+    let u: Vec<i64> = Vec.filled(6, 0)
+    assert cf_probe_terms(2.75f64, mut u) == "3:true"
+    assert u[0] == 2 && u[1] == 1 && u[2] == 3
+    let w: Vec<i64> = Vec.filled(6, 0)
+    assert cf_probe_terms(-2.75f64, mut w) == "2:true"
+    assert w[0] == -3 && w[1] == 4
+    let z: Vec<i64> = Vec.filled(2, 7)
+    assert cf_probe_terms(0.0f64, mut z) == "1:true"
+    assert z[0] == 0 && z[1] == 7
+    let one: Vec<i64> = Vec.filled(1, 0)
+    assert cf_probe_terms(-4.0f64, mut one) == "1:true"
+    assert one[0] == -4
+}
+
+test "cf_terms reports each error in the Rust check order" {
+    let t: Vec<i64> = Vec.filled(3, 0)
+    let e: Vec<i64> = Vec.filled(0, 0)
+    assert cf_probe_terms(std.f64.NAN, mut e) == "InvalidInput:x"
+    assert cf_probe_terms(std.f64.INFINITY, mut t) == "InvalidInput:x"
+    assert cf_probe_terms(1.0f64, mut e) == "InvalidInput:terms"
+    assert cf_probe_terms(cf_two62(), mut t) == "NoValue:x is outside the range 2^-62 <= |x| < 2^62"
+    assert cf_probe_terms(1.0e-30f64, mut t) == "NoValue:x is outside the range 2^-62 <= |x| < 2^62"
+    assert cf_probe_terms(-cf_two62(), mut t) == "NoValue:x is outside the range 2^-62 <= |x| < 2^62"
+}
+
+test "cf_terms edges of the range" {
+    let t: Vec<i64> = Vec.filled(3, 0)
+    assert cf_probe_terms(1.0f64 / cf_two62(), mut t) == "2:true"
+    assert t[0] == 0 && t[1] == 4611686018427387904
+    let one: Vec<i64> = Vec.filled(3, 0)
+    assert cf_probe_terms_f32(-0.0f32, mut one) == "1:true"
+    assert one[0] == 0
+    let e: Vec<i64> = Vec.filled(3, 0)
+    assert cf_probe_terms_f32(std.f32.NAN, mut e) == "InvalidInput:x"
+    let none: Vec<i64> = Vec.filled(0, 0)
+    assert cf_probe_terms_f32(1.0f32, mut none) == "InvalidInput:terms"
+    assert cf_probe_terms_f32(4.611686018427388e18f32, mut e) == "NoValue:x is outside the range 2^-62 <= |x| < 2^62"
+}
+
+test "cf_terms_f32 expands the exact f32 value" {
+    let t: Vec<i64> = Vec.filled(4, 0)
+    assert cf_probe_terms_f32(3.1415927f32, mut t) == "4:false"
+    assert t[0] == 3 && t[1] == 7 && t[2] == 15 && t[3] == 1
+    let u: Vec<i64> = Vec.filled(40, 0)
+    assert cf_probe_terms_f32(0.1f32, mut u) == "5:true"
+    assert u[0] == 0 && u[1] == 9
+}
+
+test "convergents of pi and the error order" {
+    let p: Vec<i64> = Vec.filled(4, 0)
+    let q: Vec<i64> = Vec.filled(4, 0)
+    assert cf_probe_conv([3, 7, 15, 1], mut p, mut q) == "ok"
+    assert p[0] == 3 && p[1] == 22 && p[2] == 333 && p[3] == 355
+    assert q[0] == 1 && q[1] == 7 && q[2] == 106 && q[3] == 113
+    let e: Vec<i64> = Vec.filled(0, 0)
+    let e2: Vec<i64> = Vec.filled(0, 0)
+    assert cf_probe_conv([], mut e, mut e2) == "InvalidInput:terms"
+    assert cf_probe_conv([1, 0], mut e, mut e2) == "InvalidInput:terms"
+    let two: Vec<i64> = Vec.filled(2, 0)
+    let three: Vec<i64> = Vec.filled(3, 0)
+    assert cf_probe_conv([1, 2, 3], mut two, mut three) == "InvalidInput:p"
+    assert cf_probe_conv([1, 2, 3], mut three, mut two) == "InvalidInput:q"
+    let pa: Vec<i64> = Vec.filled(2, 0)
+    let qa: Vec<i64> = Vec.filled(2, 0)
+    assert cf_probe_conv([-3, 2], mut pa, mut qa) == "ok"
+    assert pa[0] == -3 && pa[1] == -5 && qa[0] == 1 && qa[1] == 2
+}
+
+test "convergents report an i64 overflow and keep the earlier values" {
+    let p: Vec<i64> = Vec.filled(3, 0)
+    let q: Vec<i64> = Vec.filled(3, 0)
+    assert cf_probe_conv([9223372036854775807, 2, 1], mut p, mut q) == "NoValue:an integer result is outside i64"
+    assert p[0] == 9223372036854775807 && q[0] == 1
+    let p2: Vec<i64> = Vec.filled(2, 0)
+    let q2: Vec<i64> = Vec.filled(2, 0)
+    assert cf_probe_conv([1, 9223372036854775806], mut p2, mut q2) == "ok"
+    assert p2[1] == 9223372036854775807 && q2[1] == 9223372036854775806
+}
+
+test "cf_value gives exact dyadics and the fallback value" {
+    let v = cf_val([3, 7, 16])
+    assert v > 3.14159 && v < 3.1416
+    assert cf_val([0, 2]) == 0.5f64
+    assert cf_val([3, 4]) == 3.25f64
+    assert cf_val([0]) == 0.0f64
+    assert cf_val([-3, 2]) == -2.5f64
+    assert cf_val([5]) == 5.0f64
+    assert cf_val([9007199254740993]) == 9007199254740992.0f64
+    assert cf_val([1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) == 1.4142135623730951f64
+    assert cf_val([9223372036854775807, 9223372036854775807, 9223372036854775807, 9223372036854775807]) > 9.2e18f64
+}
+
+test "cf_value errors and the f32 forms" {
+    assert cf_probe_value([]) == "InvalidInput:terms"
+    assert cf_probe_value([1, 0]) == "InvalidInput:terms"
+    assert cf_probe_value([1, -4]) == "InvalidInput:terms"
+    assert cf_val_f32([3, 4]) == 3.25f32
+    assert cf_val_f32([16777217]) == 16777216.0f32
+    assert cf_val_f32([0]) == 0.0f32
+    let v = cf_val_f32([3, 7, 16])
+    assert v > 3.14159f32 && v < 3.1416f32
+    assert cf_probe_value_f32([]) == "InvalidInput:terms"
+}

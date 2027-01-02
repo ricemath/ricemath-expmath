@@ -14,6 +14,7 @@ priv fn compare(table: str) -> Option<u64> {
     let reduce_count: u64 = 0
     let large_count: u64 = 0
     let pade_seen: Vec<u64> = Vec.filled(10, 0)
+    let contfrac_seen: Vec<u64> = Vec.filled(5, 0)
     for line in table.lines() {
         let fields = line.split("\t")
         if fields.len() < 3 { return .None }
@@ -25,6 +26,16 @@ priv fn compare(table: str) -> Option<u64> {
             let .Some(actual) = pade_result(fields) else { return .None }
             if actual != fields[fields.len() - 1] { return .None }
             pade_seen[slot] += 1
+            continue
+        }
+        if fields[0] == "Contfrac" {
+            let names = contfrac_names()
+            let slot: u64 = 5
+            for i in 0u64..5u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 5 { return .None }
+            let .Some(actual) = contfrac_result(fields) else { return .None }
+            if actual != fields[fields.len() - 1] { return .None }
+            contfrac_seen[slot] += 1
             continue
         }
         if fields[0] == "Inverse" {
@@ -176,6 +187,11 @@ priv fn compare(table: str) -> Option<u64> {
     for i in 0u64..10u64 {
         if pade_seen[i] != pade_expected[i] { return .None }
         count += pade_seen[i]
+    }
+    let contfrac_expected = contfrac_counts()
+    for i in 0u64..5u64 {
+        if contfrac_seen[i] != contfrac_expected[i] { return .None }
+        count += contfrac_seen[i]
     }
     count += kernel_count + reduce_count + large_count
     .Some(count)

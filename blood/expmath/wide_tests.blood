@@ -1,0 +1,84 @@
+namespace ricemath_expmath
+
+test "wide add carries between words and reports 128-bit overflow" {
+    let .Some((h, l)) = w_add((0, std.u64.MAX), (0, 1)) else { assert false }
+    assert h == 1 && l == 0
+    let .Some((h2, l2)) = w_add((5, std.u64.MAX), (7, std.u64.MAX)) else { assert false }
+    assert h2 == 13 && l2 == std.u64.MAX - 1
+    assert w_add((std.u64.MAX, std.u64.MAX), (0, 1)) == .None
+    assert w_add((std.u64.MAX, 0), (1, 0)) == .None
+    let .Some((h3, l3)) = w_add((std.u64.MAX, std.u64.MAX), (0, 0)) else { assert false }
+    assert h3 == std.u64.MAX && l3 == std.u64.MAX
+}
+
+test "wide subtract borrows between words" {
+    let (h, l) = w_sub((1, 0), (0, 1))
+    assert h == 0 && l == std.u64.MAX
+    let (h2, l2) = w_sub((3, 5), (1, 7))
+    assert h2 == 1 && l2 == std.u64.MAX - 1
+    let (h3, l3) = w_sub((9, 9), (9, 9))
+    assert h3 == 0 && l3 == 0
+    assert w_cmp((1, 0), (0, std.u64.MAX)) == 1
+    assert w_cmp((0, 3), (0, 4)) == -1
+    assert w_cmp((2, 3), (2, 3)) == 0
+}
+
+test "wide product of two words and the largest values" {
+    let (h, l) = w_mul64(std.u64.MAX, std.u64.MAX)
+    assert h == std.u64.MAX - 1 && l == 1
+    let (h2, l2) = w_mul64(4294967296, 4294967296)
+    assert h2 == 1 && l2 == 0
+    let .Some((h3, l3)) = w_mul_u64((0, std.u64.MAX), std.u64.MAX) else { assert false }
+    assert h3 == std.u64.MAX - 1 && l3 == 1
+    assert w_mul_u64((1, 0), 2) == Option.Some((2, 0))
+    assert w_mul_u64((std.u64.MAX, 0), 2) == .None
+    assert w_mul_u64((std.u64.MAX, std.u64.MAX), 0) == Option.Some((0, 0))
+}
+
+test "wide shifts, bit length and trailing zeros" {
+    assert w_pow2(0) == (0, 1)
+    assert w_pow2(63) == (0, 9223372036854775808)
+    assert w_pow2(64) == (1, 0)
+    assert w_pow2(126) == (4611686018427387904, 0)
+    assert w_bitlen((0, 0)) == 0
+    assert w_bitlen((0, 1)) == 1
+    assert w_bitlen((1, 0)) == 65
+    assert w_bitlen((std.u64.MAX, 0)) == 128
+    assert w_tz((0, 8)) == 3
+    assert w_tz((1, 0)) == 64
+    assert w_tz((4, 4)) == 2
+    assert w_shr((1, 0), 1) == (0, 9223372036854775808)
+    assert w_shr((1, 0), 64) == (0, 1)
+    assert w_shr((3, 5), 0) == (3, 5)
+    assert w_shl((0, 1), 64) == (1, 0)
+    assert w_shl((0, 9223372036854775808), 1) == (1, 0)
+    assert w_shl((0, 3), 63) == (1, 9223372036854775808)
+}
+
+test "wide division by bitwise long division" {
+    let (q, r) = w_divmod((0, 100), (0, 7))
+    assert q == (0, 14) && r == (0, 2)
+    let (q2, r2) = w_divmod((1, 0), (0, 2))
+    assert q2 == (0, 9223372036854775808) && r2 == (0, 0)
+    let (q3, r3) = w_divmod((std.u64.MAX, std.u64.MAX), (0, 1))
+    assert q3 == (std.u64.MAX, std.u64.MAX) && r3 == (0, 0)
+    let (q4, r4) = w_divmod((0, 5), (1, 0))
+    assert q4 == (0, 0) && r4 == (0, 5)
+    let (q5, r5) = w_divmod((std.u64.MAX, std.u64.MAX), (1, 0))
+    assert q5 == (0, std.u64.MAX) && r5 == (0, std.u64.MAX)
+}
+
+test "signed wide multiply and add keep the i128 limits" {
+    assert s_mul_i64(-3, (false, 0, 5)) == Option.Some((true, 0, 15))
+    assert s_mul_i64(0, (true, 0, 5)) == Option.Some((false, 0, 0))
+    assert s_mul_i64(std.i64.MIN, (false, 0, 1)) == Option.Some((true, 0, 9223372036854775808))
+    assert s_mul_i64(2, (false, 4611686018427387904, 0)) == .None
+    assert s_mul_i64(-2, (false, 4611686018427387904, 0)) == Option.Some((true, 9223372036854775808, 0))
+    assert s_mul_i64(-1, (true, 9223372036854775808, 0)) == .None
+    assert s_add((true, 0, 5), (false, 0, 7)) == Option.Some((false, 0, 2))
+    assert s_add((false, 0, 5), (true, 0, 5)) == Option.Some((false, 0, 0))
+    assert s_add((true, 0, 9), (false, 0, 4)) == Option.Some((true, 0, 5))
+    assert s_add((false, 9223372036854775807, std.u64.MAX), (false, 0, 1)) == .None
+    assert s_add((true, 9223372036854775807, std.u64.MAX), (true, 0, 1)) == Option.Some((true, 9223372036854775808, 0))
+    assert s_add((true, 9223372036854775808, 0), (true, 0, 1)) == .None
+}

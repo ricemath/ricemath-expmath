@@ -67,6 +67,7 @@ mutations = {
     'unknown': [rows[0].replace('InvalidInput', 'Unknown', 1)] + rows[1:],
     'missing': [row for row in rows if not row.startswith('NoValue\t')],
     'reason': [rows[0].replace('\tr\t', '\twrong reason\t')] + rows[1:],
+    'no_contfrac': [row for row in rows if not row.startswith('Contfrac\t')],
     'empty': [],
 }
 with tempfile.TemporaryDirectory(dir=table.parent) as directory:
@@ -86,6 +87,8 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
     indices = set(range(6))
     for index, row in enumerate(rows):
         if row.startswith(('Kernel\t', 'Reduce\t', 'Large\t', 'Inverse\t')) and (index % 2053 == 0 or index == len(rows) - 1):
+            indices.add(index)
+        elif row.startswith('Contfrac\t') and index % 13 == 0:
             indices.add(index)
     for index in sorted(indices):
         row = rows[index]

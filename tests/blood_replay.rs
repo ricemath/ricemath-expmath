@@ -132,3 +132,39 @@ fn pade_port_has_both_precisions_and_table_rows() {
     let example = text("examples/blood_kernel_cases/pade.rs").expect("pade rows");
     assert!(!example.contains("read_to_string") && !example.contains("include_str!"));
 }
+
+#[test]
+fn contfrac_port_has_both_precisions_wide_integer_and_table_rows() {
+    // Given the continued-fraction port, when its sources are read, then each public function has
+    // its Blood forms, a replay branch, wide-integer tests, and the example embeds its inputs.
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("blood")
+        .exists()
+    {
+        return;
+    }
+    let port = text("blood/expmath/contfrac.blood").expect("contfrac port");
+    let wide = text("blood/expmath/wide.blood").expect("wide port");
+    let wide_tests = text("blood/expmath/wide_tests.blood").expect("wide tests");
+    let tests = text("blood/expmath/contfrac_tests.blood").expect("contfrac tests");
+    let replay = text("blood/check/contfrac_replay.blood").expect("contfrac replay");
+    for name in ["cf_terms", "cf_value"] {
+        assert!(port.contains(&format!("pub fn {name}(")), "{name}");
+        assert!(port.contains(&format!("pub fn {name}_f32(")), "{name}_f32");
+        assert!(replay.contains(&format!("\"{name}\"")), "{name} replay");
+        assert!(
+            replay.contains(&format!("\"{name}_f32\"")),
+            "{name}_f32 replay"
+        );
+    }
+    assert!(port.contains("pub fn convergents("));
+    assert!(replay.contains("\"convergents\""));
+    assert!(port.contains("// Not ported: cf_terms_ratio"));
+    for name in ["w_add", "w_sub", "w_mul64", "w_divmod"] {
+        assert!(wide.contains(&format!("fn {name}(")), "{name}");
+        assert!(wide_tests.contains(name), "{name} test");
+    }
+    assert!(tests.matches("test \"").count() >= 10);
+    let example = text("examples/blood_kernel_cases/contfrac.rs").expect("contfrac rows");
+    assert!(!example.contains("read_to_string") && !example.contains("include_str!"));
+}

@@ -1,0 +1,183 @@
+namespace ricemath_expmath
+
+// Private 128-bit arithmetic for the port of src/contfrac.rs. Blood 0.0.25 has no 128-bit
+// integer and u64 arithmetic traps on overflow, so each wide value is a pair (hi, lo) of
+// u64 words and every operation tests for carry and borrow before it adds or subtracts.
+// A signed value is (negative, hi, lo) with a magnitude pair; zero is never negative.
+// Only the operations that contfrac.blood needs are here.
+
+priv fn w_max() -> u64 { std.u64.MAX }
+
+/// 64 x 64 -> 128 bit product as (hi, lo), from 32-bit limbs.
+priv fn w_mul64(x: u64, y: u64) -> (u64, u64) {
+    let mask: u64 = 4294967295
+    let x0 = x & mask
+    let x1 = x >> 32
+    let y0 = y & mask
+    let y1 = y >> 32
+    let p00 = x0 * y0
+    let p01 = x0 * y1
+    let p10 = x1 * y0
+    let p11 = x1 * y1
+    let mid = p01 + (p00 >> 32)
+    let mid2 = p10 + (mid & mask)
+    let hi = p11 + (mid >> 32) + (mid2 >> 32)
+    let lo = ((mid2 & mask) << 32) | (p00 & mask)
+    (hi, lo)
+}
+
+/// a + b, or None when the sum needs more than 128 bits (Rust checked_add on u128).
+priv fn w_add(a: (u64, u64), b: (u64, u64)) -> Option<(u64, u64)> {
+    let (ah, al) = a
+    let (bh, bl) = b
+    let carry: u64 = if al > w_max() - bl { 1 } else { 0 }
+    let lo: u64 = if carry == 1 { al - (w_max() - bl) - 1 } else { al + bl }
+    if ah > w_max() - bh { return .None }
+    let h1 = ah + bh
+    if carry == 1 {
+        if h1 == w_max() { return .None }
+        return .Some((h1 + 1, lo))
+    }
+    .Some((h1, lo))
+}
+
+/// a - b for a >= b (the caller compares first).
+priv fn w_sub(a: (u64, u64), b: (u64, u64)) -> (u64, u64) {
+    let (ah, al) = a
+    let (bh, bl) = b
+    if al >= bl { return (ah - bh, al - bl) }
+    (ah - bh - 1, w_max() - (bl - al - 1))
+}
+
+/// Compare: -1, 0 or 1.
+priv fn w_cmp(a: (u64, u64), b: (u64, u64)) -> i32 {
+    let (ah, al) = a
+    let (bh, bl) = b
+    if ah != bh { return if ah < bh { -1 } else { 1 } }
+    if al != bl { return if al < bl { -1 } else { 1 } }
+    0
+}
+
+priv fn w_is_zero(a: (u64, u64)) -> bool {
+    let (ah, al) = a
+    ah == 0 && al == 0
+}
+
+/// 2^k for k below 128.
+priv fn w_pow2(k: u64) -> (u64, u64) {
+    if k < 64 { (0, 1 << k) } else { (1 << (k - 64), 0) }
+}
+
+/// a x m, or None when the product needs more than 128 bits.
+priv fn w_mul_u64(a: (u64, u64), m: u64) -> Option<(u64, u64)> {
+    let (ah, al) = a
+    let (h1, l1) = w_mul64(al, m)
+    let (h2, l2) = w_mul64(ah, m)
+    if h2 != 0 { return .None }
+    if l2 > w_max() - h1 { return .None }
+    .Some((h1 + l2, l1))
+}
+
+/// Number of bits of the value (0 for zero).
+priv fn w_bitlen(a: (u64, u64)) -> u64 {
+    let (ah, al) = a
+    let word = if ah != 0 { ah } else { al }
+    let base: u64 = if ah != 0 { 64 } else { 0 }
+    let n: u64 = 0
+    let rest = word
+    for _i in 0..64 {
+        if rest != 0 {
+            n += 1
+            rest = rest >> 1
+        }
+    }
+    base + n
+}
+
+/// Trailing zero bits of a nonzero value.
+priv fn w_tz(a: (u64, u64)) -> u64 {
+    let (ah, al) = a
+    let word = if al != 0 { al } else { ah }
+    let base: u64 = if al != 0 { 0 } else { 64 }
+    let n: u64 = 0
+    let rest = word
+    for _i in 0..64 {
+        if rest != 0 && (rest & 1) == 0 {
+            n += 1
+            rest = rest >> 1
+        }
+    }
+    base + n
+}
+
+/// Value of a shifted right by k (k below 128).
+priv fn w_shr(a: (u64, u64), k: u64) -> (u64, u64) {
+    let (ah, al) = a
+    if k == 0 { return a }
+    if k >= 64 { return (0, ah >> (k - 64)) }
+    (ah >> k, (al >> k) | ((ah & ((1 << k) - 1)) << (64 - k)))
+}
+
+/// Value of a shifted left by k; the caller checks that no set bit leaves the 128 bits.
+priv fn w_shl(a: (u64, u64), k: u64) -> (u64, u64) {
+    let (ah, al) = a
+    if k == 0 { return a }
+    if k >= 64 { return (al << (k - 64), 0) }
+    ((ah << k) | (al >> (64 - k)), al << k)
+}
+
+/// Quotient and remainder of n / d by bitwise long division; d must be nonzero and below 2^127.
+priv fn w_divmod(n: (u64, u64), d: (u64, u64)) -> ((u64, u64), (u64, u64)) {
+    let (nh, nl) = n
+    let qh: u64 = 0
+    let ql: u64 = 0
+    let rh: u64 = 0
+    let rl: u64 = 0
+    for i in 0..128 {
+        let bit_index: u64 = 127 - i
+        let bit: u64 = if bit_index >= 64 { (nh >> (bit_index - 64)) & 1 } else { (nl >> bit_index) & 1 }
+        rh = (rh << 1) | (rl >> 63)
+        rl = (rl << 1) | bit
+        if w_cmp((rh, rl), d) >= 0 {
+            let (sh, sl) = w_sub((rh, rl), d)
+            rh = sh
+            rl = sl
+            if bit_index >= 64 { qh = qh | (1 << (bit_index - 64)) } else { ql = ql | (1 << bit_index) }
+        }
+    }
+    ((qh, ql), (rh, rl))
+}
+
+/// Magnitude of an i64 as u64.
+priv fn mag_i64(a: i64) -> u64 {
+    if a < 0 { (-(a + 1)).to_u64() + 1 } else { a.to_u64() }
+}
+
+/// a x p for a signed 128-bit p, or None on i128 overflow (Rust checked_mul).
+priv fn s_mul_i64(a: i64, p: (bool, u64, u64)) -> Option<(bool, u64, u64)> {
+    let (pn, ph, pl) = p
+    let .Some((h, l)) = w_mul_u64((ph, pl), mag_i64(a)) else { return .None }
+    let negative = (a < 0) != pn
+    if w_is_zero((h, l)) { return .Some((false, 0, 0)) }
+    if (h >> 63) == 1 && !(negative && h == (1 << 63) && l == 0) { return .None }
+    .Some((negative, h, l))
+}
+
+/// x + y for signed 128-bit values, or None on i128 overflow (Rust checked_add).
+priv fn s_add(x: (bool, u64, u64), y: (bool, u64, u64)) -> Option<(bool, u64, u64)> {
+    let (xn, xh, xl) = x
+    let (yn, yh, yl) = y
+    if xn == yn {
+        let .Some((h, l)) = w_add((xh, xl), (yh, yl)) else { return .None }
+        if (h >> 63) == 1 && !(xn && h == (1 << 63) && l == 0) { return .None }
+        return .Some((xn, h, l))
+    }
+    let c = w_cmp((xh, xl), (yh, yl))
+    if c == 0 { return .Some((false, 0, 0)) }
+    if c > 0 {
+        let (h, l) = w_sub((xh, xl), (yh, yl))
+        return .Some((xn, h, l))
+    }
+    let (h, l) = w_sub((yh, yl), (xh, xl))
+    .Some((yn, h, l))
+}

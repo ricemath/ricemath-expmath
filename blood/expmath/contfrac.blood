@@ -1,0 +1,186 @@
+namespace ricemath_expmath
+
+// Port of src/contfrac.rs: cf_terms, convergents and cf_value, with the private helpers
+// binary_fraction, exact_dyadic_value and check_terms. cf_terms and cf_value are generic over
+// f32 and f64 in Rust, so each is NAME (f64) and NAME_f32 (f32). The 128-bit integers of the
+// Rust code are the two-word values of wide.blood.
+// Not ported: cf_terms_ratio (src/generated/contfrac.rs): it takes an ExactNumber and only
+// converts it in front of cf_terms; Blood has no generic trait for it.
+
+/// The exact value of a finite f64 as (negative, magnitude, s) with v = p / 2^s, or None when
+/// the numerator does not fit i128 or s > 126 (port of binary_fraction).
+priv fn binary_fraction(v: f64) -> Option<((bool, u64, u64), u64)> {
+    let bits = v.to_bits()
+    let biased = (bits >> 52) & 2047
+    let frac = bits & ((1 << 52) - 1)
+    let m: u64 = if biased == 0 { frac } else { frac ^ (1 << 52) }
+    let e2: i64 = if biased == 0 { 1074 } else { biased.to_i64() - 1075 }
+    if m == 0 { return .Some(((false, 0, 0), 0)) }
+    let tz = w_tz((0, m))
+    let odd = m >> tz
+    let e3 = e2 + tz.to_i64()
+    let negative = v <= 0.0f64
+    if e3 >= 0 {
+        let shift = e3.to_u64()
+        if shift > 126 { return .None }
+        if w_bitlen((0, odd)) + shift > 127 { return .None }
+        let (h, l) = w_shl((0, odd), shift)
+        return .Some(((negative, h, l), 0))
+    }
+    let s = (-e3).to_u64()
+    if s > 126 { return .None }
+    .Some(((negative, 0, odd), s))
+}
+
+// 2^62 (exact), and the range test of cf_terms shared by both precisions.
+priv fn cf_two62() -> f64 { 4611686018427387904.0f64 }
+
+priv fn cf_terms_core(v: f64, mut terms: [i64]) -> (u64, bool) fails { Error } {
+    let a = v.abs()
+    if a > 0.0f64 && !(a >= 1.0f64 / cf_two62() && a < cf_two62()) {
+        fail no_value("x is outside the range 2^-62 <= |x| < 2^62")
+    }
+    let .Some((first, s)) = binary_fraction(v) else { fail no_value("x has no exact i128 fraction") }
+    let (pn, ph, pl) = first
+    let pneg = pn
+    let pmag = (ph, pl)
+    let q = w_pow2(s)
+    let n: u64 = 0
+    for k in 0..terms.len() {
+        // t = floor(p / q) and r = p - t q with q > 0.
+        let (d, rem) = w_divmod(pmag, q)
+        let rem_zero = w_is_zero(rem)
+        let tmag = if pneg && !rem_zero {
+            let .Some(up) = w_add(d, (0, 1)) else { fail no_value("a term is outside i64") }
+            up
+        } else { d }
+        let (th, tl) = tmag
+        let t: i64 = if th != 0 { fail no_value("a term is outside i64") }
+            else if pneg {
+                if tl > 9223372036854775808 { fail no_value("a term is outside i64") }
+                if tl == 9223372036854775808 { std.i64.MIN } else { -(tl.to_i64()) }
+            } else {
+                if tl > 9223372036854775807 { fail no_value("a term is outside i64") }
+                tl.to_i64()
+            }
+        terms[k] = t
+        n += 1
+        let r = if pneg && !rem_zero { w_sub(q, rem) } else { rem }
+        pneg = false
+        pmag = q
+        q = r
+        if w_is_zero(q) { return (n, true) }
+    }
+    (n, false)
+}
+
+/// The terms of the simple continued fraction of the exact value of x (f64).
+/// Checks in order: x not finite, terms empty, x outside the range, a term outside i64.
+pub fn cf_terms(x: f64, mut terms: [i64]) -> (u64, bool) fails { Error } {
+    check_finite("x", x)?
+    if terms.len() == 0 { fail invalid("terms", "must hold at least one term") }
+    cf_terms_core(x, mut terms)?
+}
+
+/// cf_terms for an f32 input, expanded as its own exact value.
+pub fn cf_terms_f32(x: f32, mut terms: [i64]) -> (u64, bool) fails { Error } {
+    check_finite_f32("x", x)?
+    if terms.len() == 0 { fail invalid("terms", "must hold at least one term") }
+    cf_terms_core(x.to_f64(), mut terms)?
+}
+
+/// Checks a list of terms: not empty, every term after the first at least 1 (name "terms").
+priv fn check_terms(terms: [i64]) -> () fails { Error } {
+    if terms.len() == 0 { fail invalid("terms", "must hold at least one term") }
+    for i in 1..terms.len() {
+        if terms[i] < 1 { fail invalid("terms", "each term after the first must be at least 1") }
+    }
+}
+
+/// The convergents p_k / q_k of [a0; a1, ..., an]. Checks in order: terms, p length, q length,
+/// then an i64 overflow of a p_k or q_k (the earlier convergents stay written).
+pub fn convergents(terms: [i64], mut p: [i64], mut q: [i64]) -> () fails { Error } {
+    check_terms(terms)?
+    if p.len() != terms.len() { fail invalid("p", "must have one entry for each term") }
+    if q.len() != terms.len() { fail invalid("q", "must have one entry for each term") }
+    let p2: i64 = 0
+    let q2: i64 = 1
+    let p1: i64 = 1
+    let q1: i64 = 0
+    for k in 0..terms.len() {
+        let a = terms[k]
+        let pn = mul_add_i64(a, p1, p2)?
+        let qn = mul_add_i64(a, q1, q2)?
+        p[k] = pn
+        q[k] = qn
+        p2 = p1
+        q2 = q1
+        p1 = pn
+        q1 = qn
+    }
+}
+
+/// The backward exact fraction of the terms as (odd, numerator_twos, denominator_twos) when its
+/// denominator is a power of two and the odd part of the numerator has at most `digits` bits;
+/// None otherwise (port of exact_dyadic_value, without the float steps).
+priv fn cf_dyadic_parts(terms: [i64], digits: u64) -> Option<(i64, u64, u64)> {
+    let p: (bool, u64, u64) = (false, 0, 1)
+    let q: (bool, u64, u64) = (false, 0, 0)
+    for step in 0..terms.len() {
+        let a = terms[terms.len() - 1 - step]
+        let .Some(prod) = s_mul_i64(a, p) else { return .None }
+        let .Some(sum) = s_add(prod, q) else { return .None }
+        q = p
+        p = sum
+    }
+    let (qn, qh, ql) = q
+    let qmag = (qh, ql)
+    if qn || w_is_zero(qmag) { return .None }
+    if w_bitlen(qmag) != w_tz(qmag) + 1 { return .None }
+    let (pn, ph, pl) = p
+    let pmag = (ph, pl)
+    if w_is_zero(pmag) { return .Some((0, 0, 0)) }
+    let numerator_twos = w_tz(pmag)
+    let odd = w_shr(pmag, numerator_twos)
+    if w_bitlen(odd) > digits { return .None }
+    let (_oh, ol) = odd
+    let signed: i64 = if pn { -(ol.to_i64()) } else { ol.to_i64() }
+    .Some((signed, numerator_twos, w_tz(qmag)))
+}
+
+/// The value of [a0; a1, ..., an] as f64. Checks: terms, then a value that is not finite.
+/// An exactly representable dyadic is built exactly; otherwise v = a_n, v = a_k + 1 / v.
+pub fn cf_value(terms: [i64]) -> f64 fails { Error } {
+    check_terms(terms)?
+    if cf_dyadic_parts(terms, 53) is .Some((odd, nt, dt)) {
+        if odd == 0 { return 0.0f64 }
+        let value = odd.to_f64()
+        for _k in dt..nt { value = value * 2.0f64 }
+        for _k in nt..dt { value = value * 0.5f64 }
+        return value
+    }
+    let v = terms[terms.len() - 1].to_f64()
+    for step in 1..terms.len() {
+        let a = terms[terms.len() - 1 - step]
+        v = a.to_f64() + 1.0f64 / v
+    }
+    if v.is_finite() { v } else { fail no_value("the value is not finite") }
+}
+
+/// cf_value computed in f32.
+pub fn cf_value_f32(terms: [i64]) -> f32 fails { Error } {
+    check_terms(terms)?
+    if cf_dyadic_parts(terms, 24) is .Some((odd, nt, dt)) {
+        if odd == 0 { return 0.0f32 }
+        let value = odd.to_f32()
+        for _k in dt..nt { value = value * 2.0f32 }
+        for _k in nt..dt { value = value * 0.5f32 }
+        return value
+    }
+    let v = terms[terms.len() - 1].to_f32()
+    for step in 1..terms.len() {
+        let a = terms[terms.len() - 1 - step]
+        v = a.to_f32() + 1.0f32 / v
+    }
+    if v.is_finite() { v } else { fail no_value("the value is not finite") }
+}
