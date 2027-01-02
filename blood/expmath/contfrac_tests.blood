@@ -32,6 +32,29 @@ priv fn cf_probe_value(terms: [i64]) -> str {
     "ok"
 }
 
+// The value, or -1 for an InvalidInput and -2 for a NoValue error.
+priv fn cf_val(terms: [i64]) -> f64 {
+    cf_value(terms) catch {
+        Error.InvalidInput { .. } => return -1.0f64,
+        Error.NoValue { .. } => return -2.0f64,
+    }
+}
+
+priv fn cf_val_f32(terms: [i64]) -> f32 {
+    cf_value_f32(terms) catch {
+        Error.InvalidInput { .. } => return -1.0f32,
+        Error.NoValue { .. } => return -2.0f32,
+    }
+}
+
+priv fn cf_probe_value_f32(terms: [i64]) -> str {
+    let _v = cf_value_f32(terms) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
 priv fn cf_pow2(k: i64) -> f64 { std.f64.from_bits((1023 + k).to_u64() << 52) }
 
 test "binary_fraction decodes zero, dyadics and the range of the shift" {
@@ -144,26 +167,26 @@ test "convergents report an i64 overflow and keep the earlier values" {
 }
 
 test "cf_value gives exact dyadics and the fallback value" {
-    let v = cf_value([3, 7, 16]) catch { _ => 0.0f64 }
+    let v = cf_val([3, 7, 16])
     assert v > 3.14159 && v < 3.1416
-    assert (cf_value([0, 2]) catch { _ => 9.0f64 }) == 0.5f64
-    assert (cf_value([3, 4]) catch { _ => 9.0f64 }) == 3.25f64
-    assert (cf_value([0]) catch { _ => 9.0f64 }) == 0.0f64
-    assert (cf_value([-3, 2]) catch { _ => 9.0f64 }) == -2.5f64
-    assert (cf_value([5]) catch { _ => 9.0f64 }) == 5.0f64
-    assert (cf_value([9007199254740993]) catch { _ => 9.0f64 }) == 9007199254740992.0f64
-    assert (cf_value([1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) catch { _ => 9.0f64 }) == 1.4142135623730951f64
-    assert (cf_value([9223372036854775807, 9223372036854775807, 9223372036854775807, 9223372036854775807]) catch { _ => 9.0f64 }) > 9.2e18f64
+    assert cf_val([0, 2]) == 0.5f64
+    assert cf_val([3, 4]) == 3.25f64
+    assert cf_val([0]) == 0.0f64
+    assert cf_val([-3, 2]) == -2.5f64
+    assert cf_val([5]) == 5.0f64
+    assert cf_val([9007199254740993]) == 9007199254740992.0f64
+    assert cf_val([1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]) == 1.4142135623730951f64
+    assert cf_val([9223372036854775807, 9223372036854775807, 9223372036854775807, 9223372036854775807]) > 9.2e18f64
 }
 
 test "cf_value errors and the f32 forms" {
     assert cf_probe_value([]) == "InvalidInput:terms"
     assert cf_probe_value([1, 0]) == "InvalidInput:terms"
     assert cf_probe_value([1, -4]) == "InvalidInput:terms"
-    assert (cf_value_f32([3, 4]) catch { _ => 9.0f32 }) == 3.25f32
-    assert (cf_value_f32([16777217]) catch { _ => 9.0f32 }) == 16777216.0f32
-    assert (cf_value_f32([0]) catch { _ => 9.0f32 }) == 0.0f32
-    let v = cf_value_f32([3, 7, 16]) catch { _ => 0.0f32 }
+    assert cf_val_f32([3, 4]) == 3.25f32
+    assert cf_val_f32([16777217]) == 16777216.0f32
+    assert cf_val_f32([0]) == 0.0f32
+    let v = cf_val_f32([3, 7, 16])
     assert v > 3.14159f32 && v < 3.1416f32
-    assert (cf_value_f32([]) catch { Error.InvalidInput { name, .. } => if name == "terms" { 1.0f32 } else { 2.0f32 }, _ => 3.0f32 }) == 1.0f32
+    assert cf_probe_value_f32([]) == "InvalidInput:terms"
 }
