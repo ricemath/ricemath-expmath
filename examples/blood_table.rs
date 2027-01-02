@@ -23,6 +23,8 @@ mod pade;
 mod pslq;
 #[path = "blood_kernel_cases/quadratic.rs"]
 mod quadratic;
+#[path = "blood_kernel_cases/rational.rs"]
+mod rational;
 #[path = "blood_kernel_cases/trig.rs"]
 mod trig;
 
@@ -55,5 +57,6 @@ fn main() -> io::Result<()> {
     constants::emit(&mut out)?;
     identify::emit(&mut out)?;
     quadratic::emit(&mut out)?;
+    rational::emit(&mut out)?;
     out.flush()
 }
