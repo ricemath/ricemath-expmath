@@ -8,48 +8,35 @@ namespace ricemath_expmath
 
 priv fn w_max() -> u64 { std.u64.MAX }
 
-/// 64 x 64 -> 128 bit product as (hi, lo), from 32-bit limbs.
+/// 64 x 64 -> 128 bit product as (hi, lo), using hardware widening multiply.
+@inline
 priv fn w_mul64(x: u64, y: u64) -> (u64, u64) {
-    let mask: u64 = 4294967295
-    let x0 = x & mask
-    let x1 = x >> 32
-    let y0 = y & mask
-    let y1 = y >> 32
-    let p00 = x0 * y0
-    let p01 = x0 * y1
-    let p10 = x1 * y0
-    let p11 = x1 * y1
-    let mid = p01 + (p00 >> 32)
-    let mid2 = p10 + (mid & mask)
-    let hi = p11 + (mid >> 32) + (mid2 >> 32)
-    let lo = ((mid2 & mask) << 32) | (p00 & mask)
-    (hi, lo)
+    (x.mul_hi(y), x.wrapping_mul(y))
 }
 
 /// a + b, or None when the sum needs more than 128 bits (Rust checked_add on u128).
+@inline
 priv fn w_add(a: (u64, u64), b: (u64, u64)) -> Option<(u64, u64)> {
     let (ah, al) = a
     let (bh, bl) = b
-    let carry: u64 = if al > w_max() - bl { 1 } else { 0 }
-    let lo: u64 = if carry == 1 { al - (w_max() - bl) - 1 } else { al + bl }
-    if ah > w_max() - bh { return .None }
-    let h1 = ah + bh
-    if carry == 1 {
-        if h1 == w_max() { return .None }
-        return .Some((h1 + 1, lo))
-    }
-    .Some((h1, lo))
+    let (lo, c1) = al.carrying_add(bl, false)
+    let (hi, c2) = ah.carrying_add(bh, c1)
+    if c2 { return .None }
+    .Some((hi, lo))
 }
 
 /// a - b for a >= b (the caller compares first).
+@inline
 priv fn w_sub(a: (u64, u64), b: (u64, u64)) -> (u64, u64) {
     let (ah, al) = a
     let (bh, bl) = b
-    if al >= bl { return (ah - bh, al - bl) }
-    (ah - bh - 1, w_max() - (bl - al - 1))
+    let (lo, b1) = al.borrowing_sub(bl, false)
+    let (hi, _) = ah.borrowing_sub(bh, b1)
+    (hi, lo)
 }
 
 /// Compare: -1, 0 or 1.
+@inline
 priv fn w_cmp(a: (u64, u64), b: (u64, u64)) -> i32 {
     let (ah, al) = a
     let (bh, bl) = b
@@ -58,59 +45,51 @@ priv fn w_cmp(a: (u64, u64), b: (u64, u64)) -> i32 {
     0
 }
 
+@inline
 priv fn w_is_zero(a: (u64, u64)) -> bool {
     let (ah, al) = a
     ah == 0 && al == 0
 }
 
 /// 2^k for k below 128.
+@inline
 priv fn w_pow2(k: u64) -> (u64, u64) {
     if k < 64 { (0, 1 << k) } else { (1 << (k - 64), 0) }
 }
 
 /// a x m, or None when the product needs more than 128 bits.
+@inline
 priv fn w_mul_u64(a: (u64, u64), m: u64) -> Option<(u64, u64)> {
     let (ah, al) = a
     let (h1, l1) = w_mul64(al, m)
+    if ah == 0 { return .Some((h1, l1)) }
     let (h2, l2) = w_mul64(ah, m)
     if h2 != 0 { return .None }
-    if l2 > w_max() - h1 { return .None }
-    .Some((h1 + l2, l1))
+    let (hi, carry) = h1.carrying_add(l2, false)
+    if carry { return .None }
+    .Some((hi, l1))
 }
 
 /// Number of bits of the value (0 for zero).
+@inline
 priv fn w_bitlen(a: (u64, u64)) -> u64 {
     let (ah, al) = a
-    let word = if ah != 0 { ah } else { al }
-    let base: u64 = if ah != 0 { 64 } else { 0 }
-    let n: u64 = 0
-    let rest = word
-    for _i in 0..64 {
-        if rest != 0 {
-            n += 1
-            rest = rest >> 1
-        }
-    }
-    base + n
+    if ah != 0 { 128 - ah.leading_zeros() }
+    else if al != 0 { 64 - al.leading_zeros() }
+    else { 0 }
 }
 
 /// Trailing zero bits of a nonzero value.
+@inline
 priv fn w_tz(a: (u64, u64)) -> u64 {
     let (ah, al) = a
-    let word = if al != 0 { al } else { ah }
-    let base: u64 = if al != 0 { 0 } else { 64 }
-    let n: u64 = 0
-    let rest = word
-    for _i in 0..64 {
-        if rest != 0 && (rest & 1) == 0 {
-            n += 1
-            rest = rest >> 1
-        }
-    }
-    base + n
+    if al != 0 { al.trailing_zeros() }
+    else if ah != 0 { 64 + ah.trailing_zeros() }
+    else { 0 }
 }
 
 /// Value of a shifted right by k (k below 128).
+@inline
 priv fn w_shr(a: (u64, u64), k: u64) -> (u64, u64) {
     let (ah, al) = a
     if k == 0 { return a }
@@ -119,6 +98,7 @@ priv fn w_shr(a: (u64, u64), k: u64) -> (u64, u64) {
 }
 
 /// Value of a shifted left by k; the caller checks that no set bit leaves the 128 bits.
+@inline
 priv fn w_shl(a: (u64, u64), k: u64) -> (u64, u64) {
     let (ah, al) = a
     if k == 0 { return a }
@@ -126,29 +106,44 @@ priv fn w_shl(a: (u64, u64), k: u64) -> (u64, u64) {
     ((ah << k) | (al >> (64 - k)), al << k)
 }
 
-/// Quotient and remainder of n / d by bitwise long division; d must be nonzero and below 2^127.
+/// Quotient and remainder of n / d; d must be nonzero and below 2^127.
 priv fn w_divmod(n: (u64, u64), d: (u64, u64)) -> ((u64, u64), (u64, u64)) {
     let (nh, nl) = n
-    let qh: u64 = 0
+    let (dh, dl) = d
+    if dh == 0 {
+        if nh == 0 { return ((0, nl / dl), (0, nl % dl)) }
+        let qh = nh / dl
+        let rh = nh % dl
+        let (ql, rl) = std.u64.div_rem_wide(std.u64.Wide { hi: rh, lo: nl }, dl) ?? (0u64, 0u64)
+        return ((qh, ql), (0, rl))
+    }
+    if w_cmp(n, d) < 0 { return ((0, 0), n) }
+    let shift = w_bitlen(n) - w_bitlen(d)
+    let (rh, rl) = w_shr(n, shift)
     let ql: u64 = 0
-    let rh: u64 = 0
-    let rl: u64 = 0
-    for i in 0..128 {
-        let bit_index: u64 = 127 - i
-        let bit: u64 = if bit_index >= 64 { (nh >> (bit_index - 64)) & 1 } else { (nl >> bit_index) & 1 }
+    if w_cmp((rh, rl), d) >= 0 {
+        let (sh, sl) = w_sub((rh, rl), d)
+        rh = sh
+        rl = sl
+        ql = 1 << shift
+    }
+    for step in 1..=shift {
+        let bit_index = shift - step
+        let bit = (nl >> bit_index) & 1
         rh = (rh << 1) | (rl >> 63)
         rl = (rl << 1) | bit
         if w_cmp((rh, rl), d) >= 0 {
             let (sh, sl) = w_sub((rh, rl), d)
             rh = sh
             rl = sl
-            if bit_index >= 64 { qh = qh | (1 << (bit_index - 64)) } else { ql = ql | (1 << bit_index) }
+            ql = ql | (1 << bit_index)
         }
     }
-    ((qh, ql), (rh, rl))
+    ((0, ql), (rh, rl))
 }
 
 /// Magnitude of an i64 as u64.
+@inline
 priv fn mag_i64(a: i64) -> u64 {
     if a < 0 { (-(a + 1)).to_u64() + 1 } else { a.to_u64() }
 }
