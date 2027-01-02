@@ -182,17 +182,25 @@ test "solve_integer normal cases and errors" {
     assert sol_probe(c, 2, b6, 1) == "InvalidInput:x:length must be at least cols"
 }
 
+priv fn lll_block_probe(a: [i64], t: u64) -> str {
+    let r = lll_min_block(a, 2, t) catch { e => return lll_err(e) }
+    match r {
+        .Some(p) => "some:$p",
+        .None => "none",
+    }
+}
+
+priv fn lll_bad_probe(a: [i64]) -> str {
+    let r = lll_bad_row(a, 2, 0) catch { e => return lll_err(e) }
+    match r {
+        .Some(i) => "some:$i",
+        .None => "none",
+    }
+}
+
 test "min_block keeps the first equal entry and bad_row skips the pivot cross" {
     let a: Vec<i64> = [2, -2]
-    let m = lll_min_block(a, 2, 0) catch { e => return }
-    match m {
-        .Some(p) => assert p == 0,
-        .None => assert false,
-    }
+    assert lll_block_probe(a, 0) == "some:0"
     let d: Vec<i64> = [2, 1, 1, 2]
-    let r = lll_bad_row(d, 2, 0) catch { e => return }
-    match r {
-        .Some(i) => assert false,
-        .None => assert true,
-    }
+    assert lll_bad_probe(d) == "none"
 }
