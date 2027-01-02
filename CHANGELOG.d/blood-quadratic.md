@@ -1,0 +1,1 @@
+- Blood port of quadratic: sqrt_cf, pell, quadratic_cf, pell_negative, pell_nth, pell_general and pell_general_next in blood/expmath/quadratic.blood, with tests, Rust table rows and replay.

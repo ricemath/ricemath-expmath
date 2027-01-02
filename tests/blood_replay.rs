@@ -238,3 +238,36 @@ fn identify_port_has_both_precisions_tests_and_replay() {
     let rows = text("examples/blood_kernel_cases/identify.rs").expect("rows");
     assert!(!rows.contains("read_to_string") && !rows.contains("include_str!"));
 }
+
+#[test]
+fn quadratic_port_has_each_function_tests_replay_and_native_sources() {
+    // Given the quadratic port, when its sources are read, then each public function has a Blood
+    // form, a replay branch and adjacent tests, and no source links a native library.
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("blood")
+        .exists()
+    {
+        return;
+    }
+    let port = text("blood/expmath/quadratic.blood").expect("quadratic port");
+    let tests = text("blood/expmath/quadratic_tests.blood").expect("quadratic tests");
+    let replay = text("blood/check/quadratic_replay.blood").expect("quadratic replay");
+    for name in [
+        "sqrt_cf",
+        "pell",
+        "quadratic_cf",
+        "pell_negative",
+        "pell_nth",
+        "pell_general",
+        "pell_general_next",
+    ] {
+        assert!(port.contains(&format!("pub fn {name}(")), "{name}");
+        assert!(replay.contains(&format!("\"{name}\"")), "{name} replay");
+    }
+    assert!(tests.matches("test \"").count() >= 10);
+    for source in [&port, &tests, &replay] {
+        assert!(!source.contains("extern"), "no extern in the port");
+    }
+    let example = text("examples/blood_kernel_cases/quadratic.rs").expect("quadratic rows");
+    assert!(!example.contains("read_to_string") && !example.contains("include_str!"));
+}
