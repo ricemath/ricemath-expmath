@@ -1,0 +1,27 @@
+namespace check
+
+// Replay of the Lll rows: the Blood function named by a row runs on the inputs of the row, and
+// its result text is compared with the Rust text. Rows hold no Blood-computed values.
+
+priv fn lll_names() -> [str; 2] { ["lll_reduce", "hermite_normal_form"] }
+
+// The row count of each function in the Rust table.
+priv fn lll_counts() -> [u64; 2] { [29, 17] }
+
+// The expected text of one row, or None for an unknown function or a malformed row.
+priv fn lll_result(f: [str]) -> Option<str> {
+    if f.len() != 5 { return .None }
+    let name = f[1]
+    let .Some(size) = parse_bits(f[2]) else { return .None }
+    let .Some(items) = contfrac_ints(f[3]) else { return .None }
+    let n = items.len()
+    if name == "lll_reduce" {
+        let swaps = ricemath_expmath.lll_reduce(mut items, size) catch { e => return .Some(pade_error(e)) }
+        return .Some("$swaps;${contfrac_join(items, n)}")
+    }
+    if name == "hermite_normal_form" {
+        let rank = ricemath_expmath.hermite_normal_form(mut items, size) catch { e => return .Some(pade_error(e)) }
+        return .Some("$rank;${contfrac_join(items, n)}")
+    }
+    .None
+}

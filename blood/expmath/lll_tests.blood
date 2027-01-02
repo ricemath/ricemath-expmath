@@ -1,0 +1,116 @@
+namespace ricemath_expmath
+
+// Tests of lll.blood: the normal cases (the Rust documentation examples), each error case in the
+// order of the checks, and the edge values of the Rust unit tests that reach the ported helpers.
+// Not ported with the later functions: the Rust tests of min_block and bad_row.
+
+priv fn lll_err(e: Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "InvalidInput:$name:$reason",
+        .NoValue { reason } => "NoValue:$reason",
+    }
+}
+
+priv fn lll_join(a: [i64]) -> str {
+    let s = ""
+    for i in 0..a.len() {
+        if i > 0 { s.push(",") }
+        let x = a[i]
+        s.push("$x")
+    }
+    s
+}
+
+priv fn lll_probe(mut b: [i64], dim: u64) -> str {
+    let sw = lll_reduce(mut b, dim) catch { e => return lll_err(e) }
+    "$sw;${lll_join(b)}"
+}
+
+priv fn hnf_probe(mut a: [i64], cols: u64) -> str {
+    let r = hermite_normal_form(mut a, cols) catch { e => return lll_err(e) }
+    "$r;${lll_join(a)}"
+}
+
+test "lll_reduce documentation example" {
+    let b: Vec<i64> = [1, 0, 5, 1]
+    assert lll_probe(mut b, 2) == "0;1,0,0,1"
+}
+
+test "lll_reduce swaps, keeps the lattice and is idempotent" {
+    let b: Vec<i64> = [201, 37, 1648, 297]
+    let first = lll_probe(mut b, 2)
+    assert !first.starts_with("0;")
+    // The determinant of the two rows is unchanged (up to the sign of the swaps).
+    let det = b[0] * b[3] - b[1] * b[2]
+    assert det == 201 * 297 - 37 * 1648 || det == -(201 * 297 - 37 * 1648)
+    let list = lll_join(b)
+    assert lll_probe(mut b, 2) == "0;$list"
+    let one: Vec<i64> = [5, 3]
+    assert lll_probe(mut one, 2) == "0;5,3"
+}
+
+test "lll_reduce errors in check order" {
+    let b: Vec<i64> = [1, 0, 0, 1]
+    assert lll_probe(mut b, 0) == "InvalidInput:dim:must be in 1..=8"
+    assert lll_probe(mut b, 9) == "InvalidInput:dim:must be in 1..=8"
+    let c: Vec<i64> = [1, 0, 0]
+    assert lll_probe(mut c, 2) == "InvalidInput:basis:length must be dim times 1..=8"
+    let e: Vec<i64> = []
+    assert lll_probe(mut e, 2) == "InvalidInput:basis:length must be dim times 1..=8"
+    let big: Vec<i64> = [1048577, 0, 0, 1]
+    assert lll_probe(mut big, 2) == "InvalidInput:basis:entry above 2^20"
+    let dep: Vec<i64> = [1, 2, 2, 4]
+    assert lll_probe(mut dep, 2) == "NoValue:dependent vectors"
+    let zero: Vec<i64> = [0, 0, 1, 1]
+    assert lll_probe(mut zero, 2) == "NoValue:dependent vectors"
+}
+
+test "lll_reduce edge values" {
+    let one: Vec<i64> = [3, 4]
+    assert lll_probe(mut one, 2) == "0;3,4"
+    let lim: Vec<i64> = [1048576, 0, 0, -1048576]
+    assert lll_probe(mut lim, 2) == "0;1048576,0,0,-1048576"
+}
+
+test "hermite_normal_form documentation example" {
+    let a: Vec<i64> = [2, 4, 4, -6]
+    assert hnf_probe(mut a, 2) == "2;2,4,0,14"
+}
+
+test "hermite_normal_form rank and sign" {
+    let a: Vec<i64> = [0, 0, 0, 0]
+    assert hnf_probe(mut a, 2) == "0;0,0,0,0"
+    let b: Vec<i64> = [-3, 6]
+    assert hnf_probe(mut b, 2) == "1;3,-6"
+    let c: Vec<i64> = [1, 2, 2, 4]
+    assert hnf_probe(mut c, 2) == "1;1,2,0,0"
+}
+
+test "hermite_normal_form errors in check order" {
+    let a: Vec<i64> = [1, 2, 3, 4]
+    assert hnf_probe(mut a, 0) == "InvalidInput:cols:must be in 1..=8"
+    assert hnf_probe(mut a, 9) == "InvalidInput:cols:must be in 1..=8"
+    let b: Vec<i64> = [1, 2, 3]
+    assert hnf_probe(mut b, 2) == "InvalidInput:a:length must be cols times 1..=8"
+    let e: Vec<i64> = []
+    assert hnf_probe(mut e, 2) == "InvalidInput:a:length must be cols times 1..=8"
+    let big: Vec<i64> = [1, 2, 3, -1048577]
+    assert hnf_probe(mut big, 2) == "InvalidInput:a:entry above 2^20"
+}
+
+priv fn lll_min_probe(a: [i64], rows: u64) -> str {
+    let r = lll_min_in_col(a, 1, rows, 0, 0) catch { e => return lll_err(e) }
+    match r {
+        .Some(i) => "some:$i",
+        .None => "none",
+    }
+}
+
+test "min_in_col keeps the first equal entry" {
+    let a: Vec<i64> = [2, -2]
+    assert lll_min_probe(a, 2) == "some:0"
+    let z: Vec<i64> = [0, 0]
+    assert lll_min_probe(z, 2) == "none"
+    let m: Vec<i64> = [std.i64.MIN, 1]
+    assert lll_min_probe(m, 2) == "NoValue:overflow"
+}

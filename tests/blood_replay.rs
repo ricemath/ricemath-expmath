@@ -304,3 +304,29 @@ fn rational_port_has_each_function_tests_replay_and_native_sources() {
         assert!(!source.contains("extern"), "no extern in the port");
     }
 }
+
+#[test]
+fn lll_initial_port_has_each_function_tests_replay_and_native_sources() {
+    // Given the initial lll port, when its sources are read, then each of the first two public
+    // functions has a Blood form, a replay branch and adjacent tests, and no source links a
+    // native library.
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("blood")
+        .exists()
+    {
+        return;
+    }
+    let port = text("blood/expmath/lll.blood").expect("lll port");
+    let tests = text("blood/expmath/lll_tests.blood").expect("lll tests");
+    let replay = text("blood/check/lll_replay.blood").expect("lll replay");
+    for name in ["lll_reduce", "hermite_normal_form"] {
+        assert!(port.contains(&format!("pub fn {name}(")), "{name}");
+        assert!(replay.contains(&format!("\"{name}\"")), "{name} replay");
+    }
+    assert!(tests.matches("test \"").count() >= 6);
+    for source in [&port, &tests, &replay] {
+        assert!(!source.contains("extern"), "no extern in the port");
+    }
+    let example = text("examples/blood_kernel_cases/lll.rs").expect("lll rows");
+    assert!(!example.contains("read_to_string") && !example.contains("include_str!"));
+}

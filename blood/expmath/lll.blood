@@ -1,0 +1,243 @@
+namespace ricemath_expmath
+
+// Port of the first two public functions of src/lll.rs: lll_reduce and hermite_normal_form, with
+// the private helpers they need (the Gram-Schmidt state, sub_row, swap_rows, round_mu, ix, rd,
+// sub_mul, row_sub, swap_at, swap_row_pair, neg_row, check_matrix, min_in_col). The three later
+// public functions (smith_normal_form, integer_kernel, solve_integer) are ported by the next task
+// with their helpers (min_block, clear_cross, bad_row, col_sub, swap_col_pair). No function of
+// the module is generic over f32 and f64, so each has one form. Blood has no usize, so lengths
+// and indexes are u64. The Rust state struct Gs is the three flat arrays mu (64), bb (8) and
+// v (64) of f64, with the same operation order.
+
+// The dependence threshold 2^-40 of the Gram-Schmidt step.
+priv fn lll_tiny() -> f64 { 9.094947017729282e-13f64 }
+
+// The largest size of a basis or matrix side, and the entry limit 2^20.
+priv fn lll_maxn() -> u64 { 8 }
+priv fn lll_entry_limit() -> u64 { 1048576 }
+
+/// Sum of the products of the integer entries of b (from offset off, dim entries) and v.
+priv fn lll_dot_iv(b: [i64], off: u64, v: [f64], dim: u64) -> f64 {
+    let s: f64 = -0.0f64
+    for t in 0..dim { s = s + b[off + t].to_f64() * v[t] }
+    s
+}
+
+/// Gram-Schmidt of the n rows of b (port of gram_schmidt). The arrays are reset first.
+priv fn lll_gram_schmidt(b: [i64], dim: u64, n: u64, mut mu: [f64], mut bb: [f64], mut gv: [f64]) -> () fails { Error } {
+    for t in 0..64 {
+        mu[t] = 0.0f64
+        gv[t] = 0.0f64
+    }
+    for t in 0..8 { bb[t] = 0.0f64 }
+    for i in 0..n {
+        let off = i * dim
+        let v: Vec<f64> = Vec.filled(8, 0.0f64)
+        for t in 0..dim { v[t] = b[off + t].to_f64() }
+        for j in 0..i {
+            let vj: Vec<f64> = Vec.filled(8, 0.0f64)
+            for t in 0..8 { vj[t] = gv[j * 8 + t] }
+            let m = lll_dot_iv(b, off, vj, dim) / bb[j]
+            mu[i * 8 + j] = m
+            for t in 0..8 { v[t] = v[t] - m * vj[t] }
+        }
+        let bn: f64 = -0.0f64
+        for t in 0..8 { bn = bn + v[t] * v[t] }
+        let own: f64 = -0.0f64
+        for t in 0..dim {
+            let x = b[off + t].to_f64()
+            own = own + x * x
+        }
+        if bn.is_nan() || bn <= lll_tiny() * own { fail no_value("dependent vectors") }
+        for t in 0..8 { gv[i * 8 + t] = v[t] }
+        bb[i] = bn
+    }
+}
+
+/// b_k = b_k - q b_j with checked arithmetic (port of sub_row).
+priv fn lll_sub_row(mut b: [i64], dim: u64, k: u64, j: u64, q: i64) -> () fails { Error } {
+    if q == std.i64.MIN { fail no_value("overflow") }
+    let nq = -q
+    let src: Vec<i64> = Vec.filled(8, 0)
+    for t in 0..dim { src[t] = b[j * dim + t] }
+    for t in 0..dim {
+        b[k * dim + t] = mul_add_i64(nq, src[t], b[k * dim + t])?
+    }
+}
+
+/// Swaps the rows k - 1 and k (port of swap_rows).
+priv fn lll_swap_rows(mut b: [i64], dim: u64, k: u64) -> () {
+    for t in 0..dim {
+        let x = b[(k - 1) * dim + t]
+        b[(k - 1) * dim + t] = b[k * dim + t]
+        b[k * dim + t] = x
+    }
+}
+
+/// Round half away from 0 to i64 (port of round_mu); outside i64 or not finite is no_value.
+priv fn lll_round_mu(m: f64) -> i64 fails { Error } {
+    let .Some(q) = pslq_round_i64(m) else { fail no_value("overflow") }
+    q
+}
+
+/// The number of swaps of the LLL reduction (delta = 3/4) of the rows of basis, in place.
+/// Checks in order: dim in 1..=8 ("dim"), the length of basis ("basis"), each entry at most 2^20
+/// in magnitude ("basis"); dependent vectors or an i64 overflow give no_value.
+pub fn lll_reduce(mut basis: [i64], dim: u64) -> u32 fails { Error } {
+    if dim < 1 || dim > lll_maxn() { fail invalid("dim", "must be in 1..=8") }
+    let len = basis.len()
+    if len % dim != 0 || len / dim < 1 || len / dim > lll_maxn() {
+        fail invalid("basis", "length must be dim times 1..=8")
+    }
+    for i in 0..len {
+        if mag_i64(basis[i]) > lll_entry_limit() { fail invalid("basis", "entry above 2^20") }
+    }
+    let n = len / dim
+    let mu: Vec<f64> = Vec.filled(64, 0.0f64)
+    let bb: Vec<f64> = Vec.filled(8, 0.0f64)
+    let gv: Vec<f64> = Vec.filled(64, 0.0f64)
+    lll_gram_schmidt(basis, dim, n, mut mu, mut bb, mut gv)?
+    let swaps: u32 = 0
+    let k: u64 = 1
+    loop {
+        if k >= n { break }
+        let q = lll_round_mu(mu[k * 8 + (k - 1)])?
+        if q != 0 {
+            lll_sub_row(mut basis, dim, k, k - 1, q)?
+            lll_gram_schmidt(basis, dim, n, mut mu, mut bb, mut gv)?
+        }
+        let m = mu[k * 8 + (k - 1)]
+        let bk = bb[k]
+        let bp = bb[k - 1]
+        if bk < (0.75f64 - m * m) * bp {
+            lll_swap_rows(mut basis, dim, k)
+            if swaps == 4294967295 { fail no_value("overflow") }
+            swaps = swaps + 1
+            lll_gram_schmidt(basis, dim, n, mut mu, mut bb, mut gv)?
+            k = if k - 1 > 1 { k - 1 } else { 1 }
+        } else {
+            let top = k - 1
+            for step in 0..top {
+                let j = top - 1 - step
+                let q2 = lll_round_mu(mu[k * 8 + j])?
+                if q2 != 0 {
+                    lll_sub_row(mut basis, dim, k, j, q2)?
+                    lll_gram_schmidt(basis, dim, n, mut mu, mut bb, mut gv)?
+                }
+            }
+            k = k + 1
+        }
+    }
+    swaps
+}
+
+/// Index of the entry (r, c) of a row-major matrix with cols columns (port of ix).
+priv fn lll_ix(cols: u64, r: u64, c: u64) -> u64 { r * cols + c }
+
+/// a[d] = a[d] - q a[s] with checked steps (port of sub_mul; rd cannot fail here).
+priv fn lll_sub_mul(mut a: [i64], d: u64, s: u64, q: i64) -> () fails { Error } {
+    if q == std.i64.MIN { fail no_value("overflow") }
+    let nq = -q
+    a[d] = mul_add_i64(nq, a[s], a[d])?
+}
+
+priv fn lll_row_sub(mut a: [i64], cols: u64, d: u64, s: u64, q: i64) -> () fails { Error } {
+    for c in 0..cols { lll_sub_mul(mut a, lll_ix(cols, d, c), lll_ix(cols, s, c), q)? }
+}
+
+priv fn lll_swap_row_pair(mut a: [i64], cols: u64, i: u64, j: u64) -> () {
+    for c in 0..cols {
+        let x = a[lll_ix(cols, i, c)]
+        a[lll_ix(cols, i, c)] = a[lll_ix(cols, j, c)]
+        a[lll_ix(cols, j, c)] = x
+    }
+}
+
+priv fn lll_neg_row(mut a: [i64], cols: u64, r: u64) -> () fails { Error } {
+    for c in 0..cols {
+        let i = lll_ix(cols, r, c)
+        if a[i] == std.i64.MIN { fail no_value("overflow") }
+        a[i] = -a[i]
+    }
+}
+
+/// Checks cols, the length of a and the entries of a; returns the number of rows.
+priv fn lll_check_matrix(a: [i64], cols: u64) -> u64 fails { Error } {
+    if cols < 1 || cols > lll_maxn() { fail invalid("cols", "must be in 1..=8") }
+    let len = a.len()
+    if len % cols != 0 || len / cols < 1 || len / cols > lll_maxn() {
+        fail invalid("a", "length must be cols times 1..=8")
+    }
+    for i in 0..len {
+        if mag_i64(a[i]) > lll_entry_limit() { fail invalid("a", "entry above 2^20") }
+    }
+    len / cols
+}
+
+/// The absolute value of an i64 (checked_abs): i64::MIN is no_value.
+priv fn lll_abs(v: i64) -> i64 fails { Error } {
+    if v == std.i64.MIN { fail no_value("overflow") }
+    if v < 0 { -v } else { v }
+}
+
+/// The row of smallest nonzero |a[r][col]| among the rows from..rows (first on a tie), or None.
+priv fn lll_min_in_col(a: [i64], cols: u64, rows: u64, from: u64, col: u64) -> Option<u64> fails { Error } {
+    let found = false
+    let best_row: u64 = 0
+    let best_val: i64 = 0
+    for r in from..rows {
+        let v = lll_abs(a[lll_ix(cols, r, col)])?
+        if v != 0 && (!found || v < best_val) {
+            found = true
+            best_row = r
+            best_val = v
+        }
+    }
+    if found { .Some(best_row) } else { .None }
+}
+
+/// Truncating division with the checks of checked_div: a zero divisor or MIN / -1 is no_value.
+priv fn lll_div(a: i64, b: i64) -> i64 fails { Error } {
+    if b == 0 || (a == std.i64.MIN && b == -1) { fail no_value("overflow") }
+    a / b
+}
+
+/// Floor division for a positive divisor (div_euclid).
+priv fn lll_div_euclid(a: i64, b: i64) -> i64 {
+    let q = a / b
+    if a % b < 0 { q - 1 } else { q }
+}
+
+/// Hermite normal form of the row-major matrix a with cols columns, in place; returns the rank.
+/// Checks in order: cols ("cols"), the length of a ("a"), each entry at most 2^20 ("a").
+pub fn hermite_normal_form(mut a: [i64], cols: u64) -> u64 fails { Error } {
+    let rows = lll_check_matrix(a, cols)?
+    let row: u64 = 0
+    for col in 0..cols {
+        if row >= rows { break }
+        loop {
+            let found = lll_min_in_col(a, cols, rows, row, col)?
+            let .Some(p) = found else { break }
+            lll_swap_row_pair(mut a, cols, row, p)
+            let pv = a[lll_ix(cols, row, col)]
+            let clean = true
+            for r in (row + 1)..rows {
+                let v = a[lll_ix(cols, r, col)]
+                let q = lll_div(v, pv)?
+                lll_row_sub(mut a, cols, r, row, q)?
+                clean = clean && a[lll_ix(cols, r, col)] == 0
+            }
+            if clean {
+                if pv < 0 { lll_neg_row(mut a, cols, row)? }
+                let apv = lll_abs(pv)?
+                for r in 0..row {
+                    let q = lll_div_euclid(a[lll_ix(cols, r, col)], apv)
+                    lll_row_sub(mut a, cols, r, row, q)?
+                }
+                row = row + 1
+                break
+            }
+        }
+    }
+    row
+}
