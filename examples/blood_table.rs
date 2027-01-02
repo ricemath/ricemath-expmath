@@ -17,6 +17,8 @@ mod hyperbolic;
 mod identify;
 #[path = "blood_kernel_cases/inverse_roots.rs"]
 mod inverse_roots;
+#[path = "blood_kernel_cases/lll.rs"]
+mod lll;
 #[path = "blood_kernel_cases/pade.rs"]
 mod pade;
 #[path = "blood_kernel_cases/pslq.rs"]
@@ -58,5 +60,6 @@ fn main() -> io::Result<()> {
     identify::emit(&mut out)?;
     quadratic::emit(&mut out)?;
     rational::emit(&mut out)?;
+    lll::emit(&mut out)?;
     out.flush()
 }
