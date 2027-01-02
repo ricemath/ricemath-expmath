@@ -1,0 +1,365 @@
+namespace ricemath_expmath
+
+// Port of pslq of src/pslq.rs (f64 and f32). The Rust function is generic over the float type,
+// so it is pslq (f64) and pslq_f32 (f32). The private State of Rust is the flat arrays y (8),
+// h (8 x 7, row i at i * 7) and b (8 x 8, row r at r * 8), with the same operation order.
+// Not ported: pslq_ratio (src/generated/pslq.rs): it takes ExactNumber lists and only converts
+// them in front of pslq; Blood has no generic trait for them.
+
+/// Relation tolerance of the type (chosen by the mantissa width in Rust).
+priv fn pslq_tol() -> f64 { 1.0f64 / 549755813888.0f64 }
+
+/// Round half away from 0 to i64; None for a nonfinite value or one outside i64.
+priv fn pslq_round_i64(x: f64) -> Option<i64> {
+    let r = x.round()
+    if !r.is_finite() { return .None }
+    if r >= 9223372036854775808.0f64 || r < -9223372036854775808.0f64 { return .None }
+    .Some(r.to_i64())
+}
+
+/// The first index of the smallest |y[j]|, when it is within the tolerance.
+priv fn pslq_relcol(n: u64, y: [f64]) -> Option<u64> {
+    let m: u64 = 0
+    let smallest: f64 = 1.7976931348623157e308f64
+    for j in 0..n {
+        if y[j].abs() < smallest {
+            m = j
+            smallest = y[j].abs()
+        }
+    }
+    if smallest <= pslq_tol() { .Some(m) } else { .None }
+}
+
+/// One reduction of (i, j): a relation stops it; a small diagonal is an error.
+priv fn pslq_reduce(n: u64, mut y: [f64], mut h: [f64], mut b: [i64], i: u64, j: u64) -> () fails { Error } {
+    if pslq_relcol(n, y) != .None { return }
+    if h[j * 7 + j].abs() <= pslq_tol() {
+        fail no_value("reduction diagonal is below precision tolerance")
+    }
+    let .Some(q) = pslq_round_i64(h[i * 7 + j] / h[j * 7 + j]) else {
+        fail no_value("reduction quotient is outside i64")
+    }
+    if q == 0 { return }
+    let qf: f64 = q.to_f64()
+    let yi = y[i]
+    y[j] = y[j] + qf * yi
+    for k in 0..(j + 1) {
+        h[i * 7 + k] = h[i * 7 + k] - qf * h[j * 7 + k]
+    }
+    for r in 0..n {
+        let origin = b[r * 8 + i]
+        b[r * 8 + j] = mul_add_i64(q, origin, b[r * 8 + j])?
+    }
+}
+
+/// The first index of the largest (weighted) diagonal entry, and that entry.
+priv fn pslq_diag(n: u64, h: [f64], weighted: bool) -> (u64, f64) {
+    let gamma: f64 = 1.1547005383792515f64
+    let g: f64 = if weighted { gamma } else { 1.0f64 }
+    let r: u64 = 0
+    let largest: f64 = -1.0f64
+    for j in 0..(n - 1) {
+        let v = g * h[j * 7 + j].abs()
+        if v > largest {
+            r = j
+            largest = v
+        }
+        if weighted { g = g * gamma }
+    }
+    (r, largest)
+}
+
+/// One iteration of step 3 (a to d).
+priv fn pslq_step(n: u64, mut y: [f64], mut h: [f64], mut b: [i64]) -> () fails { Error } {
+    let (r, _) = pslq_diag(n, h, true)
+    let ty = y[r]
+    y[r] = y[r + 1]
+    y[r + 1] = ty
+    for k in 0..7 {
+        let th = h[r * 7 + k]
+        h[r * 7 + k] = h[(r + 1) * 7 + k]
+        h[(r + 1) * 7 + k] = th
+    }
+    for row in 0..n {
+        let tb = b[row * 8 + r]
+        b[row * 8 + r] = b[row * 8 + r + 1]
+        b[row * 8 + r + 1] = tb
+    }
+    if r + 2 < n {
+        let a = h[r * 7 + r]
+        let bb = h[r * 7 + r + 1]
+        let t0 = (a * a + bb * bb).sqrt()
+        let t1 = a / t0
+        let t2 = bb / t0
+        for i in r..n {
+            let t3 = h[i * 7 + r]
+            let t4 = h[i * 7 + r + 1]
+            h[i * 7 + r] = t1 * t3 + t2 * t4
+            h[i * 7 + r + 1] = t1 * t4 - t2 * t3
+        }
+    }
+    for i in (r + 1)..n {
+        let top = if i < r + 2 { i } else { r + 2 }
+        for step in 0..top {
+            pslq_reduce(n, mut y, mut h, mut b, i, top - 1 - step)?
+        }
+    }
+}
+
+/// Writes the relation column to rel when one is available (step 3e).
+priv fn pslq_relation(n: u64, y: [f64], b: [i64], max_coeff: i64, mut rel: [i64]) -> bool fails { Error } {
+    let .Some(m) = pslq_relcol(n, y) else { return false }
+    let sign: i64 = 0
+    for r in 0..n {
+        let v = b[r * 8 + m]
+        if v == std.i64.MIN { fail no_value("relation exceeds max_coeff") }
+        let a = if v < 0 { -v } else { v }
+        if a > max_coeff { fail no_value("relation exceeds max_coeff") }
+        if sign == 0 {
+            sign = if v > 0 { 1 } else if v < 0 { -1 } else { 0 }
+        }
+    }
+    for r in 0..n { rel[r] = b[r * 8 + m] * sign }
+    true
+}
+
+/// Integer relation among x by PSLQ (port of pslq of src/pslq.rs, f64): writes the relation
+/// to rel and returns the number of iterations. Checks in order: x length and finiteness,
+/// rel length, max_coeff.
+pub fn pslq(x: [f64], max_coeff: i64, max_iter: u32, mut rel: [i64]) -> u32 fails { Error } {
+    if x.len() < 2 || x.len() > 8 { fail invalid("x", "must have 2 to 8 entries") }
+    for xi in x { check_finite("x", xi)? }
+    if rel.len() != x.len() { fail invalid("rel", "must have one entry per input") }
+    if max_coeff < 1 { fail invalid("max_coeff", "must be at least 1") }
+    let n = x.len()
+    for i in 0..n {
+        if x[i] == 0.0f64 {
+            for k in 0..n { rel[k] = 0 }
+            rel[i] = 1
+            return 0
+        }
+    }
+    let s: Vec<f64> = Vec.filled(8, 0.0f64)
+    let acc: f64 = 0.0f64
+    for step in 0..n {
+        let k = n - 1 - step
+        acc = acc + x[k] * x[k]
+        s[k] = acc.sqrt()
+    }
+    let top = s[0]
+    if !top.is_finite() || top <= 0.0f64 { fail no_value("input norm is not finite and positive") }
+    let y: Vec<f64> = Vec.filled(8, 0.0f64)
+    let h: Vec<f64> = Vec.filled(56, 0.0f64)
+    let b: Vec<i64> = Vec.filled(64, 0)
+    for k in 0..n {
+        y[k] = x[k] / top
+        s[k] = s[k] / top
+    }
+    for i in 0..n {
+        for j in 0..(n - 1) {
+            if i == j {
+                h[i * 7 + j] = s[j + 1] / s[j]
+            } else if i > j {
+                h[i * 7 + j] = -((y[i] * y[j]) / (s[j] * s[j + 1]))
+            }
+        }
+    }
+    for i in 0..n { b[i * 8 + i] = 1 }
+    for i in 1..n {
+        for step in 0..i {
+            pslq_reduce(n, mut y, mut h, mut b, i, i - 1 - step)?
+        }
+    }
+    let nf: f64 = n.to_u16().to_f64()
+    let bound = max_coeff.to_f64() * nf.sqrt()
+    if max_iter > 0 && pslq_relation(n, y, b, max_coeff, mut rel)? { return 0 }
+    let limit = max_iter.to_u64()
+    for it in 1..=limit {
+        pslq_step(n, mut y, mut h, mut b)?
+        if pslq_relation(n, y, b, max_coeff, mut rel)? { return it.to_u32() }
+        let (_, hmax) = pslq_diag(n, h, false)
+        if !(hmax > 0.0f64) || 1.0f64 / hmax > bound {
+            fail no_value("no relation within the norm bound")
+        }
+    }
+    fail no_value("iteration limit reached")
+}
+
+/// Relation tolerance of the type (chosen by the mantissa width in Rust).
+priv fn pslq_tol_f32() -> f32 { 1.0f32 / 131072.0f32 }
+
+/// Round half away from 0 to i64; None for a nonfinite value or one outside i64.
+priv fn pslq_round_i64_f32(x: f32) -> Option<i64> {
+    let r = x.round()
+    if !r.is_finite() { return .None }
+    if r >= 9223372036854775808.0f32 || r < -9223372036854775808.0f32 { return .None }
+    .Some(r.to_i64())
+}
+
+/// The first index of the smallest |y[j]|, when it is within the tolerance.
+priv fn pslq_relcol_f32(n: u64, y: [f32]) -> Option<u64> {
+    let m: u64 = 0
+    let smallest: f32 = 3.4028235e38f32
+    for j in 0..n {
+        if y[j].abs() < smallest {
+            m = j
+            smallest = y[j].abs()
+        }
+    }
+    if smallest <= pslq_tol_f32() { .Some(m) } else { .None }
+}
+
+/// One reduction of (i, j): a relation stops it; a small diagonal is an error.
+priv fn pslq_reduce_f32(n: u64, mut y: [f32], mut h: [f32], mut b: [i64], i: u64, j: u64) -> () fails { Error } {
+    if pslq_relcol_f32(n, y) != .None { return }
+    if h[j * 7 + j].abs() <= pslq_tol_f32() {
+        fail no_value("reduction diagonal is below precision tolerance")
+    }
+    let .Some(q) = pslq_round_i64_f32(h[i * 7 + j] / h[j * 7 + j]) else {
+        fail no_value("reduction quotient is outside i64")
+    }
+    if q == 0 { return }
+    let qf: f32 = q.to_f32()
+    let yi = y[i]
+    y[j] = y[j] + qf * yi
+    for k in 0..(j + 1) {
+        h[i * 7 + k] = h[i * 7 + k] - qf * h[j * 7 + k]
+    }
+    for r in 0..n {
+        let origin = b[r * 8 + i]
+        b[r * 8 + j] = mul_add_i64(q, origin, b[r * 8 + j])?
+    }
+}
+
+/// The first index of the largest (weighted) diagonal entry, and that entry.
+priv fn pslq_diag_f32(n: u64, h: [f32], weighted: bool) -> (u64, f32) {
+    let gamma: f32 = (1.1547005383792515f64).to_f32()
+    let g: f32 = if weighted { gamma } else { 1.0f32 }
+    let r: u64 = 0
+    let largest: f32 = -1.0f32
+    for j in 0..(n - 1) {
+        let v = g * h[j * 7 + j].abs()
+        if v > largest {
+            r = j
+            largest = v
+        }
+        if weighted { g = g * gamma }
+    }
+    (r, largest)
+}
+
+/// One iteration of step 3 (a to d).
+priv fn pslq_step_f32(n: u64, mut y: [f32], mut h: [f32], mut b: [i64]) -> () fails { Error } {
+    let (r, _) = pslq_diag_f32(n, h, true)
+    let ty = y[r]
+    y[r] = y[r + 1]
+    y[r + 1] = ty
+    for k in 0..7 {
+        let th = h[r * 7 + k]
+        h[r * 7 + k] = h[(r + 1) * 7 + k]
+        h[(r + 1) * 7 + k] = th
+    }
+    for row in 0..n {
+        let tb = b[row * 8 + r]
+        b[row * 8 + r] = b[row * 8 + r + 1]
+        b[row * 8 + r + 1] = tb
+    }
+    if r + 2 < n {
+        let a = h[r * 7 + r]
+        let bb = h[r * 7 + r + 1]
+        let t0 = (a * a + bb * bb).sqrt()
+        let t1 = a / t0
+        let t2 = bb / t0
+        for i in r..n {
+            let t3 = h[i * 7 + r]
+            let t4 = h[i * 7 + r + 1]
+            h[i * 7 + r] = t1 * t3 + t2 * t4
+            h[i * 7 + r + 1] = t1 * t4 - t2 * t3
+        }
+    }
+    for i in (r + 1)..n {
+        let top = if i < r + 2 { i } else { r + 2 }
+        for step in 0..top {
+            pslq_reduce_f32(n, mut y, mut h, mut b, i, top - 1 - step)?
+        }
+    }
+}
+
+/// Writes the relation column to rel when one is available (step 3e).
+priv fn pslq_relation_f32(n: u64, y: [f32], b: [i64], max_coeff: i64, mut rel: [i64]) -> bool fails { Error } {
+    let .Some(m) = pslq_relcol_f32(n, y) else { return false }
+    let sign: i64 = 0
+    for r in 0..n {
+        let v = b[r * 8 + m]
+        if v == std.i64.MIN { fail no_value("relation exceeds max_coeff") }
+        let a = if v < 0 { -v } else { v }
+        if a > max_coeff { fail no_value("relation exceeds max_coeff") }
+        if sign == 0 {
+            sign = if v > 0 { 1 } else if v < 0 { -1 } else { 0 }
+        }
+    }
+    for r in 0..n { rel[r] = b[r * 8 + m] * sign }
+    true
+}
+
+/// Integer relation among x by PSLQ (port of pslq of src/pslq.rs, f32): writes the relation
+/// to rel and returns the number of iterations. Checks in order: x length and finiteness,
+/// rel length, max_coeff.
+pub fn pslq_f32(x: [f32], max_coeff: i64, max_iter: u32, mut rel: [i64]) -> u32 fails { Error } {
+    if x.len() < 2 || x.len() > 8 { fail invalid("x", "must have 2 to 8 entries") }
+    for xi in x { check_finite_f32("x", xi)? }
+    if rel.len() != x.len() { fail invalid("rel", "must have one entry per input") }
+    if max_coeff < 1 { fail invalid("max_coeff", "must be at least 1") }
+    let n = x.len()
+    for i in 0..n {
+        if x[i] == 0.0f32 {
+            for k in 0..n { rel[k] = 0 }
+            rel[i] = 1
+            return 0
+        }
+    }
+    let s: Vec<f32> = Vec.filled(8, 0.0f32)
+    let acc: f32 = 0.0f32
+    for step in 0..n {
+        let k = n - 1 - step
+        acc = acc + x[k] * x[k]
+        s[k] = acc.sqrt()
+    }
+    let top = s[0]
+    if !top.is_finite() || top <= 0.0f32 { fail no_value("input norm is not finite and positive") }
+    let y: Vec<f32> = Vec.filled(8, 0.0f32)
+    let h: Vec<f32> = Vec.filled(56, 0.0f32)
+    let b: Vec<i64> = Vec.filled(64, 0)
+    for k in 0..n {
+        y[k] = x[k] / top
+        s[k] = s[k] / top
+    }
+    for i in 0..n {
+        for j in 0..(n - 1) {
+            if i == j {
+                h[i * 7 + j] = s[j + 1] / s[j]
+            } else if i > j {
+                h[i * 7 + j] = -((y[i] * y[j]) / (s[j] * s[j + 1]))
+            }
+        }
+    }
+    for i in 0..n { b[i * 8 + i] = 1 }
+    for i in 1..n {
+        for step in 0..i {
+            pslq_reduce_f32(n, mut y, mut h, mut b, i, i - 1 - step)?
+        }
+    }
+    let nf: f32 = n.to_u16().to_f32()
+    let bound = max_coeff.to_f32() * nf.sqrt()
+    if max_iter > 0 && pslq_relation_f32(n, y, b, max_coeff, mut rel)? { return 0 }
+    let limit = max_iter.to_u64()
+    for it in 1..=limit {
+        pslq_step_f32(n, mut y, mut h, mut b)?
+        if pslq_relation_f32(n, y, b, max_coeff, mut rel)? { return it.to_u32() }
+        let (_, hmax) = pslq_diag_f32(n, h, false)
+        if !(hmax > 0.0f32) || 1.0f32 / hmax > bound {
+            fail no_value("no relation within the norm bound")
+        }
+    }
+    fail no_value("iteration limit reached")
+}
