@@ -207,3 +207,34 @@ fn pslq_constants_port_has_both_precisions_tests_replay_and_native_sources() {
         assert!(!rows.contains("read_to_string") && !rows.contains("include_str!"));
     }
 }
+
+#[test]
+fn identify_port_has_both_precisions_tests_and_replay() {
+    // Given the identify port, when its sources are read, then each public function has its Blood
+    // forms, adjacent tests and a replay branch, and no source links a native library.
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("blood")
+        .exists()
+    {
+        return;
+    }
+    let port = text("blood/expmath/identify.blood").expect("identify port");
+    let tests = text("blood/expmath/identify_tests.blood").expect("identify tests");
+    let replay = text("blood/check/identify_replay.blood").expect("identify replay");
+    for name in [
+        "find_poly",
+        "find_poly_f32",
+        "identify_linear",
+        "identify_linear_f32",
+    ] {
+        assert!(port.contains(&format!("pub fn {name}(")), "{name}");
+        assert!(replay.contains(&format!("\"{name}\"")), "{name} replay");
+    }
+    assert!(port.contains("// Not ported: find_poly_ratio"));
+    assert!(tests.matches("test \"").count() >= 8);
+    for source in [&port, &tests, &replay] {
+        assert!(!source.contains("extern"), "no extern in the port");
+    }
+    let rows = text("examples/blood_kernel_cases/identify.rs").expect("rows");
+    assert!(!rows.contains("read_to_string") && !rows.contains("include_str!"));
+}
