@@ -1,7 +1,7 @@
 namespace ricemath_expmath
 
 test "float_abs keeps magnitude, clears the sign of zero and keeps NaN" {
-    assert float_abs(-2.5).to_bits() == 2.5.to_bits()
+    assert float_abs(-2.5).to_bits() == 2.5f64.to_bits()
     assert float_abs(-0.0).to_bits() == 0
     assert float_abs(1.0 / 0.0) == 1.0 / 0.0
     assert float_abs(-1.0 / 0.0) == 1.0 / 0.0
