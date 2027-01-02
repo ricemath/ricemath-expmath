@@ -11,6 +11,8 @@ use std::io::{self, Write};
 mod hyperbolic;
 #[path = "blood_kernel_cases/inverse_roots.rs"]
 mod inverse_roots;
+#[path = "blood_kernel_cases/pade.rs"]
+mod pade;
 #[path = "blood_kernel_cases/trig.rs"]
 mod trig;
 
@@ -37,5 +39,6 @@ fn main() -> io::Result<()> {
     inverse_roots::emit(&mut out)?;
     hyperbolic::emit(&mut out)?;
     trig::emit(&mut out)?;
+    pade::emit(&mut out)?;
     out.flush()
 }
