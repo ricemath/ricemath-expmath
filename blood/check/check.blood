@@ -293,6 +293,18 @@ priv fn first_mismatch(table: str) -> str {
     let failures: u64 = 0
     for line in table.lines() {
         let f = line.split("\t")
+        if f[0] == "Quadratic" && f.len() >= 4 {
+            let .Some(actual) = quadratic_result(f) else {
+                failures += 1
+                report.push("Unparsed Quadratic row ${f[1]} ${f[2]}\n")
+                continue
+            }
+            if actual != f[f.len() - 1] {
+                failures += 1
+                report.push("Mismatch ${f[1]} input=${f[2]} Rust=${f[f.len() - 1]} Blood=$actual\n")
+            }
+            continue
+        }
         if f.len() == 8 && f[0] == "Inverse" {
             let .Some(x) = parse_bits(f[3]) else { continue }
             let .Some(y) = parse_bits(f[4]) else { continue }
