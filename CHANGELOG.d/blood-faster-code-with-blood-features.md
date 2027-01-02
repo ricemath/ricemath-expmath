@@ -1,0 +1,1 @@
+- Blood: add `blood/bench/` benchmark suite, optimize wide-integer, LLL, PSLQ, identify, rational, quadratic, error and Padé internals using native Blood features with no public signature changes, and publish before-and-after measurements in `blood/PERFORMANCE.md`.

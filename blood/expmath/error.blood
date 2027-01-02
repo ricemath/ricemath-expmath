@@ -28,12 +28,10 @@ priv fn no_value(reason: str) -> Error {
     .NoValue { reason: reason.clone() }
 }
 
-@inline
 priv fn check_finite(name: str, v: f64) -> () fails { Error } {
     if !v.is_finite() { fail invalid(name, "must be finite") }
 }
 
-@inline
 priv fn check_finite_f32(name: str, v: f32) -> () fails { Error } {
     if !v.is_finite() { fail invalid(name, "must be finite") }
 }
