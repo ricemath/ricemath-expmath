@@ -4,10 +4,10 @@
 //! print the whole slice after the call, so unused slots show as `0`. The result of `sqrt_cf` is
 //! `A0;PERIOD;TERMS`, of `quadratic_cf` `PRE;PERIOD;TERMS`, of `pell_general` `COUNT;PAIRS`, and an
 //! error is `InvalidInput:NAME:REASON` or `NoValue:REASON`. The inputs are in this source only.
+use ricemath_expmath::Error;
 use ricemath_expmath::quadratic::{
     pell, pell_general, pell_general_next, pell_negative, pell_nth, quadratic_cf, sqrt_cf,
 };
-use ricemath_expmath::Error;
 use std::io::{self, Write};
 
 fn error_text(error: Error) -> String {
@@ -102,6 +102,12 @@ pub(crate) fn emit(out: &mut impl Write) -> io::Result<()> {
             pair_text(pell_nth(n, k))
         )?;
     }
+    emit_cf(out)?;
+    emit_pell_general(out)?;
+    Ok(())
+}
+
+fn emit_cf(out: &mut impl Write) -> io::Result<()> {
     for (p, q, d, slots) in [
         (0_i64, 1_i64, 2_u64, 2_usize),
         (0, 1, 2, 0),
@@ -130,8 +136,15 @@ pub(crate) fn emit(out: &mut impl Write) -> io::Result<()> {
             Ok((pre, per)) => format!("{pre};{per};{}", ints(&t)),
             Err(e) => error_text(e),
         };
-        writeln!(out, "Quadratic\tquadratic_cf\t{p}\t{q}\t{d}\t{slots}\t{result}")?;
+        writeln!(
+            out,
+            "Quadratic\tquadratic_cf\t{p}\t{q}\t{d}\t{slots}\t{result}"
+        )?;
     }
+    Ok(())
+}
+
+fn emit_pell_general(out: &mut impl Write) -> io::Result<()> {
     for (n, c, slots) in [
         (13_u64, -3_i64, 2_usize),
         (13, -3, 1),
