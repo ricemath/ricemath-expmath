@@ -248,8 +248,8 @@ priv fn s_divrem(n: (bool, u64, u64), d: (bool, u64, u64)) -> ((bool, u64, u64),
     let (nn, nh, nl) = n
     let (dn, dh, dl) = d
     let ((qh, ql), (rh, rl)) = w_divmod((nh, nl), (dh, dl))
-    let q = if qh == 0 && ql == 0 { (false, 0, 0) } else { (nn != dn, qh, ql) }
-    let r = if rh == 0 && rl == 0 { (false, 0, 0) } else { (nn, rh, rl) }
+    let q: (bool, u64, u64) = if qh == 0 && ql == 0 { (false, 0u64, 0u64) } else { (nn != dn, qh, ql) }
+    let r: (bool, u64, u64) = if rh == 0 && rl == 0 { (false, 0u64, 0u64) } else { (nn, rh, rl) }
     (q, r)
 }
 
