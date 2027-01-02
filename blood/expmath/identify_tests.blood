@@ -101,18 +101,24 @@ test "identify_linear errors in the order of the checks" {
 
 test "identify_linear reports a relation that does not involve x" {
     let c: Vec<i64> = Vec.filled(3, 0)
-    assert identify_probe_linear(0.0f64, [1.0f64, 2.0f64], 100, 1000, mut c) == "NoValue:the relation does not involve x"
+    assert identify_probe_linear(1.0f64, [0.0f64, 2.0f64], 100, 1000, mut c) == "NoValue:the relation does not involve x"
+}
+
+priv fn identify_probe_sign(mut c: [i64]) -> str {
+    identify_positive_last(mut c) catch {
+        Error.InvalidInput { name, reason } => return "InvalidInput:$name:$reason",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
 }
 
 test "identify_positive_last negates and rejects i64 minimum" {
     let c: Vec<i64> = [1, -2, -3]
-    identify_positive_last(mut c) catch { _ => assert false }
+    assert identify_probe_sign(mut c) == "ok"
     assert c[0] == -1 && c[1] == 2 && c[2] == 3
     let z: Vec<i64> = [0, 0]
-    identify_positive_last(mut z) catch { _ => assert false }
+    assert identify_probe_sign(mut z) == "ok"
     assert z[0] == 0 && z[1] == 0
     let m: Vec<i64> = [std.i64.MIN, -1]
-    let failed = false
-    identify_positive_last(mut m) catch { _ => failed = true }
-    assert failed
+    assert identify_probe_sign(mut m) == "NoValue:a coefficient is outside i64"
 }

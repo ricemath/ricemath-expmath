@@ -72,6 +72,8 @@ mutations = {
     'no_contfrac': [row for row in rows if not row.startswith('Contfrac\t')],
     'no_pslq': [row for row in rows if not row.startswith('Pslq\t')],
     'no_pslq_f32': [row for row in rows if not row.startswith('Pslq\tpslq_f32\t')],
+    'no_identify': [row for row in rows if not row.startswith('Identify\t')],
+    'no_find_poly_f32': [row for row in rows if not row.startswith('Identify\tfind_poly_f32\t')],
     'no_constants': [row for row in rows if not row.startswith('Constants\t')],
     'no_constant_dd': [row for row in rows if not row.startswith('Constants\tconstant_dd\t')],
     'one_pslq_line': rows[:first_pslq] + rows[first_pslq + 1:],
@@ -96,7 +98,7 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
     for index, row in enumerate(rows):
         if row.startswith(('Kernel\t', 'Reduce\t', 'Large\t', 'Inverse\t')) and (index % 2053 == 0 or index == len(rows) - 1):
             indices.add(index)
-        elif row.startswith(('Contfrac\t', 'Pslq\t', 'Constants\t')) and index % 13 == 0:
+        elif row.startswith(('Contfrac\t', 'Pslq\t', 'Constants\t', 'Identify\t')) and index % 13 == 0:
             indices.add(index)
     for index in sorted(indices):
         row = rows[index]

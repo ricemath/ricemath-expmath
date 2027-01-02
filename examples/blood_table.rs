@@ -13,6 +13,8 @@ mod constants;
 mod contfrac;
 #[path = "blood_kernel_cases/hyperbolic.rs"]
 mod hyperbolic;
+#[path = "blood_kernel_cases/identify.rs"]
+mod identify;
 #[path = "blood_kernel_cases/inverse_roots.rs"]
 mod inverse_roots;
 #[path = "blood_kernel_cases/pade.rs"]
@@ -49,5 +51,6 @@ fn main() -> io::Result<()> {
     contfrac::emit(&mut out)?;
     pslq::emit(&mut out)?;
     constants::emit(&mut out)?;
+    identify::emit(&mut out)?;
     out.flush()
 }
