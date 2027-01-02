@@ -301,12 +301,29 @@ test("Given the Blood workspace and gate step, when inspected, then bench compil
 
 test("Given unchanged library measurements, when blood/PERFORMANCE.md is inspected, then it records environment, repeated baseline runs, ranges, hotspots, and omits user-page mark", () => {
   const perfDoc = readFileSync(join(root, "blood/PERFORMANCE.md"), "utf8");
+  const benchSrc = readFileSync(join(root, "blood/bench/bench.blood"), "utf8");
   assert.ok(!perfDoc.includes("<!-- user-page -->"));
   assert.match(perfDoc, /blood 0\.0\.25/);
   assert.match(perfDoc, /Linux/);
   assert.match(perfDoc, /x86_64/);
   assert.match(perfDoc, /blood bench --save before/);
+  assert.match(perfDoc, /blood bench --compare before/);
+  assert.match(perfDoc, /blood bench --save after/);
   assert.match(perfDoc, /blood profile/);
   assert.match(perfDoc, /perf_event_paranoid/);
   assert.match(perfDoc, /lll_gram_schmidt/);
+  assert.match(perfDoc, /Tried changes with no gain/);
+  assert.match(perfDoc, /Modules left unchanged/);
+  const benchFns = [
+    ...benchSrc.matchAll(
+      /^pub fn (bench_\w+)\(mut b: std\.perf\.Bencher\) -> u64/gm,
+    ),
+  ].map((m) => m[1]);
+  for (const fn of benchFns) {
+    assert.match(
+      perfDoc,
+      new RegExp(`^\\|\\s*\`${fn}\`\\s*\\|[^|]+\\|[^|]+\\|`, "m"),
+      `before-and-after row missing for ${fn}`,
+    );
+  }
 });
