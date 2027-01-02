@@ -59,6 +59,8 @@ clean = replay(table)
 if clean.returncode != 0 or clean.stdout != f'Compared {len(rows)} lines\n':
     raise SystemExit(f'fresh native replay failed: {clean.stdout}{clean.stderr}')
 print(clean.stdout, end='')
+first_pslq = next(i for i, r in enumerate(rows) if r.startswith('Pslq\tpslq\t'))
+first_constant = next(i for i, r in enumerate(rows) if r.startswith('Constants\tconstant_f32\t'))
 # These mutations exercise coverage, multiplicity, exact text, dispatch and reasons.
 mutations = {
     'removed': rows[1:],
@@ -72,8 +74,8 @@ mutations = {
     'no_pslq_f32': [row for row in rows if not row.startswith('Pslq\tpslq_f32\t')],
     'no_constants': [row for row in rows if not row.startswith('Constants\t')],
     'no_constant_dd': [row for row in rows if not row.startswith('Constants\tconstant_dd\t')],
-    'one_pslq_line': [row for row in rows if row != next(r for r in rows if r.startswith('Pslq\tpslq\t'))],
-    'one_constants_line': [row for row in rows if row != next(r for r in rows if r.startswith('Constants\tconstant_f32\t'))],
+    'one_pslq_line': rows[:first_pslq] + rows[first_pslq + 1:],
+    'one_constants_line': rows[:first_constant] + rows[first_constant + 1:],
     'empty': [],
 }
 with tempfile.TemporaryDirectory(dir=table.parent) as directory:
