@@ -38,15 +38,15 @@ test "lll_reduce documentation example" {
 
 test "lll_reduce swaps, keeps the lattice and is idempotent" {
     let b: Vec<i64> = [201, 37, 1648, 297]
-    let sw = lll_reduce(mut b, 2) catch { _ => 999 }
-    assert sw > 0 && sw < 999
+    let first = lll_probe(mut b, 2)
+    assert !first.starts_with("0;")
     // The determinant of the two rows is unchanged (up to the sign of the swaps).
     let det = b[0] * b[3] - b[1] * b[2]
     assert det == 201 * 297 - 37 * 1648 || det == -(201 * 297 - 37 * 1648)
-    let again = lll_reduce(mut b, 2) catch { _ => 999 }
-    assert again == 0
+    let list = lll_join(b)
+    assert lll_probe(mut b, 2) == "0;$list"
     let one: Vec<i64> = [5, 3]
-    assert lll_probe(mut one, 2) == "InvalidInput:basis:length must be dim times 1..=8"
+    assert lll_probe(mut one, 2) == "0;5,3"
 }
 
 test "lll_reduce errors in check order" {
@@ -98,11 +98,19 @@ test "hermite_normal_form errors in check order" {
     assert hnf_probe(mut big, 2) == "InvalidInput:a:entry above 2^20"
 }
 
+priv fn lll_min_probe(a: [i64], rows: u64) -> str {
+    let r = lll_min_in_col(a, 1, rows, 0, 0) catch { e => return lll_err(e) }
+    match r {
+        .Some(i) => "some:$i",
+        .None => "none",
+    }
+}
+
 test "min_in_col keeps the first equal entry" {
     let a: Vec<i64> = [2, -2]
-    let r = lll_min_in_col(a, 1, 2, 0, 0) catch { _ => .None }
-    assert r == .Some(0)
+    assert lll_min_probe(a, 2) == "some:0"
     let z: Vec<i64> = [0, 0]
-    let n = lll_min_in_col(z, 1, 2, 0, 0) catch { _ => .Some(9) }
-    assert n == .None
+    assert lll_min_probe(z, 2) == "none"
+    let m: Vec<i64> = [std.i64.MIN, 1]
+    assert lll_min_probe(m, 2) == "NoValue:overflow"
 }
