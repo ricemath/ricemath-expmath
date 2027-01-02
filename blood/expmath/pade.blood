@@ -1,0 +1,286 @@
+namespace ricemath_expmath
+
+// Port of the five public functions of src/pade.rs: pade, pade_eval, series_reciprocal,
+// series_exp, series_log. Each is NAME (f64) and NAME_f32 (f32). The private helpers
+// (coefficient, eliminate, horner, series) are ported as pade_coef, pade_eliminate,
+// pade_horner and series_core. exp and ln use the native libm ports of float.blood.
+// Not ported: pade_eval_ratio (src/generated/pade.rs): it takes ExactNumber lists, and Blood
+// has no generic trait for them; it is only a conversion in front of pade_eval.
+
+/// Padé approximant P_L / Q_M from the series `c` (port of pade of src/pade.rs, f64).
+/// Checks in order: num empty, den empty, c short or nonfinite, work short.
+pub fn pade(c: [f64], mut num: [f64], mut den: [f64], mut work: [f64]) -> () fails { Error } {
+    if num.len() == 0 { fail invalid("num", "must not be empty") }
+    if den.len() == 0 { fail invalid("den", "must not be empty") }
+    let m = den.len() - 1
+    let l = num.len() - 1
+    let count = num.len() + m
+    if c.len() < count { fail invalid("c", "too few coefficients") }
+    for k in 0..count { check_finite("c", c[k])? }
+    let width = den.len()
+    let size = m * width
+    if work.len() < size { fail invalid("work", "too short") }
+    for i in 0..m {
+        for j in 0..width {
+            work[i * width + j] = if j == m {
+                -pade_coef(c, count, l + i + 1)
+            } else if l + i >= j {
+                pade_coef(c, count, l + i - j)
+            } else { 0.0f64 }
+        }
+    }
+    pade_eliminate(mut work, m, width)?
+    for step in 0..m {
+        let i = m - 1 - step
+        let s = work[i * width + m]
+        for j in (i + 2)..den.len() { s = s - work[i * width + j - 1] * den[j] }
+        den[i + 1] = s / work[i * width + i]
+    }
+    den[0] = 1.0f64
+    for i in 0..num.len() {
+        let s = pade_coef(c, count, i)
+        let top = if i < m { i } else { m }
+        for j in 1..=top { s = s + c[i - j] * den[j] }
+        num[i] = s
+    }
+    for v in num { if !v.is_finite() { fail no_value("nonfinite output coefficient") } }
+    for v in den { if !v.is_finite() { fail no_value("nonfinite output coefficient") } }
+}
+
+/// A coefficient of the first `count` values; a missing one is zero.
+priv fn pade_coef(c: [f64], count: u64, k: u64) -> f64 {
+    if k < count { c[k] } else { 0.0f64 }
+}
+
+/// Triangularizes the augmented matrix with partial pivoting, in the documented order.
+priv fn pade_eliminate(mut a: [f64], m: u64, width: u64) -> () fails { Error } {
+    for col in 0..m {
+        let pivot = col
+        let largest = 0.0f64
+        for r in col..m {
+            let value = a[r * width + col].abs()
+            if value > largest { largest = value
+                pivot = r }
+        }
+        if !(largest > 0.0f64) { fail no_value("singular system") }
+        if pivot != col {
+            for j in 0..width {
+                let t = a[col * width + j]
+                a[col * width + j] = a[pivot * width + j]
+                a[pivot * width + j] = t
+            }
+        }
+        for target in (col + 1)..m {
+            let f = a[target * width + col] / a[col * width + col]
+            for j in col..width {
+                a[target * width + j] = a[target * width + j] - f * a[col * width + j]
+            }
+        }
+    }
+}
+
+/// Value of num / den at x by Horner's rule (port of pade_eval, f64).
+/// Checks in order: num, den (empty, then nonfinite), x, zero denominator, nonfinite quotient.
+pub fn pade_eval(num: [f64], den: [f64], x: f64) -> f64 fails { Error } {
+    if num.len() == 0 { fail invalid("num", "must not be empty") }
+    for v in num { check_finite("num", v)? }
+    if den.len() == 0 { fail invalid("den", "must not be empty") }
+    for v in den { check_finite("den", v)? }
+    check_finite("x", x)?
+    let p = pade_horner(num, x)
+    let q = pade_horner(den, x)
+    if !(q.abs() > 0.0f64) { fail no_value("zero or undefined denominator") }
+    let value = p / q
+    if !value.is_finite() { fail no_value("nonfinite quotient") }
+    value
+}
+
+/// Horner from the last coefficient of a nonempty list.
+priv fn pade_horner(a: [f64], x: f64) -> f64 {
+    let s = a[a.len() - 1]
+    for step in 1..a.len() { s = s * x + a[a.len() - 1 - step] }
+    s
+}
+
+/// First out.len() coefficients of 1 / f (port of series_reciprocal, f64).
+pub fn series_reciprocal(f: [f64], mut out: [f64]) -> () fails { Error } {
+    series_core(f, mut out, 0)?
+}
+
+/// First out.len() coefficients of exp(f) (port of series_exp, f64).
+pub fn series_exp(f: [f64], mut out: [f64]) -> () fails { Error } {
+    series_core(f, mut out, 1)?
+}
+
+/// First out.len() coefficients of ln(f) (port of series_log, f64).
+pub fn series_log(f: [f64], mut out: [f64]) -> () fails { Error } {
+    series_core(f, mut out, 2)?
+}
+
+// method: 0 reciprocal, 1 exp, 2 log.
+priv fn series_core(f: [f64], mut out: [f64], method: u8) -> () fails { Error } {
+    let n = out.len()
+    if n < 1 || n > 32 { fail invalid("out", "length must be in 1..=32") }
+    if f.len() < n { fail invalid("f", "too few coefficients") }
+    for k in 0..n { check_finite("f", f[k])? }
+    let f0 = f[0]
+    if method == 0 && f0.abs() <= 0.0f64 { fail invalid("f", "constant outside the series domain") }
+    if method == 2 && f0 <= 0.0f64 { fail invalid("f", "constant outside the series domain") }
+    for i in 0..n {
+        let value = if i == 0 {
+            if method == 0 { 1.0f64 / f0 } else if method == 1 { float_exp(f0) } else { float_ln(f0) }
+        } else {
+            let sum = 0.0f64
+            let end = if method == 2 { i - 1 } else { i }
+            for k in 1..=end {
+                let kf = float_from_u16(k.to_u16())
+                if method == 0 { sum = sum + f[k] * out[i - k] }
+                else if method == 1 { sum = sum + (kf * f[k]) * out[i - k] }
+                else { sum = sum + (kf * out[k]) * f[i - k] }
+            }
+            let fi = float_from_u16(i.to_u16())
+            if method == 0 { -sum / f0 } else if method == 1 { sum / fi } else { (f[i] - sum / fi) / f0 }
+        }
+        if !value.is_finite() { fail no_value("nonfinite series coefficient") }
+        out[i] = value
+    }
+}
+
+/// Padé approximant P_L / Q_M from the series `c` (port of pade_f32 of src/pade.rs, f32).
+/// Checks in order: num empty, den empty, c short or nonfinite, work short.
+pub fn pade_f32(c: [f32], mut num: [f32], mut den: [f32], mut work: [f32]) -> () fails { Error } {
+    if num.len() == 0 { fail invalid("num", "must not be empty") }
+    if den.len() == 0 { fail invalid("den", "must not be empty") }
+    let m = den.len() - 1
+    let l = num.len() - 1
+    let count = num.len() + m
+    if c.len() < count { fail invalid("c", "too few coefficients") }
+    for k in 0..count { check_finite_f32("c", c[k])? }
+    let width = den.len()
+    let size = m * width
+    if work.len() < size { fail invalid("work", "too short") }
+    for i in 0..m {
+        for j in 0..width {
+            work[i * width + j] = if j == m {
+                -pade_coef_f32(c, count, l + i + 1)
+            } else if l + i >= j {
+                pade_coef_f32(c, count, l + i - j)
+            } else { 0.0f32 }
+        }
+    }
+    pade_eliminate_f32(mut work, m, width)?
+    for step in 0..m {
+        let i = m - 1 - step
+        let s = work[i * width + m]
+        for j in (i + 2)..den.len() { s = s - work[i * width + j - 1] * den[j] }
+        den[i + 1] = s / work[i * width + i]
+    }
+    den[0] = 1.0f32
+    for i in 0..num.len() {
+        let s = pade_coef_f32(c, count, i)
+        let top = if i < m { i } else { m }
+        for j in 1..=top { s = s + c[i - j] * den[j] }
+        num[i] = s
+    }
+    for v in num { if !v.is_finite() { fail no_value("nonfinite output coefficient") } }
+    for v in den { if !v.is_finite() { fail no_value("nonfinite output coefficient") } }
+}
+
+/// A coefficient of the first `count` values; a missing one is zero.
+priv fn pade_coef_f32(c: [f32], count: u64, k: u64) -> f32 {
+    if k < count { c[k] } else { 0.0f32 }
+}
+
+/// Triangularizes the augmented matrix with partial pivoting, in the documented order.
+priv fn pade_eliminate_f32(mut a: [f32], m: u64, width: u64) -> () fails { Error } {
+    for col in 0..m {
+        let pivot = col
+        let largest = 0.0f32
+        for r in col..m {
+            let value = a[r * width + col].abs()
+            if value > largest { largest = value
+                pivot = r }
+        }
+        if !(largest > 0.0f32) { fail no_value("singular system") }
+        if pivot != col {
+            for j in 0..width {
+                let t = a[col * width + j]
+                a[col * width + j] = a[pivot * width + j]
+                a[pivot * width + j] = t
+            }
+        }
+        for target in (col + 1)..m {
+            let f = a[target * width + col] / a[col * width + col]
+            for j in col..width {
+                a[target * width + j] = a[target * width + j] - f * a[col * width + j]
+            }
+        }
+    }
+}
+
+/// Value of num / den at x by Horner's rule (port of pade_eval_f32, f32).
+/// Checks in order: num, den (empty, then nonfinite), x, zero denominator, nonfinite quotient.
+pub fn pade_eval_f32(num: [f32], den: [f32], x: f32) -> f32 fails { Error } {
+    if num.len() == 0 { fail invalid("num", "must not be empty") }
+    for v in num { check_finite_f32("num", v)? }
+    if den.len() == 0 { fail invalid("den", "must not be empty") }
+    for v in den { check_finite_f32("den", v)? }
+    check_finite_f32("x", x)?
+    let p = pade_horner_f32(num, x)
+    let q = pade_horner_f32(den, x)
+    if !(q.abs() > 0.0f32) { fail no_value("zero or undefined denominator") }
+    let value = p / q
+    if !value.is_finite() { fail no_value("nonfinite quotient") }
+    value
+}
+
+/// Horner from the last coefficient of a nonempty list.
+priv fn pade_horner_f32(a: [f32], x: f32) -> f32 {
+    let s = a[a.len() - 1]
+    for step in 1..a.len() { s = s * x + a[a.len() - 1 - step] }
+    s
+}
+
+/// First out.len() coefficients of 1 / f (port of series_reciprocal_f32, f32).
+pub fn series_reciprocal_f32(f: [f32], mut out: [f32]) -> () fails { Error } {
+    series_core_f32(f, mut out, 0)?
+}
+
+/// First out.len() coefficients of exp(f) (port of series_exp_f32, f32).
+pub fn series_exp_f32(f: [f32], mut out: [f32]) -> () fails { Error } {
+    series_core_f32(f, mut out, 1)?
+}
+
+/// First out.len() coefficients of ln(f) (port of series_log_f32, f32).
+pub fn series_log_f32(f: [f32], mut out: [f32]) -> () fails { Error } {
+    series_core_f32(f, mut out, 2)?
+}
+
+// method: 0 reciprocal, 1 exp, 2 log.
+priv fn series_core_f32(f: [f32], mut out: [f32], method: u8) -> () fails { Error } {
+    let n = out.len()
+    if n < 1 || n > 32 { fail invalid("out", "length must be in 1..=32") }
+    if f.len() < n { fail invalid("f", "too few coefficients") }
+    for k in 0..n { check_finite_f32("f", f[k])? }
+    let f0 = f[0]
+    if method == 0 && f0.abs() <= 0.0f32 { fail invalid("f", "constant outside the series domain") }
+    if method == 2 && f0 <= 0.0f32 { fail invalid("f", "constant outside the series domain") }
+    for i in 0..n {
+        let value = if i == 0 {
+            if method == 0 { 1.0f32 / f0 } else if method == 1 { float_exp_f32(f0) } else { float_ln_f32(f0) }
+        } else {
+            let sum = 0.0f32
+            let end = if method == 2 { i - 1 } else { i }
+            for k in 1..=end {
+                let kf = float_from_u16_f32(k.to_u16())
+                if method == 0 { sum = sum + f[k] * out[i - k] }
+                else if method == 1 { sum = sum + (kf * f[k]) * out[i - k] }
+                else { sum = sum + (kf * out[k]) * f[i - k] }
+            }
+            let fi = float_from_u16_f32(i.to_u16())
+            if method == 0 { -sum / f0 } else if method == 1 { sum / fi } else { (f[i] - sum / fi) / f0 }
+        }
+        if !value.is_finite() { fail no_value("nonfinite series coefficient") }
+        out[i] = value
+    }
+}

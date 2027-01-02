@@ -1,0 +1,229 @@
+namespace ricemath_expmath
+
+priv fn probe_pade(c: [f64], mut num: [f64], mut den: [f64], mut work: [f64]) -> str {
+    pade(c, mut num, mut den, mut work) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn probe_eval(num: [f64], den: [f64], x: f64) -> str {
+    let _v = pade_eval(num, den, x) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn probe_series(method: u8, f: [f64], mut out: [f64]) -> str {
+    if method == 0 {
+        series_reciprocal(f, mut out) catch {
+            Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+            Error.NoValue { reason } => return "NoValue:$reason",
+        }
+    } else if method == 1 {
+        series_exp(f, mut out) catch {
+            Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+            Error.NoValue { reason } => return "NoValue:$reason",
+        }
+    } else {
+        series_log(f, mut out) catch {
+            Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+            Error.NoValue { reason } => return "NoValue:$reason",
+        }
+    }
+    "ok"
+}
+
+test "pade builds the approximant of exp and the Taylor polynomial for M = 0" {
+    let num: Vec<f64> = Vec.filled(2, 0.0f64)
+    let den: Vec<f64> = Vec.filled(2, 0.0f64)
+    let work: Vec<f64> = Vec.filled(2, 0.0f64)
+    assert probe_pade([1.0f64, 1.0f64, 0.5f64], mut num, mut den, mut work) == "ok"
+    assert num[0] == 1.0f64 && num[1] == 0.5f64
+    assert den[0] == 1.0f64 && den[1] == -0.5f64
+    let t: Vec<f64> = Vec.filled(3, 0.0f64)
+    let d1: Vec<f64> = Vec.filled(1, 0.0f64)
+    let w0: Vec<f64> = Vec.filled(0, 0.0f64)
+    assert probe_pade([1.0f64, 2.0f64, 3.0f64, 4.0f64], mut t, mut d1, mut w0) == "ok"
+    assert t[0] == 1.0f64 && t[1] == 2.0f64 && t[2] == 3.0f64 && d1[0] == 1.0f64
+}
+
+test "pade pivots by the largest value and ignores extra coefficients and work" {
+    let num: Vec<f64> = Vec.filled(2, 0.0f64)
+    let den: Vec<f64> = Vec.filled(3, 0.0f64)
+    let work: Vec<f64> = Vec.filled(7, 0.0f64)
+    assert probe_pade([1.0f64, 2.0f64, 1.0f64, 3.0f64, 5.0f64, 9.0f64], mut num, mut den, mut work) == "ok"
+    assert den[0] == 1.0f64
+    assert num[0] == 1.0f64
+    assert num[1].is_finite() && den[1].is_finite() && den[2].is_finite()
+}
+
+test "pade reports each error in the Rust check order" {
+    let e: Vec<f64> = Vec.filled(0, 0.0f64)
+    let e2: Vec<f64> = Vec.filled(0, 0.0f64)
+    let one: Vec<f64> = Vec.filled(1, 0.0f64)
+    let two: Vec<f64> = Vec.filled(2, 0.0f64)
+    let w: Vec<f64> = Vec.filled(2, 0.0f64)
+    let two2: Vec<f64> = Vec.filled(2, 0.0f64)
+    assert probe_pade([1.0f64], mut e, mut e2, mut w) == "InvalidInput:num"
+    assert probe_pade([1.0f64], mut one, mut e, mut w) == "InvalidInput:den"
+    assert probe_pade([1.0f64], mut two, mut two2, mut w) == "InvalidInput:c"
+    assert probe_pade([1.0f64, 0.0f64 / 0.0f64, 1.0f64], mut two, mut two2, mut w) == "InvalidInput:c"
+    assert probe_pade([1.0f64, 1.0f64, 1.0f64], mut two, mut two2, mut e) == "InvalidInput:work"
+    assert probe_pade([0.0f64, 0.0f64, 0.0f64], mut two, mut two2, mut w) == "NoValue:singular system"
+    assert probe_pade([1.0e-300f64, 1.0e300f64], mut one, mut two, mut w) == "NoValue:nonfinite output coefficient"
+}
+
+test "pade_eval uses Horner's rule and reports each error in order" {
+    let v = pade_eval([1.0f64, 0.5f64], [1.0f64, -0.5f64], 0.5f64)?
+    assert v == 1.25f64 / 0.75f64
+    let n: [f64] = [1.0f64]
+    let e: Vec<f64> = Vec.filled(0, 0.0f64)
+    let bad: [f64] = [0.0f64 / 0.0f64]
+    assert probe_eval(e, e, 1.0f64) == "InvalidInput:num"
+    assert probe_eval(bad, e, 1.0f64) == "InvalidInput:num"
+    assert probe_eval(n, e, 1.0f64) == "InvalidInput:den"
+    assert probe_eval(n, bad, 1.0f64) == "InvalidInput:den"
+    assert probe_eval(n, n, 0.0f64 / 0.0f64) == "InvalidInput:x"
+    assert probe_eval([1.0f64, 0.0f64], [1.0f64, -1.0f64], 1.0f64) == "NoValue:zero or undefined denominator"
+    assert probe_eval([1.0e300f64], [1.0e-300f64], 1.0f64) == "NoValue:nonfinite quotient"
+}
+
+test "series functions give the Rust results and errors" {
+    let r: Vec<f64> = Vec.filled(3, 0.0f64)
+    assert probe_series(0, [1.0f64, -1.0f64, 0.0f64], mut r) == "ok"
+    assert r[0] == 1.0f64 && r[1] == 1.0f64 && r[2] == 1.0f64
+    let x: Vec<f64> = Vec.filled(3, 0.0f64)
+    assert probe_series(1, [0.0f64, 1.0f64, 0.0f64], mut x) == "ok"
+    assert x[0] == 1.0f64 && x[1] == 1.0f64 && x[2] == 0.5f64
+    let l: Vec<f64> = Vec.filled(3, 0.0f64)
+    assert probe_series(2, [1.0f64, 1.0f64, 0.0f64], mut l) == "ok"
+    assert l[0] == 0.0f64 && l[1] == 1.0f64 && l[2] == -0.5f64
+    let e: Vec<f64> = Vec.filled(0, 0.0f64)
+    let big = Vec.filled(33, 0.0f64)
+    assert probe_series(0, [1.0f64], mut e) == "InvalidInput:out"
+    assert probe_series(1, [1.0f64], mut big) == "InvalidInput:out"
+    assert probe_series(2, [1.0f64], mut r) == "InvalidInput:f"
+    assert probe_series(1, [1.0f64, 0.0f64 / 0.0f64, 1.0f64], mut r) == "InvalidInput:f"
+    assert probe_series(0, [0.0f64, 1.0f64, 1.0f64], mut r) == "InvalidInput:f"
+    assert probe_series(2, [0.0f64, 1.0f64, 1.0f64], mut r) == "InvalidInput:f"
+    assert probe_series(2, [-1.0f64, 1.0f64, 1.0f64], mut r) == "InvalidInput:f"
+    let two: Vec<f64> = Vec.filled(2, 0.0f64)
+    assert probe_series(0, [1.0e-300f64, 1.0f64], mut two) == "NoValue:nonfinite series coefficient"
+}
+
+priv fn probe_pade_f32(c: [f32], mut num: [f32], mut den: [f32], mut work: [f32]) -> str {
+    pade_f32(c, mut num, mut den, mut work) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn probe_eval_f32(num: [f32], den: [f32], x: f32) -> str {
+    let _v = pade_eval_f32(num, den, x) catch {
+        Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn probe_series_f32(method: u8, f: [f32], mut out: [f32]) -> str {
+    if method == 0 {
+        series_reciprocal_f32(f, mut out) catch {
+            Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+            Error.NoValue { reason } => return "NoValue:$reason",
+        }
+    } else if method == 1 {
+        series_exp_f32(f, mut out) catch {
+            Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+            Error.NoValue { reason } => return "NoValue:$reason",
+        }
+    } else {
+        series_log_f32(f, mut out) catch {
+            Error.InvalidInput { name, .. } => return "InvalidInput:$name",
+            Error.NoValue { reason } => return "NoValue:$reason",
+        }
+    }
+    "ok"
+}
+
+test "pade_f32 builds the approximant of exp and the Taylor polynomial for M = 0" {
+    let num: Vec<f32> = Vec.filled(2, 0.0f32)
+    let den: Vec<f32> = Vec.filled(2, 0.0f32)
+    let work: Vec<f32> = Vec.filled(2, 0.0f32)
+    assert probe_pade_f32([1.0f32, 1.0f32, 0.5f32], mut num, mut den, mut work) == "ok"
+    assert num[0] == 1.0f32 && num[1] == 0.5f32
+    assert den[0] == 1.0f32 && den[1] == -0.5f32
+    let t: Vec<f32> = Vec.filled(3, 0.0f32)
+    let d1: Vec<f32> = Vec.filled(1, 0.0f32)
+    let w0: Vec<f32> = Vec.filled(0, 0.0f32)
+    assert probe_pade_f32([1.0f32, 2.0f32, 3.0f32, 4.0f32], mut t, mut d1, mut w0) == "ok"
+    assert t[0] == 1.0f32 && t[1] == 2.0f32 && t[2] == 3.0f32 && d1[0] == 1.0f32
+}
+
+test "pade_f32 pivots by the largest value and ignores extra coefficients and work" {
+    let num: Vec<f32> = Vec.filled(2, 0.0f32)
+    let den: Vec<f32> = Vec.filled(3, 0.0f32)
+    let work: Vec<f32> = Vec.filled(7, 0.0f32)
+    assert probe_pade_f32([1.0f32, 2.0f32, 1.0f32, 3.0f32, 5.0f32, 9.0f32], mut num, mut den, mut work) == "ok"
+    assert den[0] == 1.0f32
+    assert num[0] == 1.0f32
+    assert num[1].is_finite() && den[1].is_finite() && den[2].is_finite()
+}
+
+test "pade_f32 reports each error in the Rust check order" {
+    let e: Vec<f32> = Vec.filled(0, 0.0f32)
+    let e2: Vec<f32> = Vec.filled(0, 0.0f32)
+    let one: Vec<f32> = Vec.filled(1, 0.0f32)
+    let two: Vec<f32> = Vec.filled(2, 0.0f32)
+    let w: Vec<f32> = Vec.filled(2, 0.0f32)
+    let two2: Vec<f32> = Vec.filled(2, 0.0f32)
+    assert probe_pade_f32([1.0f32], mut e, mut e2, mut w) == "InvalidInput:num"
+    assert probe_pade_f32([1.0f32], mut one, mut e, mut w) == "InvalidInput:den"
+    assert probe_pade_f32([1.0f32], mut two, mut two2, mut w) == "InvalidInput:c"
+    assert probe_pade_f32([1.0f32, 0.0f32 / 0.0f32, 1.0f32], mut two, mut two2, mut w) == "InvalidInput:c"
+    assert probe_pade_f32([1.0f32, 1.0f32, 1.0f32], mut two, mut two2, mut e) == "InvalidInput:work"
+    assert probe_pade_f32([0.0f32, 0.0f32, 0.0f32], mut two, mut two2, mut w) == "NoValue:singular system"
+    assert probe_pade_f32([1.0e-30f32, 1.0e30f32], mut one, mut two, mut w) == "NoValue:nonfinite output coefficient"
+}
+
+test "pade_eval_f32 uses Horner's rule and reports each error in order" {
+    let v = pade_eval_f32([1.0f32, 0.5f32], [1.0f32, -0.5f32], 0.5f32)?
+    assert v == 1.25f32 / 0.75f32
+    let n: [f32] = [1.0f32]
+    let e: Vec<f32> = Vec.filled(0, 0.0f32)
+    let bad: [f32] = [0.0f32 / 0.0f32]
+    assert probe_eval_f32(e, e, 1.0f32) == "InvalidInput:num"
+    assert probe_eval_f32(bad, e, 1.0f32) == "InvalidInput:num"
+    assert probe_eval_f32(n, e, 1.0f32) == "InvalidInput:den"
+    assert probe_eval_f32(n, bad, 1.0f32) == "InvalidInput:den"
+    assert probe_eval_f32(n, n, 0.0f32 / 0.0f32) == "InvalidInput:x"
+    assert probe_eval_f32([1.0f32, 0.0f32], [1.0f32, -1.0f32], 1.0f32) == "NoValue:zero or undefined denominator"
+    assert probe_eval_f32([1.0e30f32], [1.0e-30f32], 1.0f32) == "NoValue:nonfinite quotient"
+}
+
+test "series_f32 functions give the Rust results and errors" {
+    let r: Vec<f32> = Vec.filled(3, 0.0f32)
+    assert probe_series_f32(0, [1.0f32, -1.0f32, 0.0f32], mut r) == "ok"
+    assert r[0] == 1.0f32 && r[1] == 1.0f32 && r[2] == 1.0f32
+    let x: Vec<f32> = Vec.filled(3, 0.0f32)
+    assert probe_series_f32(1, [0.0f32, 1.0f32, 0.0f32], mut x) == "ok"
+    assert x[0] == 1.0f32 && x[1] == 1.0f32 && x[2] == 0.5f32
+    let l: Vec<f32> = Vec.filled(3, 0.0f32)
+    assert probe_series_f32(2, [1.0f32, 1.0f32, 0.0f32], mut l) == "ok"
+    assert l[0] == 0.0f32 && l[1] == 1.0f32 && l[2] == -0.5f32
+    let e: Vec<f32> = Vec.filled(0, 0.0f32)
+    let big = Vec.filled(33, 0.0f32)
+    assert probe_series_f32(0, [1.0f32], mut e) == "InvalidInput:out"
+    assert probe_series_f32(1, [1.0f32], mut big) == "InvalidInput:out"
+    assert probe_series_f32(2, [1.0f32], mut r) == "InvalidInput:f"
+    assert probe_series_f32(1, [1.0f32, 0.0f32 / 0.0f32, 1.0f32], mut r) == "InvalidInput:f"
+    assert probe_series_f32(0, [0.0f32, 1.0f32, 1.0f32], mut r) == "InvalidInput:f"
+    assert probe_series_f32(2, [0.0f32, 1.0f32, 1.0f32], mut r) == "InvalidInput:f"
+    assert probe_series_f32(2, [-1.0f32, 1.0f32, 1.0f32], mut r) == "InvalidInput:f"
+    let two: Vec<f32> = Vec.filled(2, 0.0f32)
+    assert probe_series_f32(0, [1.0e-30f32, 1.0f32], mut two) == "NoValue:nonfinite series coefficient"
+}
