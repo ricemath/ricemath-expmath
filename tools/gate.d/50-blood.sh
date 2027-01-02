@@ -86,6 +86,8 @@ mutations = {
     'one_pell_line': rows[:first_pell] + rows[first_pell + 1:],
     'one_pslq_line': rows[:first_pslq] + rows[first_pslq + 1:],
     'one_constants_line': rows[:first_constant] + rows[first_constant + 1:],
+    'no_lll_solve_integer': [row for row in rows if not row.startswith('Lll\tsolve_integer\t')],
+    'no_lll_smith': [row for row in rows if not row.startswith('Lll\tsmith_normal_form\t')],
     'empty': [],
 }
 with tempfile.TemporaryDirectory(dir=table.parent) as directory:
