@@ -1,0 +1,1 @@
+- Blood: the user page blood/README.md with a tested example (blood/example/), the page in the Languages line of every user page, and a check in the Blood step that each public function of src/ is in the package or on the page.

@@ -2,6 +2,7 @@
 set -eu
 require_tool blood
 python3 -I tools/blood_gate.py policy
+python3 -I tools/blood_gate.py names
 node --test tests/blood_gate.mjs
 python3 -I - <<'PY'
 import shutil
@@ -35,7 +36,10 @@ cmp target/blood/table.tsv target/blood/table-again.tsv
     (cd ../../.. && python3 -I tools/blood_gate.py tests "$blood_test_output" target/blood/work)
     nice -n 10 blood lint
     nice -n 10 blood build check.main -o ../check
+    nice -n 10 blood build example.main -o ../example
+    nice -n 10 ../example > ../example.actual
 )
+python3 -I tools/blood_gate.py page target/blood/example.actual
 # All damaged tables are ephemeral inputs, never expected results or inventories.
 python3 -I - <<'PY'
 import subprocess

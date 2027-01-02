@@ -13,7 +13,7 @@ _LINKS = (
     "Kotlin|kotlin/README.md;Fortran|fortran/README.md;"
     "MATLAB and Octave|docs/matlab.md;C# and .NET|csharp/README.md;"
     "Excel|docs/excel.md;PHP|php/README.md;Swift|swift/README.md;"
-    "Visual Basic|vb/README.md;COBOL|cobol/README.md"
+    "Visual Basic|vb/README.md;COBOL|cobol/README.md;Blood|blood/README.md"
 )
 _PAIRS = [x.split("|") for x in _LINKS.split(";")]
 LANGS = "**Languages:** " + " | ".join(
@@ -38,7 +38,8 @@ REGISTRY_ABSENCE = re.compile(
 TECH = "\n## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
          "fortran/README.md", "java/README.md", "csharp/README.md", "cobol/README.md",
-         "kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md"]
+         "kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md",
+         "blood/README.md"]
 PREP = "<!-- package: in preparation -->"
 NAMES = ("rafter_length", "other_fn")
 FN = "docs/pages/functions.md"

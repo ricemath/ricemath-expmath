@@ -41,7 +41,7 @@ fn native_workspace_manifests() {
     };
     assert_eq!(
         squash(&ws),
-        r#"Workspace { members: ["expmath", "check"], toolchain: "0.0.25" }"#
+        r#"Workspace { members: ["expmath", "check", "example"], toolchain: "0.0.25" }"#
     );
     let lib = read(&root().join("expmath/package.blood")).expect("expmath manifest");
     assert_eq!(
