@@ -14,7 +14,7 @@ priv fn binary_fraction(v: f64) -> Option<((bool, u64, u64), u64)> {
     let biased = (bits >> 52) & 2047
     let frac = bits & ((1 << 52) - 1)
     let m: u64 = if biased == 0 { frac } else { frac ^ (1 << 52) }
-    let e2: i64 = if biased == 0 { -1074 } else { biased.to_i64() - 1075 }
+    let e2: i64 = if biased == 0 { 1074 } else { biased.to_i64() - 1075 }
     if m == 0 { return .Some(((false, 0, 0), 0)) }
     let tz = w_tz((0, m))
     let odd = m >> tz
