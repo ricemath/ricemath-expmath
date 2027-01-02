@@ -6,6 +6,14 @@ use ricemath_expmath::pade::{series_exp, series_log, series_reciprocal};
 use ricemath_expmath::{Error, pade, pade_eval};
 use std::io::{self, Write};
 
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "this is the one rounding of a `_f32` row"
+)]
+fn narrow(x: f64) -> f32 {
+    x as f32
+}
+
 fn error_text(error: Error) -> String {
     match error {
         Error::InvalidInput { name, reason } => format!("InvalidInput:{name}:{reason}"),
@@ -16,6 +24,10 @@ fn error_text(error: Error) -> String {
 
 macro_rules! precision {
     ($emit:ident, $t:ty, $suffix:expr, $hex:expr, $conv:expr, $big:expr, $tiny:expr) => {
+        #[expect(
+            clippy::too_many_lines,
+            reason = "one table of cases for the three kinds of row"
+        )]
         fn $emit(out: &mut impl Write) -> io::Result<()> {
             let hex = $hex;
             let conv: fn(f64) -> $t = $conv;
@@ -39,12 +51,21 @@ macro_rules! precision {
                 (vec![tiny, big], 1, 2, 2),
             ];
             for (c, nl, dl, wl) in pade_cases {
-                let (mut num, mut den, mut work) = (vec![<$t>::default(); nl], vec![<$t>::default(); dl], vec![<$t>::default(); wl]);
+                let (mut num, mut den, mut work) = (
+                    vec![<$t>::default(); nl],
+                    vec![<$t>::default(); dl],
+                    vec![<$t>::default(); wl],
+                );
                 let result = match pade(&c, &mut num, &mut den, &mut work) {
                     Ok(()) => format!("{},{}", list(&num), list(&den)),
                     Err(e) => error_text(e),
                 };
-                writeln!(out, "Pade\tpade{}\t{}\t{nl}\t{dl}\t{wl}\t{result}", $suffix, list(&c))?;
+                writeln!(
+                    out,
+                    "Pade\tpade{}\t{}\t{nl}\t{dl}\t{wl}\t{result}",
+                    $suffix,
+                    list(&c)
+                )?;
             }
             // pade_eval: num, den, x.
             let eval_cases: Vec<(Vec<$t>, Vec<$t>, $t)> = vec![
@@ -64,7 +85,14 @@ macro_rules! precision {
                     Ok(y) => hex(y),
                     Err(e) => error_text(e),
                 };
-                writeln!(out, "Pade\tpade_eval{}\t{}\t{}\t{}\t{result}", $suffix, list(&num), list(&den), hex(x))?;
+                writeln!(
+                    out,
+                    "Pade\tpade_eval{}\t{}\t{}\t{}\t{result}",
+                    $suffix,
+                    list(&num),
+                    list(&den),
+                    hex(x)
+                )?;
             }
             // series: f, output length; method 0 reciprocal, 1 exp, 2 log.
             let series_cases: Vec<(usize, Vec<$t>, usize)> = vec![
@@ -107,8 +135,24 @@ macro_rules! precision {
     };
 }
 
-precision!(emit_f64, f64, "", |x: f64| format!("{:016x}", x.to_bits()), |x| x, 1.0e300, 1.0e-300);
-precision!(emit_f32, f32, "_f32", |x: f32| format!("{:08x}", x.to_bits()), |x| x as f32, 1.0e30, 1.0e-30);
+precision!(
+    emit_f64,
+    f64,
+    "",
+    |x: f64| format!("{:016x}", x.to_bits()),
+    |x| x,
+    1.0e300,
+    1.0e-300
+);
+precision!(
+    emit_f32,
+    f32,
+    "_f32",
+    |x: f32| format!("{:08x}", x.to_bits()),
+    narrow,
+    1.0e30,
+    1.0e-30
+);
 
 pub(crate) fn emit(out: &mut impl Write) -> io::Result<()> {
     emit_f64(out)?;

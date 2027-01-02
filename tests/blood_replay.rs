@@ -104,17 +104,29 @@ fn port_notices_and_distributed_copies_are_preserved() {
 fn pade_port_has_both_precisions_and_table_rows() {
     // Given the Padé port, when its sources are read, then each public function has a Blood
     // form for both precisions, a unit test and a replay branch, and the example embeds its inputs.
-    if !PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("blood").exists() {
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("blood")
+        .exists()
+    {
         return;
     }
     let port = text("blood/expmath/pade.blood").expect("pade port");
     let tests = text("blood/expmath/pade_tests.blood").expect("pade tests");
     let replay = text("blood/check/pade_replay.blood").expect("pade replay");
-    for name in ["pade", "pade_eval", "series_reciprocal", "series_exp", "series_log"] {
+    for name in [
+        "pade",
+        "pade_eval",
+        "series_reciprocal",
+        "series_exp",
+        "series_log",
+    ] {
         assert!(port.contains(&format!("pub fn {name}(")), "{name}");
         assert!(port.contains(&format!("pub fn {name}_f32(")), "{name}_f32");
         assert!(replay.contains(&format!("\"{name}\"")), "{name} replay");
-        assert!(replay.contains(&format!("\"{name}_f32\"")), "{name}_f32 replay");
+        assert!(
+            replay.contains(&format!("\"{name}_f32\"")),
+            "{name}_f32 replay"
+        );
     }
     assert!(tests.matches("test \"").count() >= 10);
     let example = text("examples/blood_kernel_cases/pade.rs").expect("pade rows");
