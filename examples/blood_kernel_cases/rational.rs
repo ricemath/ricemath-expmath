@@ -105,8 +105,20 @@ macro_rules! precision {
     };
 }
 
-precision!(emit_f64, f64, "", |x: f64| format!("{:016x}", x.to_bits()), |x| x);
-precision!(emit_f32, f32, "_f32", |x: f32| format!("{:08x}", x.to_bits()), narrow);
+precision!(
+    emit_f64,
+    f64,
+    "",
+    |x: f64| format!("{:016x}", x.to_bits()),
+    |x| x
+);
+precision!(
+    emit_f32,
+    f32,
+    "_f32",
+    |x: f32| format!("{:08x}", x.to_bits()),
+    narrow
+);
 
 fn emit_farey(out: &mut impl Write) -> io::Result<()> {
     let cases: [(i64, u32, u32); 22] = [
