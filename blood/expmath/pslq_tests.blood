@@ -1,0 +1,206 @@
+namespace ricemath_expmath
+
+// Tests of pslq.blood: the normal cases, each error of the checks in their order, the zero-input
+// rule, and the edges of the Rust unit tests (diagonal and relation ties, the step).
+
+priv fn pslq_probe(x: [f64], max_coeff: i64, max_iter: u32, mut rel: [i64]) -> str {
+    let it = pslq(x, max_coeff, max_iter, mut rel) catch {
+        Error.InvalidInput { name, reason } => return "InvalidInput:$name:$reason",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok:$it"
+}
+
+priv fn pslq_probe_f32(x: [f32], max_coeff: i64, max_iter: u32, mut rel: [i64]) -> str {
+    let it = pslq_f32(x, max_coeff, max_iter, mut rel) catch {
+        Error.InvalidInput { name, reason } => return "InvalidInput:$name:$reason",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok:$it"
+}
+
+priv fn pslq_probe_reduce(n: u64, mut y: [f64], mut h: [f64], mut b: [i64], i: u64, j: u64) -> str {
+    pslq_reduce(n, mut y, mut h, mut b, i, j) catch {
+        Error.InvalidInput { name, reason } => return "InvalidInput:$name:$reason",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "ok"
+}
+
+priv fn pslq_probe_relation(n: u64, y: [f64], b: [i64], max_coeff: i64, mut rel: [i64]) -> str {
+    let found = pslq_relation(n, y, b, max_coeff, mut rel) catch {
+        Error.InvalidInput { name, reason } => return "InvalidInput:$name:$reason",
+        Error.NoValue { reason } => return "NoValue:$reason",
+    }
+    "found:$found"
+}
+
+priv fn pslq_ln(k: f64) -> f64 { float_ln(k) }
+
+test "pslq finds ln 2 + ln 3 - ln 6 = 0 in f64" {
+    let rel: Vec<i64> = Vec.filled(3, 0)
+    assert pslq_probe([pslq_ln(2.0f64), pslq_ln(3.0f64), pslq_ln(6.0f64)], 100, 1000, mut rel) == "ok:1"
+    assert rel[0] == 1 && rel[1] == 1 && rel[2] == -1
+}
+
+test "pslq finds the relation in f32" {
+    let rel: Vec<i64> = Vec.filled(3, 0)
+    let x: [f32; 3] = [pslq_ln(2.0f64).to_f32(), pslq_ln(3.0f64).to_f32(), pslq_ln(6.0f64).to_f32()]
+    assert pslq_probe_f32(x, 100, 1000, mut rel) == "ok:1"
+    assert rel[0] == 1 && rel[1] == 1 && rel[2] == -1
+}
+
+test "pslq relation of two numbers has a positive first entry" {
+    let rel: Vec<i64> = Vec.filled(2, 0)
+    assert pslq_probe([1.0f64, 2.0f64], 10, 100, mut rel) == "ok:1"
+    assert rel[0] == 2 && rel[1] == -1
+    let rel32: Vec<i64> = Vec.filled(2, 0)
+    assert pslq_probe_f32([1.0f32, 2.0f32], 10, 100, mut rel32) == "ok:1"
+    assert rel32[0] == 2 && rel32[1] == -1
+}
+
+test "pslq negates a relation whose first entry is negative" {
+    let rel: Vec<i64> = Vec.filled(3, 0)
+    assert pslq_probe([-pslq_ln(2.0f64), pslq_ln(3.0f64), pslq_ln(6.0f64)], 100, 1000, mut rel) == "ok:1"
+    assert rel[0] == 1 && rel[1] == -1 && rel[2] == 1
+}
+
+test "pslq gives the unit vector of the first zero, also for max_iter 0" {
+    let rel: Vec<i64> = Vec.filled(3, 7)
+    assert pslq_probe([0.0f64, 1.0f64, 2.0f64], 100, 0, mut rel) == "ok:0"
+    assert rel[0] == 1 && rel[1] == 0 && rel[2] == 0
+    let rel2: Vec<i64> = Vec.filled(3, 7)
+    assert pslq_probe([1.0f64, -0.0f64, 0.0f64], 100, 1000, mut rel2) == "ok:0"
+    assert rel2[0] == 0 && rel2[1] == 1 && rel2[2] == 0
+    let rel3: Vec<i64> = Vec.filled(2, 7)
+    assert pslq_probe_f32([3.0f32, 0.0f32], 1, 0, mut rel3) == "ok:0"
+    assert rel3[0] == 0 && rel3[1] == 1
+}
+
+test "pslq checks x, then rel, then max_coeff" {
+    let r2: Vec<i64> = Vec.filled(2, 0)
+    let r3: Vec<i64> = Vec.filled(3, 0)
+    let r0: Vec<i64> = Vec.filled(0, 0)
+    let r1: Vec<i64> = Vec.filled(1, 0)
+    let r9: Vec<i64> = Vec.filled(9, 0)
+    assert pslq_probe([], 100, 100, mut r0) == "InvalidInput:x:must have 2 to 8 entries"
+    assert pslq_probe([1.0f64], 100, 100, mut r1) == "InvalidInput:x:must have 2 to 8 entries"
+    assert pslq_probe([1.0f64, 1.0f64, 1.0f64, 1.0f64, 1.0f64, 1.0f64, 1.0f64, 1.0f64, 1.0f64], 100, 100, mut r9) == "InvalidInput:x:must have 2 to 8 entries"
+    assert pslq_probe([1.0f64, std.f64.NAN], 100, 100, mut r2) == "InvalidInput:x:must be finite"
+    assert pslq_probe([1.0f64, std.f64.INFINITY], 100, 100, mut r2) == "InvalidInput:x:must be finite"
+    assert pslq_probe([std.f64.NEG_INFINITY, 1.0f64], 100, 100, mut r2) == "InvalidInput:x:must be finite"
+    assert pslq_probe([1.0f64, 2.0f64], 100, 100, mut r3) == "InvalidInput:rel:must have one entry per input"
+    assert pslq_probe([1.0f64, 2.0f64], 100, 100, mut r1) == "InvalidInput:rel:must have one entry per input"
+    assert pslq_probe([1.0f64, 2.0f64], 0, 100, mut r2) == "InvalidInput:max_coeff:must be at least 1"
+    assert pslq_probe([1.0f64, 2.0f64], -5, 100, mut r2) == "InvalidInput:max_coeff:must be at least 1"
+    assert pslq_probe([1.0f64], 0, 100, mut r3) == "InvalidInput:x:must have 2 to 8 entries"
+    assert pslq_probe([1.0f64, 2.0f64], 0, 100, mut r3) == "InvalidInput:rel:must have one entry per input"
+    assert pslq_probe([1.0f64, std.f64.NAN], 0, 100, mut r3) == "InvalidInput:x:must be finite"
+}
+
+test "pslq_f32 checks x, then rel, then max_coeff" {
+    let r2: Vec<i64> = Vec.filled(2, 0)
+    let r3: Vec<i64> = Vec.filled(3, 0)
+    let r1: Vec<i64> = Vec.filled(1, 0)
+    assert pslq_probe_f32([1.0f32], 100, 100, mut r1) == "InvalidInput:x:must have 2 to 8 entries"
+    assert pslq_probe_f32([1.0f32, std.f32.NAN], 100, 100, mut r2) == "InvalidInput:x:must be finite"
+    assert pslq_probe_f32([std.f32.INFINITY, 1.0f32], 100, 100, mut r2) == "InvalidInput:x:must be finite"
+    assert pslq_probe_f32([1.0f32, 2.0f32], 100, 100, mut r3) == "InvalidInput:rel:must have one entry per input"
+    assert pslq_probe_f32([1.0f32, 2.0f32], 0, 100, mut r2) == "InvalidInput:max_coeff:must be at least 1"
+}
+
+test "pslq reports NoValue for the limits" {
+    let r3: Vec<i64> = Vec.filled(3, 0)
+    let r2: Vec<i64> = Vec.filled(2, 0)
+    let x: [f64; 3] = [pslq_ln(2.0f64), pslq_ln(3.0f64), pslq_ln(6.0f64)]
+    assert pslq_probe(x, 100, 0, mut r3) == "NoValue:iteration limit reached"
+    assert pslq_probe([1.0f64, 2.0f64], 1, 100, mut r2) == "NoValue:relation exceeds max_coeff"
+    assert pslq_probe([3.141592653589793f64, 2.718281828459045f64], 100, 1000, mut r2) == "NoValue:no relation within the norm bound"
+    assert pslq_probe([1.0e300f64, 1.0e300f64], 100, 100, mut r2) == "NoValue:input norm is not finite and positive"
+    assert pslq_probe([1.0e-200f64, 2.0e-200f64], 100, 100, mut r2) == "NoValue:input norm is not finite and positive"
+    assert pslq_probe_f32([1.0f32, 2.0f32], 1, 100, mut r2) == "NoValue:relation exceeds max_coeff"
+}
+
+test "pslq_round_i64 rounds halfway away from zero and bounds the range" {
+    assert pslq_round_i64(2.5f64) == Option.Some(3)
+    assert pslq_round_i64(-2.5f64) == Option.Some(-3)
+    assert pslq_round_i64(0.4f64) == Option.Some(0)
+    assert pslq_round_i64(std.f64.NAN) == .None
+    assert pslq_round_i64(std.f64.INFINITY) == .None
+    assert pslq_round_i64(9223372036854775808.0f64) == .None
+    assert pslq_round_i64(-9223372036854775808.0f64) == Option.Some(std.i64.MIN)
+    assert pslq_round_i64_f32(1.5f32) == Option.Some(2)
+    assert pslq_round_i64_f32(-9223372036854775808.0f32) == Option.Some(std.i64.MIN)
+    assert pslq_round_i64_f32(9223372036854775808.0f32) == .None
+}
+
+test "pslq_diag uses only n - 1 columns and keeps the first of equal entries" {
+    let h: Vec<f64> = Vec.filled(56, 0.0f64)
+    h[0] = 1.0f64
+    assert pslq_diag(8, h, false) == (0, 1.0f64)
+    let t: Vec<f64> = Vec.filled(56, 0.0f64)
+    t[0] = 1.0f64
+    t[8] = 1.0f64
+    let (r, _) = pslq_diag(3, t, false)
+    assert r == 0
+    let (rw, largest) = pslq_diag(3, t, true)
+    assert rw == 1
+    assert largest > 1.0f64
+}
+
+test "pslq_relcol keeps the first smallest entry and needs the tolerance" {
+    let y: Vec<f64> = Vec.filled(8, 0.0f64)
+    assert pslq_relcol(3, y) == Option.Some(0)
+    let z: Vec<f64> = Vec.filled(8, 1.0f64)
+    assert pslq_relcol(3, z) == .None
+    z[2] = 1.0e-13f64
+    assert pslq_relcol(3, z) == Option.Some(2)
+    let w: Vec<f32> = Vec.filled(8, 1.0f32)
+    assert pslq_relcol_f32(3, w) == .None
+    w[1] = 1.0e-6f32
+    assert pslq_relcol_f32(3, w) == Option.Some(1)
+}
+
+test "pslq_step reduces the rows below the swapped pivot" {
+    let y: Vec<f64> = Vec.filled(8, 1.0f64)
+    let h: Vec<f64> = Vec.filled(56, 0.0f64)
+    let b: Vec<i64> = Vec.filled(64, 0)
+    h[0] = 1.0f64
+    h[7] = 0.5f64
+    b[0] = 1
+    b[9] = 1
+    pslq_step(2, mut y, mut h, mut b) catch { _ => assert false }
+    assert b[0] == 2 && b[1] == 1 && b[2] == 0 && b[7] == 0
+}
+
+test "pslq_reduce errors and the relation stop" {
+    let y: Vec<f64> = Vec.filled(8, 1.0f64)
+    let h: Vec<f64> = Vec.filled(56, 0.0f64)
+    let b: Vec<i64> = Vec.filled(64, 0)
+    assert pslq_probe_reduce(2, mut y, mut h, mut b, 1, 0) == "NoValue:reduction diagonal is below precision tolerance"
+    h[0] = 1.0f64
+    h[7] = 1.0e300f64
+    assert pslq_probe_reduce(2, mut y, mut h, mut b, 1, 0) == "NoValue:reduction quotient is outside i64"
+    h[7] = 0.25f64
+    assert pslq_probe_reduce(2, mut y, mut h, mut b, 1, 0) == "ok"
+    assert y[0] == 1.0f64 && b[0] == 0
+    y[1] = 0.0f64
+    h[7] = 5.0f64
+    assert pslq_probe_reduce(2, mut y, mut h, mut b, 1, 0) == "ok"
+    assert h[7] == 5.0f64
+}
+
+test "pslq_relation bounds the column and fixes the sign" {
+    let y: Vec<f64> = Vec.filled(8, 0.0f64)
+    let b: Vec<i64> = Vec.filled(64, 0)
+    let rel: Vec<i64> = Vec.filled(2, 0)
+    b[0] = -1
+    b[8] = 2
+    assert pslq_probe_relation(2, y, b, 2, mut rel) == "found:true"
+    assert rel[0] == 1 && rel[1] == -2
+    assert pslq_probe_relation(2, y, b, 1, mut rel) == "NoValue:relation exceeds max_coeff"
+    b[0] = std.i64.MIN
+    assert pslq_probe_relation(2, y, b, 100, mut rel) == "NoValue:relation exceeds max_coeff"
+    let far: Vec<f64> = Vec.filled(8, 1.0f64)
+    assert pslq_probe_relation(2, far, b, 100, mut rel) == "found:false"
+}

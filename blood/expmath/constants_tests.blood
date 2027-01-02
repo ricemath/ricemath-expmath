@@ -1,0 +1,62 @@
+namespace ricemath_expmath
+
+// Tests of constants.blood: the table values of each constant, the f32 rounding, the
+// double-double pair and the order of constant_all.
+
+test "constant_all lists the twelve constants in table order" {
+    let all = constant_all()
+    assert all.len() == 12
+    assert all[0] == Constant.Pi && all[1] == Constant.E && all[2] == Constant.Ln2
+    assert all[3] == Constant.Ln10 && all[4] == Constant.Sqrt2 && all[5] == Constant.Sqrt3
+    assert all[6] == Constant.GoldenRatio && all[7] == Constant.EulerGamma
+    assert all[8] == Constant.Catalan && all[9] == Constant.Zeta3
+    assert all[10] == Constant.Khinchin && all[11] == Constant.Glaisher
+}
+
+test "constant gives the nearest f64 for the core constants" {
+    assert constant(Constant.Pi) == 3.141592653589793f64
+    assert constant(Constant.E) == 2.718281828459045f64
+    assert constant(Constant.Ln2) == 0.6931471805599453f64
+    assert constant(Constant.Sqrt2) == 1.4142135623730951f64
+    assert constant(Constant.Ln10) == 2.302585092994046f64
+}
+
+test "constant_f32 is the f32 column, not the rounding of hi" {
+    assert constant_f32(Constant.Pi) == 3.1415927f32
+    assert constant_f32(Constant.GoldenRatio) == 1.618034f32
+    assert constant_f32(Constant.Glaisher) == 1.2824271f32
+}
+
+test "constant_dd has a small lo for every constant" {
+    for c in constant_all() {
+        let (hi, lo) = constant_dd(c)
+        assert lo.abs() <= hi.abs() * 1.1102230246251565e-16f64
+        assert hi == constant(c)
+    }
+}
+
+test "constant_dd of Pi and E is the table pair" {
+    let (hi, lo) = constant_dd(Constant.Pi)
+    assert hi == 3.141592653589793f64 && lo == 1.2246467991473532e-16f64
+    let (ehi, elo) = constant_dd(Constant.E)
+    assert ehi == 2.718281828459045f64 && elo == 1.4456468917292502e-16f64
+    let (nhi, nlo) = constant_dd(Constant.Ln10)
+    assert nhi == 2.302585092994046f64 && nlo == -2.1707562233822494e-16f64
+}
+
+test "constant_dd_f32 rounds each part of the f64 pair once" {
+    for c in constant_all() {
+        let (hi, lo) = constant_dd(c)
+        let (fh, fl) = constant_dd_f32(c)
+        assert fh == hi.to_f32() && fl == lo.to_f32()
+    }
+    let (h, _) = constant_dd_f32(Constant.E)
+    assert h == 2.7182817f32
+}
+
+test "constant_f32 of each constant is finite and near the f64 value" {
+    for c in constant_all() {
+        let d = constant(c) - constant_f32(c).to_f64()
+        assert d.abs() <= constant(c) * 1.2e-7f64
+    }
+}

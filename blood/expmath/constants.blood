@@ -1,0 +1,70 @@
+namespace ricemath_expmath
+
+// Port of src/constants.rs: the enum Constant (variants in the order of Constant::ALL), constant
+// (f64 and f32) and constant_dd, plus the generated f32 form constant_dd_f32 of
+// src/generated/constants.rs. The Rust table (hi, lo, f32 value) is copied from the module
+// table of src/constants.rs. Constant::parts is the private constant_parts.
+
+/// A named mathematical constant.
+@derive(Copy, Eq, Show)
+pub enum Constant {
+    Pi,
+    E,
+    Ln2,
+    Ln10,
+    Sqrt2,
+    Sqrt3,
+    GoldenRatio,
+    EulerGamma,
+    Catalan,
+    Zeta3,
+    Khinchin,
+    Glaisher,
+}
+
+/// The twelve constants in the order of Constant::ALL.
+pub fn constant_all() -> [Constant; 12] {
+    [.Pi, .E, .Ln2, .Ln10, .Sqrt2, .Sqrt3, .GoldenRatio, .EulerGamma, .Catalan, .Zeta3, .Khinchin, .Glaisher]
+}
+
+/// (hi, lo, f32 value) of the module table; the third entry is exact in f64.
+priv fn constant_parts(c: Constant) -> (f64, f64, f64) {
+    match c {
+        .Pi => (3.141592653589793f64, 1.2246467991473532e-16f64, 3.1415927410125732f64),
+        .E => (2.718281828459045f64, 1.4456468917292502e-16f64, 2.7182817459106445f64),
+        .Ln2 => (0.6931471805599453f64, 2.3190468138462996e-17f64, 0.6931471824645996f64),
+        .Ln10 => (2.302585092994046f64, -2.1707562233822494e-16f64, 2.3025851249694824f64),
+        .Sqrt2 => (1.4142135623730951f64, -9.667293313452913e-17f64, 1.4142135381698608f64),
+        .Sqrt3 => (1.7320508075688772f64, 1.0035084221806903e-16f64, 1.7320507764816284f64),
+        .GoldenRatio => (1.618033988749895f64, -5.432115203682506e-17f64, 1.6180340051651f64),
+        .EulerGamma => (0.5772156649015329f64, -4.942915152430645e-18f64, 0.5772156715393066f64),
+        .Catalan => (0.915965594177219f64, 3.747558421514984e-18f64, 0.9159656167030334f64),
+        .Zeta3 => (1.2020569031595942f64, 4.875891010379532e-17f64, 1.202056884765625f64),
+        .Khinchin => (2.6854520010653062f64, 2.0746165217062932e-16f64, 2.6854519844055176f64),
+        .Glaisher => (1.2824271291006226f64, 1.6547388686645398e-17f64, 1.2824270725250244f64),
+    }
+}
+
+/// The value nearest to the constant in f64 (the hi column). No input can fail.
+pub fn constant(c: Constant) -> f64 {
+    let (hi, _, _) = constant_parts(c)
+    hi
+}
+
+/// The f32 nearest to the constant (one rounding; the f32 column is exact in f64).
+pub fn constant_f32(c: Constant) -> f32 {
+    let (_, _, single) = constant_parts(c)
+    single.to_f32()
+}
+
+/// The double-double pair (hi, lo) of the constant.
+pub fn constant_dd(c: Constant) -> (f64, f64) {
+    let (hi, lo, _) = constant_parts(c)
+    (hi, lo)
+}
+
+/// constant_dd with f32 numbers: it calculates in f64 and rounds each result once.
+pub fn constant_dd_f32(c: Constant) -> (f32, f32) {
+    let (hi, lo) = constant_dd(c)
+    (hi.to_f32(), lo.to_f32())
+}

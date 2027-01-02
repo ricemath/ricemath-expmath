@@ -1,0 +1,71 @@
+namespace check
+
+// Replay of the PSLQ and constants rows: the Blood function named by a row runs on the inputs of
+// the row, and its result text is compared with the Rust text. Rows hold no Blood-computed values.
+
+// The function names of the PSLQ rows, with the row count of each in the Rust table.
+priv fn pslq_names() -> [str; 2] { ["pslq", "pslq_f32"] }
+
+priv fn pslq_counts() -> [u64; 2] { [32, 32] }
+
+// The function names of the constants rows, with the row count of each in the Rust table.
+priv fn constants_names() -> [str; 4] { ["constant", "constant_f32", "constant_dd", "constant_dd_f32"] }
+
+priv fn constants_counts() -> [u64; 4] { [12, 12, 12, 12] }
+
+priv fn pslq_hex_list(text: str, width: u64) -> Option<Vec<u64>> {
+    let out: Vec<u64> = []
+    if text.is_empty() { return .Some(out) }
+    for part in text.split(",") {
+        let .Some(v) = pade_parse_hex(part, width) else { return .None }
+        out.push(v)
+    }
+    .Some(out)
+}
+
+// The expected text of one PSLQ row, or None for an unknown function or a malformed row.
+priv fn pslq_result(f: [str]) -> Option<str> {
+    if f.len() != 7 { return .None }
+    let name = f[1]
+    let .Some(max_coeff) = contfrac_parse_int(f[3]) else { return .None }
+    let .Some(max_iter) = parse_bits(f[4]) else { return .None }
+    let .Some(rel_len) = parse_bits(f[5]) else { return .None }
+    if max_iter > 4294967295 || rel_len > 16 { return .None }
+    let rel: Vec<i64> = Vec.filled(rel_len, 0)
+    if name == "pslq" {
+        let .Some(bits) = pslq_hex_list(f[2], 16) else { return .None }
+        let x: Vec<f64> = []
+        for b in bits { x.push(std.f64.from_bits(b)) }
+        let it = ricemath_expmath.pslq(x, max_coeff, max_iter.to_u32(), mut rel) catch { e => return .Some(pade_error(e)) }
+        return .Some("$it;${contfrac_join(rel, rel_len)}")
+    }
+    if name == "pslq_f32" {
+        let .Some(bits) = pslq_hex_list(f[2], 8) else { return .None }
+        let x: Vec<f32> = []
+        for b in bits { x.push(std.f32.from_bits(b.to_u32())) }
+        let it = ricemath_expmath.pslq_f32(x, max_coeff, max_iter.to_u32(), mut rel) catch { e => return .Some(pade_error(e)) }
+        return .Some("$it;${contfrac_join(rel, rel_len)}")
+    }
+    .None
+}
+
+// The expected text of one constants row, or None for an unknown function or a malformed row.
+priv fn constants_result(f: [str]) -> Option<str> {
+    if f.len() != 4 { return .None }
+    let name = f[1]
+    let .Some(index) = parse_bits(f[2]) else { return .None }
+    let all = ricemath_expmath.constant_all()
+    if index >= 12 { return .None }
+    let c = all[index]
+    if name == "constant" { return .Some(pade_hex(ricemath_expmath.constant(c))) }
+    if name == "constant_f32" { return .Some(pade_hex_f32(ricemath_expmath.constant_f32(c))) }
+    if name == "constant_dd" {
+        let (hi, lo) = ricemath_expmath.constant_dd(c)
+        return .Some("${pade_hex(hi)};${pade_hex(lo)}")
+    }
+    if name == "constant_dd_f32" {
+        let (hi, lo) = ricemath_expmath.constant_dd_f32(c)
+        return .Some("${pade_hex_f32(hi)};${pade_hex_f32(lo)}")
+    }
+    .None
+}

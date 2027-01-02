@@ -7,6 +7,8 @@
 use ricemath_expmath::Error;
 use std::io::{self, Write};
 
+#[path = "blood_kernel_cases/constants.rs"]
+mod constants;
 #[path = "blood_kernel_cases/contfrac.rs"]
 mod contfrac;
 #[path = "blood_kernel_cases/hyperbolic.rs"]
@@ -15,6 +17,8 @@ mod hyperbolic;
 mod inverse_roots;
 #[path = "blood_kernel_cases/pade.rs"]
 mod pade;
+#[path = "blood_kernel_cases/pslq.rs"]
+mod pslq;
 #[path = "blood_kernel_cases/trig.rs"]
 mod trig;
 
@@ -43,5 +47,7 @@ fn main() -> io::Result<()> {
     trig::emit(&mut out)?;
     pade::emit(&mut out)?;
     contfrac::emit(&mut out)?;
+    pslq::emit(&mut out)?;
+    constants::emit(&mut out)?;
     out.flush()
 }

@@ -59,6 +59,8 @@ clean = replay(table)
 if clean.returncode != 0 or clean.stdout != f'Compared {len(rows)} lines\n':
     raise SystemExit(f'fresh native replay failed: {clean.stdout}{clean.stderr}')
 print(clean.stdout, end='')
+first_pslq = next(i for i, r in enumerate(rows) if r.startswith('Pslq\tpslq\t'))
+first_constant = next(i for i, r in enumerate(rows) if r.startswith('Constants\tconstant_f32\t'))
 # These mutations exercise coverage, multiplicity, exact text, dispatch and reasons.
 mutations = {
     'removed': rows[1:],
@@ -68,6 +70,12 @@ mutations = {
     'missing': [row for row in rows if not row.startswith('NoValue\t')],
     'reason': [rows[0].replace('\tr\t', '\twrong reason\t')] + rows[1:],
     'no_contfrac': [row for row in rows if not row.startswith('Contfrac\t')],
+    'no_pslq': [row for row in rows if not row.startswith('Pslq\t')],
+    'no_pslq_f32': [row for row in rows if not row.startswith('Pslq\tpslq_f32\t')],
+    'no_constants': [row for row in rows if not row.startswith('Constants\t')],
+    'no_constant_dd': [row for row in rows if not row.startswith('Constants\tconstant_dd\t')],
+    'one_pslq_line': rows[:first_pslq] + rows[first_pslq + 1:],
+    'one_constants_line': rows[:first_constant] + rows[first_constant + 1:],
     'empty': [],
 }
 with tempfile.TemporaryDirectory(dir=table.parent) as directory:
@@ -88,7 +96,7 @@ with tempfile.TemporaryDirectory(dir=table.parent) as directory:
     for index, row in enumerate(rows):
         if row.startswith(('Kernel\t', 'Reduce\t', 'Large\t', 'Inverse\t')) and (index % 2053 == 0 or index == len(rows) - 1):
             indices.add(index)
-        elif row.startswith('Contfrac\t') and index % 13 == 0:
+        elif row.startswith(('Contfrac\t', 'Pslq\t', 'Constants\t')) and index % 13 == 0:
             indices.add(index)
     for index in sorted(indices):
         row = rows[index]

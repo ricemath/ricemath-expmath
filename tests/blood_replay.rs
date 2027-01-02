@@ -168,3 +168,42 @@ fn contfrac_port_has_both_precisions_wide_integer_and_table_rows() {
     let example = text("examples/blood_kernel_cases/contfrac.rs").expect("contfrac rows");
     assert!(!example.contains("read_to_string") && !example.contains("include_str!"));
 }
+
+#[test]
+fn pslq_constants_port_has_both_precisions_tests_replay_and_native_sources() {
+    // Given the PSLQ and constants ports, when their sources are read, then each public function
+    // has its Blood forms, adjacent tests and a replay branch, and no source links a native library.
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("blood")
+        .exists()
+    {
+        return;
+    }
+    let pslq = text("blood/expmath/pslq.blood").expect("pslq port");
+    let constants = text("blood/expmath/constants.blood").expect("constants port");
+    let pslq_tests = text("blood/expmath/pslq_tests.blood").expect("pslq tests");
+    let constants_tests = text("blood/expmath/constants_tests.blood").expect("constants tests");
+    let replay = text("blood/check/pslq_replay.blood").expect("pslq replay");
+    let gate = text("tools/gate.d/50-blood.sh").expect("blood gate");
+    for name in ["pslq", "pslq_f32"] {
+        assert!(pslq.contains(&format!("pub fn {name}(")), "{name}");
+        assert!(replay.contains(&format!("\"{name}\"")), "{name} replay");
+    }
+    assert!(pslq.contains("// Not ported: pslq_ratio"));
+    for name in ["constant", "constant_f32", "constant_dd", "constant_dd_f32"] {
+        assert!(constants.contains(&format!("pub fn {name}(")), "{name}");
+        assert!(replay.contains(&format!("\"{name}\"")), "{name} replay");
+    }
+    assert!(pslq_tests.matches("test \"").count() >= 10);
+    assert!(constants_tests.matches("test \"").count() >= 5);
+    for source in [&pslq, &constants, &pslq_tests, &constants_tests, &replay] {
+        assert!(!source.contains("extern"), "no extern in the ports");
+    }
+    for mutation in ["no_pslq", "no_pslq_f32", "no_constants", "no_constant_dd"] {
+        assert!(gate.contains(&format!("'{mutation}'")), "{mutation}");
+    }
+    for file in ["pslq.rs", "constants.rs"] {
+        let rows = text(&format!("examples/blood_kernel_cases/{file}")).expect("rows");
+        assert!(!rows.contains("read_to_string") && !rows.contains("include_str!"));
+    }
+}
