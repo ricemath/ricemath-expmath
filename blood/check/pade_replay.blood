@@ -1,0 +1,176 @@
+namespace check
+
+// Replay of the Padé rows: the Blood function named by a row runs on the inputs of the row,
+// and its result text is compared with the Rust text. Rows hold no Blood-computed values.
+
+priv fn pade_error(e: ricemath_expmath.Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "InvalidInput:$name:$reason",
+        .NoValue { reason } => "NoValue:$reason",
+    }
+}
+
+priv fn pade_parse_hex(text: str, width: u64) -> Option<u64> {
+    if text.len() != width { return .None }
+    let result: u64 = 0
+    for byte in text.chars() {
+        let digit: u64 = if byte >= 48 && byte <= 57 { (byte - 48).to_u64() }
+            else if byte >= 97 && byte <= 102 { (byte - 87).to_u64() } else { return .None }
+        result = result * 16 + digit
+    }
+    .Some(result)
+}
+
+// The function names of the Padé rows, with the row count of each in the Rust table.
+priv fn pade_names() -> [str; 10] {
+    ["pade", "pade_eval", "series_reciprocal", "series_exp", "series_log",
+     "pade_f32", "pade_eval_f32", "series_reciprocal_f32", "series_exp_f32", "series_log_f32"]
+}
+
+priv fn pade_counts() -> [u64; 10] { [12, 10, 9, 5, 6, 12, 10, 9, 5, 6] }
+
+// The expected text of one row, or None for an unknown function or a malformed row.
+priv fn pade_result(f: [str]) -> Option<str> {
+    if f.len() < 5 { return .None }
+    let name = f[1]
+    let shape: u64 = if name == "pade" || name == "pade_f32" { 7 }
+        else if name == "pade_eval" || name == "pade_eval_f32" { 6 } else { 5 }
+    if f.len() != shape { return .None }
+    if name.ends_with("_f32") { pade_row_f32(f) } else { pade_row(f) }
+}
+
+priv fn pade_hex(x: f64) -> str {
+    let bits = x.to_bits()
+    let digits = "0123456789abcdef"
+    let out = ""
+    let shift: u64 = 16
+    loop (s: u64 = shift) {
+        if s == 0 { break }
+        let nibble = ((bits >> (4 * (s - 1))) & 15)
+        out.push(digits[nibble..nibble + 1])
+        continue(s - 1)
+    }
+    out
+}
+
+priv fn pade_list(text: str) -> Option<Vec<f64>> {
+    let out: Vec<f64> = []
+    if text.is_empty() { return .Some(out) }
+    for part in text.split(",") {
+        let .Some(bits) = pade_parse_hex(part, 16) else { return .None }
+        out.push(std.f64.from_bits(bits))
+    }
+    .Some(out)
+}
+
+priv fn pade_join(v: [f64]) -> str {
+    let out = ""
+    for i in 0..v.len() {
+        if i > 0 { out.push(",") }
+        out.push(pade_hex(v[i]))
+    }
+    out
+}
+
+// Calls the Blood function named by a table row and returns its result text.
+priv fn pade_row(f: [str]) -> Option<str> {
+    if f[1] == "pade" {
+        let .Some(c) = pade_list(f[2]) else { return .None }
+        let .Some(nl) = parse_bits(f[3]) else { return .None }
+        let .Some(dl) = parse_bits(f[4]) else { return .None }
+        let .Some(wl) = parse_bits(f[5]) else { return .None }
+        if nl > 64 || dl > 64 || wl > 64 { return .None }
+        let num: Vec<f64> = Vec.filled(nl, 0.0f64)
+        let den: Vec<f64> = Vec.filled(dl, 0.0f64)
+        let work: Vec<f64> = Vec.filled(wl, 0.0f64)
+        ricemath_expmath.pade(c, mut num, mut den, mut work) catch { e => return .Some(pade_error(e)) }
+        return .Some("${pade_join(num)},${pade_join(den)}")
+    }
+    if f[1] == "pade_eval" {
+        let .Some(num) = pade_list(f[2]) else { return .None }
+        let .Some(den) = pade_list(f[3]) else { return .None }
+        let .Some(xb) = pade_parse_hex(f[4], 16) else { return .None }
+        let y = ricemath_expmath.pade_eval(num, den, std.f64.from_bits(xb)) catch { e => return .Some(pade_error(e)) }
+        return .Some(pade_hex(y))
+    }
+    let .Some(input) = pade_list(f[2]) else { return .None }
+    let .Some(n) = parse_bits(f[3]) else { return .None }
+    if n > 64 { return .None }
+    let out: Vec<f64> = Vec.filled(n, 0.0f64)
+    if f[1] == "series_reciprocal" {
+        ricemath_expmath.series_reciprocal(input, mut out) catch { e => return .Some(pade_error(e)) }
+    } else if f[1] == "series_exp" {
+        ricemath_expmath.series_exp(input, mut out) catch { e => return .Some(pade_error(e)) }
+    } else if f[1] == "series_log" {
+        ricemath_expmath.series_log(input, mut out) catch { e => return .Some(pade_error(e)) }
+    } else { return .None }
+    .Some(pade_join(out))
+}
+
+priv fn pade_hex_f32(x: f32) -> str {
+    let bits = x.to_bits().to_u64()
+    let digits = "0123456789abcdef"
+    let out = ""
+    let shift: u64 = 8
+    loop (s: u64 = shift) {
+        if s == 0 { break }
+        let nibble = ((bits >> (4 * (s - 1))) & 15)
+        out.push(digits[nibble..nibble + 1])
+        continue(s - 1)
+    }
+    out
+}
+
+priv fn pade_list_f32(text: str) -> Option<Vec<f32>> {
+    let out: Vec<f32> = []
+    if text.is_empty() { return .Some(out) }
+    for part in text.split(",") {
+        let .Some(bits) = pade_parse_hex(part, 8) else { return .None }
+        out.push(std.f32.from_bits(bits.to_u32()))
+    }
+    .Some(out)
+}
+
+priv fn pade_join_f32(v: [f32]) -> str {
+    let out = ""
+    for i in 0..v.len() {
+        if i > 0 { out.push(",") }
+        out.push(pade_hex_f32(v[i]))
+    }
+    out
+}
+
+// Calls the Blood function named by a table row and returns its result text.
+priv fn pade_row_f32(f: [str]) -> Option<str> {
+    if f[1] == "pade_f32" {
+        let .Some(c) = pade_list_f32(f[2]) else { return .None }
+        let .Some(nl) = parse_bits(f[3]) else { return .None }
+        let .Some(dl) = parse_bits(f[4]) else { return .None }
+        let .Some(wl) = parse_bits(f[5]) else { return .None }
+        if nl > 64 || dl > 64 || wl > 64 { return .None }
+        let num: Vec<f32> = Vec.filled(nl, 0.0f32)
+        let den: Vec<f32> = Vec.filled(dl, 0.0f32)
+        let work: Vec<f32> = Vec.filled(wl, 0.0f32)
+        ricemath_expmath.pade_f32(c, mut num, mut den, mut work) catch { e => return .Some(pade_error(e)) }
+        return .Some("${pade_join_f32(num)},${pade_join_f32(den)}")
+    }
+    if f[1] == "pade_eval_f32" {
+        let .Some(num) = pade_list_f32(f[2]) else { return .None }
+        let .Some(den) = pade_list_f32(f[3]) else { return .None }
+        let .Some(xb) = pade_parse_hex(f[4], 8) else { return .None }
+        let y = ricemath_expmath.pade_eval_f32(num, den, std.f32.from_bits(xb.to_u32())) catch { e => return .Some(pade_error(e)) }
+        return .Some(pade_hex_f32(y))
+    }
+    let .Some(input) = pade_list_f32(f[2]) else { return .None }
+    let .Some(n) = parse_bits(f[3]) else { return .None }
+    if n > 64 { return .None }
+    let out: Vec<f32> = Vec.filled(n, 0.0f32)
+    if f[1] == "series_reciprocal_f32" {
+        ricemath_expmath.series_reciprocal_f32(input, mut out) catch { e => return .Some(pade_error(e)) }
+    } else if f[1] == "series_exp_f32" {
+        ricemath_expmath.series_exp_f32(input, mut out) catch { e => return .Some(pade_error(e)) }
+    } else if f[1] == "series_log_f32" {
+        ricemath_expmath.series_log_f32(input, mut out) catch { e => return .Some(pade_error(e)) }
+    } else { return .None }
+    .Some(pade_join_f32(out))
+}

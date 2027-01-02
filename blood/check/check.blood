@@ -13,9 +13,20 @@ priv fn compare(table: str) -> Option<u64> {
     let reduce_seen: Vec<u64> = Vec.filled(12, 0)
     let reduce_count: u64 = 0
     let large_count: u64 = 0
+    let pade_seen: Vec<u64> = Vec.filled(10, 0)
     for line in table.lines() {
         let fields = line.split("\t")
         if fields.len() < 3 { return .None }
+        if fields[0] == "Pade" {
+            let names = pade_names()
+            let slot: u64 = 10
+            for i in 0u64..10u64 { if names[i] == fields[1] { slot = i } }
+            if slot == 10 { return .None }
+            let .Some(actual) = pade_result(fields) else { return .None }
+            if actual != fields[fields.len() - 1] { return .None }
+            pade_seen[slot] += 1
+            continue
+        }
         if fields[0] == "Inverse" {
             if fields.len() != 8 || fields[7] != "bits" { return .None }
             let names = ["atan", "atanf", "atan2", "atan2f", "atanh", "atanhf", "cbrt", "cbrtf"]
@@ -160,6 +171,11 @@ priv fn compare(table: str) -> Option<u64> {
     for i in 0u64..8u64 {
         if inverse_seen[i] != inverse_expected[i] { return .None }
         count += inverse_seen[i]
+    }
+    let pade_expected = pade_counts()
+    for i in 0u64..10u64 {
+        if pade_seen[i] != pade_expected[i] { return .None }
+        count += pade_seen[i]
     }
     count += kernel_count + reduce_count + large_count
     .Some(count)
