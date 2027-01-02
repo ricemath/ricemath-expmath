@@ -1,0 +1,15 @@
+namespace ricemath_expmath
+
+pub fn tryit(c: [f64], mut num: [f64]) -> () fails { Error } {
+    if num.len() == 0 { fail .InvalidInput { name: "num", reason: "must not be empty" } }
+    check_finite("c", c[0])?
+    num[0] = c[0]
+    for x in mut num { x = x + 1.0 }
+}
+
+test "t" {
+    let c = [1.0, 2.0]
+    let n = [0.0, 0.0]
+    tryit(c, mut n) catch { _ => assert false }
+    assert n[0] == 2.0
+}
